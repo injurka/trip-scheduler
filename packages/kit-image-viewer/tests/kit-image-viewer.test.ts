@@ -188,3 +188,96 @@ describe('kitImageViewer - video playback', () => {
     }
   })
 })
+
+describe('kitImageViewer - UI visibility & arrow navigation', () => {
+  const images = [
+    { url: 'https://example.com/1.jpg' },
+    { url: 'https://example.com/2.jpg' },
+    { url: 'https://example.com/3.jpg' },
+  ]
+
+  it('keeps ArrowLeft and ArrowRight navigation working when hide UI button is focused', async () => {
+    localStorage.removeItem('viewer-ui-visible-preference')
+    const wrapper = mount(KitImageViewer, {
+      props: { visible: true, currentIndex: 0, images },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, ImageMetadataPanel: true } },
+    })
+
+    try {
+      await nextTick()
+      const hideBtn = document.querySelector('.control-buttons > .viewer-tooltip-wrapper .control-btn, .control-buttons .control-btn') as HTMLButtonElement
+      expect(hideBtn).not.toBeNull()
+
+      hideBtn.focus()
+      hideBtn.click()
+      await nextTick()
+
+      expect(document.querySelector('.slide-wrapper')?.classList.contains('is-ui-hidden')).toBe(true)
+
+      hideBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+      await nextTick()
+      expect(wrapper.emitted('update:currentIndex')).toEqual([[1]])
+
+      await wrapper.setProps({ currentIndex: 1 })
+      hideBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+      await nextTick()
+      expect(wrapper.emitted('update:currentIndex')).toEqual([[1], [0]])
+
+      // Space on focused button should not trigger viewer next()
+      hideBtn.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+      await nextTick()
+      expect(wrapper.emitted('update:currentIndex')).toEqual([[1], [0]])
+    }
+    finally {
+      wrapper.unmount()
+      localStorage.removeItem('viewer-ui-visible-preference')
+    }
+  })
+
+  it('persists hidden UI state across close/reopen and across viewer remounts', async () => {
+    localStorage.removeItem('viewer-ui-visible-preference')
+    const wrapper = mount(KitImageViewer, {
+      props: { visible: true, currentIndex: 0, images },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, ImageMetadataPanel: true } },
+    })
+
+    try {
+      await nextTick()
+      const hideBtn = document.querySelector('.control-buttons .control-btn') as HTMLButtonElement
+      hideBtn.click()
+      await nextTick()
+
+      expect(document.querySelector('.slide-wrapper')?.classList.contains('is-ui-hidden')).toBe(true)
+
+      // Close and reopen the same viewer instance
+      await wrapper.setProps({ visible: false })
+      await nextTick()
+      await wrapper.setProps({ visible: true })
+      await nextTick()
+
+      expect(document.querySelector('.slide-wrapper')?.classList.contains('is-ui-hidden')).toBe(true)
+      wrapper.unmount()
+
+      // Remount a fresh viewer instance
+      const reopened = mount(KitImageViewer, {
+        props: { visible: true, currentIndex: 0, images },
+        attachTo: document.body,
+        global: { stubs: { Icon: true, ImageMetadataPanel: true } },
+      })
+      try {
+        await nextTick()
+        expect(document.querySelector('.slide-wrapper')?.classList.contains('is-ui-hidden')).toBe(true)
+      }
+      finally {
+        reopened.unmount()
+      }
+    }
+    finally {
+      if (wrapper.exists())
+        wrapper.unmount()
+      localStorage.removeItem('viewer-ui-visible-preference')
+    }
+  })
+})

@@ -72,6 +72,9 @@ export function useImageViewerUi(options: UseImageViewerUiOptions) {
   // --- Quality ---
   const storedQuality = useStorage<ImageQuality>('viewer-quality-preference', 'large')
 
+  // --- UI visibility ---
+  const isUiVisible = useStorage<boolean>('viewer-ui-visible-preference', true)
+
   const selectedQuality = computed<ImageQuality>({
     get: () => qualityModel?.value ?? storedQuality.value,
     set: (val) => {
@@ -306,6 +309,9 @@ export function useImageViewerUi(options: UseImageViewerUiOptions) {
     selectedQuality,
     qualityItems,
     displayUrl,
+
+    // UI visibility
+    isUiVisible,
 
     // Caption
     isCaptionEditing,

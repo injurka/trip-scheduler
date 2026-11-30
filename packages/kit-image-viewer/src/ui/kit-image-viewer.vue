@@ -73,7 +73,6 @@ const videoRef = ref<HTMLVideoElement | null>(null)
 const containerRef = ref<HTMLElement | null>(null)
 const thumbnailsRef = ref<HTMLElement | null>(null)
 const naturalSize = reactive({ width: 0, height: 0 })
-const isUiVisible = ref(true)
 const isMetadataLoading = ref(false)
 
 const currentImage = computed(() => props.images[props.currentIndex] ?? null)
@@ -120,6 +119,7 @@ const isCurrentVideo = computed(() => isVideoImage(currentImage.value))
 const {
   selectedQuality,
   qualityItems,
+  isUiVisible,
   onImageLoad,
   onImageError,
   isMetadataPanelOpen,
@@ -532,7 +532,6 @@ watch(() => props.visible, (isVisible) => {
   if (isVisible) {
     previousBodyOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    isUiVisible.value = true
     scrollThumbnailIntoView(props.currentIndex, 'auto')
   }
   else {
@@ -589,7 +588,10 @@ useEventListener(typeof document !== 'undefined' ? document : null, 'keydown', (
   if (isEditing)
     return
 
-  if (e.key !== 'Escape' && (target.closest('video') || target.closest('button') || target.closest('a')))
+  if (e.key !== 'Escape' && target.closest('video'))
+    return
+
+  if (e.key === ' ' && (target.closest('button') || target.closest('a')))
     return
 
   if (isCurrentVideo.value && [' ', 'k', 'ArrowLeft', 'ArrowRight', 'm'].includes(e.key)) {

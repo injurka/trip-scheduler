@@ -700,7 +700,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-l);
   box-shadow: var(--s-xl);
   backdrop-filter: blur(12px);
-  z-index: 10;
+  z-index: 150;
   padding: 0;
   max-height: 65vh;
   display: flex;
