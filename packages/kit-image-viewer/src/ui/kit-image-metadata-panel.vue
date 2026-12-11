@@ -10,12 +10,15 @@ interface Props {
   visible: boolean
   meta: IImageViewerImageMeta
   mapComponent?: Component
+  downloadUrl?: string
+  isDownloading?: boolean
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'close'): void
+  (e: 'download'): void
 }>()
 
 const panelRef = ref<HTMLElement | null>(null)
@@ -238,11 +241,22 @@ const extendedInfo = computed(() => {
               <Icon icon="mdi:image-text" />
               <h3>Информация о снимке</h3>
             </div>
-            <KitViewerTooltip text="Закрыть">
-              <button class="close-btn-panel" @click.stop="$emit('close')">
-                <Icon icon="mdi:close" />
-              </button>
-            </KitViewerTooltip>
+            <div class="panel-actions">
+              <KitViewerTooltip v-if="downloadUrl" text="Скачать">
+                <button
+                  class="download-btn-panel"
+                  :disabled="isDownloading"
+                  @click.stop="emit('download')"
+                >
+                  <Icon :icon="isDownloading ? 'mdi:loading' : 'mdi:download'" :class="{ spin: isDownloading }" />
+                </button>
+              </KitViewerTooltip>
+              <KitViewerTooltip text="Закрыть">
+                <button class="close-btn-panel" @click.stop="$emit('close')">
+                  <Icon icon="mdi:close" />
+                </button>
+              </KitViewerTooltip>
+            </div>
           </header>
           <div class="panel-content">
             <section class="info-section">
@@ -411,6 +425,41 @@ const extendedInfo = computed(() => {
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--fg-primary-color, #ffffff);
+  }
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.download-btn-panel {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--fg-tertiary-color, rgba(255, 255, 255, 0.5));
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+  &:hover:not(:disabled) {
+    color: var(--fg-accent-color, #3b82f6);
+  }
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

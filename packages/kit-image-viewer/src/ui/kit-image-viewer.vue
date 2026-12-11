@@ -436,6 +436,13 @@ const currentImageMeta = computed((): IImageViewerImageMeta | null => {
   return toRaw(props.images[props.currentIndex]?.meta) ?? null
 })
 
+const currentDownloadUrl = computed((): string => {
+  const url = currentImage.value?.url
+  if (!url)
+    return ''
+  return props.resolveUrl ? props.resolveUrl(url) : url
+})
+
 async function handleShowMetadata() {
   const image = currentImage.value
   if (!image)
@@ -980,7 +987,10 @@ onUnmounted(() => {
           :meta="currentImageMeta"
           :visible="isMetadataPanelOpen"
           :map-component="mapComponent"
+          :download-url="currentDownloadUrl"
+          :is-downloading="isDownloading"
           @close="closeMetadataPanel"
+          @download="downloadCurrentImage('original')"
         >
           <template #map="mapScope">
             <slot name="map" v-bind="mapScope" />

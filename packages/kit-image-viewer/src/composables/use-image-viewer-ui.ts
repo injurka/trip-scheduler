@@ -123,23 +123,26 @@ export function useImageViewerUi(options: UseImageViewerUiOptions) {
     })
   })
 
-  const displayUrl = computed(() => {
-    const image = currentImage.value
-    if (!image)
-      return ''
-
+  function resolveImageUrl(image: ImageViewerImage, quality: ImageQuality): string {
     const { variants, url } = image
-    const q = selectedQuality.value
     let rawUrl = ''
 
-    if (variants && variants[q])
-      rawUrl = variants[q]!
-    else if (q === 'original' && url)
+    if (variants && variants[quality])
+      rawUrl = variants[quality]!
+    else if (quality === 'original' && url)
       rawUrl = url
     else
       rawUrl = variants?.large || variants?.medium || variants?.small || url || ''
 
     return options.resolveUrl ? options.resolveUrl(rawUrl) : rawUrl
+  }
+
+  const displayUrl = computed(() => {
+    const image = currentImage.value
+    if (!image)
+      return ''
+
+    return resolveImageUrl(image, selectedQuality.value)
   })
 
   // --- Caption ---
@@ -205,24 +208,51 @@ export function useImageViewerUi(options: UseImageViewerUiOptions) {
   // --- Download ---
   const isDownloading = ref(false)
 
-  async function downloadCurrentImage() {
+  const DOWNLOAD_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'heic', 'mp4', 'webm', 'mov'])
+
+  function resolveDownloadExtension(image: ImageViewerImage): string {
+    const pathExt = image.url.split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase()
+    const metaExt = image.meta?.technical?.format?.toLowerCase()
+    const ext = [pathExt, metaExt].find(value => value && DOWNLOAD_EXTENSIONS.has(value)) ?? 'jpg'
+    return ext === 'jpeg' ? 'jpg' : ext
+  }
+
+  function buildDownloadFilename(image: ImageViewerImage): string {
+    const ext = resolveDownloadExtension(image)
+    const prefix = image.mediaType === 'video' ? 'video' : 'photo'
+    const takenAt = image.meta?.takenAt ? new Date(image.meta.takenAt) : null
+
+    if (takenAt && !Number.isNaN(takenAt.getTime())) {
+      const pad = (value: number) => String(value).padStart(2, '0')
+      const stamp = `${takenAt.getFullYear()}-${pad(takenAt.getMonth() + 1)}-${pad(takenAt.getDate())}_${pad(takenAt.getHours())}-${pad(takenAt.getMinutes())}-${pad(takenAt.getSeconds())}`
+      return `${prefix}-${stamp}.${ext}`
+    }
+
+    const alt = image.alt?.trim().replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80)
+    return `${alt || `${prefix}-${Date.now()}`}.${ext}`
+  }
+
+  async function downloadCurrentImage(quality?: ImageQuality) {
     const image = currentImage.value
     if (!image || isDownloading.value || typeof document === 'undefined')
       return
 
     isDownloading.value = true
     try {
-      const response = await fetch(displayUrl.value)
+      const response = await fetch(resolveImageUrl(image, quality ?? selectedQuality.value))
+      if (!response.ok)
+        throw new Error(`HTTP ${response.status}`)
+
       const blob = await response.blob()
       const objectUrl = URL.createObjectURL(blob)
 
       const a = document.createElement('a')
       a.href = objectUrl
-      a.download = image.alt ?? `image-${Date.now()}.jpg`
+      a.download = buildDownloadFilename(image)
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
-      URL.revokeObjectURL(objectUrl)
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
     }
     catch (e) {
       console.error('[ImageViewer] Download failed:', e)

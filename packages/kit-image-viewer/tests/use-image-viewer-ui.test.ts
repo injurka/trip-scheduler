@@ -1,5 +1,5 @@
 import type { ImageViewerImage } from '../src/models/types'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useImageViewerUi } from '../src/composables/use-image-viewer-ui'
 
@@ -81,5 +81,81 @@ describe('useImageViewerUi - dynamic variants', () => {
     // fallback when key is not in variants
     qualityModel.value = 'nonexistent'
     expect(ui.displayUrl.value).toBe('https://example.com/med.jpg')
+  })
+})
+
+describe('useImageViewerUi - download', () => {
+  function createUi(image: ImageViewerImage) {
+    const currentImage = ref<ImageViewerImage | null>(image)
+    return useImageViewerUi({
+      currentImage,
+      containerRef: ref(null),
+      thumbnailsRef: ref(null),
+    })
+  }
+
+  function mockDownloadEnvironment() {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(['image-bytes']),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    if (!URL.createObjectURL)
+      Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:mock', configurable: true })
+    if (!URL.revokeObjectURL)
+      Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, configurable: true })
+
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+
+    let downloadedName = ''
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloadedName = this.download
+    })
+
+    return { fetchMock, getDownloadedName: () => downloadedName }
+  }
+
+  it('downloads the original url (not the largest variant) when asked for original', async () => {
+    const { fetchMock, getDownloadedName } = mockDownloadEnvironment()
+    const ui = createUi({
+      url: 'https://example.com/trips/photo.jpg',
+      variants: { large: 'https://example.com/trips/photo-large.webp' },
+      alt: 'Trip Media',
+      meta: { takenAt: '2026-11-04T19:35:00', technical: { format: 'jpeg' } },
+    })
+
+    await ui.downloadCurrentImage('original')
+
+    expect(fetchMock).toHaveBeenCalledWith('https://example.com/trips/photo.jpg')
+    expect(getDownloadedName()).toBe('photo-2026-11-04_19-35-00.jpg')
+    expect(ui.isDownloading.value).toBe(false)
+  })
+
+  it('falls back to the selected quality and sanitizes alt when there is no takenAt', async () => {
+    const { fetchMock, getDownloadedName } = mockDownloadEnvironment()
+    const ui = createUi({
+      url: 'https://example.com/trips/photo',
+      variants: { large: 'https://example.com/trips/photo-large.webp' },
+      alt: 'Sunset/beach',
+    })
+    ui.selectedQuality.value = 'large'
+
+    await ui.downloadCurrentImage()
+
+    expect(fetchMock).toHaveBeenCalledWith('https://example.com/trips/photo-large.webp')
+    expect(getDownloadedName()).toBe('Sunset_beach.jpg')
+  })
+
+  it('does not download when the response is not ok', async () => {
+    const { fetchMock, getDownloadedName } = mockDownloadEnvironment()
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 401 })
+    const ui = createUi({ url: 'https://example.com/trips/photo.jpg' })
+
+    await ui.downloadCurrentImage('original')
+
+    expect(getDownloadedName()).toBe('')
+    expect(ui.isDownloading.value).toBe(false)
   })
 })
