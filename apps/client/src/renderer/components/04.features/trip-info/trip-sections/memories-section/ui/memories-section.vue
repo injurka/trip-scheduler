@@ -5,11 +5,13 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useAppStore } from '~/shared/composables/use-store'
 import { useMemoriesView } from '../composables/use-memories-view'
 import MemoriesFilters from './memories-filters.vue'
 import MemoriesGroup from './memories-group.vue'
 
 const store = useModuleStore(['memories', 'plan'])
+const appStore = useAppStore(['layout'])
 const route = useRoute()
 const router = useRouter()
 const imageViewer = useImageViewer()
@@ -33,6 +35,7 @@ const {
   loadMore,
 } = useMemoriesView(memories, days)
 
+const { isHeaderVisible } = storeToRefs(appStore.layout)
 const isFullscreen = ref(false)
 const loadMoreTrigger = ref<HTMLElement | null>(null)
 
@@ -91,7 +94,10 @@ onMounted(() => {
 
 <template>
   <Teleport to="body" :disabled="!isFullscreen">
-    <div class="memories-section" :class="{ 'is-fullscreen': isFullscreen }">
+    <div
+      class="memories-section"
+      :class="{ 'is-fullscreen': isFullscreen, 'is-header-hidden': !isHeaderVisible }"
+    >
       <MemoriesFilters
         v-model:filter-day="filterDay"
         v-model:filter-rating="filterRating"
@@ -159,6 +165,11 @@ onMounted(() => {
   gap: 16px;
   min-height: 400px;
   --memories-group-header-top: calc(var(--header-height, 60px) + 12px);
+
+  // Шапка уезжает вверх при скролле — не оставляем липкую плашку дня на её высоте.
+  &:not(.is-fullscreen).is-header-hidden {
+    --memories-group-header-top: calc(var(--safe-area-inset-top, 0px) + 12px);
+  }
 
   &.is-fullscreen {
     position: fixed;
