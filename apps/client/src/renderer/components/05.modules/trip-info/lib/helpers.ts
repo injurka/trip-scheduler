@@ -53,7 +53,16 @@ function getMediaViewerMeta(media: TripMedia): CustomImageViewerImageMeta {
 }
 
 function getMediaViewerUrl(media: TripMedia): string {
-  return media.variants?.large || media.variants?.web || media.url
+  const isVideo = media.mediaType === 'video' || /\.(?:mp4|webm|mov|mkv|avi|ogg|quicktime)$/i.test(media.url)
+
+  // Для видео оставляем web-вариант: это совместимый сжатый MP4 для плеера.
+  if (isVideo)
+    return media.variants?.web || media.url
+
+  // Для изображений url — это настоящий оригинал. Качество «Оригинал»
+  // в просмотрщике разрешается через variants.original, а при его отсутствии — через url.
+  // Если подставить сюда large, то оригинал уже не доступен.
+  return media.url
 }
 
 function getMediaViewerAlt(media: TripMedia): string {
