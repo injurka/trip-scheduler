@@ -31,15 +31,19 @@ export const DEFAULT_TRIP_SECTIONS: Array<{ type: string, title: string, icon: s
   },
 ]
 
+// Цены AIHubMix на 2026-12-14, $ за 1M токенов (вход / выход).
 export const AIHUBMIX_MODELS: Array<{ title: string, value: string }> = [
-  { title: '⚡ Google Gemini 3.5 Flash (Рекомендуется: быстрая, умная)', value: 'gemini-3.5-flash' },
-  { title: '🪶 Google Gemini 3.1 Flash Lite (Супер-быстрая и экономная)', value: 'gemini-3.1-flash-lite' },
-  { title: '🤖 OpenAI GPT-5.6 Terra (Баланс цены и качества)', value: 'gpt-5.6-terra' },
-  { title: '🚀 OpenAI GPT-5.6 Sol (Флагман OpenAI)', value: 'gpt-5.6-sol' },
-  { title: '🛸 DeepSeek V4 Flash (Быстрая и дешёвая MoE)', value: 'deepseek-v4-flash-0731' },
-  { title: '🐋 DeepSeek V4 Pro (Сильные рассуждения и агентные задачи)', value: 'deepseek-v4-pro-0813' },
-  { title: '🔀 AIHubMix Auto Router (Авто-выбор модели под запрос, бета)', value: 'auto' },
-  { title: '✍️  Ввести другое название модели вручную...', value: 'custom' },
+  { title: '⚡ Google Gemini 3.8 Flash (рекомендуется) · $0.75 вход / $3.75 выход за 1M', value: 'gemini-3.8-flash' },
+  { title: '🪶 Google Gemini 3.1 Flash Lite (экономная) · $0.25 вход / $1.50 выход за 1M', value: 'gemini-3.1-flash-lite' },
+  { title: '🧠 OpenAI GPT 6 Luna (самая дешёвая) · $0.10 вход / $0.50 выход за 1M', value: 'gpt-6-luna' },
+  { title: '🤖 OpenAI GPT 6.1 Terra (баланс) · $1 вход / $5 выход за 1M', value: 'gpt-6.1-terra' },
+  { title: '🚀 OpenAI GPT 6.2 Sol (максимальное качество) · $2 вход / $10 выход за 1M', value: 'gpt-6.2-sol' },
+  { title: '🛸 DeepSeek V4 Flash (быстрая MoE) · $0.142 вход / $0.284 выход за 1M', value: 'deepseek-v4-flash-0731' },
+  { title: '🐋 DeepSeek V4 Pro (рассуждения) · $0.69 вход / $2.08 выход за 1M', value: 'deepseek-v4-pro-0813' },
+  { title: '🌀 Qwen3.8 Flash (дешёвая) · $0.11 вход / $0.38 выход за 1M', value: 'qwen3.8-flash' },
+  { title: '🎩 Claude Haiku 5.5 (точный JSON) · $0.10 вход / $0.50 выход за 1M', value: 'claude-haiku-5-5' },
+  { title: '🔀 AIHubMix Auto Router (авто-выбор; тариф выбранной модели)', value: 'auto' },
+  { title: '✍️ Ввести другое название модели вручную...', value: 'custom' },
 ]
 
 export const DEFAULT_AIHUBMIX_MODEL = 'gemini-3.1-flash-lite'

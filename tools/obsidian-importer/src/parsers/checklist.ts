@@ -186,6 +186,16 @@ function displayGroupTitle(title: string, tabId: string): string {
   return title.match(/^(За\s+\d+(?:\s*[–—-]\s*\d+)?\s+\S+\s+до\s+(?:вылета|поездки|путешествия)|В\s+день\s+(?:вылета|поездки|отъезда))(?=\s|$)/iu)?.[1] ?? title
 }
 
+function defaultGroupTitleForTab(tabId: string, tab?: ChecklistTabConfig): string {
+  if (tabId === 'must-try')
+    return 'Гастрономия'
+  if (tabId === 'must-do')
+    return 'Впечатления'
+  if (tabId === 'must-buy')
+    return 'Шопинг'
+  return tab?.name ?? 'Общее'
+}
+
 function ensureCustomTab(tabs: ChecklistTabConfig[], tabId: string): void {
   const meta = CUSTOM_TAB_META[tabId]
   if (meta && !tabs.some(t => t.id === tabId))
@@ -425,6 +435,32 @@ export function parseObsidianChecklists(checklistDirOrFiles: string[] | string):
           currentItem.description = descriptionText
         }
       }
+    }
+  }
+
+  // Задачи, лежащие прямо под заголовком вкладки (без H3-подразделов),
+  // всё равно получают группу — иначе UI раскладывает их в блок «без группы».
+  const ungroupedItems = items.filter(item => !item.groupId)
+  if (ungroupedItems.length > 0) {
+    const itemsByTab = new Map<string, ChecklistItem[]>()
+    for (const item of ungroupedItems) {
+      const tabItems = itemsByTab.get(item.type) ?? []
+      tabItems.push(item)
+      itemsByTab.set(item.type, tabItems)
+    }
+
+    for (const [tabId, tabItems] of itemsByTab) {
+      const tab = tabs.find(t => t.id === tabId)
+      const title = defaultGroupTitleForTab(tabId, tab)
+      const groupId = stableId('checklist-group', 'ungrouped', tabId, title)
+      groups.push({
+        id: groupId,
+        name: title,
+        icon: CUSTOM_TAB_META[tabId]?.icon ?? tab?.icon ?? 'mdi:checkbox-marked-circle-outline',
+        type: tabId,
+      })
+      for (const item of tabItems)
+        item.groupId = groupId
     }
   }
 

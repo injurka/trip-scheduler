@@ -48,7 +48,6 @@ export function parseCliArgs(args = process.argv.slice(2)): CliOptions {
     visibility: 'private',
     status: 'draft',
     uploadImages: true,
-    importDocuments: true,
     geocode: true,
   }
 

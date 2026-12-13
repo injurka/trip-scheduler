@@ -31,8 +31,19 @@ function parseDateSnippet(snippet: string, fallbackDate: Date): string {
     const day = Number.parseInt(m[1], 10)
     const monthStr = m[2].toLowerCase().slice(0, 3)
     const month = MONTHS_MAP[monthStr] ?? fallbackDate.getMonth()
-    const d = new Date(fallbackDate.getFullYear(), month, day, 12, 0, 0)
-    return d.toISOString().split('T')[0]
+    // Год берём ближайший к опорной дате: «5 янв» при поездке 31 декабря — это следующий год,
+    // «31 дек» при поездке 1 января — предыдущий. Иначе даты через Новый год уезжают на год назад.
+    const fallbackYear = fallbackDate.getFullYear()
+    const candidates = [fallbackYear - 1, fallbackYear, fallbackYear + 1]
+      .map((year) => {
+        const date = new Date(year, month, day, 12, 0, 0)
+        return {
+          iso: date.toISOString().split('T')[0],
+          distance: Math.abs(date.getTime() - fallbackDate.getTime()),
+        }
+      })
+      .sort((a, b) => a.distance - b.distance)
+    return candidates[0].iso
   }
   return fallbackDate.toISOString().split('T')[0]
 }
@@ -654,6 +665,35 @@ export function parseHotelsMarkdown(content: string, startDateStr: string): Book
 }
 
 /**
+ * Разбирает маршрут строки перелёта на остановки: «Москва (SVO C) ➔ Чэнду ➔ Сингапур (SIN T2)».
+ * Строка может описывать перелёт с пересадкой целиком — промежуточные города не должны теряться.
+ */
+interface FlightRouteStop {
+  city: string
+  airport?: string
+  terminal?: string
+}
+
+function parseFlightRouteStops(routeCol: string): FlightRouteStop[] {
+  return routeCol
+    .replace(/[*_`]/g, '')
+    .split('➔')
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const match = part.match(/^([^(]+?)\s*(?:\(([^)]*)\))?$/)
+      if (!match)
+        return { city: part }
+      const city = match[1].trim()
+      const airportSpec = match[2]?.trim()
+      if (!airportSpec)
+        return { city }
+      const [airport, terminal] = airportSpec.split(/[-\s]+/).filter(Boolean)
+      return { city, airport, terminal }
+    })
+}
+
+/**
  * Парсер авиаперелетов из файла Авиаперелеты.md
  */
 export function parseFlightsMarkdown(content: string, startDateStr: string, endDateStr?: string): Booking[] {
@@ -687,6 +727,7 @@ export function parseFlightsMarkdown(content: string, startDateStr: string, endD
     const rawRouteTitle = titleMatch ? titleMatch[1].trim() : ''
 
     const segments: FlightSegment[] = []
+    const viaRouteLabels: string[] = []
     const lines = fSec.split('\n')
 
     for (const line of lines) {
@@ -699,15 +740,21 @@ export function parseFlightsMarkdown(content: string, startDateStr: string, endD
           const depCol = cols[2]
           const arrCol = cols[3]
 
-          const citiesMatch = routeCol.match(/\*\*?([^(➔\n]+)(?:\(([^)\-]+)(?:-([^\)]+))?\))?\s*➔\s*([^(➔\n]+)(?:\(([^)\-]+)(?:-([^\)]+))?\)?)?\*\*?/)
-          if (citiesMatch) {
-            const departureCity = citiesMatch[1].trim()
-            const departureAirport = citiesMatch[2]?.trim() || 'SVO'
-            const terminalDeparture = citiesMatch[3]?.trim()
+          const routeStops = parseFlightRouteStops(routeCol)
+          if (routeStops.length >= 2) {
+            const departureStop = routeStops[0]
+            const arrivalStop = routeStops[routeStops.length - 1]
+            const departureCity = departureStop.city
+            const departureAirport = departureStop.airport || 'SVO'
+            const terminalDeparture = departureStop.terminal
 
-            const arrivalCity = citiesMatch[4].trim()
-            const arrivalAirport = citiesMatch[5]?.trim() || 'TPE'
-            const terminalArrival = citiesMatch[6]?.trim()
+            const arrivalCity = arrivalStop.city
+            const arrivalAirport = arrivalStop.airport || 'TPE'
+            const terminalArrival = arrivalStop.terminal
+
+            const viaCities = routeStops.slice(1, -1).map(stop => stop.city)
+            if (viaCities.length > 0)
+              viaRouteLabels.push(`Маршрут: ${routeStops.map(stop => stop.city).join(' ➔ ')}`)
 
             const fnMatch = flightCol.match(/([A-Z0-9]{2}\s*\d{1,4})/i)
             const flightNumber = fnMatch ? fnMatch[1].trim() : ''
@@ -751,6 +798,7 @@ export function parseFlightsMarkdown(content: string, startDateStr: string, endD
 
     if (segments.length > 0) {
       const flightPhotos = extractPhotosFromText(fSec)
+      const notes = [generalNotes, viaRouteLabels[0]].filter(Boolean).join('. ')
       bookings.push({
         id: stableId('booking-flight', segments[0]?.departureDateTime, segments.at(-1)?.arrivalDateTime, makeFlightTitle(rawRouteTitle, isOutbound, isInbound, segments)),
         type: 'flight',
@@ -759,7 +807,7 @@ export function parseFlightsMarkdown(content: string, startDateStr: string, endD
         data: {
           bookingReference: '',
           sourceUrl: sourceUrl || undefined,
-          notes: generalNotes || undefined,
+          notes: notes || undefined,
           segments,
           photos: flightPhotos.length > 0 ? flightPhotos : undefined,
           imageUrls: flightPhotos.length > 0 ? flightPhotos : undefined,

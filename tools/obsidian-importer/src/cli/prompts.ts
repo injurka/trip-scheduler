@@ -6,6 +6,7 @@ import prompts from 'prompts'
 import { colors } from '../config/colors'
 import { AIHUBMIX_MODELS, DEFAULT_AIHUBMIX_MODEL } from '../config/constants'
 import { getConfig } from '../config/loader'
+import { plural } from '../lib/plural'
 import { discoverObsidianTravelFolders, normalizeVaultPath } from '../parsers/vault'
 
 export async function promptForTargetDirectory(initialDir?: string): Promise<string> {
@@ -157,19 +158,28 @@ export async function promptForInteractiveOptions(
   let importChecklists = cliOptions.importChecklists ?? true
   let importNotes = cliOptions.importNotes ?? true
   let importSections = cliOptions.importSections ?? true
-  let importDocuments = cliOptions.importDocuments ?? true
+  let importDocuments = cliOptions.importDocuments ?? ((tripData.documents?.length || 0) > 0)
   let useLlm = cliOptions.useLlm
   let selectedModel = cliOptions.llmModel || DEFAULT_AIHUBMIX_MODEL
 
   if (!cliOptions.nonInteractive) {
+    const checklistTasksCount = tripData.checklistContent.items?.length || 0
+    const documentsCount = tripData.documents?.length || 0
+    const documentFolders = [...new Set((tripData.documents || [])
+      .map(doc => doc.folderName)
+      .filter((name): name is string => !!name))]
+    const documentsTitle = documentsCount > 0
+      ? `📁 Личные документы (${documentsCount} ${plural(documentsCount, 'файл', 'файла', 'файлов')}${documentFolders.length > 0 ? ` · ${documentFolders.join(', ')}` : ''})`
+      : '📁 Личные документы (файлов нет)'
+
     const choices = [
       { title: `🚀 Основные данные путешествия («${tripData.title}»)`, value: 'meta', selected: true },
       { title: `📅 Дни маршрута (${tripData.days.length} дн. с инфо-блоками day.meta)`, value: 'days', selected: true },
       { title: `🧩 Блоки активностей (расписание с таймлайном, локациями и галереями)`, value: 'activities', selected: true },
-      { title: `📋 Чек-листы и списки сборов (${tripData.checklistContent.items?.length || 0} задач)`, value: 'checklists', selected: true },
-      { title: `📝 Заметки и статьи (${tripData.sectionFolders.length} папок, ${tripData.rootNotes.length} корн. файлов)`, value: 'notes', selected: true },
+      { title: `📋 Чек-листы и списки сборов (${checklistTasksCount} ${plural(checklistTasksCount, 'задача', 'задачи', 'задач')})`, value: 'checklists', selected: true },
+      { title: `📝 Заметки и статьи (${tripData.sectionFolders.length} ${plural(tripData.sectionFolders.length, 'папка', 'папки', 'папок')}, ${tripData.rootNotes.length} ${plural(tripData.rootNotes.length, 'корневой файл', 'корневых файла', 'корневых файлов')})`, value: 'notes', selected: true },
       { title: `📑 Разделы-вкладки (Бронирования, Финансы, Чек-листы, Заметки, Воспоминания, Документы)`, value: 'sections', selected: true },
-      { title: `📁 Личные документы (${tripData.documents?.length || 0} файл(ов) из 00 - Файлы и документы/PrivateDocuments)`, value: 'documents', selected: true },
+      { title: documentsTitle, value: 'documents', selected: documentsCount > 0 },
     ]
 
     const modulesResp = await prompts({
@@ -241,7 +251,7 @@ export async function promptForInteractiveOptions(
           const customModelResp = await prompts({
             type: 'text',
             name: 'customModel',
-            message: 'Введите идентификатор модели (например, gemini-3.8-flash, claude-sonnet-5, gpt-5.6-terra):',
+            message: 'Введите идентификатор модели (например, gemini-3.8-flash, claude-haiku-5-5, gpt-6.2-sol):',
             initial: getConfig().defaultModel || DEFAULT_AIHUBMIX_MODEL,
           })
           if (!customModelResp.customModel) {

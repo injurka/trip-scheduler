@@ -1,5 +1,6 @@
 import type { ValidationReport } from './types'
 import { colors } from '../config/colors'
+import { plural } from '../lib/plural'
 
 export function printValidationReport(report: ValidationReport): void {
   const {
@@ -81,7 +82,7 @@ export function printValidationReport(report: ValidationReport): void {
 
   // Дни и таймлайн
   const totalMeta = days.reduce((sum, d) => sum + d.metaCount, 0)
-  console.log(`  ${colors.cyan}📅 Дни и расписание:${colors.reset}  ${days.length} дн. • ${totalActivities} активностей • ${totalMeta} инфо-блоков day.meta • ${totalLocations} локаций`)
+  console.log(`  ${colors.cyan}📅 Дни и расписание:${colors.reset}  ${days.length} дн. • ${totalActivities} ${plural(totalActivities, 'активность', 'активности', 'активностей')} • ${totalMeta} ${plural(totalMeta, 'инфо-блок', 'инфо-блока', 'инфо-блоков')} day.meta • ${totalLocations} ${plural(totalLocations, 'локация', 'локации', 'локаций')}`)
 
   // Медиа
   const mediaStatus = totalImagesMissing === 0
@@ -108,15 +109,15 @@ export function printValidationReport(report: ValidationReport): void {
 
   // Финансы
   const f = financesSummary
-  console.log(`  ${colors.cyan}💰 Смета и бюджет:${colors.reset}    ${f.transactionsCount > 0 ? `${f.categoriesCount} категорий, ${f.transactionsCount} статей на ~${f.totalRub.toLocaleString('ru-RU')} ₽` : 'нет файла сметы'}`)
+  console.log(`  ${colors.cyan}💰 Смета и бюджет:${colors.reset}    ${f.transactionsCount > 0 ? `${f.categoriesCount} ${plural(f.categoriesCount, 'категория', 'категории', 'категорий')}, ${f.transactionsCount} ${plural(f.transactionsCount, 'статья', 'статьи', 'статей')} на ~${f.totalRub.toLocaleString('ru-RU')} ₽` : 'нет файла сметы'}`)
 
   // Чек-листы
   const c = checklistsSummary
-  console.log(`  ${colors.cyan}📋 Чек-листы:${colors.reset}         ${c.tasksCount > 0 ? `${c.tabsCount} вкладок, ${c.groupsCount} групп, ${c.tasksCount} пунктов (цен: ${c.tasksWithCost}, локаций: ${c.tasksWithLocation})` : 'нет чек-листов'}`)
+  console.log(`  ${colors.cyan}📋 Чек-листы:${colors.reset}         ${c.tasksCount > 0 ? `${c.tabsCount} ${plural(c.tabsCount, 'вкладка', 'вкладки', 'вкладок')}, ${c.groupsCount} ${plural(c.groupsCount, 'группа', 'группы', 'групп')}, ${c.tasksCount} ${plural(c.tasksCount, 'пункт', 'пункта', 'пунктов')} (цен: ${c.tasksWithCost}, локаций: ${c.tasksWithLocation})` : 'нет чек-листов'}`)
 
   // Документы
   if (documentsSummary && documentsSummary.documentsCount > 0) {
-    console.log(`  ${colors.cyan}📁 Документы:${colors.reset}         ${documentsSummary.documentsCount} файл(ов)${documentsSummary.foldersCount > 0 ? ` (${documentsSummary.foldersCount} папок)` : ''} [личные документы]`)
+    console.log(`  ${colors.cyan}📁 Документы:${colors.reset}         ${documentsSummary.documentsCount} ${plural(documentsSummary.documentsCount, 'файл', 'файла', 'файлов')}${documentsSummary.foldersCount > 0 ? ` (${documentsSummary.foldersCount} ${plural(documentsSummary.foldersCount, 'папка', 'папки', 'папок')})` : ''} [личные документы]`)
   }
 
   // 4. Посуточная диагностика дней

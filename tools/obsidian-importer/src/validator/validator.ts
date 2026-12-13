@@ -548,17 +548,18 @@ export function validateObsidianVault(context: ValidationScopeContext, startDate
   }
 
   // 5. Валидация бронирований (03 - Бронирования/*)
-  const bookingsData = parseObsidianBookings(tripRoot, startDate.toISOString().split('T')[0])
+  const tripEndDate = frontmatter.endDate ? new Date(frontmatter.endDate) : new Date(startDate)
+  if (!frontmatter.endDate) {
+    tripEndDate.setDate(tripEndDate.getDate() + Math.max(0, daySummaries.length - 1))
+  }
+  // Конец маршрута нужен парсеру: без него даты «5 янв» в обратных рейсах разрешаются от старта поездки.
+  const bookingsData = parseObsidianBookings(tripRoot, startDate.toISOString().split('T')[0], tripEndDate.toISOString().split('T')[0])
   const hotelsCount = bookingsData.bookings.filter(b => b.type === 'hotel').length
   const flightsCount = bookingsData.bookings.filter(b => b.type === 'flight').length
   const trainsCount = bookingsData.bookings.filter(b => b.type === 'train').length
   const carsCount = bookingsData.bookings.filter(b => b.type === 'car').length
   const attractionsCount = bookingsData.bookings.filter(b => b.type === 'attraction').length
   const othersCount = bookingsData.bookings.filter(b => b.type === 'other').length
-  const tripEndDate = frontmatter.endDate ? new Date(frontmatter.endDate) : new Date(startDate)
-  if (!frontmatter.endDate) {
-    tripEndDate.setDate(tripEndDate.getDate() + Math.max(0, daySummaries.length - 1))
-  }
   // Ground transport can start the evening before the first itinerary day.
   const earliestAllowedBookingDate = new Date(startDate)
   earliestAllowedBookingDate.setDate(earliestAllowedBookingDate.getDate() - 1)

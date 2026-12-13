@@ -27,6 +27,7 @@ import { batchUploadTripImages, collectTripImagePaths } from '../lib/image-uploa
 import { resolveCityIds } from '../lib/import-trip'
 import { generateActivitiesViaDirectLlm, mergeLlmActivitiesWithRawMarkdown } from '../lib/llm'
 import { createMetroActivityResolver } from '../lib/metro-resolver'
+import { plural } from '../lib/plural'
 import { readDocumentFolders } from '../lib/section-content'
 import { stableId } from '../lib/stable-id'
 import { getErrorMessage } from '../lib/value-guards'
@@ -165,8 +166,17 @@ export async function runImport(): Promise<void> {
   const bookingsTotal = tripData.bookingsContent?.bookings?.length || 0
   const bookingsWithPhotos = (tripData.bookingsContent?.bookings || []).filter(b => (b.data.photos?.length ?? 0) > 0).length
   const totalPhotosCount = (tripData.bookingsContent?.bookings || []).reduce((sum: number, b) => sum + ((b.data)?.photos?.length || 0), 0)
-  const financesTotalRub = (tripData.financesContent?.transactions || []).reduce((sum, t) => sum + (t.amount || 0), 0)
-  const transactionsCount = tripData.financesContent?.transactions?.length || 0
+  const financeTransactions = tripData.financesContent?.transactions || []
+  const transactionsTotalRub = financeTransactions.reduce((sum, t) => sum + (t.amount || 0), 0)
+  const transactionsCount = financeTransactions.length
+  const declaredBudgetRub = tripData.financesContent?.settings?.totalBudget
+  // Объявленный бюджет включает конверты категорий (например, дневное питание),
+  // которые импортируются лимитами, а не транзакциями. Превью не должно
+  // выдавать сумму транзакций за весь бюджет.
+  const budgetRub = declaredBudgetRub && declaredBudgetRub > 0 ? declaredBudgetRub : transactionsTotalRub
+  const budgetSummary = transactionsCount > 0
+    ? `${transactionsCount} ${plural(transactionsCount, 'статья', 'статьи', 'статей')} на ~${budgetRub.toLocaleString('ru-RU')} ₽${budgetRub !== transactionsTotalRub ? ` (транзакции: ${transactionsTotalRub.toLocaleString('ru-RU')} ₽)` : ''}`
+    : (budgetRub > 0 ? `бюджет на ~${budgetRub.toLocaleString('ru-RU')} ₽` : 'нет статей')
 
   console.log(`\n${colors.green}✔ Найдено в структуре Obsidian:${colors.reset}`)
   console.log(`  • Название:        ${colors.bright}${tripData.title}${colors.reset}`)
@@ -180,7 +190,7 @@ export async function runImport(): Promise<void> {
   console.log(`  • Корневых файлов: ${tripData.rootNotes.length}`)
   console.log(`  • Папок с файлами: ${tripData.sectionFolders.length} (${tripData.sectionFolders.reduce((acc, f) => acc + f.files.length, 0)} файлов)`)
   console.log(`  • Бронирований:    ${bookingsTotal}${totalPhotosCount > 0 ? ` (${totalPhotosCount} фото в ${bookingsWithPhotos} бронях)` : ''}`)
-  console.log(`  • Смета и бюджет:  ${transactionsCount} статей на ~${financesTotalRub.toLocaleString('ru-RU')} ₽`)
+  console.log(`  • Смета и бюджет:  ${budgetSummary}`)
   console.log(`  • Задач чек-листа: ${tripData.checklistContent.items?.length || 0} (в ${tripData.checklistFilesCount} файлах)`)
 
   if (cliOptions.dryRun) {
@@ -199,15 +209,26 @@ export async function runImport(): Promise<void> {
     selectedModel,
   } = await promptForInteractiveOptions(cliOptions, tripData)
 
+  const hasDirectLlmKey = !!(process.env.AI_HUBMIX_KEY || process.env.OPENAI_API_KEY)
+  const checklistItemsCount = tripData.checklistContent.items?.length || 0
+  const documentsCount = tripData.documents?.length || 0
+  const metaBadgesCount = tripData.days.reduce((acc, day) => acc + day.meta.length, 0)
+  const llmKeyWarning = importActivities && useLlm && !hasDirectLlmKey
+    ? `⚠ Ключ AI_HUBMIX/OPENAI_API_KEY не задан: прямой вызов ${selectedModel} пропускается, будет серверный LLM или встроенный парсер.`
+    : undefined
+
   if (cliOptions.dryRun) {
     console.log(`\n${colors.bright}Выбранные модули:${colors.reset}`)
     console.log(`  • Путешествие:    ${importTripMeta ? 'Да' : 'Нет'}`)
-    console.log(`  • Дни маршрута:   ${importDays ? `Да (${tripData.days.length} дн., ${tripData.days.reduce((acc, d) => acc + d.meta.length, 0)} инфо-блоков day.meta)` : 'Нет'}`)
-    console.log(`  • Активности:     ${importActivities ? `Да (LLM: ${selectedModel})` : 'Нет'}`)
-    console.log(`  • Чек-листы:      ${importChecklists ? `Да (${tripData.checklistContent.items?.length || 0} задач)` : 'Нет'}`)
-    console.log(`  • Заметки:        ${importNotes ? `Да (${tripData.sectionFolders.length} папок)` : 'Нет'}`)
+    console.log(`  • Дни маршрута:   ${importDays ? `Да (${tripData.days.length} дн., ${metaBadgesCount} ${plural(metaBadgesCount, 'инфо-блок', 'инфо-блока', 'инфо-блоков')} day.meta)` : 'Нет'}`)
+    console.log(`  • Активности:     ${importActivities ? `Да (${useLlm ? `LLM: ${selectedModel}` : 'встроенный парсер'})` : 'Нет'}`)
+    console.log(`  • Чек-листы:      ${importChecklists ? `Да (${checklistItemsCount} ${plural(checklistItemsCount, 'задача', 'задачи', 'задач')})` : 'Нет'}`)
+    console.log(`  • Заметки:        ${importNotes ? `Да (${tripData.sectionFolders.length} ${plural(tripData.sectionFolders.length, 'папка', 'папки', 'папок')})` : 'Нет'}`)
     console.log(`  • Разделы:        ${importSections ? 'Да' : 'Нет'}`)
-    console.log(`  • Документы:      ${importDocuments ? `Да (${tripData.documents?.length || 0} файлов)` : 'Нет'}`)
+    console.log(`  • Документы:      ${importDocuments ? `Да (${documentsCount} ${plural(documentsCount, 'файл', 'файла', 'файлов')})` : 'Нет'}`)
+
+    if (llmKeyWarning)
+      console.log(`\n${colors.yellow}${llmKeyWarning}${colors.reset}`)
 
     if (tripData.documents && tripData.documents.length > 0) {
       console.log(`\n${colors.bright}📁 Документы поездки, которые будут загружены (${tripData.documents.length} шт.):${colors.reset}`)
@@ -221,7 +242,7 @@ export async function runImport(): Promise<void> {
     if (tripData.days.length > 0) {
       console.log(`\n${colors.bright}📅 Дни маршрута и распарсенные инфо-блоки (day.meta):${colors.reset}`)
       for (const d of tripData.days) {
-        console.log(`  [День ${d.dayNumber}: ${d.title}] (${d.meta.length} инфо-блоков)`)
+        console.log(`  [День ${d.dayNumber}: ${d.title}] (${d.meta.length} ${plural(d.meta.length, 'инфо-блок', 'инфо-блока', 'инфо-блоков')})`)
         for (const m of d.meta) {
           console.log(`    - 🏷️ ${m.title}${m.subtitle ? ` -> ${m.subtitle}` : ''}`)
         }
@@ -233,24 +254,30 @@ export async function runImport(): Promise<void> {
       for (const tab of tripData.checklistContent.tabs) {
         const tabItems = tripData.checklistContent.items?.filter(i => i.type === tab.id) || []
         const tabGroups = tripData.checklistContent.groups?.filter(g => g.type === tab.id) || []
-        console.log(`  [Вкладка: ${tab.name}] (${tabGroups.length} групп, ${tabItems.length} задач)`)
+        console.log(`  [Вкладка: ${tab.name}] (${tabGroups.length} ${plural(tabGroups.length, 'группа', 'группы', 'групп')}, ${tabItems.length} ${plural(tabItems.length, 'задача', 'задачи', 'задач')})`)
       }
     }
 
-    if (tripData.financesContent?.transactions && tripData.financesContent.transactions.length > 0) {
-      const totalRub = tripData.financesContent.transactions.reduce((sum, t) => sum + (t.amount || 0), 0)
-      console.log(`\n${colors.bright}💰 Смета и плановые расходы (${tripData.financesContent.transactions.length} статей на ~${totalRub.toLocaleString('ru-RU')} ₽):${colors.reset}`)
-      for (const t of tripData.financesContent.transactions.slice(0, 6)) {
+    if (transactionsCount > 0) {
+      console.log(`\n${colors.bright}💰 Статьи расходов к импорту (${transactionsCount} ${plural(transactionsCount, 'статья', 'статьи', 'статей')} на ~${transactionsTotalRub.toLocaleString('ru-RU')} ₽):${colors.reset}`)
+      for (const t of financeTransactions.slice(0, 6)) {
         console.log(`  • [${t.amount.toLocaleString('ru-RU')} ₽] ${t.title}${t.notes ? ` (${t.notes})` : ''}`)
       }
-      if (tripData.financesContent.transactions.length > 6) {
-        console.log(`  ${colors.dim}... и ещё ${tripData.financesContent.transactions.length - 6} статей расходов${colors.reset}`)
+      if (transactionsCount > 6) {
+        const rest = transactionsCount - 6
+        console.log(`  ${colors.dim}... и ещё ${rest} ${plural(rest, 'статья', 'статьи', 'статей')} расходов${colors.reset}`)
+      }
+      if (declaredBudgetRub && Math.abs(declaredBudgetRub - transactionsTotalRub) > 1) {
+        console.log(`  ${colors.dim}Бюджет поездки по смете: ~${declaredBudgetRub.toLocaleString('ru-RU')} ₽. Расхождение ${Math.abs(declaredBudgetRub - transactionsTotalRub).toLocaleString('ru-RU')} ₽ — лимиты категорий (например, дневное питание), которые импортируются лимитом, а не транзакциями.${colors.reset}`)
       }
     }
 
     console.log(`\n${colors.green}✅ Предпросмотр завершен.${colors.reset}\n`)
     return
   }
+
+  if (llmKeyWarning)
+    console.log(`\n${colors.yellow}${llmKeyWarning}${colors.reset}`)
 
   const { email, password } = await promptForCredentials(cliOptions)
   const api = new ApiClient(cliOptions.apiUrl, {
@@ -609,7 +636,7 @@ export async function runImport(): Promise<void> {
               meta: day.meta,
               note: stripFrontmatter(day.rawContent),
             })
-            console.log(`    ${colors.cyan}🏷️  Добавлено ${day.meta.length} инфо-блоков day.meta${colors.reset}`)
+            console.log(`    ${colors.cyan}🏷️  Добавлено ${day.meta.length} ${plural(day.meta.length, 'инфо-блок', 'инфо-блока', 'инфо-блоков')} day.meta${colors.reset}`)
           }
           catch (metaErr) {
             recordError(`day.meta дня ${day.dayNumber}`, metaErr)
