@@ -157,6 +157,7 @@ function handleGoToPlan() {
           <KitImage
             :src="item.image?.variants?.medium || item.image?.url"
             :thumbhash="item.image?.variants?.thumbhash || item.image?.metadata?.thumbhash"
+            show-loading-indicator
             object-fit="cover"
             class="photo-img"
           />
@@ -427,6 +428,10 @@ function handleGoToPlan() {
   align-items: flex-end;
   justify-content: space-between;
   padding: 8px;
+
+  .photo-card:has(.image-load-status) & {
+    padding-right: 42px;
+  }
 }
 
 .overlay-icon {

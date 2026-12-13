@@ -257,6 +257,15 @@ function clearImageLoaderTimeout(index: number) {
   }
 }
 
+function startImageLoaderTimeout(index: number, state: ImageLoadState) {
+  clearImageLoaderTimeout(index)
+  loaderTimeouts.set(index, setTimeout(() => {
+    if (toRaw(imageLoadStates[index]) === toRaw(state) && !state.loaded && !state.error)
+      imageLoadStates[index].loader = true
+    loaderTimeouts.delete(index)
+  }, 500))
+}
+
 function getImageUrl(image: ImageViewerImage, quality: ImageQuality): string {
   if (!image)
     return ''
@@ -317,6 +326,7 @@ function retryImage(index: number) {
   state.error = false
   state.loaded = false
   state.attempt++
+  startImageLoaderTimeout(index, state)
 }
 
 function handleVideoLoadedMetadata(index: number, event: Event) {
@@ -406,7 +416,6 @@ watch(() => visibleIndices.value.map((index) => {
     const old = imageLoadStates[request.index]
     if (old?.identity === request.identity && old.url === request.url)
       continue
-    clearImageLoaderTimeout(request.index)
     const sameImage = old?.identity === request.identity
     const state: ImageLoadState = {
       ...request,
@@ -418,11 +427,7 @@ watch(() => visibleIndices.value.map((index) => {
       attempt: 0,
     }
     imageLoadStates[request.index] = state
-    loaderTimeouts.set(request.index, setTimeout(() => {
-      if (toRaw(imageLoadStates[request.index]) === state && !state.loaded && !state.error)
-        imageLoadStates[request.index].loader = true
-      loaderTimeouts.delete(request.index)
-    }, 500))
+    startImageLoaderTimeout(request.index, state)
   }
   // Cached images can complete before Vue attaches a load listener.
   nextTick(() => {
@@ -768,8 +773,7 @@ onUnmounted(() => {
                       <div
                         v-if="!isVideoImage(images[i]) && !imageLoadStates[i]?.loaded && !imageLoadStates[i]?.error && !hasPreview(i)"
                         class="viewer-empty-placeholder"
-                        role="status"
-                        aria-label="Загрузка изображения"
+                        aria-hidden="true"
                       >
                         <Icon icon="mdi:image-outline" width="32" height="32" />
                       </div>
@@ -794,13 +798,6 @@ onUnmounted(() => {
                         :loading="i === currentIndex ? 'eager' : 'lazy'"
                         @load="e => handlePreviewLoad(i, e)"
                       >
-                      <button
-                        v-if="!isVideoImage(images[i]) && imageLoadStates[i]?.error && hasPreview(i)"
-                        class="preview-retry"
-                        @click.stop="retryImage(i)"
-                      >
-                        Не удалось загрузить полное качество. Повторить
-                      </button>
                       <KitVideoPlayer
                         v-if="isVideoImage(images[i]) && i === currentIndex"
                         v-show="!imageLoadStates[i]?.error"
@@ -863,6 +860,27 @@ onUnmounted(() => {
                   </div>
                 </div>
               </div>
+
+              <template v-if="currentImage && !isCurrentVideo">
+                <button
+                  v-if="imageLoadStates[currentIndex]?.error && hasPreview(currentIndex)"
+                  type="button"
+                  class="image-load-status preview-retry"
+                  title="Не удалось загрузить фото в выбранном качестве. Повторить"
+                  aria-label="Повторить загрузку фото в выбранном качестве"
+                  @click.stop="retryImage(currentIndex)"
+                >
+                  <Icon icon="mdi:refresh" aria-hidden="true" />
+                </button>
+                <span
+                  v-else-if="imageLoadStates[currentIndex]?.loader"
+                  class="image-load-status image-loading-indicator"
+                  role="status"
+                  aria-label="Загружается фото в выбранном качестве"
+                >
+                  <Icon icon="mdi:loading" aria-hidden="true" />
+                </span>
+              </template>
 
               <button
                 v-if="(hasMultipleImages || hasPrevPage) && transform.scale <= minZoom"
@@ -1153,20 +1171,50 @@ onUnmounted(() => {
   }
 }
 
-.preview-retry {
+.image-load-status {
   position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 11;
-  max-width: 90%;
-  padding: 8px 12px;
-  border: 1px solid #777;
-  border-radius: 8px;
-  background: #222;
+  right: calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+  bottom: calc(78px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(18, 18, 20, 0.68);
   color: #fff;
-  line-height: 1.4;
+  line-height: 1;
+}
+
+.image-loading-indicator {
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+  pointer-events: none;
+
+  svg {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: spin 0.9s linear infinite;
+    }
+  }
+}
+
+.preview-retry {
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
   cursor: pointer;
+
+  &:hover {
+    background: rgba(18, 18, 20, 0.9);
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 }
 
 .thumbnail-thumbhash-placeholder {

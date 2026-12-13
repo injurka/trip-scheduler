@@ -7,6 +7,7 @@ const wrappers: ReturnType<typeof mount>[] = []
 afterEach(() => {
   wrappers.forEach(wrapper => wrapper.unmount())
   wrappers.length = 0
+  vi.useRealTimers()
 })
 function render(variants: Record<string, string> = { small: '/small.jpg', large: '/large.jpg' }) {
   const wrapper = mount(KitImageViewer, {
@@ -18,21 +19,29 @@ function render(variants: Record<string, string> = { small: '/small.jpg', large:
 }
 
 describe('progressive photo loading', () => {
-  it('shows the small variant without an overlay and retains it on failure and retry', async () => {
+  it('shows a delayed loading indicator and keeps the small variant through failure and retry', async () => {
+    vi.useFakeTimers()
     const wrapper = render()
     expect(wrapper.find('.viewer-preview').attributes('src')).toBe('/small.jpg')
     await wrapper.find('.viewer-preview').trigger('load')
     expect(wrapper.find('.viewer-preview').classes()).toContain('loaded')
     expect(wrapper.find('.shimmer-container').exists()).toBe(false)
+    expect(wrapper.find('.image-loading-indicator').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(wrapper.find('.image-loading-indicator').exists()).toBe(true)
     const failedImage = wrapper.find('.viewer-image')
     await failedImage.trigger('error')
+    expect(wrapper.find('.image-loading-indicator').exists()).toBe(false)
     expect(wrapper.find('.viewer-preview').classes()).toContain('loaded')
     expect(wrapper.find('.image-error').exists()).toBe(false)
     await wrapper.find('.preview-retry').trigger('click')
     expect(wrapper.find('.preview-retry').exists()).toBe(false)
     await failedImage.trigger('error')
     expect(wrapper.find('.preview-retry').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(wrapper.find('.image-loading-indicator').exists()).toBe(true)
     await wrapper.find('.viewer-image').trigger('load')
+    expect(wrapper.find('.image-loading-indicator').exists()).toBe(false)
     expect(wrapper.find('.viewer-image').classes()).toContain('loaded')
   })
 

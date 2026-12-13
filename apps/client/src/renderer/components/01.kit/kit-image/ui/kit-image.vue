@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Icon } from '@iconify/vue'
 import { AspectRatio } from 'reka-ui'
 import { computed, nextTick, onBeforeUnmount, onMounted, readonly, ref, watch } from 'vue'
 import smthWrongImage from '~/assets/images/smth-wrong.png'
@@ -24,13 +25,15 @@ interface Props {
    */
   thumbhash?: string | null
   /**
-   * URL оригинального изображения (используется как фоллбэк).
+   * URL изображения, используемый напрямую при отключённых адаптивных вариантах.
    */
   src?: string
   alt?: string
   aspectRatio?: number
   objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down'
   loading?: 'lazy' | 'eager'
+  responsive?: boolean
+  showLoadingIndicator?: boolean
   /**
    * Таймаут в миллисекундах, после которого загрузка считается неудачной.
    * Установлено в 0 (отключено) по умолчанию, чтобы избежать ложных ошибок при медленном интернете.
@@ -46,6 +49,8 @@ const props = withDefaults(defineProps<Props>(), {
   aspectRatio: undefined,
   objectFit: 'cover',
   loading: 'lazy',
+  responsive: true,
+  showLoadingIndicator: false,
   loadTimeout: 0,
 })
 
@@ -67,6 +72,8 @@ const cachedSrc = ref<string | null>(null)
 let cacheRequest = 0
 const imageRef = ref<HTMLImageElement | null>(null)
 const loadTimeoutId = ref<ReturnType<typeof setTimeout> | undefined>()
+const indicatorTimeoutId = ref<ReturnType<typeof setTimeout> | undefined>()
+const isIndicatorVisible = ref(false)
 const imageObserver = ref<IntersectionObserver | undefined>()
 
 const resolvedVariants = computed(() => {
@@ -80,8 +87,16 @@ const resolvedVariants = computed(() => {
   }
 })
 const resolvedSrc = computed(() => resolveApiUrl(props.src))
+const useResponsiveSources = computed(() => isOnline.value && !cachedSrc.value && props.responsive)
+const previewSrc = computed(() => {
+  const { small, medium, large } = resolvedVariants.value
+  const targets = props.responsive ? [medium, large] : [resolvedSrc.value]
+
+  return isOnline.value && targets.some(url => url && url !== small) ? small : undefined
+})
 const imageSourceKey = computed(() => JSON.stringify([
   isOnline.value,
+  props.responsive,
   resolvedSrc.value,
   resolvedVariants.value.small,
   resolvedVariants.value.medium,
@@ -112,7 +127,7 @@ watch(imageSourceKey, () => {
   isAborted.value = false
   retryCount.value = 0
   cleanupObserver()
-  clearLoadTimeout()
+  clearLoadTimers()
 
   if (!isOnline.value) {
     void restoreCachedImage().then((restored) => {
@@ -138,7 +153,7 @@ watch(imageSourceKey, () => {
       }
 
       if (props.loading === 'eager') {
-        setLoadTimeout()
+        startLoadTimers()
       }
       else {
         setupIntersectionObserver()
@@ -163,7 +178,7 @@ function retry() {
         }
 
         if (props.loading === 'eager') {
-          setLoadTimeout()
+          startLoadTimers()
         }
         else {
           setupIntersectionObserver()
@@ -211,7 +226,7 @@ function handleLoad(event?: Event) {
   if ((event && event.target !== imageRef.value) || isAborted.value)
     return
 
-  clearLoadTimeout()
+  clearLoadTimers()
   cleanupObserver()
   isLoading.value = false
   hasError.value = false
@@ -228,25 +243,30 @@ async function handleError(event?: Event) {
   if (sourceKey !== imageSourceKey.value)
     return
 
-  clearLoadTimeout()
+  clearLoadTimers()
   cleanupObserver()
   isLoading.value = false
   hasError.value = true
 }
 function handleTimeout() {
-  clearLoadTimeout()
+  clearLoadTimers()
   isAborted.value = true
   isLoading.value = false
   hasError.value = true
 }
-function clearLoadTimeout() {
-  if (loadTimeoutId.value) {
-    clearTimeout(loadTimeoutId.value)
-    loadTimeoutId.value = undefined
-  }
+function clearLoadTimers() {
+  clearTimeout(loadTimeoutId.value)
+  clearTimeout(indicatorTimeoutId.value)
+  isIndicatorVisible.value = false
 }
-function setLoadTimeout() {
-  clearLoadTimeout()
+function startLoadTimers() {
+  clearLoadTimers()
+
+  if (props.showLoadingIndicator) {
+    indicatorTimeoutId.value = setTimeout(() => {
+      isIndicatorVisible.value = isLoading.value
+    }, 500)
+  }
 
   if (props.loadTimeout > 0) {
     loadTimeoutId.value = setTimeout(() => {
@@ -265,7 +285,7 @@ function setupIntersectionObserver() {
   imageObserver.value = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
-        setLoadTimeout()
+        startLoadTimers()
         cleanupObserver()
       }
     })
@@ -293,7 +313,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   releaseCachedSrc()
-  clearLoadTimeout()
+  clearLoadTimers()
   cleanupObserver()
 })
 </script>
@@ -335,9 +355,9 @@ onBeforeUnmount(() => {
       </transition>
 
       <img
-        v-if="isOnline && resolvedVariants.small && (resolvedVariants.medium || resolvedVariants.large) && (isLoading || hasError)"
-        :key="resolvedVariants.small"
-        :src="resolvedVariants.small"
+        v-if="previewSrc && (isLoading || hasError)"
+        :key="imageSourceKey"
+        :src="previewSrc"
         class="image-preview"
         :class="{ 'is-loaded': previewLoaded }"
         :style="{ objectFit: props.objectFit }"
@@ -346,33 +366,25 @@ onBeforeUnmount(() => {
         aria-hidden="true"
         @load="previewLoaded = true"
       >
-      <KitBtn
-        v-if="hasError"
-        class="image-retry"
-        size="xs"
-        icon="mdi:refresh"
-        aria-label="Повторить загрузку изображения"
-        @click.stop="retry"
-      />
       <picture v-if="src && !isAborted" :key="`${imageSourceKey}:${retryCount}`">
         <source
-          v-if="isOnline && !cachedSrc && resolvedVariants.large"
+          v-if="useResponsiveSources && resolvedVariants.large"
           :srcset="resolvedVariants.large"
           media="(min-width: 1200px)"
         >
         <source
-          v-if="isOnline && !cachedSrc && resolvedVariants.medium"
+          v-if="useResponsiveSources && resolvedVariants.medium"
           :srcset="resolvedVariants.medium"
           media="(min-width: 600px)"
         >
         <source
-          v-if="isOnline && !cachedSrc && resolvedVariants.small"
+          v-if="useResponsiveSources && resolvedVariants.small"
           :srcset="resolvedVariants.small"
         >
 
         <img
           ref="imageRef"
-          :src="cachedSrc || (isOnline ? resolvedVariants.small || resolvedSrc : undefined)"
+          :src="cachedSrc || (isOnline ? (useResponsiveSources && resolvedVariants.small) || resolvedSrc : undefined)"
           class="image"
           :alt="alt"
           :loading="loading"
@@ -382,6 +394,25 @@ onBeforeUnmount(() => {
           @error="handleError"
         >
       </picture>
+      <KitBtn
+        v-if="hasError"
+        class="image-load-status image-retry"
+        size="xs"
+        color="secondary"
+        variant="text"
+        icon="mdi:refresh"
+        aria-label="Повторить загрузку изображения"
+        title="Повторить загрузку изображения"
+        @click.stop="retry"
+      />
+      <span
+        v-else-if="showLoadingIndicator && isIndicatorVisible"
+        class="image-load-status image-loading-indicator"
+        role="status"
+        aria-label="Загружается изображение"
+      >
+        <Icon icon="mdi:loading" aria-hidden="true" />
+      </span>
     </div>
   </component>
 </template>
@@ -435,11 +466,49 @@ onBeforeUnmount(() => {
     }
   }
 
-  .image-retry {
+  .image-load-status {
     position: absolute;
     right: 8px;
     bottom: 8px;
-    z-index: 1;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(18, 18, 20, 0.68);
+    color: #fff;
+    line-height: 1;
+  }
+
+  .image-loading-indicator {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+    pointer-events: none;
+
+    svg {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: kit-image-loading-spin 0.9s linear infinite;
+      }
+    }
+  }
+
+  .image-retry {
+    width: 28px;
+    height: 28px;
+
+    &:hover:not(:disabled) {
+      background: rgba(18, 18, 20, 0.9);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
   }
 
   .image {
@@ -464,6 +533,12 @@ onBeforeUnmount(() => {
     height: 50%;
     object-fit: contain;
     opacity: 0.5;
+  }
+}
+
+@keyframes kit-image-loading-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 </style>

@@ -148,6 +148,7 @@ function saveComment() {
         v-else
         :src="memory.image?.url"
         :variants="memory.image?.variants"
+        show-loading-indicator
         class="card-image"
         :alt="comment || 'Фото для сортировки'"
       />

@@ -199,6 +199,8 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
           v-else
           :src="imageSrcForRender"
           :variants="imageSource.variants"
+          :responsive="!isMorphed && !isFullScreen"
+          show-loading-indicator
           object-fit="cover"
         />
 
@@ -926,6 +928,14 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
       background-color: transparent;
     }
   }
+}
+
+.photo-wrapper:has(.image-load-status) .memory-comment-overlay {
+  padding-right: 42px;
+}
+
+.photo-wrapper:has(.image-load-status) .memory-actions {
+  right: 42px;
 }
 
 .memory-actions {
