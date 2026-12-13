@@ -681,7 +681,7 @@ onUnmounted(() => {
       >
         <div class="viewer-wrapper">
           <Transition name="controls-fade">
-            <div v-show="areControlsVisible" class="viewer-header">
+            <div v-show="areControlsVisible" class="viewer-header" :class="{ 'has-visible-ui': isUiVisible }">
               <div class="header-content-wrapper">
                 <div class="header-left">
                   <div v-if="showCounter && hasMultipleImages && isUiVisible" class="viewer-counter">
@@ -1053,7 +1053,10 @@ onUnmounted(() => {
   padding: calc(20px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 20px 20px;
   z-index: 10;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 100%);
+
+  &.has-visible-ui {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 100%);
+  }
 
   & > * {
     pointer-events: auto;

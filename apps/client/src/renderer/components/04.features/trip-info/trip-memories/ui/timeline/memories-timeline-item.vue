@@ -49,15 +49,17 @@ const {
 const sharedViewer = inject(SHARED_VIEWER_KEY)
 const { getSelectedDay } = storeToRefs(tripData)
 const photoWrapperRef = ref<HTMLElement | null>(null)
+const morphPlaceholderRef = ref<HTMLElement | null>(null)
 
 const {
   isMorphed,
   morphStyle,
-  placeholderStyle,
   enterMorph,
   leaveMorph,
-} = useMorph(photoWrapperRef)
+} = useMorph(photoWrapperRef, morphPlaceholderRef)
 
+const morphTriggerRef = ref<HTMLButtonElement | null>(null)
+let restoreMorphFocus = false
 const timeEditorRef = ref<HTMLElement | null>(null)
 const ratingMenuRef = ref<HTMLElement | null>(null)
 const videoRef = ref<HTMLVideoElement | null>(null)
@@ -107,10 +109,23 @@ const imageSrcForRender = computed(() => {
     : imageSource.value.variants.small
 })
 
-watch(() => props.isFullScreen, () => {
-  if (isMorphed.value)
+watch([() => props.isFullScreen, isDesktop], ([isFullScreen, desktop]) => {
+  if (isMorphed.value && (isFullScreen || !desktop))
     leaveMorph()
-})
+}, { flush: 'post' })
+
+watch(isMorphed, (morphed) => {
+  if (!restoreMorphFocus)
+    return
+
+  if (morphed) {
+    photoWrapperRef.value?.focus({ preventScroll: true })
+  }
+  else {
+    morphTriggerRef.value?.focus({ preventScroll: true })
+    restoreMorphFocus = false
+  }
+}, { flush: 'post' })
 
 function handleVideoMouseEnter() {
   if (videoRef.value && !isMorphed.value && !props.isFullScreen) {
@@ -129,8 +144,8 @@ function setQuality(quality: ImageQuality) {
   preferredQuality.value = quality
 }
 function handleMorphTrigger() {
-  if (isDesktop.value && photoWrapperRef.value)
-    enterMorph()
+  restoreMorphFocus = morphTriggerRef.value?.matches(':focus-visible') ?? false
+  enterMorph()
 }
 function handleWrapperClick() {
   if (isMorphed.value) {
@@ -172,13 +187,18 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
     }"
   >
     <template v-if="memory.imageId && memory?.image?.url">
-      <div v-if="isMorphed" class="morph-placeholder" :style="placeholderStyle" />
+      <div
+        v-if="isMorphed"
+        ref="morphPlaceholderRef"
+        class="morph-placeholder"
+      />
 
       <div
         ref="photoWrapperRef"
         class="photo-wrapper"
         :class="{ morphed: isMorphed }"
-        :style="isMorphed ? morphStyle : {}"
+        :style="isMorphed ? morphStyle : undefined"
+        :tabindex="isMorphed ? -1 : undefined"
         @click="handleWrapperClick"
       >
         <video
@@ -197,10 +217,12 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
         />
         <KitImage
           v-else
+          class="timeline-photo"
           :src="imageSrcForRender"
           :variants="imageSource.variants"
           :responsive="!isMorphed && !isFullScreen"
           show-loading-indicator
+          smooth-loading
           object-fit="cover"
         />
 
@@ -210,13 +232,15 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
 
         <button
           v-if="isDesktop && !isFullScreen && !isMorphed"
+          ref="morphTriggerRef"
+          type="button"
           class="morph-trigger-btn"
           @click.stop="handleMorphTrigger"
         >
-          <div class="icon-wrapper">
+          <span class="icon-wrapper" aria-hidden="true">
             <Icon :icon="isVideo ? 'mdi:play-circle-outline' : 'mdi:eye-outline'" class="morph-icon" />
-          </div>
-          <span>{{ isVideo ? 'Развернуть' : 'Приблизить' }}</span>
+          </span>
+          <span class="morph-label">{{ isVideo ? 'Развернуть' : 'Приблизить' }}</span>
         </button>
 
         <div v-if="isMorphed && !isVideo" class="quality-controls" @click.stop>
@@ -456,14 +480,22 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
   }
 }
 
+.morph-placeholder,
+.photo-wrapper {
+  width: 100%;
+  height: 100%;
+
+  .is-unsorted & {
+    height: 200px;
+  }
+}
+
 .morph-placeholder {
   flex-shrink: 0;
   background-color: var(--bg-secondary-color);
 }
 
 .photo-wrapper {
-  width: 100%;
-  height: 100%;
   position: relative;
   overflow: hidden;
   border-radius: var(--r-m);
@@ -477,19 +509,21 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
     border-radius: var(--r-s);
   }
 
-  .is-unsorted & {
-    height: 200px;
+  .timeline-photo {
+    isolation: isolate;
   }
 
-  :deep(img),
-  .timeline-video {
-    transition: transform 0.3s ease;
-  }
+  @media (prefers-reduced-motion: no-preference) {
+    .timeline-photo,
+    .timeline-video {
+      transition: transform 0.3s ease;
+    }
 
-  @include hover {
-    &:not(.morphed) :deep(img),
-    &:not(.morphed) .timeline-video {
-      transform: scale(1.05);
+    @include hover {
+      &:not(.morphed) .timeline-photo,
+      &:not(.morphed) .timeline-video {
+        transform: scale(1.05);
+      }
     }
   }
 }
@@ -685,12 +719,12 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   border-radius: 32px;
+  box-sizing: border-box;
   width: 32px;
   height: 32px;
   padding: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   cursor: zoom-in;
   color: white;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -701,42 +735,57 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
     background-color 0.2s ease;
 
   .icon-wrapper {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    flex: 0 0 30px;
   }
 
-  span {
+  .morph-label {
+    flex: none;
     opacity: 0;
     white-space: nowrap;
-    max-width: 0;
-    overflow: hidden;
-    margin-left: 0;
     font-size: 0.85rem;
     font-weight: 500;
-    transition:
-      opacity 0.2s ease 0.1s,
-      max-width 0.3s ease,
-      margin-left 0.2s ease;
+    transition: opacity 0.2s ease;
   }
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     background: rgba(0, 0, 0, 0.7);
     width: 130px;
 
-    span {
+    .morph-label {
       opacity: 1;
-      max-width: 100px;
+    }
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    outline: 2px solid white;
+    outline-offset: 2px;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    .morph-label {
+      transition: none;
     }
   }
 }
 
-.photo-wrapper:hover:not(.morphed) .morph-trigger-btn {
+.photo-wrapper:hover .morph-trigger-btn {
   opacity: 1;
   pointer-events: auto;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 .quality-controls {

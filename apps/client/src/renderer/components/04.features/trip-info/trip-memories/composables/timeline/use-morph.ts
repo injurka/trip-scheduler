@@ -1,144 +1,113 @@
 import type { CSSProperties, Ref } from 'vue'
-import { useEventListener } from '@vueuse/core'
+import { useEventListener, usePreferredReducedMotion, useScrollLock } from '@vueuse/core'
 
-interface UseMorphReturn {
-  isMorphed: Ref<boolean>
-  isMorphing: Ref<boolean>
-  morphStyle: Ref<CSSProperties>
-  placeholderStyle: Ref<CSSProperties>
-  enterMorph: () => Promise<void>
-  leaveMorph: () => void
-}
+const morphTransition = 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)'
 
-export function useMorph(targetRef: Ref<HTMLElement | null>): UseMorphReturn {
+export function useMorph(targetRef: Ref<HTMLElement | null>, placeholderRef: Ref<HTMLElement | null>) {
   const isMorphed = ref(false)
-  const isMorphing = ref(false)
   const morphStyle = ref<CSSProperties>({})
-  const placeholderStyle = ref<CSSProperties>({})
+  const reducedMotion = usePreferredReducedMotion()
+  const scrollLocked = useScrollLock(typeof document !== 'undefined' ? document.body : null)
 
-  let initialRect: DOMRect | null = null
-
-  const reset = () => {
-    isMorphed.value = false
-    isMorphing.value = false
-    morphStyle.value = {}
-    placeholderStyle.value = {}
-    initialRect = null
-    document.body.style.overflow = ''
-  }
+  let openingFrame: number | undefined
+  let isClosing = false
 
   const enterMorph = async () => {
     const el = targetRef.value
 
-    if (!el || isMorphed.value || isMorphing.value)
+    if (!el || isMorphed.value)
       return
 
-    isMorphing.value = true
-
-    initialRect = el.getBoundingClientRect()
-
-    placeholderStyle.value = {
-      width: `${initialRect.width}px`,
-      height: `${initialRect.height}px`,
-    }
-
+    const rect = el.getBoundingClientRect()
     morphStyle.value = {
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
       position: 'fixed',
-      top: `${initialRect.top}px`,
-      left: `${initialRect.left}px`,
-      width: `${initialRect.width}px`,
-      height: `${initialRect.height}px`,
-      transform: 'translate(0, 0)',
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
       zIndex: '1000',
       transition: 'none',
       borderRadius: getComputedStyle(el).borderRadius,
     }
 
     isMorphed.value = true
-    document.body.style.overflow = 'hidden'
+    scrollLocked.value = true
 
     await nextTick()
 
-    // eslint-disable-next-line ts/no-unused-expressions
-    el.offsetHeight
+    if (targetRef.value !== el || isClosing || !isMorphed.value)
+      return
 
-    requestAnimationFrame(() => {
-      if (!initialRect)
-        return
-
-      const aspectRatio = initialRect.height / initialRect.width
-      const maxWidth = Math.min(window.innerWidth * 0.9, 1000)
-      const maxHeight = window.innerHeight * 0.9
-
-      let targetWidth = maxWidth
-      let targetHeight = targetWidth * aspectRatio
-
-      if (targetHeight > maxHeight) {
-        targetHeight = maxHeight
-        targetWidth = targetHeight / aspectRatio
-      }
+    // Resolve the initial fixed position before transitioning to the viewport center.
+    el.getBoundingClientRect()
+    openingFrame = requestAnimationFrame(() => {
+      openingFrame = undefined
+      const scale = Math.min(window.innerWidth * 0.9 / rect.width, 1000 / rect.width, window.innerHeight * 0.9 / rect.height)
 
       morphStyle.value = {
         ...morphStyle.value,
         top: '50%',
         left: '50%',
-        width: `${targetWidth}px`,
-        height: `${targetHeight}px`,
+        width: `${rect.width * scale}px`,
+        height: `${rect.height * scale}px`,
         transform: 'translate(-50%, -50%)',
-        transition: 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)',
+        transition: reducedMotion.value === 'reduce' ? 'none' : morphTransition,
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-        zIndex: '1000',
       }
-
-      setTimeout(() => {
-        isMorphing.value = false
-      }, 400)
     })
   }
 
-  const leaveMorph = () => {
-    if (!initialRect) {
-      reset()
-
-      return
+  const cancelOpeningFrame = () => {
+    if (openingFrame !== undefined) {
+      cancelAnimationFrame(openingFrame)
+      openingFrame = undefined
     }
+  }
 
-    isMorphing.value = true
+  const leaveMorph = async () => {
+    const el = targetRef.value
 
+    if (!el || !isMorphed.value || isClosing)
+      return
+
+    isClosing = true
+    cancelOpeningFrame()
+
+    const rect = placeholderRef.value?.getBoundingClientRect() ?? el.getBoundingClientRect()
     morphStyle.value = {
       ...morphStyle.value,
-      top: `${initialRect.top}px`,
-      left: `${initialRect.left}px`,
-      width: `${initialRect.width}px`,
-      height: `${initialRect.height}px`,
-      transform: 'translate(0, 0)',
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      transform: 'none',
+      transition: reducedMotion.value === 'reduce' ? 'none' : morphStyle.value.transition,
       boxShadow: 'none',
     }
 
-    const onTransitionEnd = () => {
-      targetRef.value?.removeEventListener('transitionend', onTransitionEnd)
-      reset()
-    }
+    await nextTick()
 
-    const fallback = setTimeout(onTransitionEnd, 400)
+    if (targetRef.value !== el)
+      return
 
-    targetRef.value?.addEventListener('transitionend', () => {
-      clearTimeout(fallback)
-      onTransitionEnd()
-    }, { once: true })
+    // Wait for the card itself. Transitions on the image and controls run independently.
+    await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
+
+    if (targetRef.value !== el)
+      return
+
+    isMorphed.value = false
+    morphStyle.value = {}
+    scrollLocked.value = false
+    isClosing = false
   }
 
-  useEventListener(document, 'keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && isMorphed.value)
-      leaveMorph()
+  useEventListener('keydown', (event) => {
+    if (event.key === 'Escape')
+      void leaveMorph()
   })
 
-  return {
-    isMorphed,
-    isMorphing,
-    morphStyle,
-    placeholderStyle,
-    enterMorph,
-    leaveMorph,
-  }
+  onBeforeUnmount(cancelOpeningFrame)
+
+  return { isMorphed, morphStyle, enterMorph, leaveMorph }
 }

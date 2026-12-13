@@ -61,9 +61,10 @@ describe('kitImage loading', () => {
 
   it('keeps the small preview after a full image fails and allows retry', async () => {
     vi.useFakeTimers()
-    const wrapper = render({ src: '/original.jpg', variants: { small: '/small.jpg', medium: '/medium.jpg' }, showLoadingIndicator: true })
+    const wrapper = render({ src: '/original.jpg', variants: { small: '/small.jpg', medium: '/medium.jpg' }, showLoadingIndicator: true, smoothLoading: true })
+    expect(wrapper.find('.neutral-placeholder').classes()).toContain('has-loading-gradient')
     await wrapper.find('.image-preview').trigger('load')
-    expect(wrapper.find('.neutral-placeholder').exists()).toBe(false)
+    expect(wrapper.find('.image-preview').classes()).toContain('is-loaded')
     expect(wrapper.find('.image-loading-indicator').exists()).toBe(false)
     await vi.advanceTimersByTimeAsync(500)
     expect(wrapper.find('.image-loading-indicator').exists()).toBe(true)

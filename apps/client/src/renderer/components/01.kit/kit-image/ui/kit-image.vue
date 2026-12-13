@@ -34,6 +34,7 @@ interface Props {
   loading?: 'lazy' | 'eager'
   responsive?: boolean
   showLoadingIndicator?: boolean
+  smoothLoading?: boolean
   /**
    * Таймаут в миллисекундах, после которого загрузка считается неудачной.
    * Установлено в 0 (отключено) по умолчанию, чтобы избежать ложных ошибок при медленном интернете.
@@ -51,6 +52,7 @@ const props = withDefaults(defineProps<Props>(), {
   loading: 'lazy',
   responsive: true,
   showLoadingIndicator: false,
+  smoothLoading: false,
   loadTimeout: 0,
 })
 
@@ -324,8 +326,8 @@ onBeforeUnmount(() => {
     :ratio="aspectRatio"
     class="kit-image-wrapper"
   >
-    <div class="kit-image-container">
-      <transition name="faded">
+    <div class="kit-image-container" :class="{ 'has-smooth-loading': smoothLoading }">
+      <transition :name="smoothLoading ? 'image-underlay' : 'faded'">
         <div
           v-if="isLoading || (hasError && hasPreview)"
           class="placeholder-wrapper"
@@ -339,7 +341,12 @@ onBeforeUnmount(() => {
               :style="{ objectFit: props.objectFit }"
               alt=""
             >
-            <div v-else-if="!previewLoaded" class="neutral-placeholder" aria-hidden="true" />
+            <div
+              v-else-if="smoothLoading || !previewLoaded"
+              class="neutral-placeholder"
+              :class="{ 'has-loading-gradient': smoothLoading }"
+              aria-hidden="true"
+            />
           </slot>
         </div>
       </transition>
@@ -354,18 +361,21 @@ onBeforeUnmount(() => {
         </div>
       </transition>
 
-      <img
-        v-if="previewSrc && (isLoading || hasError)"
-        :key="imageSourceKey"
-        :src="previewSrc"
-        class="image-preview"
-        :class="{ 'is-loaded': previewLoaded }"
-        :style="{ objectFit: props.objectFit }"
-        :loading="loading"
-        alt=""
-        aria-hidden="true"
-        @load="previewLoaded = true"
-      >
+      <transition name="image-underlay" :css="smoothLoading && !isLoading">
+        <img
+          v-if="previewSrc && (isLoading || hasError)"
+          :key="imageSourceKey"
+          :src="previewSrc"
+          class="image-preview"
+          :class="{ 'is-loaded': previewLoaded }"
+          :style="{ objectFit: props.objectFit }"
+          :loading="loading"
+          :decoding="smoothLoading ? 'async' : undefined"
+          alt=""
+          aria-hidden="true"
+          @load="previewLoaded = true"
+        >
+      </transition>
       <picture v-if="src && !isAborted" :key="`${imageSourceKey}:${retryCount}`">
         <source
           v-if="useResponsiveSources && resolvedVariants.large"
@@ -425,6 +435,12 @@ onBeforeUnmount(() => {
 }
 
 .kit-image-container {
+  --kit-image-fade-duration: 400ms;
+
+  &.has-smooth-loading {
+    --kit-image-fade-duration: 280ms;
+  }
+
   position: relative;
   width: 100%;
   height: 100%;
@@ -444,6 +460,14 @@ onBeforeUnmount(() => {
       width: 100%;
       height: 100%;
       background: var(--bg-tertiary-color);
+
+      &.has-loading-gradient {
+        background-image: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--fg-primary-color) 7%, transparent),
+          transparent 75%
+        );
+      }
     }
 
     .thumbhash-placeholder {
@@ -464,6 +488,12 @@ onBeforeUnmount(() => {
     &.is-loaded {
       opacity: 1;
     }
+  }
+
+  &.has-smooth-loading .image-preview {
+    transition:
+      opacity var(--kit-image-fade-duration) ease-out,
+      transform 0.3s ease;
   }
 
   .image-load-status {
@@ -515,7 +545,25 @@ onBeforeUnmount(() => {
     transition:
       transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94),
       filter 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-      opacity 0.4s ease-out;
+      opacity var(--kit-image-fade-duration) ease-out;
+  }
+
+  .image-underlay-leave-active {
+    // Keep the layer under the incoming image until it is fully opaque.
+    animation: kit-image-underlay-hold var(--kit-image-fade-duration) step-end;
+  }
+
+  &.has-smooth-loading {
+    @media (prefers-reduced-motion: reduce) {
+      .image,
+      .image-preview {
+        transition: none;
+      }
+
+      .image-underlay-leave-active {
+        animation: none;
+      }
+    }
   }
 
   .error-placeholder {
@@ -533,6 +581,12 @@ onBeforeUnmount(() => {
     height: 50%;
     object-fit: contain;
     opacity: 0.5;
+  }
+}
+
+@keyframes kit-image-underlay-hold {
+  to {
+    visibility: hidden;
   }
 }
 
