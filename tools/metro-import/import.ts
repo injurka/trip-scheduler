@@ -34,6 +34,8 @@ const availableCities = [
   'taichung',
   'moscow',
   'guangzhou',
+  'singapore',
+  'kuala-lumpur',
 ] as const
 type City = typeof availableCities[number]
 const availableCitySet: ReadonlySet<string> = new Set(availableCities)

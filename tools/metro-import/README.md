@@ -139,6 +139,59 @@ bun tools/metro-import/import.ts --city guangzhou
 Для записи на сервер добавьте `--apply` и задайте переменные окружения из
 инструкции выше.
 
+## Сингапур
+
+Каталог `data/singapore.json` отражает действующую сеть на 14 декабря 2026 года.
+В него входят шесть линий MRT, аэропортовая ветка CG и три сети LRT. Всего
+184 станционных комплекса в 14 маршрутных записях. У пересадочных станций
+общий ID и пассажирские коды обслуживающих линий. Названия указаны по-английски.
+
+Circle Line замкнута через HarbourFront, Keppel, Cantonment и Prince Edward Road
+к Marina Bay. Участок Dhoby Ghaut — Promenade выделен отдельно. У Bukit Panjang
+LRT отдельно представлены участок до Bukit Panjang и кольцо. У Sengkang и
+Punggol LRT по два кольца. Xilin, Bedok South и Sungei Bedok откроются 26 декабря.
+
+### Источники
+
+- Станции, порядок, цвета и коды: [схема LTA SM-26-01-EN](https://www.lta.gov.sg/content/dam/ltagov/getting_around/public_transport/rail_network/pdf/SM_EN_%28Ver210726%29_CCL6.pdf), [сообщение LTA о замыкании Circle Line](https://www.lta.gov.sg/content/ltagov/en/who_we_are/statistics_and_publications/Connect/circle-line-completed.html) и [дата открытия продлений TE и DT](https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/11/news-releases/tel5-dtl3e-passenger-service-26-dec-2026.html).
+- Координаты: [Train Station, LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/static-data.html), снимок `TrainStation_Sep2026`, получен 14 декабря 2026 года по [Singapore Open Data Licence 1.0](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). Использован центр крупнейшего полигона станционного комплекса, преобразованный из SVY21 (EPSG:3414) в WGS84.
+
+### Загрузка
+
+```bash
+bun tools/metro-import/import.ts --city singapore
+```
+
+Для записи на сервер добавьте `--apply` и задайте переменные окружения из
+инструкции выше. Префикс ID `sg-singapore`.
+
+## Куала-Лумпур
+
+Каталог `data/kuala-lumpur.json` содержит 158 станций на семи действующих
+линиях Rapid Rail по состоянию на 14 декабря 2026 года. Включены Ampang (3),
+Sri Petaling (4), Kelana Jaya (5), KL Monorail (8), Kajang (9), Shah Alam (11)
+и Putrajaya (12). На Shah Alam 20 открытых станций. В каталог входят LRT, MRT
+и монорельс. KTM Komuter, аэропортовые экспрессы и BRT обслуживаются отдельно.
+
+Общие станции используют один ID и содержат коды всех обслуживающих линий.
+Физически отдельные станции с переходами сохраняют собственные координаты
+и ID. Например, у MRT и монорельса Bukit Bintang раздельные точки. Импортёр
+Obsidian распознаёт номера линий и буквенные коды, например `9` и `KG`.
+
+### Источники
+
+- Координаты, последовательности остановок, коды и цвета взяты из [GTFS Prasarana Rapid Rail KL](https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl), полученного 14 декабря 2026 года через [Malaysia's Official Open API](https://developer.data.gov.my/realtime-api/gtfs-static) по лицензии [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Станционные названия приведены к пассажирскому написанию, координаты сохранены в WGS84.
+- Номера линий и пересадки сверены по [схеме Klang Valley за июль 2026 года](https://www.kliaekspres.com/media/uznlush5/erl_kv-integrated-transit-map_updated-0726.pdf). Для линии 11 выбран голубой цвет по [схеме Rapid KL](https://sunwayuniversity.edu.my/sites/default/files/Orientation/PGT%20SBS%20Orientation%20Schedule%20Sep-26.pdf#page=8) и проверен действующий участок [Bandar Utama — Johan Setia](https://www.prasarana.com.my/mobiliti/d-y-m-m-sultan-selangor-berkenan-mencemar-duli-menaiki-lrt3-laluan-shah-alam/).
+
+### Загрузка
+
+```bash
+bun tools/metro-import/import.ts --city kuala-lumpur
+```
+
+Для записи на сервер добавьте `--apply` и задайте переменные окружения из
+инструкции выше. Префикс ID `my-kuala-lumpur`.
+
 ## Гаосюн и Тайчжун
 
 Проверено 21 октября 2026 года:
@@ -172,6 +225,8 @@ bun tools/metro-import/import.ts --city kaohsiung
 bun tools/metro-import/import.ts --city taichung
 bun tools/metro-import/import.ts --city moscow
 bun tools/metro-import/import.ts --city guangzhou
+bun tools/metro-import/import.ts --city singapore
+bun tools/metro-import/import.ts --city kuala-lumpur
 # Все каталоги:
 bun tools/metro-import/import.ts --all
 ```

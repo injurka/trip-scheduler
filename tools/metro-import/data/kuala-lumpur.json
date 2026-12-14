@@ -1,0 +1,1143 @@
+{
+  "id": "my-kuala-lumpur",
+  "city": "Куала-Лумпур",
+  "country": "Малайзия",
+  "lines": [
+    {
+      "id": "my-kuala-lumpur-line-ampang",
+      "lineNumber": "3",
+      "name": "Ampang Line",
+      "color": "#E57200",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-ag1",
+          "name": "Sentul Timur (AG1 / SP1)",
+          "latitude": 3.185897,
+          "longitude": 101.695217
+        },
+        {
+          "id": "my-kuala-lumpur-ag2",
+          "name": "Sentul (AG2 / SP2)",
+          "latitude": 3.178484,
+          "longitude": 101.695542
+        },
+        {
+          "id": "my-kuala-lumpur-ag3",
+          "name": "Titiwangsa (AG3 / SP3 / MR11 / PY17)",
+          "latitude": 3.173497,
+          "longitude": 101.695367
+        },
+        {
+          "id": "my-kuala-lumpur-ag4",
+          "name": "PWTC (AG4 / SP4)",
+          "latitude": 3.166333,
+          "longitude": 101.693586
+        },
+        {
+          "id": "my-kuala-lumpur-ag5",
+          "name": "Sultan Ismail (AG5 / SP5)",
+          "latitude": 3.161245,
+          "longitude": 101.694109
+        },
+        {
+          "id": "my-kuala-lumpur-ag6",
+          "name": "Bandaraya (AG6 / SP6)",
+          "latitude": 3.155567,
+          "longitude": 101.694485
+        },
+        {
+          "id": "my-kuala-lumpur-ag7",
+          "name": "Masjid Jamek (AG7 / SP7 / KJ13)",
+          "latitude": 3.14927,
+          "longitude": 101.696377
+        },
+        {
+          "id": "my-kuala-lumpur-ag8",
+          "name": "Plaza Rakyat (AG8 / SP8)",
+          "latitude": 3.144049,
+          "longitude": 101.702105
+        },
+        {
+          "id": "my-kuala-lumpur-ag9",
+          "name": "Hang Tuah (AG9 / SP9 / MR4)",
+          "latitude": 3.140012,
+          "longitude": 101.705984
+        },
+        {
+          "id": "my-kuala-lumpur-ag10",
+          "name": "Pudu (AG10 / SP10)",
+          "latitude": 3.134879,
+          "longitude": 101.711957
+        },
+        {
+          "id": "my-kuala-lumpur-ag11",
+          "name": "Chan Sow Lin (AG11 / SP11 / PY24)",
+          "latitude": 3.128105,
+          "longitude": 101.715637
+        },
+        {
+          "id": "my-kuala-lumpur-ag12",
+          "name": "Miharja (AG12)",
+          "latitude": 3.120973,
+          "longitude": 101.717922
+        },
+        {
+          "id": "my-kuala-lumpur-ag13",
+          "name": "Maluri (AG13 / KG22)",
+          "latitude": 3.12329,
+          "longitude": 101.727283
+        },
+        {
+          "id": "my-kuala-lumpur-ag14",
+          "name": "Pandan Jaya (AG14)",
+          "latitude": 3.130141,
+          "longitude": 101.739122
+        },
+        {
+          "id": "my-kuala-lumpur-ag15",
+          "name": "Pandan Indah (AG15)",
+          "latitude": 3.134581,
+          "longitude": 101.746509
+        },
+        {
+          "id": "my-kuala-lumpur-ag16",
+          "name": "Cempaka (AG16)",
+          "latitude": 3.138324,
+          "longitude": 101.752979
+        },
+        {
+          "id": "my-kuala-lumpur-ag17",
+          "name": "Cahaya (AG17)",
+          "latitude": 3.140575,
+          "longitude": 101.756677
+        },
+        {
+          "id": "my-kuala-lumpur-ag18",
+          "name": "Ampang (AG18)",
+          "latitude": 3.150318,
+          "longitude": 101.760049
+        }
+      ]
+    },
+    {
+      "id": "my-kuala-lumpur-line-sri-petaling",
+      "lineNumber": "4",
+      "name": "Sri Petaling Line",
+      "color": "#76232F",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-ag1",
+          "name": "Sentul Timur (AG1 / SP1)",
+          "latitude": 3.185897,
+          "longitude": 101.695217
+        },
+        {
+          "id": "my-kuala-lumpur-ag2",
+          "name": "Sentul (AG2 / SP2)",
+          "latitude": 3.178484,
+          "longitude": 101.695542
+        },
+        {
+          "id": "my-kuala-lumpur-ag3",
+          "name": "Titiwangsa (AG3 / SP3 / MR11 / PY17)",
+          "latitude": 3.173497,
+          "longitude": 101.695367
+        },
+        {
+          "id": "my-kuala-lumpur-ag4",
+          "name": "PWTC (AG4 / SP4)",
+          "latitude": 3.166333,
+          "longitude": 101.693586
+        },
+        {
+          "id": "my-kuala-lumpur-ag5",
+          "name": "Sultan Ismail (AG5 / SP5)",
+          "latitude": 3.161245,
+          "longitude": 101.694109
+        },
+        {
+          "id": "my-kuala-lumpur-ag6",
+          "name": "Bandaraya (AG6 / SP6)",
+          "latitude": 3.155567,
+          "longitude": 101.694485
+        },
+        {
+          "id": "my-kuala-lumpur-ag7",
+          "name": "Masjid Jamek (AG7 / SP7 / KJ13)",
+          "latitude": 3.14927,
+          "longitude": 101.696377
+        },
+        {
+          "id": "my-kuala-lumpur-ag8",
+          "name": "Plaza Rakyat (AG8 / SP8)",
+          "latitude": 3.144049,
+          "longitude": 101.702105
+        },
+        {
+          "id": "my-kuala-lumpur-ag9",
+          "name": "Hang Tuah (AG9 / SP9 / MR4)",
+          "latitude": 3.140012,
+          "longitude": 101.705984
+        },
+        {
+          "id": "my-kuala-lumpur-ag10",
+          "name": "Pudu (AG10 / SP10)",
+          "latitude": 3.134879,
+          "longitude": 101.711957
+        },
+        {
+          "id": "my-kuala-lumpur-ag11",
+          "name": "Chan Sow Lin (AG11 / SP11 / PY24)",
+          "latitude": 3.128105,
+          "longitude": 101.715637
+        },
+        {
+          "id": "my-kuala-lumpur-sp12",
+          "name": "Cheras (SP12)",
+          "latitude": 3.112609,
+          "longitude": 101.714178
+        },
+        {
+          "id": "my-kuala-lumpur-sp13",
+          "name": "Salak Selatan (SP13)",
+          "latitude": 3.102201,
+          "longitude": 101.706179
+        },
+        {
+          "id": "my-kuala-lumpur-sp14",
+          "name": "Bandar Tun Razak (SP14)",
+          "latitude": 3.089576,
+          "longitude": 101.712466
+        },
+        {
+          "id": "my-kuala-lumpur-sp15",
+          "name": "Bandar Tasik Selatan (SP15)",
+          "latitude": 3.076058,
+          "longitude": 101.711107
+        },
+        {
+          "id": "my-kuala-lumpur-sp16",
+          "name": "Sungai Besi (SP16 / PY29)",
+          "latitude": 3.063842,
+          "longitude": 101.708062
+        },
+        {
+          "id": "my-kuala-lumpur-sp17",
+          "name": "Bukit Jalil (SP17)",
+          "latitude": 3.058196,
+          "longitude": 101.692125
+        },
+        {
+          "id": "my-kuala-lumpur-sp18",
+          "name": "Sri Petaling (SP18)",
+          "latitude": 3.061445,
+          "longitude": 101.687074
+        },
+        {
+          "id": "my-kuala-lumpur-sp19",
+          "name": "Awan Besar (SP19)",
+          "latitude": 3.062131,
+          "longitude": 101.670555
+        },
+        {
+          "id": "my-kuala-lumpur-sp20",
+          "name": "Muhibbah (SP20)",
+          "latitude": 3.062229,
+          "longitude": 101.662552
+        },
+        {
+          "id": "my-kuala-lumpur-sp21",
+          "name": "Alam Sutera (SP21)",
+          "latitude": 3.0547,
+          "longitude": 101.656468
+        },
+        {
+          "id": "my-kuala-lumpur-sp22",
+          "name": "Kinrara BK5 (SP22)",
+          "latitude": 3.050506,
+          "longitude": 101.644294
+        },
+        {
+          "id": "my-kuala-lumpur-sp24",
+          "name": "IOI Puchong Jaya (SP24)",
+          "latitude": 3.048101,
+          "longitude": 101.62095
+        },
+        {
+          "id": "my-kuala-lumpur-sp25",
+          "name": "Pusat Bandar Puchong (SP25)",
+          "latitude": 3.033194,
+          "longitude": 101.616057
+        },
+        {
+          "id": "my-kuala-lumpur-sp26",
+          "name": "Taman Perindustrian Puchong (SP26)",
+          "latitude": 3.022814,
+          "longitude": 101.613514
+        },
+        {
+          "id": "my-kuala-lumpur-sp27",
+          "name": "Bandar Puteri (SP27)",
+          "latitude": 3.017111,
+          "longitude": 101.612855
+        },
+        {
+          "id": "my-kuala-lumpur-sp28",
+          "name": "Puchong Perdana (SP28)",
+          "latitude": 3.007913,
+          "longitude": 101.605021
+        },
+        {
+          "id": "my-kuala-lumpur-sp29",
+          "name": "Puchong Prima (SP29)",
+          "latitude": 2.999808,
+          "longitude": 101.596692
+        },
+        {
+          "id": "my-kuala-lumpur-kj37",
+          "name": "Putra Heights (SP31 / KJ37)",
+          "latitude": 2.996227,
+          "longitude": 101.575462
+        }
+      ]
+    },
+    {
+      "id": "my-kuala-lumpur-line-kelana-jaya",
+      "lineNumber": "5",
+      "name": "Kelana Jaya Line",
+      "color": "#D50032",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-kj1",
+          "name": "Gombak (KJ1)",
+          "latitude": 3.231793,
+          "longitude": 101.724427
+        },
+        {
+          "id": "my-kuala-lumpur-kj2",
+          "name": "Taman Melati (KJ2)",
+          "latitude": 3.219558,
+          "longitude": 101.72197
+        },
+        {
+          "id": "my-kuala-lumpur-kj3",
+          "name": "Wangsa Maju (KJ3)",
+          "latitude": 3.205751,
+          "longitude": 101.731796
+        },
+        {
+          "id": "my-kuala-lumpur-kj4",
+          "name": "Sri Rampai (KJ4)",
+          "latitude": 3.199176,
+          "longitude": 101.73747
+        },
+        {
+          "id": "my-kuala-lumpur-kj5",
+          "name": "Setiawangsa (KJ5)",
+          "latitude": 3.17576,
+          "longitude": 101.73584
+        },
+        {
+          "id": "my-kuala-lumpur-kj6",
+          "name": "Jelatek (KJ6)",
+          "latitude": 3.167204,
+          "longitude": 101.735344
+        },
+        {
+          "id": "my-kuala-lumpur-kj7",
+          "name": "Dato' Keramat (KJ7)",
+          "latitude": 3.16509,
+          "longitude": 101.73184
+        },
+        {
+          "id": "my-kuala-lumpur-kj8",
+          "name": "Damai (KJ8)",
+          "latitude": 3.164406,
+          "longitude": 101.724489
+        },
+        {
+          "id": "my-kuala-lumpur-kj9",
+          "name": "Ampang Park (KJ9)",
+          "latitude": 3.159894,
+          "longitude": 101.719017
+        },
+        {
+          "id": "my-kuala-lumpur-kj10",
+          "name": "KLCC (KJ10)",
+          "latitude": 3.158935,
+          "longitude": 101.713287
+        },
+        {
+          "id": "my-kuala-lumpur-kj11",
+          "name": "Kampung Baru (KJ11)",
+          "latitude": 3.161386,
+          "longitude": 101.706608
+        },
+        {
+          "id": "my-kuala-lumpur-kj12",
+          "name": "Dang Wangi (KJ12)",
+          "latitude": 3.156942,
+          "longitude": 101.701975
+        },
+        {
+          "id": "my-kuala-lumpur-ag7",
+          "name": "Masjid Jamek (AG7 / SP7 / KJ13)",
+          "latitude": 3.14927,
+          "longitude": 101.696377
+        },
+        {
+          "id": "my-kuala-lumpur-kj14",
+          "name": "Pasar Seni (KJ14 / KG16)",
+          "latitude": 3.142439,
+          "longitude": 101.69531
+        },
+        {
+          "id": "my-kuala-lumpur-kj15",
+          "name": "KL Sentral (KJ15)",
+          "latitude": 3.13442,
+          "longitude": 101.68625
+        },
+        {
+          "id": "my-kuala-lumpur-kj16",
+          "name": "Bangsar (KJ16)",
+          "latitude": 3.127588,
+          "longitude": 101.679062
+        },
+        {
+          "id": "my-kuala-lumpur-kj17",
+          "name": "Abdullah Hukum (KJ17)",
+          "latitude": 3.118735,
+          "longitude": 101.672897
+        },
+        {
+          "id": "my-kuala-lumpur-kj18",
+          "name": "Kerinchi (KJ18)",
+          "latitude": 3.115506,
+          "longitude": 101.668572
+        },
+        {
+          "id": "my-kuala-lumpur-kj19",
+          "name": "Universiti (KJ19)",
+          "latitude": 3.114616,
+          "longitude": 101.661639
+        },
+        {
+          "id": "my-kuala-lumpur-kj20",
+          "name": "Taman Jaya (KJ20)",
+          "latitude": 3.104086,
+          "longitude": 101.645248
+        },
+        {
+          "id": "my-kuala-lumpur-kj21",
+          "name": "Asia Jaya (KJ21)",
+          "latitude": 3.104343,
+          "longitude": 101.637695
+        },
+        {
+          "id": "my-kuala-lumpur-kj22",
+          "name": "Taman Paramount (KJ22)",
+          "latitude": 3.104716,
+          "longitude": 101.623192
+        },
+        {
+          "id": "my-kuala-lumpur-kj23",
+          "name": "Taman Bahagia (KJ23)",
+          "latitude": 3.11079,
+          "longitude": 101.612856
+        },
+        {
+          "id": "my-kuala-lumpur-kj24",
+          "name": "Kelana Jaya (KJ24)",
+          "latitude": 3.112497,
+          "longitude": 101.6043
+        },
+        {
+          "id": "my-kuala-lumpur-kj25",
+          "name": "Lembah Subang (KJ25)",
+          "latitude": 3.112094,
+          "longitude": 101.591034
+        },
+        {
+          "id": "my-kuala-lumpur-kj26",
+          "name": "Ara Damansara (KJ26)",
+          "latitude": 3.108643,
+          "longitude": 101.586372
+        },
+        {
+          "id": "my-kuala-lumpur-kj27",
+          "name": "Glenmarie (KJ27)",
+          "latitude": 3.094732,
+          "longitude": 101.590622
+        },
+        {
+          "id": "my-kuala-lumpur-kj28",
+          "name": "Subang Jaya (KJ28)",
+          "latitude": 3.08466,
+          "longitude": 101.588127
+        },
+        {
+          "id": "my-kuala-lumpur-kj29",
+          "name": "SS 15 (KJ29)",
+          "latitude": 3.075972,
+          "longitude": 101.585983
+        },
+        {
+          "id": "my-kuala-lumpur-kj30",
+          "name": "SS 18 (KJ30)",
+          "latitude": 3.067182,
+          "longitude": 101.585945
+        },
+        {
+          "id": "my-kuala-lumpur-kj31",
+          "name": "USJ 7 (KJ31)",
+          "latitude": 3.054956,
+          "longitude": 101.592194
+        },
+        {
+          "id": "my-kuala-lumpur-kj32",
+          "name": "Taipan (KJ32)",
+          "latitude": 3.04815,
+          "longitude": 101.590233
+        },
+        {
+          "id": "my-kuala-lumpur-kj33",
+          "name": "Wawasan (KJ33)",
+          "latitude": 3.035062,
+          "longitude": 101.588348
+        },
+        {
+          "id": "my-kuala-lumpur-kj34",
+          "name": "USJ 21 (KJ34)",
+          "latitude": 3.029881,
+          "longitude": 101.581711
+        },
+        {
+          "id": "my-kuala-lumpur-kj35",
+          "name": "Alam Megah (KJ35)",
+          "latitude": 3.023151,
+          "longitude": 101.572029
+        },
+        {
+          "id": "my-kuala-lumpur-kj36",
+          "name": "Subang Alam (KJ36)",
+          "latitude": 3.009421,
+          "longitude": 101.572281
+        },
+        {
+          "id": "my-kuala-lumpur-kj37",
+          "name": "Putra Heights (SP31 / KJ37)",
+          "latitude": 2.996227,
+          "longitude": 101.575462
+        }
+      ]
+    },
+    {
+      "id": "my-kuala-lumpur-line-monorail",
+      "lineNumber": "8",
+      "name": "KL Monorail Line",
+      "color": "#84BD00",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-mr1",
+          "name": "KL Sentral (MR1)",
+          "latitude": 3.132852,
+          "longitude": 101.687817
+        },
+        {
+          "id": "my-kuala-lumpur-mr2",
+          "name": "Tun Sambanthan (MR2)",
+          "latitude": 3.13132,
+          "longitude": 101.69085
+        },
+        {
+          "id": "my-kuala-lumpur-mr3",
+          "name": "Maharajalela (MR3)",
+          "latitude": 3.138743,
+          "longitude": 101.699268
+        },
+        {
+          "id": "my-kuala-lumpur-ag9",
+          "name": "Hang Tuah (AG9 / SP9 / MR4)",
+          "latitude": 3.140012,
+          "longitude": 101.705984
+        },
+        {
+          "id": "my-kuala-lumpur-mr5",
+          "name": "Imbi (MR5)",
+          "latitude": 3.14283,
+          "longitude": 101.70945
+        },
+        {
+          "id": "my-kuala-lumpur-mr6",
+          "name": "Bukit Bintang (MR6)",
+          "latitude": 3.146022,
+          "longitude": 101.7115
+        },
+        {
+          "id": "my-kuala-lumpur-mr7",
+          "name": "Raja Chulan (MR7)",
+          "latitude": 3.150878,
+          "longitude": 101.710432
+        },
+        {
+          "id": "my-kuala-lumpur-mr8",
+          "name": "Bukit Nanas (MR8)",
+          "latitude": 3.156214,
+          "longitude": 101.704809
+        },
+        {
+          "id": "my-kuala-lumpur-mr9",
+          "name": "Medan Tuanku (MR9)",
+          "latitude": 3.15935,
+          "longitude": 101.69888
+        },
+        {
+          "id": "my-kuala-lumpur-mr10",
+          "name": "Chow Kit (MR10)",
+          "latitude": 3.167358,
+          "longitude": 101.698379
+        },
+        {
+          "id": "my-kuala-lumpur-ag3",
+          "name": "Titiwangsa (AG3 / SP3 / MR11 / PY17)",
+          "latitude": 3.173497,
+          "longitude": 101.695367
+        }
+      ]
+    },
+    {
+      "id": "my-kuala-lumpur-line-kajang",
+      "lineNumber": "9",
+      "name": "Kajang Line",
+      "color": "#047940",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-kg04",
+          "name": "Kwasa Damansara (KG04 / PY01)",
+          "latitude": 3.176146,
+          "longitude": 101.572052
+        },
+        {
+          "id": "my-kuala-lumpur-kg05",
+          "name": "Kwasa Sentral (KG05)",
+          "latitude": 3.170112,
+          "longitude": 101.564651
+        },
+        {
+          "id": "my-kuala-lumpur-kg06",
+          "name": "Kota Damansara (KG06)",
+          "latitude": 3.150134,
+          "longitude": 101.57869
+        },
+        {
+          "id": "my-kuala-lumpur-kg07",
+          "name": "Surian (KG07)",
+          "latitude": 3.14948,
+          "longitude": 101.593925
+        },
+        {
+          "id": "my-kuala-lumpur-kg08",
+          "name": "Mutiara Damansara (KG08)",
+          "latitude": 3.155301,
+          "longitude": 101.609077
+        },
+        {
+          "id": "my-kuala-lumpur-kg09",
+          "name": "Bandar Utama (KG09)",
+          "latitude": 3.14671,
+          "longitude": 101.618599
+        },
+        {
+          "id": "my-kuala-lumpur-kg10",
+          "name": "Taman Tun Dr Ismail (KG10)",
+          "latitude": 3.13613,
+          "longitude": 101.630539
+        },
+        {
+          "id": "my-kuala-lumpur-kg12",
+          "name": "Phileo Damansara (KG12)",
+          "latitude": 3.129864,
+          "longitude": 101.642471
+        },
+        {
+          "id": "my-kuala-lumpur-kg13",
+          "name": "Pusat Bandar Damansara (KG13)",
+          "latitude": 3.143444,
+          "longitude": 101.662857
+        },
+        {
+          "id": "my-kuala-lumpur-kg14",
+          "name": "Semantan (KG14)",
+          "latitude": 3.150977,
+          "longitude": 101.665497
+        },
+        {
+          "id": "my-kuala-lumpur-kg15",
+          "name": "Muzium Negara (KG15)",
+          "latitude": 3.137317,
+          "longitude": 101.687336
+        },
+        {
+          "id": "my-kuala-lumpur-kj14",
+          "name": "Pasar Seni (KJ14 / KG16)",
+          "latitude": 3.142439,
+          "longitude": 101.69531
+        },
+        {
+          "id": "my-kuala-lumpur-kg17",
+          "name": "Merdeka (KG17)",
+          "latitude": 3.141969,
+          "longitude": 101.70205
+        },
+        {
+          "id": "my-kuala-lumpur-kg18a",
+          "name": "Bukit Bintang (KG18A)",
+          "latitude": 3.146503,
+          "longitude": 101.710947
+        },
+        {
+          "id": "my-kuala-lumpur-kg20",
+          "name": "Tun Razak Exchange (TRX) (KG20 / PY23)",
+          "latitude": 3.142403,
+          "longitude": 101.720156
+        },
+        {
+          "id": "my-kuala-lumpur-kg21",
+          "name": "Cochrane (KG21)",
+          "latitude": 3.132829,
+          "longitude": 101.722962
+        },
+        {
+          "id": "my-kuala-lumpur-ag13",
+          "name": "Maluri (AG13 / KG22)",
+          "latitude": 3.12329,
+          "longitude": 101.727283
+        },
+        {
+          "id": "my-kuala-lumpur-kg23",
+          "name": "Taman Pertama (KG23)",
+          "latitude": 3.112547,
+          "longitude": 101.729371
+        },
+        {
+          "id": "my-kuala-lumpur-kg24",
+          "name": "Taman Midah (KG24)",
+          "latitude": 3.104505,
+          "longitude": 101.732186
+        },
+        {
+          "id": "my-kuala-lumpur-kg25",
+          "name": "Taman Mutiara (KG25)",
+          "latitude": 3.090989,
+          "longitude": 101.740453
+        },
+        {
+          "id": "my-kuala-lumpur-kg26",
+          "name": "Taman Connaught (KG26)",
+          "latitude": 3.079172,
+          "longitude": 101.74522
+        },
+        {
+          "id": "my-kuala-lumpur-kg27",
+          "name": "Taman Suntex (KG27)",
+          "latitude": 3.071578,
+          "longitude": 101.763552
+        },
+        {
+          "id": "my-kuala-lumpur-kg28",
+          "name": "Sri Raya (KG28)",
+          "latitude": 3.062273,
+          "longitude": 101.772899
+        },
+        {
+          "id": "my-kuala-lumpur-kg29",
+          "name": "Bandar Tun Hussein Onn (KG29)",
+          "latitude": 3.048223,
+          "longitude": 101.775109
+        },
+        {
+          "id": "my-kuala-lumpur-kg30",
+          "name": "Batu 11 Cheras (KG30)",
+          "latitude": 3.041339,
+          "longitude": 101.773383
+        },
+        {
+          "id": "my-kuala-lumpur-kg31",
+          "name": "Bukit Dukung (KG31)",
+          "latitude": 3.026413,
+          "longitude": 101.771072
+        },
+        {
+          "id": "my-kuala-lumpur-kg33",
+          "name": "Sungai Jernih (KG33)",
+          "latitude": 3.000948,
+          "longitude": 101.783857
+        },
+        {
+          "id": "my-kuala-lumpur-kg34",
+          "name": "Stadium Kajang (KG34)",
+          "latitude": 2.994514,
+          "longitude": 101.786338
+        },
+        {
+          "id": "my-kuala-lumpur-kg35",
+          "name": "Kajang (KG35)",
+          "latitude": 2.982778,
+          "longitude": 101.790278
+        }
+      ]
+    },
+    {
+      "id": "my-kuala-lumpur-line-shah-alam",
+      "lineNumber": "11",
+      "name": "Shah Alam Line",
+      "color": "#00AEEF",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-sa01",
+          "name": "Bandar Utama (SA01)",
+          "latitude": 3.144722,
+          "longitude": 101.618611
+        },
+        {
+          "id": "my-kuala-lumpur-sa02",
+          "name": "Kayu Ara (SA02)",
+          "latitude": 3.134722,
+          "longitude": 101.616667
+        },
+        {
+          "id": "my-kuala-lumpur-sa03",
+          "name": "BU 11 (SA03)",
+          "latitude": 3.133333,
+          "longitude": 101.604444
+        },
+        {
+          "id": "my-kuala-lumpur-sa05",
+          "name": "Damansara Idaman (SA05)",
+          "latitude": 3.122778,
+          "longitude": 101.594167
+        },
+        {
+          "id": "my-kuala-lumpur-sa06",
+          "name": "Subang (SA06)",
+          "latitude": 3.106111,
+          "longitude": 101.591111
+        },
+        {
+          "id": "my-kuala-lumpur-sa07",
+          "name": "Glenmarie 2 (SA07)",
+          "latitude": 3.095278,
+          "longitude": 101.588611
+        },
+        {
+          "id": "my-kuala-lumpur-sa09",
+          "name": "Kerjaya (SA09)",
+          "latitude": 3.082222,
+          "longitude": 101.561944
+        },
+        {
+          "id": "my-kuala-lumpur-sa10",
+          "name": "Stadium Shah Alam (SA10)",
+          "latitude": 3.079722,
+          "longitude": 101.548889
+        },
+        {
+          "id": "my-kuala-lumpur-sa12",
+          "name": "Dato' Menteri (SA12)",
+          "latitude": 3.069722,
+          "longitude": 101.521111
+        },
+        {
+          "id": "my-kuala-lumpur-sa14",
+          "name": "UiTM Shah Alam (SA14)",
+          "latitude": 3.0625,
+          "longitude": 101.501111
+        },
+        {
+          "id": "my-kuala-lumpur-sa15",
+          "name": "Seksyen 7 (SA15)",
+          "latitude": 3.067222,
+          "longitude": 101.486667
+        },
+        {
+          "id": "my-kuala-lumpur-sa17",
+          "name": "Bandar Baru Klang (SA17)",
+          "latitude": 3.0625,
+          "longitude": 101.465556
+        },
+        {
+          "id": "my-kuala-lumpur-sa18",
+          "name": "Pasar Klang (SA18)",
+          "latitude": 3.067778,
+          "longitude": 101.450833
+        },
+        {
+          "id": "my-kuala-lumpur-sa19",
+          "name": "Jalan Meru (SA19)",
+          "latitude": 3.058889,
+          "longitude": 101.451944
+        },
+        {
+          "id": "my-kuala-lumpur-sa20",
+          "name": "Jambatan Kota (SA20)",
+          "latitude": 3.047222,
+          "longitude": 101.4475
+        },
+        {
+          "id": "my-kuala-lumpur-sa21",
+          "name": "Taman Selatan (SA21)",
+          "latitude": 3.026667,
+          "longitude": 101.442222
+        },
+        {
+          "id": "my-kuala-lumpur-sa22",
+          "name": "Seri Andalas (SA22)",
+          "latitude": 3.015833,
+          "longitude": 101.440556
+        },
+        {
+          "id": "my-kuala-lumpur-sa23",
+          "name": "Klang Jaya (SA23)",
+          "latitude": 3.005278,
+          "longitude": 101.441667
+        },
+        {
+          "id": "my-kuala-lumpur-sa24",
+          "name": "Bandar Bukit Tinggi (SA24)",
+          "latitude": 2.993056,
+          "longitude": 101.445833
+        },
+        {
+          "id": "my-kuala-lumpur-sa26",
+          "name": "Johan Setia (SA26)",
+          "latitude": 2.976111,
+          "longitude": 101.459167
+        }
+      ]
+    },
+    {
+      "id": "my-kuala-lumpur-line-putrajaya",
+      "lineNumber": "12",
+      "name": "Putrajaya Line",
+      "color": "#FFCD00",
+      "stations": [
+        {
+          "id": "my-kuala-lumpur-kg04",
+          "name": "Kwasa Damansara (KG04 / PY01)",
+          "latitude": 3.176146,
+          "longitude": 101.572052
+        },
+        {
+          "id": "my-kuala-lumpur-py03",
+          "name": "Kampung Selamat (PY03)",
+          "latitude": 3.197266,
+          "longitude": 101.578499
+        },
+        {
+          "id": "my-kuala-lumpur-py04",
+          "name": "Sungai Buloh (PY04)",
+          "latitude": 3.206429,
+          "longitude": 101.581779
+        },
+        {
+          "id": "my-kuala-lumpur-py05",
+          "name": "Damansara Damai (PY05)",
+          "latitude": 3.199892,
+          "longitude": 101.592623
+        },
+        {
+          "id": "my-kuala-lumpur-py06",
+          "name": "Sri Damansara Barat (PY06)",
+          "latitude": 3.198197,
+          "longitude": 101.608302
+        },
+        {
+          "id": "my-kuala-lumpur-py07",
+          "name": "Sri Damansara Sentral (PY07)",
+          "latitude": 3.198815,
+          "longitude": 101.621396
+        },
+        {
+          "id": "my-kuala-lumpur-py08",
+          "name": "Sri Damansara Timur (PY08)",
+          "latitude": 3.207832,
+          "longitude": 101.628716
+        },
+        {
+          "id": "my-kuala-lumpur-py09",
+          "name": "Metro Prima (PY09)",
+          "latitude": 3.214438,
+          "longitude": 101.639402
+        },
+        {
+          "id": "my-kuala-lumpur-py10",
+          "name": "Kepong Baru (PY10)",
+          "latitude": 3.211663,
+          "longitude": 101.648193
+        },
+        {
+          "id": "my-kuala-lumpur-py11",
+          "name": "Jinjang (PY11)",
+          "latitude": 3.209544,
+          "longitude": 101.655829
+        },
+        {
+          "id": "my-kuala-lumpur-py12",
+          "name": "Sri Delima (PY12)",
+          "latitude": 3.207108,
+          "longitude": 101.665749
+        },
+        {
+          "id": "my-kuala-lumpur-py13",
+          "name": "Kampung Batu (PY13)",
+          "latitude": 3.205521,
+          "longitude": 101.675473
+        },
+        {
+          "id": "my-kuala-lumpur-py14",
+          "name": "Kentonmen (PY14)",
+          "latitude": 3.19563,
+          "longitude": 101.6797
+        },
+        {
+          "id": "my-kuala-lumpur-py15",
+          "name": "Jalan Ipoh (PY15)",
+          "latitude": 3.189319,
+          "longitude": 101.681145
+        },
+        {
+          "id": "my-kuala-lumpur-py16",
+          "name": "Sentul Barat (PY16)",
+          "latitude": 3.179369,
+          "longitude": 101.684742
+        },
+        {
+          "id": "my-kuala-lumpur-ag3",
+          "name": "Titiwangsa (AG3 / SP3 / MR11 / PY17)",
+          "latitude": 3.173497,
+          "longitude": 101.695367
+        },
+        {
+          "id": "my-kuala-lumpur-py18",
+          "name": "Hospital Kuala Lumpur (PY18)",
+          "latitude": 3.17405,
+          "longitude": 101.70239
+        },
+        {
+          "id": "my-kuala-lumpur-py19",
+          "name": "Raja Uda (PY19)",
+          "latitude": 3.16794,
+          "longitude": 101.71017
+        },
+        {
+          "id": "my-kuala-lumpur-py20",
+          "name": "Ampang Park (PY20)",
+          "latitude": 3.16225,
+          "longitude": 101.71781
+        },
+        {
+          "id": "my-kuala-lumpur-py21",
+          "name": "Persiaran KLCC (PY21)",
+          "latitude": 3.15712,
+          "longitude": 101.71834
+        },
+        {
+          "id": "my-kuala-lumpur-py22",
+          "name": "Conlay (PY22)",
+          "latitude": 3.15145,
+          "longitude": 101.71801
+        },
+        {
+          "id": "my-kuala-lumpur-kg20",
+          "name": "Tun Razak Exchange (TRX) (KG20 / PY23)",
+          "latitude": 3.142403,
+          "longitude": 101.720156
+        },
+        {
+          "id": "my-kuala-lumpur-ag11",
+          "name": "Chan Sow Lin (AG11 / SP11 / PY24)",
+          "latitude": 3.128105,
+          "longitude": 101.715637
+        },
+        {
+          "id": "my-kuala-lumpur-py27",
+          "name": "Kuchai (PY27)",
+          "latitude": 3.089546,
+          "longitude": 101.694124
+        },
+        {
+          "id": "my-kuala-lumpur-py28",
+          "name": "Taman Naga Emas (PY28)",
+          "latitude": 3.077688,
+          "longitude": 101.699867
+        },
+        {
+          "id": "my-kuala-lumpur-sp16",
+          "name": "Sungai Besi (SP16 / PY29)",
+          "latitude": 3.063842,
+          "longitude": 101.708062
+        },
+        {
+          "id": "my-kuala-lumpur-py31",
+          "name": "Serdang Raya Utara (PY31)",
+          "latitude": 3.041674,
+          "longitude": 101.704928
+        },
+        {
+          "id": "my-kuala-lumpur-py32",
+          "name": "Serdang Raya Selatan (PY32)",
+          "latitude": 3.028463,
+          "longitude": 101.707514
+        },
+        {
+          "id": "my-kuala-lumpur-py33",
+          "name": "Serdang Jaya (PY33)",
+          "latitude": 3.0216,
+          "longitude": 101.709
+        },
+        {
+          "id": "my-kuala-lumpur-py34",
+          "name": "UPM (PY34)",
+          "latitude": 3.008489,
+          "longitude": 101.705396
+        },
+        {
+          "id": "my-kuala-lumpur-py36",
+          "name": "Taman Equine (PY36)",
+          "latitude": 2.98942,
+          "longitude": 101.67244
+        },
+        {
+          "id": "my-kuala-lumpur-py37",
+          "name": "Putra Permai (PY37)",
+          "latitude": 2.98339,
+          "longitude": 101.66099
+        },
+        {
+          "id": "my-kuala-lumpur-py38",
+          "name": "16 Sierra (PY38)",
+          "latitude": 2.964974,
+          "longitude": 101.654812
+        },
+        {
+          "id": "my-kuala-lumpur-py39",
+          "name": "Cyberjaya Utara (PY39)",
+          "latitude": 2.95,
+          "longitude": 101.6573
+        },
+        {
+          "id": "my-kuala-lumpur-py40",
+          "name": "Cyberjaya City Centre (PY40)",
+          "latitude": 2.9384,
+          "longitude": 101.6659
+        },
+        {
+          "id": "my-kuala-lumpur-py41",
+          "name": "Putrajaya Sentral (PY41)",
+          "latitude": 2.9313,
+          "longitude": 101.6715
+        }
+      ]
+    }
+  ]
+}

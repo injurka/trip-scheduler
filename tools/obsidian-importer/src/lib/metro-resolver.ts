@@ -59,8 +59,25 @@ function endpointIndices(input: string, line: MetroCatalogLine): number[] {
 function normalizeLine(name: string): string {
   return normalize(name).replace(/\bline\b|линия/gu, '').replace(/\s+/g, ' ').trim()
 }
+const kualaLumpurLineNumbers = new Map([
+  ['ag', '3'],
+  ['agl', '3'],
+  ['sp', '4'],
+  ['spl', '4'],
+  ['kj', '5'],
+  ['kjl', '5'],
+  ['mr', '8'],
+  ['mrl', '8'],
+  ['kg', '9'],
+  ['kgl', '9'],
+  ['sa', '11'],
+  ['sal', '11'],
+  ['py', '12'],
+  ['pyl', '12'],
+])
 function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | null {
-  const lineCode = normalize(ride.lineNumber || '')
+  const inputCode = normalize(ride.lineNumber || '')
+  const lineCode = system.id === 'my-kuala-lumpur' ? kualaLumpurLineNumbers.get(inputCode) ?? inputCode : inputCode
   const lines = system.lines.filter(line => lineCode
     ? normalize(line.lineNumber || '') === lineCode
     : normalizeLine(line.name) === normalizeLine(ride.lineName))
@@ -116,6 +133,8 @@ function cityMatches(city: string, context: string): boolean {
     ['гаосюн', 'kaohsiung', '高雄'],
     ['тайчжун', 'taichung', '台中', '臺中'],
     ['тайбэй', 'тайбей', 'taipei', '台北', '臺北'],
+    ['сингапур', 'singapore', 'singapura', '新加坡'],
+    ['куала-лумпур', 'kuala lumpur', '吉隆坡'],
   ]
   const aliases = cityAliases.find(aliases => aliases.some(alias => normalize(alias) === name)) || [name]
   const text = ` ${normalize(context)} `

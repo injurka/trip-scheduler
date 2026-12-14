@@ -1,6 +1,8 @@
 import type { ActivityPayload, ActivitySectionMetro, MetroRide } from '../types'
 import { describe, expect, test } from 'bun:test'
 import kaohsiung from '../../../metro-import/data/kaohsiung.json'
+import kualaLumpur from '../../../metro-import/data/kuala-lumpur.json'
+import singapore from '../../../metro-import/data/singapore.json'
 import taichung from '../../../metro-import/data/taichung.json'
 import taipei from '../../../metro-import/data/taipei.json'
 import { enrichActivityWithMediaAndLocation } from '../lib/enricher'
@@ -137,5 +139,55 @@ describe('Kaohsiung and Taichung catalogs', () => {
     expect(result.rides[0]!.direction).toContain('по кольцу')
     const explicit = metro(await createMetroActivityResolver(catalog)(activity({ lineNumber: 'C', startStation: 'C37', endStation: 'C1', direction: 'counterclockwise' }), '高雄'))
     expect(explicit.mode).toBe('free')
+  })
+})
+
+describe('Singapore catalog', () => {
+  const catalog = {
+    listMetroSystems: async () => [{ id: singapore.id, city: singapore.city }],
+    getMetroSystemDetails: async () => singapore,
+  }
+
+  test('connects the Changi Airport branch to the Downtown Line at Expo', async () => {
+    const original = activity({ lineNumber: 'CG', startStation: 'CG2', endStation: 'CG1', direction: '' })
+    metro(original).rides.push({ ...metro(original).rides[0]!, id: 'downtown', lineNumber: 'DT', startStation: 'DT35', endStation: 'DT22' })
+
+    const result = metro(await createMetroActivityResolver(catalog)(original, 'Singapore · Changi Airport'))
+    expect(result).toMatchObject({ mode: 'city', systemId: 'sg-singapore' })
+    expect(result.rides).toMatchObject([
+      { lineId: 'sg-singapore-line-cg', endStationId: 'sg-singapore-expo', stops: 1 },
+      { lineId: 'sg-singapore-line-dt', startStationId: 'sg-singapore-expo', stops: 13 },
+    ])
+  })
+
+  test('closes the Circle Line between Bayfront and Promenade', async () => {
+    const original = activity({ lineNumber: 'CC', startStation: 'CC34', endStation: 'CC4', direction: '' })
+    const result = metro(await createMetroActivityResolver(catalog)(original, 'Сингапур'))
+    expect(result.rides[0]).toMatchObject({ lineId: 'sg-singapore-line-cc', stops: 1 })
+  })
+})
+
+describe('Kuala Lumpur catalog', () => {
+  const catalog = {
+    listMetroSystems: async () => [{ id: kualaLumpur.id, city: kualaLumpur.city }],
+    getMetroSystemDetails: async () => kualaLumpur,
+  }
+
+  test('matches letter codes in Markdown and connects Kajang and Putrajaya at TRX', async () => {
+    const markdown = '* **09:00 - 10:00** — Метро:\n```transport\ntype: metro\nroutes:\n  - from: "Muzium Negara"\n    to: "Tun Razak Exchange (TRX)"\n    line: "Kajang Line"\n    code: "KG"\n  - from: "Tun Razak Exchange (TRX)"\n    to: "Putrajaya Sentral"\n    line: "Putrajaya Line"\n    code: "PY"\n```'
+    const parsed = parseActivitiesFromMarkdown(markdown)[0]!
+    const result = metro(await createMetroActivityResolver(catalog)(parsed, 'Kuala Lumpur · Putrajaya'))
+
+    expect(result).toMatchObject({ mode: 'city', systemId: 'my-kuala-lumpur' })
+    expect(result.rides).toMatchObject([
+      { lineNumber: '9', startStationId: 'my-kuala-lumpur-kg15', endStationId: 'my-kuala-lumpur-kg20', stops: 4 },
+      { lineNumber: '12', startStationId: 'my-kuala-lumpur-kg20', endStationId: 'my-kuala-lumpur-py41', stops: 14 },
+    ])
+  })
+
+  test('matches the official Shah Alam line number and counts operating stops', async () => {
+    const original = activity({ lineNumber: '11', startStation: 'SA03', endStation: 'SA05', direction: '' })
+    const result = metro(await createMetroActivityResolver(catalog)(original, 'Куала-Лумпур'))
+    expect(result.rides[0]).toMatchObject({ lineId: 'my-kuala-lumpur-line-shah-alam', stops: 1 })
   })
 })

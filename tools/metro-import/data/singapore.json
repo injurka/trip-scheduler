@@ -1,0 +1,1451 @@
+{
+  "id": "sg-singapore",
+  "city": "Сингапур",
+  "country": "Сингапур",
+  "lines": [
+    {
+      "id": "sg-singapore-line-ns",
+      "lineNumber": "NS",
+      "name": "North-South Line",
+      "color": "#E1261C",
+      "stations": [
+        {
+          "id": "sg-singapore-jurong-east",
+          "name": "Jurong East (NS1 / EW24)",
+          "latitude": 1.333209,
+          "longitude": 103.742263
+        },
+        {
+          "id": "sg-singapore-bukit-batok",
+          "name": "Bukit Batok (NS2)",
+          "latitude": 1.348997,
+          "longitude": 103.749541
+        },
+        {
+          "id": "sg-singapore-bukit-gombak",
+          "name": "Bukit Gombak (NS3)",
+          "latitude": 1.358672,
+          "longitude": 103.75191
+        },
+        {
+          "id": "sg-singapore-choa-chu-kang",
+          "name": "Choa Chu Kang (NS4 / BP1)",
+          "latitude": 1.385172,
+          "longitude": 103.744369
+        },
+        {
+          "id": "sg-singapore-yew-tee",
+          "name": "Yew Tee (NS5)",
+          "latitude": 1.39755,
+          "longitude": 103.747402
+        },
+        {
+          "id": "sg-singapore-kranji",
+          "name": "Kranji (NS7)",
+          "latitude": 1.42524,
+          "longitude": 103.762181
+        },
+        {
+          "id": "sg-singapore-marsiling",
+          "name": "Marsiling (NS8)",
+          "latitude": 1.432565,
+          "longitude": 103.774194
+        },
+        {
+          "id": "sg-singapore-woodlands",
+          "name": "Woodlands (NS9 / TE2)",
+          "latitude": 1.436075,
+          "longitude": 103.787917
+        },
+        {
+          "id": "sg-singapore-admiralty",
+          "name": "Admiralty (NS10)",
+          "latitude": 1.440587,
+          "longitude": 103.800977
+        },
+        {
+          "id": "sg-singapore-sembawang",
+          "name": "Sembawang (NS11)",
+          "latitude": 1.44907,
+          "longitude": 103.820194
+        },
+        {
+          "id": "sg-singapore-canberra",
+          "name": "Canberra (NS12)",
+          "latitude": 1.443118,
+          "longitude": 103.829715
+        },
+        {
+          "id": "sg-singapore-yishun",
+          "name": "Yishun (NS13)",
+          "latitude": 1.429582,
+          "longitude": 103.834972
+        },
+        {
+          "id": "sg-singapore-khatib",
+          "name": "Khatib (NS14)",
+          "latitude": 1.417577,
+          "longitude": 103.833038
+        },
+        {
+          "id": "sg-singapore-yio-chu-kang",
+          "name": "Yio Chu Kang (NS15)",
+          "latitude": 1.381758,
+          "longitude": 103.844801
+        },
+        {
+          "id": "sg-singapore-ang-mo-kio",
+          "name": "Ang Mo Kio (NS16)",
+          "latitude": 1.369949,
+          "longitude": 103.849616
+        },
+        {
+          "id": "sg-singapore-bishan",
+          "name": "Bishan (NS17 / CC15)",
+          "latitude": 1.351259,
+          "longitude": 103.849221
+        },
+        {
+          "id": "sg-singapore-braddell",
+          "name": "Braddell (NS18)",
+          "latitude": 1.340444,
+          "longitude": 103.8468
+        },
+        {
+          "id": "sg-singapore-toa-payoh",
+          "name": "Toa Payoh (NS19)",
+          "latitude": 1.332677,
+          "longitude": 103.847421
+        },
+        {
+          "id": "sg-singapore-novena",
+          "name": "Novena (NS20)",
+          "latitude": 1.32043,
+          "longitude": 103.843818
+        },
+        {
+          "id": "sg-singapore-newton",
+          "name": "Newton (NS21 / DT11)",
+          "latitude": 1.313501,
+          "longitude": 103.838082
+        },
+        {
+          "id": "sg-singapore-orchard",
+          "name": "Orchard (NS22 / TE14)",
+          "latitude": 1.302961,
+          "longitude": 103.831486
+        },
+        {
+          "id": "sg-singapore-somerset",
+          "name": "Somerset (NS23)",
+          "latitude": 1.300258,
+          "longitude": 103.839075
+        },
+        {
+          "id": "sg-singapore-dhoby-ghaut",
+          "name": "Dhoby Ghaut (NS24 / NE6 / CC1)",
+          "latitude": 1.299703,
+          "longitude": 103.845486
+        },
+        {
+          "id": "sg-singapore-city-hall",
+          "name": "City Hall (NS25 / EW13)",
+          "latitude": 1.292933,
+          "longitude": 103.852609
+        },
+        {
+          "id": "sg-singapore-raffles-place",
+          "name": "Raffles Place (NS26 / EW14)",
+          "latitude": 1.284067,
+          "longitude": 103.851459
+        },
+        {
+          "id": "sg-singapore-marina-bay",
+          "name": "Marina Bay (NS27 / CC33 / TE20)",
+          "latitude": 1.275291,
+          "longitude": 103.855171
+        },
+        {
+          "id": "sg-singapore-marina-south-pier",
+          "name": "Marina South Pier (NS28)",
+          "latitude": 1.271377,
+          "longitude": 103.862911
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-ew",
+      "lineNumber": "EW",
+      "name": "East-West Line",
+      "color": "#00953B",
+      "stations": [
+        {
+          "id": "sg-singapore-pasir-ris",
+          "name": "Pasir Ris (EW1)",
+          "latitude": 1.372952,
+          "longitude": 103.949258
+        },
+        {
+          "id": "sg-singapore-tampines",
+          "name": "Tampines (EW2 / DT32)",
+          "latitude": 1.355143,
+          "longitude": 103.943016
+        },
+        {
+          "id": "sg-singapore-simei",
+          "name": "Simei (EW3)",
+          "latitude": 1.343197,
+          "longitude": 103.953377
+        },
+        {
+          "id": "sg-singapore-tanah-merah",
+          "name": "Tanah Merah (EW4)",
+          "latitude": 1.327254,
+          "longitude": 103.946548
+        },
+        {
+          "id": "sg-singapore-bedok",
+          "name": "Bedok (EW5)",
+          "latitude": 1.324011,
+          "longitude": 103.930173
+        },
+        {
+          "id": "sg-singapore-kembangan",
+          "name": "Kembangan (EW6)",
+          "latitude": 1.321038,
+          "longitude": 103.912948
+        },
+        {
+          "id": "sg-singapore-eunos",
+          "name": "Eunos (EW7)",
+          "latitude": 1.319779,
+          "longitude": 103.903362
+        },
+        {
+          "id": "sg-singapore-paya-lebar",
+          "name": "Paya Lebar (EW8 / CC9)",
+          "latitude": 1.317369,
+          "longitude": 103.892272
+        },
+        {
+          "id": "sg-singapore-aljunied",
+          "name": "Aljunied (EW9)",
+          "latitude": 1.316432,
+          "longitude": 103.882906
+        },
+        {
+          "id": "sg-singapore-kallang",
+          "name": "Kallang (EW10)",
+          "latitude": 1.311397,
+          "longitude": 103.871315
+        },
+        {
+          "id": "sg-singapore-lavender",
+          "name": "Lavender (EW11)",
+          "latitude": 1.307372,
+          "longitude": 103.862838
+        },
+        {
+          "id": "sg-singapore-bugis",
+          "name": "Bugis (EW12 / DT14)",
+          "latitude": 1.300627,
+          "longitude": 103.855839
+        },
+        {
+          "id": "sg-singapore-city-hall",
+          "name": "City Hall (NS25 / EW13)",
+          "latitude": 1.292933,
+          "longitude": 103.852609
+        },
+        {
+          "id": "sg-singapore-raffles-place",
+          "name": "Raffles Place (NS26 / EW14)",
+          "latitude": 1.284067,
+          "longitude": 103.851459
+        },
+        {
+          "id": "sg-singapore-tanjong-pagar",
+          "name": "Tanjong Pagar (EW15)",
+          "latitude": 1.276515,
+          "longitude": 103.845854
+        },
+        {
+          "id": "sg-singapore-outram-park",
+          "name": "Outram Park (EW16 / NE3 / TE17)",
+          "latitude": 1.281218,
+          "longitude": 103.839305
+        },
+        {
+          "id": "sg-singapore-tiong-bahru",
+          "name": "Tiong Bahru (EW17)",
+          "latitude": 1.28622,
+          "longitude": 103.827034
+        },
+        {
+          "id": "sg-singapore-redhill",
+          "name": "Redhill (EW18)",
+          "latitude": 1.28962,
+          "longitude": 103.81679
+        },
+        {
+          "id": "sg-singapore-queenstown",
+          "name": "Queenstown (EW19)",
+          "latitude": 1.294611,
+          "longitude": 103.806045
+        },
+        {
+          "id": "sg-singapore-commonwealth",
+          "name": "Commonwealth (EW20)",
+          "latitude": 1.302448,
+          "longitude": 103.798291
+        },
+        {
+          "id": "sg-singapore-buona-vista",
+          "name": "Buona Vista (EW21 / CC22)",
+          "latitude": 1.306484,
+          "longitude": 103.790633
+        },
+        {
+          "id": "sg-singapore-dover",
+          "name": "Dover (EW22)",
+          "latitude": 1.311395,
+          "longitude": 103.778649
+        },
+        {
+          "id": "sg-singapore-clementi",
+          "name": "Clementi (EW23)",
+          "latitude": 1.315078,
+          "longitude": 103.765233
+        },
+        {
+          "id": "sg-singapore-jurong-east",
+          "name": "Jurong East (NS1 / EW24)",
+          "latitude": 1.333209,
+          "longitude": 103.742263
+        },
+        {
+          "id": "sg-singapore-chinese-garden",
+          "name": "Chinese Garden (EW25)",
+          "latitude": 1.342145,
+          "longitude": 103.732814
+        },
+        {
+          "id": "sg-singapore-lakeside",
+          "name": "Lakeside (EW26)",
+          "latitude": 1.344263,
+          "longitude": 103.720965
+        },
+        {
+          "id": "sg-singapore-boon-lay",
+          "name": "Boon Lay (EW27)",
+          "latitude": 1.338604,
+          "longitude": 103.706059
+        },
+        {
+          "id": "sg-singapore-pioneer",
+          "name": "Pioneer (EW28)",
+          "latitude": 1.337587,
+          "longitude": 103.697319
+        },
+        {
+          "id": "sg-singapore-joo-koon",
+          "name": "Joo Koon (EW29)",
+          "latitude": 1.327717,
+          "longitude": 103.678387
+        },
+        {
+          "id": "sg-singapore-gul-circle",
+          "name": "Gul Circle (EW30)",
+          "latitude": 1.319564,
+          "longitude": 103.660594
+        },
+        {
+          "id": "sg-singapore-tuas-crescent",
+          "name": "Tuas Crescent (EW31)",
+          "latitude": 1.321053,
+          "longitude": 103.649063
+        },
+        {
+          "id": "sg-singapore-tuas-west-road",
+          "name": "Tuas West Road (EW32)",
+          "latitude": 1.329982,
+          "longitude": 103.639628
+        },
+        {
+          "id": "sg-singapore-tuas-link",
+          "name": "Tuas Link (EW33)",
+          "latitude": 1.34038,
+          "longitude": 103.636819
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-cg",
+      "lineNumber": "CG",
+      "name": "East-West Line (Changi Airport)",
+      "color": "#00953B",
+      "stations": [
+        {
+          "id": "sg-singapore-tanah-merah",
+          "name": "Tanah Merah (EW4)",
+          "latitude": 1.327254,
+          "longitude": 103.946548
+        },
+        {
+          "id": "sg-singapore-expo",
+          "name": "Expo (CG1 / DT35)",
+          "latitude": 1.335252,
+          "longitude": 103.962379
+        },
+        {
+          "id": "sg-singapore-changi-airport",
+          "name": "Changi Airport (CG2)",
+          "latitude": 1.357308,
+          "longitude": 103.988371
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-ne",
+      "lineNumber": "NE",
+      "name": "North East Line",
+      "color": "#9E28B5",
+      "stations": [
+        {
+          "id": "sg-singapore-harbourfront",
+          "name": "HarbourFront (NE1 / CC29)",
+          "latitude": 1.265457,
+          "longitude": 103.821451
+        },
+        {
+          "id": "sg-singapore-outram-park",
+          "name": "Outram Park (EW16 / NE3 / TE17)",
+          "latitude": 1.281218,
+          "longitude": 103.839305
+        },
+        {
+          "id": "sg-singapore-chinatown",
+          "name": "Chinatown (NE4 / DT19)",
+          "latitude": 1.284358,
+          "longitude": 103.84348
+        },
+        {
+          "id": "sg-singapore-clarke-quay",
+          "name": "Clarke Quay (NE5)",
+          "latitude": 1.288542,
+          "longitude": 103.846605
+        },
+        {
+          "id": "sg-singapore-dhoby-ghaut",
+          "name": "Dhoby Ghaut (NS24 / NE6 / CC1)",
+          "latitude": 1.299703,
+          "longitude": 103.845486
+        },
+        {
+          "id": "sg-singapore-little-india",
+          "name": "Little India (NE7 / DT12)",
+          "latitude": 1.307155,
+          "longitude": 103.849845
+        },
+        {
+          "id": "sg-singapore-farrer-park",
+          "name": "Farrer Park (NE8)",
+          "latitude": 1.312448,
+          "longitude": 103.85427
+        },
+        {
+          "id": "sg-singapore-boon-keng",
+          "name": "Boon Keng (NE9)",
+          "latitude": 1.319447,
+          "longitude": 103.861681
+        },
+        {
+          "id": "sg-singapore-potong-pasir",
+          "name": "Potong Pasir (NE10)",
+          "latitude": 1.331387,
+          "longitude": 103.86907
+        },
+        {
+          "id": "sg-singapore-woodleigh",
+          "name": "Woodleigh (NE11)",
+          "latitude": 1.339207,
+          "longitude": 103.870809
+        },
+        {
+          "id": "sg-singapore-serangoon",
+          "name": "Serangoon (NE12 / CC13)",
+          "latitude": 1.349617,
+          "longitude": 103.873635
+        },
+        {
+          "id": "sg-singapore-kovan",
+          "name": "Kovan (NE13)",
+          "latitude": 1.36018,
+          "longitude": 103.885091
+        },
+        {
+          "id": "sg-singapore-hougang",
+          "name": "Hougang (NE14)",
+          "latitude": 1.371281,
+          "longitude": 103.892348
+        },
+        {
+          "id": "sg-singapore-buangkok",
+          "name": "Buangkok (NE15)",
+          "latitude": 1.382772,
+          "longitude": 103.893092
+        },
+        {
+          "id": "sg-singapore-sengkang",
+          "name": "Sengkang (NE16) · STC",
+          "latitude": 1.391528,
+          "longitude": 103.895416
+        },
+        {
+          "id": "sg-singapore-punggol",
+          "name": "Punggol (NE17) · PTC",
+          "latitude": 1.405133,
+          "longitude": 103.902374
+        },
+        {
+          "id": "sg-singapore-punggol-coast",
+          "name": "Punggol Coast (NE18)",
+          "latitude": 1.414938,
+          "longitude": 103.910218
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-cc",
+      "lineNumber": "CC",
+      "name": "Circle Line",
+      "color": "#FF9F19",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "sg-singapore-promenade",
+          "name": "Promenade (CC4 / DT15)",
+          "latitude": 1.29325,
+          "longitude": 103.860996
+        },
+        {
+          "id": "sg-singapore-nicoll-highway",
+          "name": "Nicoll Highway (CC5)",
+          "latitude": 1.299803,
+          "longitude": 103.863633
+        },
+        {
+          "id": "sg-singapore-stadium",
+          "name": "Stadium (CC6)",
+          "latitude": 1.302854,
+          "longitude": 103.875348
+        },
+        {
+          "id": "sg-singapore-mountbatten",
+          "name": "Mountbatten (CC7)",
+          "latitude": 1.306194,
+          "longitude": 103.882547
+        },
+        {
+          "id": "sg-singapore-dakota",
+          "name": "Dakota (CC8)",
+          "latitude": 1.308375,
+          "longitude": 103.888668
+        },
+        {
+          "id": "sg-singapore-paya-lebar",
+          "name": "Paya Lebar (EW8 / CC9)",
+          "latitude": 1.317369,
+          "longitude": 103.892272
+        },
+        {
+          "id": "sg-singapore-macpherson",
+          "name": "MacPherson (CC10 / DT26)",
+          "latitude": 1.326368,
+          "longitude": 103.890261
+        },
+        {
+          "id": "sg-singapore-tai-seng",
+          "name": "Tai Seng (CC11)",
+          "latitude": 1.335453,
+          "longitude": 103.888164
+        },
+        {
+          "id": "sg-singapore-bartley",
+          "name": "Bartley (CC12)",
+          "latitude": 1.342847,
+          "longitude": 103.879725
+        },
+        {
+          "id": "sg-singapore-serangoon",
+          "name": "Serangoon (NE12 / CC13)",
+          "latitude": 1.349617,
+          "longitude": 103.873635
+        },
+        {
+          "id": "sg-singapore-lorong-chuan",
+          "name": "Lorong Chuan (CC14)",
+          "latitude": 1.35162,
+          "longitude": 103.864144
+        },
+        {
+          "id": "sg-singapore-bishan",
+          "name": "Bishan (NS17 / CC15)",
+          "latitude": 1.351259,
+          "longitude": 103.849221
+        },
+        {
+          "id": "sg-singapore-marymount",
+          "name": "Marymount (CC16)",
+          "latitude": 1.348777,
+          "longitude": 103.839413
+        },
+        {
+          "id": "sg-singapore-caldecott",
+          "name": "Caldecott (CC17 / TE9)",
+          "latitude": 1.337659,
+          "longitude": 103.839541
+        },
+        {
+          "id": "sg-singapore-botanic-gardens",
+          "name": "Botanic Gardens (CC19 / DT9)",
+          "latitude": 1.322109,
+          "longitude": 103.814989
+        },
+        {
+          "id": "sg-singapore-farrer-road",
+          "name": "Farrer Road (CC20)",
+          "latitude": 1.317455,
+          "longitude": 103.807489
+        },
+        {
+          "id": "sg-singapore-holland-village",
+          "name": "Holland Village (CC21)",
+          "latitude": 1.311946,
+          "longitude": 103.796233
+        },
+        {
+          "id": "sg-singapore-buona-vista",
+          "name": "Buona Vista (EW21 / CC22)",
+          "latitude": 1.306484,
+          "longitude": 103.790633
+        },
+        {
+          "id": "sg-singapore-one-north",
+          "name": "one-north (CC23)",
+          "latitude": 1.299656,
+          "longitude": 103.787394
+        },
+        {
+          "id": "sg-singapore-kent-ridge",
+          "name": "Kent Ridge (CC24)",
+          "latitude": 1.293401,
+          "longitude": 103.784498
+        },
+        {
+          "id": "sg-singapore-haw-par-villa",
+          "name": "Haw Par Villa (CC25)",
+          "latitude": 1.282503,
+          "longitude": 103.781821
+        },
+        {
+          "id": "sg-singapore-pasir-panjang",
+          "name": "Pasir Panjang (CC26)",
+          "latitude": 1.27623,
+          "longitude": 103.791342
+        },
+        {
+          "id": "sg-singapore-labrador-park",
+          "name": "Labrador Park (CC27)",
+          "latitude": 1.272323,
+          "longitude": 103.802928
+        },
+        {
+          "id": "sg-singapore-telok-blangah",
+          "name": "Telok Blangah (CC28)",
+          "latitude": 1.270582,
+          "longitude": 103.80974
+        },
+        {
+          "id": "sg-singapore-harbourfront",
+          "name": "HarbourFront (NE1 / CC29)",
+          "latitude": 1.265457,
+          "longitude": 103.821451
+        },
+        {
+          "id": "sg-singapore-keppel",
+          "name": "Keppel (CC30)",
+          "latitude": 1.270409,
+          "longitude": 103.830671
+        },
+        {
+          "id": "sg-singapore-cantonment",
+          "name": "Cantonment (CC31)",
+          "latitude": 1.273014,
+          "longitude": 103.836642
+        },
+        {
+          "id": "sg-singapore-prince-edward-road",
+          "name": "Prince Edward Road (CC32)",
+          "latitude": 1.273263,
+          "longitude": 103.847375
+        },
+        {
+          "id": "sg-singapore-marina-bay",
+          "name": "Marina Bay (NS27 / CC33 / TE20)",
+          "latitude": 1.275291,
+          "longitude": 103.855171
+        },
+        {
+          "id": "sg-singapore-bayfront",
+          "name": "Bayfront (CC34 / DT16)",
+          "latitude": 1.281872,
+          "longitude": 103.859076
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-cc-dhoby-ghaut",
+      "lineNumber": "CC",
+      "name": "Circle Line (Dhoby Ghaut)",
+      "color": "#FF9F19",
+      "stations": [
+        {
+          "id": "sg-singapore-dhoby-ghaut",
+          "name": "Dhoby Ghaut (NS24 / NE6 / CC1)",
+          "latitude": 1.299703,
+          "longitude": 103.845486
+        },
+        {
+          "id": "sg-singapore-bras-basah",
+          "name": "Bras Basah (CC2)",
+          "latitude": 1.296827,
+          "longitude": 103.850656
+        },
+        {
+          "id": "sg-singapore-esplanade",
+          "name": "Esplanade (CC3)",
+          "latitude": 1.29326,
+          "longitude": 103.855612
+        },
+        {
+          "id": "sg-singapore-promenade",
+          "name": "Promenade (CC4 / DT15)",
+          "latitude": 1.29325,
+          "longitude": 103.860996
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-dt",
+      "lineNumber": "DT",
+      "name": "Downtown Line",
+      "color": "#0056B8",
+      "stations": [
+        {
+          "id": "sg-singapore-bukit-panjang",
+          "name": "Bukit Panjang (DT1 / BP6)",
+          "latitude": 1.37916,
+          "longitude": 103.761573
+        },
+        {
+          "id": "sg-singapore-cashew",
+          "name": "Cashew (DT2)",
+          "latitude": 1.369362,
+          "longitude": 103.764697
+        },
+        {
+          "id": "sg-singapore-hillview",
+          "name": "Hillview (DT3)",
+          "latitude": 1.36234,
+          "longitude": 103.767429
+        },
+        {
+          "id": "sg-singapore-hume",
+          "name": "Hume (DT4)",
+          "latitude": 1.354511,
+          "longitude": 103.769104
+        },
+        {
+          "id": "sg-singapore-beauty-world",
+          "name": "Beauty World (DT5)",
+          "latitude": 1.341204,
+          "longitude": 103.775819
+        },
+        {
+          "id": "sg-singapore-king-albert-park",
+          "name": "King Albert Park (DT6)",
+          "latitude": 1.335638,
+          "longitude": 103.783872
+        },
+        {
+          "id": "sg-singapore-sixth-avenue",
+          "name": "Sixth Avenue (DT7)",
+          "latitude": 1.330785,
+          "longitude": 103.79732
+        },
+        {
+          "id": "sg-singapore-tan-kah-kee",
+          "name": "Tan Kah Kee (DT8)",
+          "latitude": 1.325871,
+          "longitude": 103.807331
+        },
+        {
+          "id": "sg-singapore-botanic-gardens",
+          "name": "Botanic Gardens (CC19 / DT9)",
+          "latitude": 1.322109,
+          "longitude": 103.814989
+        },
+        {
+          "id": "sg-singapore-stevens",
+          "name": "Stevens (DT10 / TE11)",
+          "latitude": 1.319386,
+          "longitude": 103.825562
+        },
+        {
+          "id": "sg-singapore-newton",
+          "name": "Newton (NS21 / DT11)",
+          "latitude": 1.313501,
+          "longitude": 103.838082
+        },
+        {
+          "id": "sg-singapore-little-india",
+          "name": "Little India (NE7 / DT12)",
+          "latitude": 1.307155,
+          "longitude": 103.849845
+        },
+        {
+          "id": "sg-singapore-rochor",
+          "name": "Rochor (DT13)",
+          "latitude": 1.303928,
+          "longitude": 103.852439
+        },
+        {
+          "id": "sg-singapore-bugis",
+          "name": "Bugis (EW12 / DT14)",
+          "latitude": 1.300627,
+          "longitude": 103.855839
+        },
+        {
+          "id": "sg-singapore-promenade",
+          "name": "Promenade (CC4 / DT15)",
+          "latitude": 1.29325,
+          "longitude": 103.860996
+        },
+        {
+          "id": "sg-singapore-bayfront",
+          "name": "Bayfront (CC34 / DT16)",
+          "latitude": 1.281872,
+          "longitude": 103.859076
+        },
+        {
+          "id": "sg-singapore-downtown",
+          "name": "Downtown (DT17)",
+          "latitude": 1.279441,
+          "longitude": 103.852851
+        },
+        {
+          "id": "sg-singapore-telok-ayer",
+          "name": "Telok Ayer (DT18)",
+          "latitude": 1.282281,
+          "longitude": 103.848313
+        },
+        {
+          "id": "sg-singapore-chinatown",
+          "name": "Chinatown (NE4 / DT19)",
+          "latitude": 1.284358,
+          "longitude": 103.84348
+        },
+        {
+          "id": "sg-singapore-fort-canning",
+          "name": "Fort Canning (DT20)",
+          "latitude": 1.292472,
+          "longitude": 103.844325
+        },
+        {
+          "id": "sg-singapore-bencoolen",
+          "name": "Bencoolen (DT21)",
+          "latitude": 1.298727,
+          "longitude": 103.850245
+        },
+        {
+          "id": "sg-singapore-jalan-besar",
+          "name": "Jalan Besar (DT22)",
+          "latitude": 1.30538,
+          "longitude": 103.855435
+        },
+        {
+          "id": "sg-singapore-bendemeer",
+          "name": "Bendemeer (DT23)",
+          "latitude": 1.313645,
+          "longitude": 103.862891
+        },
+        {
+          "id": "sg-singapore-geylang-bahru",
+          "name": "Geylang Bahru (DT24)",
+          "latitude": 1.321513,
+          "longitude": 103.871911
+        },
+        {
+          "id": "sg-singapore-mattar",
+          "name": "Mattar (DT25)",
+          "latitude": 1.326866,
+          "longitude": 103.883253
+        },
+        {
+          "id": "sg-singapore-macpherson",
+          "name": "MacPherson (CC10 / DT26)",
+          "latitude": 1.326368,
+          "longitude": 103.890261
+        },
+        {
+          "id": "sg-singapore-ubi",
+          "name": "Ubi (DT27)",
+          "latitude": 1.329955,
+          "longitude": 103.899249
+        },
+        {
+          "id": "sg-singapore-kaki-bukit",
+          "name": "Kaki Bukit (DT28)",
+          "latitude": 1.334963,
+          "longitude": 103.908455
+        },
+        {
+          "id": "sg-singapore-bedok-north",
+          "name": "Bedok North (DT29)",
+          "latitude": 1.334756,
+          "longitude": 103.917877
+        },
+        {
+          "id": "sg-singapore-bedok-reservoir",
+          "name": "Bedok Reservoir (DT30)",
+          "latitude": 1.336599,
+          "longitude": 103.932288
+        },
+        {
+          "id": "sg-singapore-tampines-west",
+          "name": "Tampines West (DT31)",
+          "latitude": 1.345518,
+          "longitude": 103.938429
+        },
+        {
+          "id": "sg-singapore-tampines",
+          "name": "Tampines (EW2 / DT32)",
+          "latitude": 1.355143,
+          "longitude": 103.943016
+        },
+        {
+          "id": "sg-singapore-tampines-east",
+          "name": "Tampines East (DT33)",
+          "latitude": 1.356213,
+          "longitude": 103.954805
+        },
+        {
+          "id": "sg-singapore-upper-changi",
+          "name": "Upper Changi (DT34)",
+          "latitude": 1.34174,
+          "longitude": 103.961473
+        },
+        {
+          "id": "sg-singapore-expo",
+          "name": "Expo (CG1 / DT35)",
+          "latitude": 1.335252,
+          "longitude": 103.962379
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-te",
+      "lineNumber": "TE",
+      "name": "Thomson-East Coast Line",
+      "color": "#9D5A18",
+      "stations": [
+        {
+          "id": "sg-singapore-woodlands-north",
+          "name": "Woodlands North (TE1)",
+          "latitude": 1.44835,
+          "longitude": 103.785675
+        },
+        {
+          "id": "sg-singapore-woodlands",
+          "name": "Woodlands (NS9 / TE2)",
+          "latitude": 1.436075,
+          "longitude": 103.787917
+        },
+        {
+          "id": "sg-singapore-woodlands-south",
+          "name": "Woodlands South (TE3)",
+          "latitude": 1.427095,
+          "longitude": 103.793896
+        },
+        {
+          "id": "sg-singapore-springleaf",
+          "name": "Springleaf (TE4)",
+          "latitude": 1.398108,
+          "longitude": 103.817924
+        },
+        {
+          "id": "sg-singapore-lentor",
+          "name": "Lentor (TE5)",
+          "latitude": 1.384931,
+          "longitude": 103.836347
+        },
+        {
+          "id": "sg-singapore-mayflower",
+          "name": "Mayflower (TE6)",
+          "latitude": 1.372103,
+          "longitude": 103.836791
+        },
+        {
+          "id": "sg-singapore-bright-hill",
+          "name": "Bright Hill (TE7)",
+          "latitude": 1.363267,
+          "longitude": 103.832937
+        },
+        {
+          "id": "sg-singapore-upper-thomson",
+          "name": "Upper Thomson (TE8)",
+          "latitude": 1.354405,
+          "longitude": 103.832924
+        },
+        {
+          "id": "sg-singapore-caldecott",
+          "name": "Caldecott (CC17 / TE9)",
+          "latitude": 1.337659,
+          "longitude": 103.839541
+        },
+        {
+          "id": "sg-singapore-stevens",
+          "name": "Stevens (DT10 / TE11)",
+          "latitude": 1.319386,
+          "longitude": 103.825562
+        },
+        {
+          "id": "sg-singapore-napier",
+          "name": "Napier (TE12)",
+          "latitude": 1.306731,
+          "longitude": 103.819038
+        },
+        {
+          "id": "sg-singapore-orchard-boulevard",
+          "name": "Orchard Boulevard (TE13)",
+          "latitude": 1.302633,
+          "longitude": 103.823858
+        },
+        {
+          "id": "sg-singapore-orchard",
+          "name": "Orchard (NS22 / TE14)",
+          "latitude": 1.302961,
+          "longitude": 103.831486
+        },
+        {
+          "id": "sg-singapore-great-world",
+          "name": "Great World (TE15)",
+          "latitude": 1.294532,
+          "longitude": 103.833447
+        },
+        {
+          "id": "sg-singapore-havelock",
+          "name": "Havelock (TE16)",
+          "latitude": 1.28845,
+          "longitude": 103.833574
+        },
+        {
+          "id": "sg-singapore-outram-park",
+          "name": "Outram Park (EW16 / NE3 / TE17)",
+          "latitude": 1.281218,
+          "longitude": 103.839305
+        },
+        {
+          "id": "sg-singapore-maxwell",
+          "name": "Maxwell (TE18)",
+          "latitude": 1.280593,
+          "longitude": 103.843922
+        },
+        {
+          "id": "sg-singapore-shenton-way",
+          "name": "Shenton Way (TE19)",
+          "latitude": 1.27762,
+          "longitude": 103.850627
+        },
+        {
+          "id": "sg-singapore-marina-bay",
+          "name": "Marina Bay (NS27 / CC33 / TE20)",
+          "latitude": 1.275291,
+          "longitude": 103.855171
+        },
+        {
+          "id": "sg-singapore-gardens-by-the-bay",
+          "name": "Gardens by the Bay (TE22)",
+          "latitude": 1.279135,
+          "longitude": 103.867915
+        },
+        {
+          "id": "sg-singapore-tanjong-rhu",
+          "name": "Tanjong Rhu (TE23)",
+          "latitude": 1.297215,
+          "longitude": 103.873452
+        },
+        {
+          "id": "sg-singapore-katong-park",
+          "name": "Katong Park (TE24)",
+          "latitude": 1.297822,
+          "longitude": 103.886182
+        },
+        {
+          "id": "sg-singapore-tanjong-katong",
+          "name": "Tanjong Katong (TE25)",
+          "latitude": 1.299364,
+          "longitude": 103.897451
+        },
+        {
+          "id": "sg-singapore-marine-parade",
+          "name": "Marine Parade (TE26)",
+          "latitude": 1.302865,
+          "longitude": 103.905508
+        },
+        {
+          "id": "sg-singapore-marine-terrace",
+          "name": "Marine Terrace (TE27)",
+          "latitude": 1.306786,
+          "longitude": 103.915316
+        },
+        {
+          "id": "sg-singapore-siglap",
+          "name": "Siglap (TE28)",
+          "latitude": 1.309877,
+          "longitude": 103.929879
+        },
+        {
+          "id": "sg-singapore-bayshore",
+          "name": "Bayshore (TE29)",
+          "latitude": 1.312841,
+          "longitude": 103.941597
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-bp",
+      "lineNumber": "BP",
+      "name": "Bukit Panjang LRT (Choa Chu Kang)",
+      "color": "#718473",
+      "stations": [
+        {
+          "id": "sg-singapore-choa-chu-kang",
+          "name": "Choa Chu Kang (NS4 / BP1)",
+          "latitude": 1.385172,
+          "longitude": 103.744369
+        },
+        {
+          "id": "sg-singapore-south-view",
+          "name": "South View (BP2)",
+          "latitude": 1.380298,
+          "longitude": 103.745292
+        },
+        {
+          "id": "sg-singapore-keat-hong",
+          "name": "Keat Hong (BP3)",
+          "latitude": 1.378612,
+          "longitude": 103.749052
+        },
+        {
+          "id": "sg-singapore-teck-whye",
+          "name": "Teck Whye (BP4)",
+          "latitude": 1.376659,
+          "longitude": 103.7537
+        },
+        {
+          "id": "sg-singapore-phoenix",
+          "name": "Phoenix (BP5)",
+          "latitude": 1.378625,
+          "longitude": 103.758034
+        },
+        {
+          "id": "sg-singapore-bukit-panjang",
+          "name": "Bukit Panjang (DT1 / BP6)",
+          "latitude": 1.37916,
+          "longitude": 103.761573
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-bp-loop",
+      "lineNumber": "BP",
+      "name": "Bukit Panjang LRT (Loop)",
+      "color": "#718473",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "sg-singapore-bukit-panjang",
+          "name": "Bukit Panjang (DT1 / BP6)",
+          "latitude": 1.37916,
+          "longitude": 103.761573
+        },
+        {
+          "id": "sg-singapore-petir",
+          "name": "Petir (BP7)",
+          "latitude": 1.377755,
+          "longitude": 103.766667
+        },
+        {
+          "id": "sg-singapore-pending",
+          "name": "Pending (BP8)",
+          "latitude": 1.376127,
+          "longitude": 103.77128
+        },
+        {
+          "id": "sg-singapore-bangkit",
+          "name": "Bangkit (BP9)",
+          "latitude": 1.380015,
+          "longitude": 103.772661
+        },
+        {
+          "id": "sg-singapore-fajar",
+          "name": "Fajar (BP10)",
+          "latitude": 1.384533,
+          "longitude": 103.770838
+        },
+        {
+          "id": "sg-singapore-segar",
+          "name": "Segar (BP11)",
+          "latitude": 1.387756,
+          "longitude": 103.76966
+        },
+        {
+          "id": "sg-singapore-jelapang",
+          "name": "Jelapang (BP12)",
+          "latitude": 1.386697,
+          "longitude": 103.764501
+        },
+        {
+          "id": "sg-singapore-senja",
+          "name": "Senja (BP13)",
+          "latitude": 1.382699,
+          "longitude": 103.762369
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-stc-east",
+      "lineNumber": "STC",
+      "name": "Sengkang LRT (East Loop)",
+      "color": "#93C83D",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "sg-singapore-sengkang",
+          "name": "Sengkang (NE16) · STC",
+          "latitude": 1.391528,
+          "longitude": 103.895416
+        },
+        {
+          "id": "sg-singapore-compassvale",
+          "name": "Compassvale (SE1)",
+          "latitude": 1.394479,
+          "longitude": 103.900555
+        },
+        {
+          "id": "sg-singapore-rumbia",
+          "name": "Rumbia (SE2)",
+          "latitude": 1.391564,
+          "longitude": 103.90589
+        },
+        {
+          "id": "sg-singapore-bakau",
+          "name": "Bakau (SE3)",
+          "latitude": 1.388105,
+          "longitude": 103.905526
+        },
+        {
+          "id": "sg-singapore-kangkar",
+          "name": "Kangkar (SE4)",
+          "latitude": 1.384031,
+          "longitude": 103.902258
+        },
+        {
+          "id": "sg-singapore-ranggung",
+          "name": "Ranggung (SE5)",
+          "latitude": 1.383921,
+          "longitude": 103.897493
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-stc-west",
+      "lineNumber": "STC",
+      "name": "Sengkang LRT (West Loop)",
+      "color": "#93C83D",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "sg-singapore-sengkang",
+          "name": "Sengkang (NE16) · STC",
+          "latitude": 1.391528,
+          "longitude": 103.895416
+        },
+        {
+          "id": "sg-singapore-cheng-lim",
+          "name": "Cheng Lim (SW1)",
+          "latitude": 1.396249,
+          "longitude": 103.893908
+        },
+        {
+          "id": "sg-singapore-farmway",
+          "name": "Farmway (SW2)",
+          "latitude": 1.397162,
+          "longitude": 103.889383
+        },
+        {
+          "id": "sg-singapore-kupang",
+          "name": "Kupang (SW3)",
+          "latitude": 1.398198,
+          "longitude": 103.881374
+        },
+        {
+          "id": "sg-singapore-thanggam",
+          "name": "Thanggam (SW4)",
+          "latitude": 1.397437,
+          "longitude": 103.875655
+        },
+        {
+          "id": "sg-singapore-fernvale",
+          "name": "Fernvale (SW5)",
+          "latitude": 1.391944,
+          "longitude": 103.87628
+        },
+        {
+          "id": "sg-singapore-layar",
+          "name": "Layar (SW6)",
+          "latitude": 1.392093,
+          "longitude": 103.880158
+        },
+        {
+          "id": "sg-singapore-tongkang",
+          "name": "Tongkang (SW7)",
+          "latitude": 1.389339,
+          "longitude": 103.885937
+        },
+        {
+          "id": "sg-singapore-renjong",
+          "name": "Renjong (SW8)",
+          "latitude": 1.386748,
+          "longitude": 103.890429
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-ptc-east",
+      "lineNumber": "PTC",
+      "name": "Punggol LRT (East Loop)",
+      "color": "#008996",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "sg-singapore-punggol",
+          "name": "Punggol (NE17) · PTC",
+          "latitude": 1.405133,
+          "longitude": 103.902374
+        },
+        {
+          "id": "sg-singapore-cove",
+          "name": "Cove (PE1)",
+          "latitude": 1.399362,
+          "longitude": 103.905917
+        },
+        {
+          "id": "sg-singapore-meridian",
+          "name": "Meridian (PE2)",
+          "latitude": 1.396852,
+          "longitude": 103.908991
+        },
+        {
+          "id": "sg-singapore-coral-edge",
+          "name": "Coral Edge (PE3)",
+          "latitude": 1.393926,
+          "longitude": 103.912564
+        },
+        {
+          "id": "sg-singapore-riviera",
+          "name": "Riviera (PE4)",
+          "latitude": 1.394636,
+          "longitude": 103.916224
+        },
+        {
+          "id": "sg-singapore-kadaloor",
+          "name": "Kadaloor (PE5)",
+          "latitude": 1.399639,
+          "longitude": 103.916395
+        },
+        {
+          "id": "sg-singapore-oasis",
+          "name": "Oasis (PE6)",
+          "latitude": 1.402351,
+          "longitude": 103.912632
+        },
+        {
+          "id": "sg-singapore-damai",
+          "name": "Damai (PE7)",
+          "latitude": 1.405316,
+          "longitude": 103.908504
+        }
+      ]
+    },
+    {
+      "id": "sg-singapore-line-ptc-west",
+      "lineNumber": "PTC",
+      "name": "Punggol LRT (West Loop)",
+      "color": "#008996",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "sg-singapore-punggol",
+          "name": "Punggol (NE17) · PTC",
+          "latitude": 1.405133,
+          "longitude": 103.902374
+        },
+        {
+          "id": "sg-singapore-sam-kee",
+          "name": "Sam Kee (PW1)",
+          "latitude": 1.409614,
+          "longitude": 103.904831
+        },
+        {
+          "id": "sg-singapore-teck-lee",
+          "name": "Teck Lee (PW2)",
+          "latitude": 1.412874,
+          "longitude": 103.906626
+        },
+        {
+          "id": "sg-singapore-punggol-point",
+          "name": "Punggol Point (PW3)",
+          "latitude": 1.416911,
+          "longitude": 103.906536
+        },
+        {
+          "id": "sg-singapore-samudera",
+          "name": "Samudera (PW4)",
+          "latitude": 1.415819,
+          "longitude": 103.902087
+        },
+        {
+          "id": "sg-singapore-nibong",
+          "name": "Nibong (PW5)",
+          "latitude": 1.411756,
+          "longitude": 103.900299
+        },
+        {
+          "id": "sg-singapore-sumang",
+          "name": "Sumang (PW6)",
+          "latitude": 1.408353,
+          "longitude": 103.89851
+        },
+        {
+          "id": "sg-singapore-soo-teck",
+          "name": "Soo Teck (PW7)",
+          "latitude": 1.40521,
+          "longitude": 103.897234
+        }
+      ]
+    }
+  ]
+}
