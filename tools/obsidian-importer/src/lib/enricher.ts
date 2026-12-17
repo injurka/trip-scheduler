@@ -1,3 +1,5 @@
+import type { GpxReference } from '../parsers/gpx'
+import type { ExtractedLocation } from '../parsers/location'
 import type {
   ActivityPayload,
   ActivitySection,
@@ -7,14 +9,16 @@ import type {
   GeolocationPoint,
 } from '../types'
 import type { ImageCacheEntry } from './cache'
+import type { CityAliases } from './day-context'
+import type { GeoCache, GeocodeTraceEvent } from './geocode'
 import type { MetroActivityResolver } from './metro-resolver'
-import { colors } from '../config/colors'
 import { dedentText } from '../parsers/activity'
 import { extractGalleryBlocks } from '../parsers/gallery'
 import { extractGpxReferences, parseGpxFile, resolveGpxFile } from '../parsers/gpx'
 import { extractExternalTrailLinks, extractLabeledRouteMode, extractLocationsFromText, extractRouteTransportMode } from '../parsers/location'
 import { pMap } from './concurrency'
-import { geocodeLocation } from './geocode'
+import { resolveActivityLocationContext, resolveLocationLocationContext } from './day-context'
+import { buildGeocodeCacheKey, geocodeDistanceKm, geocodeLocation, getGeocodeConcurrency, normalizeGeocodeKeyPart, reverseGeocodeLocation } from './geocode'
 import { resolveImageFromIndex, uploadSingleImage } from './image-uploader'
 import { stableId } from './stable-id'
 import { getErrorMessage } from './value-guards'
@@ -144,6 +148,28 @@ function computeGeoBoundsAndCenter(
   return { center, zoom }
 }
 
+function formatGeocodeTrace(event: GeocodeTraceEvent): string {
+  const suffix = event.kind === 'reverse' ? ' (обратный)' : ''
+  switch (event.source) {
+    case 'cache-hit':
+      return `⚡ Геокеш${suffix}: ${event.query}`
+    case 'cache-negative':
+      return `⚡ Геокеш${suffix} (нет результата): ${event.query}`
+    case 'cache-expired':
+      return `⌛ Кеш геокодинга${suffix} устарел: ${event.query}`
+    case 'cache-rejected':
+      return `⚠️ Кеш геокодинга отклонён: ${event.query} (${event.detail})`
+    case 'network':
+      return `🌐 Геокодирование${suffix}: ${event.query}`
+    case 'result-rejected':
+      return `⚠️ Координаты отклонены: ${event.query} (${event.detail})`
+    case 'network-error':
+      return `⚠️ Геокодинг${suffix} недоступен: ${event.query}`
+    case 'not-found':
+      return `❔ Локация${suffix} не найдена: ${event.query}`
+  }
+}
+
 const CALLOUT_META_MAP: Record<string, { defaultTitle: string, icon: string, color: string }> = {
   TIP: { defaultTitle: 'Совет', icon: 'mdi:lightbulb-outline', color: '#A3D9A5' },
   INFO: { defaultTitle: 'Информация', icon: 'mdi:information-outline', color: '#9BF6FF' },
@@ -211,17 +237,361 @@ export function getCalloutMetadata(type: string, rawTitle?: string): { title: st
   }
 }
 
+interface GeolocationSectionParams {
+  act: ActivityPayload
+  description: string
+  locations: ExtractedLocation[]
+  gpxReferences: GpxReference[]
+  geoCache: GeoCache
+  shouldGeocode: boolean
+  locationContext?: string
+  cities?: string[]
+  cityAliases?: CityAliases
+  multiCity?: boolean
+  gpxIndex?: Map<string, string>
+  notify: (message: string) => void
+}
+
+function isGenericLocationName(name: string): boolean {
+  const trimmed = name.trim()
+  if (!trimmed)
+    return true
+  if (/^(?:локация на карте|локация|location|point|точка|карта|maps?)$/i.test(trimmed))
+    return true
+  return /^[\d\s.,;:-]+$/.test(trimmed)
+}
+
+function buildCityNameVariants(cities: string[], aliases?: CityAliases): string[] {
+  const variants = new Set<string>()
+  for (const city of cities) {
+    const normalized = normalizeGeocodeKeyPart(city)
+    if (normalized)
+      variants.add(normalized)
+  }
+  for (const [alias, canonical] of Object.entries(aliases ?? {})) {
+    for (const value of [alias, canonical]) {
+      const normalized = normalizeGeocodeKeyPart(value)
+      if (normalized)
+        variants.add(normalized)
+    }
+  }
+  return [...variants].sort((a, b) => b.split(' ').length - a.split(' ').length)
+}
+
+function stripCityTokens(normalizedValue: string, cityVariants: string[]): string {
+  const tokens = normalizedValue.split(' ').filter(Boolean)
+  for (const variant of cityVariants) {
+    const cityTokens = variant.split(' ').filter(Boolean)
+    if (cityTokens.length === 0)
+      continue
+    for (let index = 0; index + cityTokens.length <= tokens.length;) {
+      if (cityTokens.every((token, offset) => tokens[index + offset] === token))
+        tokens.splice(index, cityTokens.length)
+      else
+        index++
+    }
+  }
+  return tokens.join(' ')
+}
+
+function locationIdentityKeys(loc: ExtractedLocation, cityVariants: string[]): string[] {
+  const keys = new Set<string>()
+  for (const value of [loc.query, loc.name]) {
+    const normalized = normalizeGeocodeKeyPart(value || '')
+    if (normalized.length < 2)
+      continue
+    const stripped = stripCityTokens(normalized, cityVariants)
+    keys.add(stripped.length >= 2 ? stripped : normalized)
+  }
+  return [...keys]
+}
+
+async function buildGeolocationSection(params: GeolocationSectionParams): Promise<ActivitySectionGeolocation | null> {
+  const { act, description, locations, gpxReferences, geoCache, shouldGeocode, locationContext, cities = [], cityAliases, multiCity = false, gpxIndex, notify } = params
+  if (locations.length === 0 && gpxReferences.length === 0)
+    return null
+
+  const cityVariants = buildCityNameVariants(cities, cityAliases)
+  const routeLocations = locations.filter(loc => loc.routeName)
+  const seenStandaloneKeys = new Set<string>()
+  const dedupedLocations: ExtractedLocation[] = []
+  for (const loc of locations) {
+    if (loc.routeName) {
+      dedupedLocations.push(loc)
+      continue
+    }
+    const keys = locationIdentityKeys(loc, cityVariants)
+    if (keys.length === 0) {
+      dedupedLocations.push(loc)
+      continue
+    }
+    if (keys.some(key => seenStandaloneKeys.has(key)))
+      continue
+    // explicit «Ссылка на локацию» дублирует endpoint соседнего route-линка:
+    // не геокодируем и не рисуем вторую точку; переносим координаты, если нужно.
+    const routeMatch = routeLocations.find((routeLoc) => {
+      const routeKeys = locationIdentityKeys(routeLoc, cityVariants)
+      return routeKeys.some(routeKey => keys.includes(routeKey))
+    })
+    if (routeMatch) {
+      if (!routeMatch.coordinates && loc.coordinates)
+        routeMatch.coordinates = loc.coordinates
+      if (!routeMatch.externalUrl && loc.externalUrl)
+        routeMatch.externalUrl = loc.externalUrl
+      continue
+    }
+    keys.forEach(key => seenStandaloneKeys.add(key))
+    dedupedLocations.push(loc)
+  }
+
+  const mapPoints: GeolocationPoint[] = []
+  // Group trail waypoints into routes
+  const routeGroups = new Map<string, Array<GeolocationPoint & { isBike?: boolean }>>()
+  const activityText = `${act.title} ${description}`
+  const activityContext = resolveActivityLocationContext(activityText, locationContext, cities, cityAliases, multiCity)
+  const seenTraceMessages = new Set<string>()
+  const trace = (event: GeocodeTraceEvent): void => {
+    const message = formatGeocodeTrace(event)
+    if (seenTraceMessages.has(message))
+      return
+    seenTraceMessages.add(message)
+    notify(message)
+  }
+
+  const resolvedQueryCache = new Map<string, Promise<[number, number] | null>>()
+  const resolvedLocations = await pMap(dedupedLocations, async (loc) => {
+    let coordinates: [number, number] | null = loc.coordinates || null
+    const locContext = resolveLocationLocationContext(
+      `${loc.name} ${loc.query} ${loc.externalUrl || ''}`,
+      activityText,
+      activityContext,
+      cities,
+      cityAliases,
+      multiCity,
+    )
+
+    if (!coordinates && shouldGeocode && loc.pointType !== 'connect') {
+      const queryKey = `${normalizeGeocodeKeyPart(loc.query || loc.name)}__${normalizeGeocodeKeyPart(locContext ?? '')}`
+      let pending = resolvedQueryCache.get(queryKey)
+      if (!pending) {
+        pending = (async () => {
+          let resolved = await geocodeLocation(loc.query, geoCache, locContext, trace)
+          if (!resolved && loc.name && loc.name !== loc.query)
+            resolved = await geocodeLocation(loc.name, geoCache, locContext, trace)
+
+          if (resolved && loc.name && loc.name !== loc.query) {
+            const sourceKey = buildGeocodeCacheKey(loc.query, locContext)
+            const aliasKey = buildGeocodeCacheKey(loc.name, locContext)
+            const sourceEntry = geoCache.get(sourceKey)
+            if (sourceEntry && sourceEntry.coordinates && !geoCache.has(aliasKey))
+              geoCache.set(aliasKey, { ...sourceEntry })
+          }
+          return resolved
+        })()
+        resolvedQueryCache.set(queryKey, pending)
+      }
+      coordinates = await pending
+    }
+
+    let displayName = loc.name
+    if (coordinates && shouldGeocode && loc.pointType !== 'connect' && isGenericLocationName(loc.name)) {
+      const address = await reverseGeocodeLocation(coordinates, geoCache, trace)
+      if (address)
+        displayName = address
+    }
+
+    return { loc, coordinates, displayName }
+  }, getGeocodeConcurrency())
+
+  const routePointCoordinates = resolvedLocations
+    .filter(item => item.coordinates && (item.loc.routeName || /^(.+)\s+\(Точка\s+\d+\)$/.test(item.loc.name)))
+    .map(item => item.coordinates as [number, number])
+
+  for (const { loc, coordinates, displayName } of resolvedLocations) {
+    if (!coordinates)
+      continue
+
+    if (loc.routeName) {
+      const routeName = loc.routeName
+      if (!routeGroups.has(routeName)) {
+        routeGroups.set(routeName, [])
+      }
+      const pts = routeGroups.get(routeName)!
+      pts.push({
+        id: stableId('activity-map-point', act.startTime, routeName, coordinates.join(',')),
+        coordinates,
+        type: loc.pointType || 'via',
+        address: loc.pointType === 'connect' ? undefined : (displayName || undefined),
+        comment: undefined,
+        externalUrl: loc.externalUrl,
+        isBike: loc.isBike,
+      })
+    }
+    else {
+      // Detect waypoint pattern: "Route Name (Точка N)"
+      const waypointMatch = loc.name.match(/^(.+)\s+\(Точка\s+(\d+)\)$/)
+      if (waypointMatch) {
+        const routeName = waypointMatch[1].trim()
+        const ptIndex = Number.parseInt(waypointMatch[2], 10)
+        if (!routeGroups.has(routeName)) {
+          routeGroups.set(routeName, [])
+        }
+        const pts = routeGroups.get(routeName)!
+        const pointType: GeolocationPoint['type'] = ptIndex === 1 ? 'start' : 'via'
+        pts.push({
+          id: stableId('activity-map-point', act.startTime, routeName, ptIndex, coordinates.join(',')),
+          coordinates,
+          type: pointType,
+          address: routeName,
+          comment: undefined,
+          externalUrl: loc.externalUrl,
+          isBike: loc.isBike,
+        })
+      }
+      else {
+        const duplicatePoint = routePointCoordinates.some(point => geocodeDistanceKm(point, coordinates) < 0.05)
+          || mapPoints.some(point => geocodeDistanceKm(point.coordinates, coordinates) < 0.05)
+        if (duplicatePoint)
+          continue
+        mapPoints.push({
+          id: stableId('activity-map-point', act.startTime, displayName || loc.name, coordinates.join(',')),
+          coordinates,
+          type: 'poi',
+          address: displayName || loc.name,
+          comment: undefined,
+          externalUrl: loc.externalUrl,
+        })
+      }
+    }
+  }
+
+  // Build route objects for trail groups
+  const routes: ActivitySectionGeolocation['routes'] = []
+  for (const [routeName, pts] of routeGroups) {
+    if (pts.length > 1) {
+      const orderedPts = pts.map((p, i) => {
+        let type: GeolocationPoint['type'] = p.type
+        if (i === 0)
+          type = 'start'
+        else if (i === pts.length - 1)
+          type = 'end'
+        else if (type !== 'connect')
+          type = 'via'
+
+        return {
+          id: p.id,
+          coordinates: p.coordinates,
+          type,
+          address: type === 'connect' ? undefined : p.address,
+          comment: undefined,
+          externalUrl: p.externalUrl,
+        }
+      })
+      const isBike = /вело|bike/i.test(routeName) || pts.some(p => p.isBike)
+      routes.push({
+        id: stableId('activity-route', act.startTime, routeName),
+        title: routeName,
+        points: orderedPts,
+        transportMode: extractLabeledRouteMode(description, pts.find(p => p.externalUrl)?.externalUrl || '') || extractRouteTransportMode(pts.find(p => p.externalUrl)?.externalUrl || undefined) || (isBike ? 'bike' : 'foot'),
+        isVisible: true,
+        isFetching: false,
+      })
+    }
+    else {
+      // Only one point resolved — add as POI
+      pts.forEach(p => mapPoints.push({
+        id: p.id,
+        coordinates: p.coordinates,
+        type: 'poi',
+        address: p.address,
+        comment: undefined,
+        externalUrl: p.externalUrl,
+      }))
+    }
+  }
+
+  // Build route objects for attached GPX tracks (full geometry, no geocoding)
+  for (const ref of gpxReferences) {
+    const filePath = gpxIndex ? resolveGpxFile(ref.fileName, gpxIndex) : null
+    if (!filePath) {
+      notify(`⚠ GPX-файл не найден в вольте: ${ref.fileName}`)
+      continue
+    }
+    const track = parseGpxFile(filePath)
+    if (!track || track.coordinates.length < 2) {
+      notify(`⚠ GPX-трек не содержит точек: ${ref.fileName}`)
+      continue
+    }
+    const title = ref.label || track.name || ref.fileName.replace(/\.gpx$/i, '')
+    for (const landmark of track.landmarks) {
+      mapPoints.push({
+        id: stableId('activity-map-point', act.startTime, ref.fileName, 'landmark', landmark.name, landmark.coordinates.join(',')),
+        coordinates: landmark.coordinates,
+        type: 'poi',
+        address: landmark.name,
+      })
+    }
+    routes.push({
+      id: stableId('activity-route', act.startTime, 'gpx', ref.fileName),
+      title,
+      points: track.checkpoints.map((point, index) => ({
+        id: point.type === 'via' || point.type === 'connect'
+          ? stableId('activity-map-point', act.startTime, ref.fileName, point.type, index, point.name, point.coordinates.join(','))
+          : stableId('activity-map-point', act.startTime, ref.fileName, point.type),
+        coordinates: point.coordinates,
+        type: point.type,
+        address: point.name,
+      })),
+      transportMode: ref.isBike ? 'bike' : 'foot',
+      distance: Math.round(track.distance),
+      ...(track.duration !== undefined ? { duration: track.duration } : {}),
+      geometry: track.coordinates,
+      isVisible: true,
+      isFetching: false,
+    })
+  }
+
+  if (mapPoints.length === 0 && routes.length === 0)
+    return null
+
+  const routeLabels = routes.map(r => r.title)
+  // Filter out POI labels that are already part of route titles to prevent "Jiufen Old Street • Jiufen Old Street Entrance → ..."
+  const poiLabels = mapPoints
+    .map(p => p.address)
+    .filter((addr): addr is string => addr != null && addr.trim() !== '' && !routeLabels.some(r => r.toLowerCase().includes(addr.toLowerCase())))
+
+  const sectionTitle = [...poiLabels, ...routeLabels].join(' • ') || routes[0]?.title || mapPoints[0]?.address || 'Локация'
+  const geoMeta = computeGeoBoundsAndCenter(mapPoints, routes)
+  const center = geoMeta?.center || mapPoints[0]?.coordinates || routes[0]?.points[0]?.coordinates
+  const totalPoints = mapPoints.length + routes.reduce((s: number, r) => s + r.points.length, 0)
+  const zoom = geoMeta?.zoom ?? (totalPoints > 2 ? 11 : totalPoints > 1 ? 12 : 13.5)
+  return {
+    id: stableId('activity-geolocation', act.startTime),
+    type: 'geolocation',
+    title: sectionTitle,
+    points: mapPoints,
+    routes,
+    center,
+    zoom,
+  }
+}
+
 export async function enrichActivityWithMediaAndLocation(
   act: ActivityPayload,
   imageIndex: Map<string, string>,
   api: ImageUploader | null,
   tripId: string | null,
-  geoCache: Map<string, [number, number]>,
+  geoCache: GeoCache,
   uploadCache: Map<string, string>,
   options: {
     uploadImages?: boolean
+    /** Оставить локальные пути фото в галерее (для плана), не загружая их. */
+    collectLocalImages?: boolean
     geocode?: boolean
     locationContext?: string
+    cities?: string[]
+    cityAliases?: CityAliases
+    multiCity?: boolean
     metroCityContext?: string
     resolveMetro?: MetroActivityResolver
     bookings?: Booking[]
@@ -369,185 +739,20 @@ export async function enrichActivityWithMediaAndLocation(
   }
 
   // 4. Process Locations -> Geolocation Section ("Локация")
-  let geoSection: ActivitySectionGeolocation | null = null
-  if (extractedLocations.length > 0 || gpxReferences.length > 0) {
-    const mapPoints: GeolocationPoint[] = []
-    // Group trail waypoints into routes
-    const routeGroups = new Map<string, Array<GeolocationPoint & { isBike?: boolean }>>()
-
-    for (const loc of extractedLocations) {
-      let coordinates: [number, number] | null = loc.coordinates || null
-
-      if (!coordinates && shouldGeocode && loc.pointType !== 'connect') {
-        notify(`📍 Геокодирование: ${loc.name || loc.query}`)
-        coordinates = await geocodeLocation(loc.query, geoCache, options.locationContext)
-        if (!coordinates && loc.name && loc.name !== loc.query) {
-          coordinates = await geocodeLocation(loc.name, geoCache, options.locationContext)
-        }
-      }
-
-      if (!coordinates)
-        continue
-
-      if (loc.routeName) {
-        const routeName = loc.routeName
-        if (!routeGroups.has(routeName)) {
-          routeGroups.set(routeName, [])
-        }
-        const pts = routeGroups.get(routeName)!
-        pts.push({
-          id: stableId('activity-map-point', act.startTime, routeName, coordinates.join(',')),
-          coordinates,
-          type: loc.pointType || 'via',
-          address: loc.pointType === 'connect' ? undefined : (loc.name || undefined),
-          comment: undefined,
-          externalUrl: loc.externalUrl,
-          isBike: loc.isBike,
-        })
-      }
-      else {
-        // Detect waypoint pattern: "Route Name (Точка N)"
-        const waypointMatch = loc.name.match(/^(.+)\s+\(Точка\s+(\d+)\)$/)
-        if (waypointMatch) {
-          const routeName = waypointMatch[1].trim()
-          const ptIndex = Number.parseInt(waypointMatch[2], 10)
-          if (!routeGroups.has(routeName)) {
-            routeGroups.set(routeName, [])
-          }
-          const pts = routeGroups.get(routeName)!
-          const pointType: GeolocationPoint['type'] = ptIndex === 1 ? 'start' : 'via'
-          pts.push({
-            id: stableId('activity-map-point', act.startTime, routeName, ptIndex, coordinates.join(',')),
-            coordinates,
-            type: pointType,
-            address: routeName,
-            comment: undefined,
-            externalUrl: loc.externalUrl,
-            isBike: loc.isBike,
-          })
-        }
-        else {
-          mapPoints.push({
-            id: stableId('activity-map-point', act.startTime, loc.name, coordinates.join(',')),
-            coordinates,
-            type: 'poi',
-            address: loc.name,
-            comment: undefined,
-            externalUrl: loc.externalUrl,
-          })
-        }
-      }
-    }
-
-    // Build route objects for trail groups
-    const routes: ActivitySectionGeolocation['routes'] = []
-    for (const [routeName, pts] of routeGroups) {
-      if (pts.length > 1) {
-        const orderedPts = pts.map((p, i) => {
-          let type: GeolocationPoint['type'] = p.type
-          if (i === 0)
-            type = 'start'
-          else if (i === pts.length - 1)
-            type = 'end'
-          else if (type !== 'connect')
-            type = 'via'
-
-          return {
-            id: p.id,
-            coordinates: p.coordinates,
-            type,
-            address: type === 'connect' ? undefined : p.address,
-            comment: undefined,
-            externalUrl: p.externalUrl,
-          }
-        })
-        const isBike = /вело|bike/i.test(routeName) || pts.some(p => p.isBike)
-        routes.push({
-          id: stableId('activity-route', act.startTime, routeName),
-          title: routeName,
-          points: orderedPts,
-          transportMode: extractLabeledRouteMode(accumulatedDescription, pts.find(p => p.externalUrl)?.externalUrl || '') || extractRouteTransportMode(pts.find(p => p.externalUrl)?.externalUrl || undefined) || (isBike ? 'bike' : 'foot'),
-          isVisible: true,
-          isFetching: false,
-        })
-      }
-      else {
-        // Only one point resolved — add as POI
-        pts.forEach(p => mapPoints.push({
-          id: p.id,
-          coordinates: p.coordinates,
-          type: 'poi',
-          address: p.address,
-          comment: undefined,
-          externalUrl: p.externalUrl,
-        }))
-      }
-    }
-
-    // Build route objects for attached GPX tracks (full geometry, no geocoding)
-    for (const ref of gpxReferences) {
-      const filePath = options.gpxIndex ? resolveGpxFile(ref.fileName, options.gpxIndex) : null
-      if (!filePath) {
-        notify(`⚠ GPX-файл не найден в вольте: ${ref.fileName}`)
-        continue
-      }
-      const track = parseGpxFile(filePath)
-      if (!track || track.coordinates.length < 2) {
-        notify(`⚠ GPX-трек не содержит точек: ${ref.fileName}`)
-        continue
-      }
-      const title = ref.label || track.name || ref.fileName.replace(/\.gpx$/i, '')
-      for (const landmark of track.landmarks) {
-        mapPoints.push({
-          id: stableId('activity-map-point', act.startTime, ref.fileName, 'landmark', landmark.name, landmark.coordinates.join(',')),
-          coordinates: landmark.coordinates,
-          type: 'poi',
-          address: landmark.name,
-        })
-      }
-      routes.push({
-        id: stableId('activity-route', act.startTime, 'gpx', ref.fileName),
-        title,
-        points: track.checkpoints.map((point, index) => ({
-          id: point.type === 'via' || point.type === 'connect'
-            ? stableId('activity-map-point', act.startTime, ref.fileName, point.type, index, point.name, point.coordinates.join(','))
-            : stableId('activity-map-point', act.startTime, ref.fileName, point.type),
-          coordinates: point.coordinates,
-          type: point.type,
-          address: point.name,
-        })),
-        transportMode: ref.isBike ? 'bike' : 'foot',
-        distance: Math.round(track.distance),
-        ...(track.duration !== undefined ? { duration: track.duration } : {}),
-        geometry: track.coordinates,
-        isVisible: true,
-        isFetching: false,
-      })
-    }
-
-    if (mapPoints.length > 0 || routes.length > 0) {
-      const routeLabels = routes.map(r => r.title)
-      // Filter out POI labels that are already part of route titles to prevent "Jiufen Old Street • Jiufen Old Street Entrance → ..."
-      const poiLabels = mapPoints
-        .map(p => p.address)
-        .filter((addr): addr is string => addr != null && addr.trim() !== '' && !routeLabels.some(r => r.toLowerCase().includes(addr.toLowerCase())))
-
-      const sectionTitle = [...poiLabels, ...routeLabels].join(' • ') || routes[0]?.title || mapPoints[0]?.address || 'Локация'
-      const geoMeta = computeGeoBoundsAndCenter(mapPoints, routes)
-      const center = geoMeta?.center || mapPoints[0]?.coordinates || routes[0]?.points[0]?.coordinates
-      const totalPoints = mapPoints.length + routes.reduce((s: number, r) => s + r.points.length, 0)
-      const zoom = geoMeta?.zoom ?? (totalPoints > 2 ? 11 : totalPoints > 1 ? 12 : 13.5)
-      geoSection = {
-        id: stableId('activity-geolocation', act.startTime),
-        type: 'geolocation',
-        title: sectionTitle,
-        points: mapPoints,
-        routes,
-        center,
-        zoom,
-      }
-    }
-  }
+  const geoSection = await buildGeolocationSection({
+    act,
+    description: accumulatedDescription,
+    locations: extractedLocations,
+    gpxReferences,
+    geoCache,
+    shouldGeocode,
+    locationContext: options.locationContext,
+    cities: options.cities,
+    cityAliases: options.cityAliases,
+    multiCity: options.multiCity,
+    gpxIndex: options.gpxIndex,
+    notify,
+  })
 
   // 5. Clean description: remove location lines, iframes, image callouts, wikilinks, and note callouts
   text = text
@@ -595,41 +800,45 @@ export async function enrichActivityWithMediaAndLocation(
 
   if (galleryGroups.length > 0) {
     for (const gallery of galleryGroups) {
-      const resolvedUrls = await pMap(gallery.images, async (imgName) => {
+      const resolved = await pMap(gallery.images, async (imgName): Promise<{ url?: string, localPath?: string }> => {
         const localPath = resolveImageFromIndex(imgName, imageIndex)
-        if (localPath) {
-          if (shouldUpload && api && tripId) {
-            try {
-              if (uploadCache.has(localPath)) {
-                return uploadCache.get(localPath)!
-              }
-              notify(`📸 Загрузка фото: ${imgName}`)
-              const uploadedUrl = await uploadSingleImage(
-                tripId,
-                localPath,
-                api,
-                uploadCache,
-                options.persistentImageCache,
-                'route',
-              )
-              return uploadedUrl || null
+        if (!localPath)
+          return {}
+        if (shouldUpload && api && tripId) {
+          try {
+            if (uploadCache.has(localPath)) {
+              return { url: uploadCache.get(localPath)! }
             }
-            catch (uploadErr) {
-              console.warn(`      ${colors.yellow}⚠ Ошибка загрузки фото ${imgName}: ${getErrorMessage(uploadErr)}${colors.reset}`)
-              throw uploadErr
-            }
+            notify(`📸 Загрузка фото: ${imgName}`)
+            const uploadedUrl = await uploadSingleImage(
+              tripId,
+              localPath,
+              api,
+              uploadCache,
+              options.persistentImageCache,
+              'route',
+            )
+            return { url: uploadedUrl || undefined }
+          }
+          catch (uploadErr) {
+            notify(`⚠ Ошибка загрузки фото ${imgName}: ${getErrorMessage(uploadErr)}`)
+            throw uploadErr
           }
         }
-        return null
+        if (options.collectLocalImages)
+          return { localPath }
+        return {}
       }, 4)
 
-      const uploadedImageUrls = resolvedUrls.filter((url): url is string => Boolean(url))
+      const uploadedImageUrls = resolved.map(item => item.url).filter((url): url is string => Boolean(url))
+      const localImagePaths = [...new Set(resolved.map(item => item.localPath).filter((path): path is string => Boolean(path)))]
 
-      if (uploadedImageUrls.length > 0) {
+      if (uploadedImageUrls.length > 0 || localImagePaths.length > 0) {
         newSections.push({
-          id: stableId('activity-gallery', act.startTime, gallery.title, uploadedImageUrls.join('|')),
+          id: stableId('activity-gallery', act.startTime, gallery.title, (uploadedImageUrls.length > 0 ? uploadedImageUrls : localImagePaths).join('|')),
           type: 'gallery',
           imageUrls: uploadedImageUrls,
+          ...(localImagePaths.length > 0 ? { localImagePaths } : {}),
           ...(gallery.title ? { title: gallery.title } : {}),
         })
       }

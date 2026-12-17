@@ -12,6 +12,12 @@ export interface ActivitySectionGallery {
   id: string
   type: 'gallery'
   imageUrls: string[]
+  /**
+   * Локальные пути к фото вольта, которые ещё не загружены на сервер.
+   * Используется только в подготовленном плане (ImportPlan); при загрузке
+   * они превращаются в imageUrls и в API не отправляются.
+   */
+  localImagePaths?: string[]
   isAttached?: boolean
   title?: string | null
   icon?: string | null

@@ -47,7 +47,7 @@ routes:
     code: G
 \`\`\`
 `)
-      const child = Bun.spawn([process.execPath, new URL('../run.ts', import.meta.url).pathname, '--yes', '--no-llm', '--no-images', '--no-documents', '--no-geo', ...(audit ? ['--check-metro'] : []), '--dir', directory, '--start-date', '2026-11-04', '--api-url', server.url.href, '--email', 'test@example.test', '--password', 'test-password'], { cwd: directory, stdout: 'pipe', stderr: 'pipe' })
+      const child = Bun.spawn([process.execPath, new URL('../run.ts', import.meta.url).pathname, '--yes', '--no-llm', '--no-images', '--no-documents', '--no-geo', ...(audit ? ['--check-metro'] : []), '--dir', directory, '--start-date', '2026-11-04', '--api-url', server.url.href, '--email', 'test@example.test', '--password', 'test-password'], { cwd: directory, env: { ...process.env, OBSIDIAN_IMPORTER_CACHE_DIR: join(directory, '.cache') }, stdout: 'pipe', stderr: 'pipe' })
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
       expect({ code, errors: code ? stdout + stderr : '' }).toEqual({ code: 0, errors: '' })
       if (audit) {

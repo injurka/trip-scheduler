@@ -261,14 +261,24 @@ describe('importer regressions', () => {
       updateNote: async () => undefined,
     }
 
-    await expect(importTripFolderCore(directory, transport, {
-      useLlm: false,
-      uploadImages: false,
-      geocode: false,
-      importNotes: false,
-      importSections: false,
-    })).rejects.toThrow('activity write failed')
-    expect(deletedTrips).toEqual(['trip-1'])
+    const previousCacheDir = process.env.OBSIDIAN_IMPORTER_CACHE_DIR
+    process.env.OBSIDIAN_IMPORTER_CACHE_DIR = temporaryDirectory('obsidian-core-cache-')
+    try {
+      await expect(importTripFolderCore(directory, transport, {
+        useLlm: false,
+        uploadImages: false,
+        geocode: false,
+        importNotes: false,
+        importSections: false,
+      })).rejects.toThrow('activity write failed')
+      expect(deletedTrips).toEqual(['trip-1'])
+    }
+    finally {
+      if (previousCacheDir === undefined)
+        delete process.env.OBSIDIAN_IMPORTER_CACHE_DIR
+      else
+        process.env.OBSIDIAN_IMPORTER_CACHE_DIR = previousCacheDir
+    }
   })
 
   it('blocks import when semantic booking dates or budget totals are invalid', () => {

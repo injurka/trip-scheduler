@@ -55,7 +55,7 @@ it('imports a GPX route through the CLI, even with images and geocoding disabled
       'gpx@example.test',
       '--password',
       'test-password',
-    ], { cwd: directory, stdout: 'pipe', stderr: 'pipe' })
+    ], { cwd: directory, env: { ...process.env, OBSIDIAN_IMPORTER_CACHE_DIR: join(directory, '.cache') }, stdout: 'pipe', stderr: 'pipe' })
     const [stdout, stderr, code] = await Promise.all([
       new Response(child.stdout).text(),
       new Response(child.stderr).text(),

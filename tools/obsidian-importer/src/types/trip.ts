@@ -29,6 +29,7 @@ export interface DayFrontmatter {
   isReady?: boolean
   base_city?: string
   baseCity?: string
+  mode?: string
 }
 
 export interface ParsedDay {

@@ -34,7 +34,7 @@ it('CLI links activity descriptions to private uploaded documents', async () => 
     writeFileSync(join(directory, folder, 'Voucher.pdf'), '%PDF-test')
     writeFileSync(join(directory, 'Trip.md'), '# Trip\n\n## Краткое описание\n\nDocument links test.')
     writeFileSync(join(directory, '02 - Маршрутный план/01 Arrival.md'), `* **14:15 - 15:30** — Прилет:\n  * Документы: [[${folder}/Voucher.pdf|Ваучер с QR-кодом]]. Баланс 200 TWD.`)
-    const child = Bun.spawn([process.execPath, new URL('../run.ts', import.meta.url).pathname, '--yes', '--no-llm', '--no-images', '--no-geo', '--dir', directory, '--start-date', '2026-11-04', '--api-url', server.url.href, '--email', 'test@example.test', '--password', 'test-password'], { cwd: directory, stdout: 'pipe', stderr: 'pipe' })
+    const child = Bun.spawn([process.execPath, new URL('../run.ts', import.meta.url).pathname, '--yes', '--no-llm', '--no-images', '--no-geo', '--dir', directory, '--start-date', '2026-11-04', '--api-url', server.url.href, '--email', 'test@example.test', '--password', 'test-password'], { cwd: directory, env: { ...process.env, OBSIDIAN_IMPORTER_CACHE_DIR: join(directory, '.cache') }, stdout: 'pipe', stderr: 'pipe' })
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
     expect({ code, errors: code ? stdout + stderr : '' }).toEqual({ code: 0, errors: '' })
     expect(uploads).toHaveLength(1)

@@ -75,9 +75,28 @@ export interface Transport extends Partial<MetroCatalogSource> {
 
   deleteTrip?: (id: string) => Promise<unknown>
 
+  /** Необязательно: синхронизация существующего путешествия (CLI-режим). */
+  getTripById?: (tripId: string) => Promise<{
+    id: string
+    title: string
+    startDate?: string
+    endDate?: string
+    imageUrl?: string | null
+  } | null>
+
   getTripDetails: (tripId: string) => Promise<{ sections?: ImportTripSection[] } | null>
 
-  getDaysByTripId: (tripId: string) => Promise<Array<{ id: string, date: string, title: string }>>
+  getDaysByTripId: (tripId: string) => Promise<Array<{
+    id: string
+    date: string
+    title: string
+    activities?: Array<{
+      id: string
+      title?: string
+      startTime?: string
+      sections?: Array<{ id: string, type: string }>
+    }>
+  }>>
 
   createDay: (payload: {
     tripId: string
@@ -105,6 +124,19 @@ export interface Transport extends Partial<MetroCatalogSource> {
     sections?: ActivityPayload['sections']
   }) => Promise<unknown>
 
+  /** Необязательно: обновление/удаление активностей при синхронизации (CLI-режим). */
+  updateActivity?: (payload: {
+    id: string
+    dayId: string
+    title: string
+    startTime: string
+    endTime: string
+    tag?: string
+    sections?: ActivityPayload['sections']
+  }) => Promise<unknown>
+
+  deleteActivity?: (id: string) => Promise<unknown>
+
   createTripSection: (payload: {
     tripId: string
     type: string
@@ -127,6 +159,9 @@ export interface Transport extends Partial<MetroCatalogSource> {
     order?: number
     color?: string | null
   }) => Promise<{ id: string, title: string }>
+
+  /** Необязательно: переиспользование существующих заметок при синхронизации (CLI-режим). */
+  getNotesByTripId?: (tripId: string) => Promise<Array<{ id: string, parentId?: string | null, type: string, title: string }>>
 
   updateNote: (id: string, payload: {
     title?: string

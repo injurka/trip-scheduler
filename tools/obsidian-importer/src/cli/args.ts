@@ -22,7 +22,13 @@ ${colors.bright}ОПЦИИ:${colors.reset}
   --no-llm                  Использовать встроенный парсер таймлайна без LLM
   -m, --model <name>        Модель для AIHubMix/OpenAI (по умолч.: из config / ${DEFAULT_AIHUBMIX_MODEL})
   --check-metro             Проверить метро по живому справочнику API без записи поездки
-  --dry-run                 Режим предпросмотра без отправки запросов в базу
+  --prepare                 Подготовить план импорта (LLM, геокодинг, полное расписание) без записи в Trip Scheduler
+  --apply                   Загрузить подготовленный план (--plan <path>) в Trip Scheduler без повторных LLM и геокода
+  --plan <path>             Путь к файлу плана импорта (по умолч.: .cache/plans/<slug>.plan.json)
+  --dry-run                 Режим предпросмотра без отправки запросов в базу (с отчётом по геокоду)
+  --cache-stats             Показать размеры и число записей файлов кеша
+  --clear-cache [kind]      Очистить кеш: geocode | llm | images | all (по умолч.: all)
+  --report <path>           Сохранить JSON-отчёт импорта (создано/обновлено/ошибки/статистика)
   -v, --validate            Режим валидации хранилища (диагностика структуры, предупреждения, упущенные данные)
   --status <status>         Статус поездки: planned | draft | completed (по умолч.: draft)
   --visibility <vis>        Видимость: private | public (по умолч.: private)
@@ -92,6 +98,44 @@ export function parseCliArgs(args = process.argv.slice(2)): CliOptions {
     }
     else if (arg === '--dry-run') {
       options.dryRun = true
+    }
+    else if (arg === '--prepare') {
+      options.prepare = true
+    }
+    else if (arg === '--apply') {
+      options.apply = true
+    }
+    else if (arg === '--plan') {
+      options.planPath = readValue()
+    }
+    else if (arg === '--cache-stats') {
+      options.cacheStats = true
+    }
+    else if (arg === '--clear-cache' || arg.startsWith('--clear-cache=')) {
+      const kinds = ['geocode', 'llm', 'images', 'all'] as const
+      let value: string | undefined
+      if (arg.includes('=')) {
+        value = arg.slice(arg.indexOf('=') + 1)
+      }
+      else {
+        const next = args[i + 1]
+        if (next && !next.startsWith('-')) {
+          value = next
+          i++
+        }
+      }
+      if (value === undefined) {
+        options.clearCache = 'all'
+      }
+      else if ((kinds as readonly string[]).includes(value)) {
+        options.clearCache = value as 'geocode' | 'llm' | 'images' | 'all'
+      }
+      else {
+        throw new Error(`Недопустимый кеш для --clear-cache: ${value}. Используйте geocode | llm | images | all.`)
+      }
+    }
+    else if (arg === '--report') {
+      options.reportPath = readValue()
     }
     else if (arg === '--status') {
       const s = readValue()

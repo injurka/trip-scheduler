@@ -1,9 +1,9 @@
 import type { FinancesSectionContent } from '../types'
 import type { UploadedDocumentLink } from './document-links'
+import type { GeoCache } from './geocode'
 import type { ImportSectionContent } from './section-content'
 import type { ImportGeoPlace, ImportGeoResolution, ImportTripSection, Transport } from './transport'
 import process from 'node:process'
-import { colors } from '../config/colors'
 import { DEFAULT_TRIP_SECTIONS } from '../config/constants'
 import { isTripMediaRootDirName } from '../config/paths'
 import { parseActivitiesFromMarkdown, stripFrontmatter } from '../parsers/activity'
@@ -18,14 +18,18 @@ import {
   saveImageUploadCache,
   saveLlmCache,
 } from './cache'
+import { resolveDayLocationContext } from './day-context'
 import { findExistingDocument, getPrivateDocumentPaths, prepareDocumentFolders, resolveDocumentFolderId } from './document-import'
 import { convertActivityDocumentLinks } from './document-links'
 import { enrichActivityWithMediaAndLocation } from './enricher'
+import { countGeocodeLocations, formatGeocodeStatsDetails, getGeocodeStats, resetGeocodeStats } from './geocode'
+import { seedGeocodeCacheFromEmbedded } from './geocode-seed'
 import { buildGpxIndex } from './gpx-indexer'
 import { buildImageIndex } from './image-indexer'
 import { batchUploadTripImages, collectTripImagePaths } from './image-uploader'
 import { generateActivitiesViaDirectLlm, mergeLlmActivitiesWithRawMarkdown } from './llm'
 import { createMetroActivityResolver } from './metro-resolver'
+import { writeImportReport } from './report'
 import { mergeDocumentFolders, readDocumentFolders } from './section-content'
 import { getErrorMessage, isRecord } from './value-guards'
 
@@ -54,6 +58,8 @@ export interface ImportCoreOptions {
   importSections?: boolean
   importDocuments?: boolean
   cityMappings?: Record<string, string>
+  cityAliases?: Record<string, string>
+  reportPath?: string
   resolveCity?: (label: string, candidates: ImportGeoPlace[], status: ImportGeoResolution['status']) => Promise<string | undefined>
   onLog?: (message: string) => void
   onProgress?: (stage: string, detail?: string) => void
@@ -189,6 +195,13 @@ export async function importTripFolderCore(
     startDate: tripData.startDate,
     endDate: tripData.endDate,
   })
+
+  let pendingGeocodeCache: GeoCache | undefined
+  const startedAt = new Date().toISOString()
+  let llmFromCache = 0
+  let llmGenerated = 0
+  let llmFallback = 0
+  let imagesInActivities = 0
 
   try {
     let coverImageUrl = tripData.cover && /^https?:\/\//i.test(tripData.cover) ? tripData.cover : undefined
@@ -356,7 +369,7 @@ export async function importTripFolderCore(
           let createdDay: { id: string, title: string }
 
           if (existingDays && existingDays.length > i && existingDays[i]?.id) {
-          // Reuse remaining placeholder day if it couldn't be deleted
+            // Reuse remaining placeholder day if it couldn't be deleted
             const targetId = existingDays[i].id
             await transport.updateDay(targetId, {
               title: day.title,
@@ -519,9 +532,15 @@ export async function importTripFolderCore(
     // 6. Activities
     if (importActivities && importDays) {
       progress?.('activities', 'Генерация и добавление блоков активностей')
+      resetGeocodeStats()
 
       const geoCache = loadGeocodeCache()
+      pendingGeocodeCache = geoCache
+      seedGeocodeCacheFromEmbedded(tripData.days, geoCache, tripData.cities, options.cityAliases)
       const llmCache = loadLlmCache()
+      const cachedLocationCount = countGeocodeLocations(geoCache)
+      if (cachedLocationCount > 0)
+        log?.(`📍 Загружен кеш геокодирования: ${cachedLocationCount} локаций`)
 
       for (const day of tripData.days) {
         const dayId = dayIdMap.get(day.dayNumber)
@@ -537,6 +556,7 @@ export async function importTripFolderCore(
 
           if (llmCache.has(dayHash)) {
             llmActivities = llmCache.get(dayHash)!.activities
+            llmFromCache++
             log?.(`⚡ Использован кеш ИИ для дня ${day.dayNumber} (контент не менялся)`)
           }
           else {
@@ -582,6 +602,10 @@ export async function importTripFolderCore(
                 model: options.llmModel || 'default',
                 activities: llmActivities,
               })
+              llmGenerated++
+            }
+            else {
+              llmFallback++
             }
           }
 
@@ -591,25 +615,14 @@ export async function importTripFolderCore(
               : llmActivities
           }
         }
+        else {
+          llmFallback++
+        }
 
         const enrichedActivities: import('../types').ActivityPayload[] = []
-        let locationContext = day.baseCity || day.frontmatter?.baseCity || day.frontmatter?.base_city
-        const locationMatch = day.rawContent.match(/>[ \t]*\*\*(?:Локация|Location):\*\*[ \t]*([^\n]+)/i)
-        const dayLocation = day.location || locationMatch?.[1] || ''
-        const arrowSegments = dayLocation.split(/\s*(?:→|->|➔|—|–)\s*/).map(s => s.trim()).filter(Boolean)
-        const destinationPart = arrowSegments.length > 1 ? arrowSegments[arrowSegments.length - 1] : ''
-        const dayContextText = `${destinationPart} ${dayLocation} ${day.title} ${day.fileName}`
-        if (!locationContext) {
-          for (const city of tripData.cities) {
-            if (new RegExp(`(^|[^\\wа-яёА-ЯЁ])${city}(?![\\wа-яёА-ЯЁ])`, 'iu').test(dayContextText)) {
-              locationContext = city
-              break
-            }
-          }
-        }
-        if (!locationContext && tripData.cities.length > 0) {
-          locationContext = tripData.cities[0]
-        }
+        const dayLocation = resolveDayLocationContext(day, tripData.cities, options.cityAliases)
+        const { locationContext, dayContextText, routeCities, multiCity } = dayLocation
+        const dayKnownCities = multiCity ? [...new Set([...tripData.cities, ...routeCities])] : tripData.cities
         const uploader = transport.uploadImage
           ? { uploadImage: transport.uploadImage.bind(transport) }
           : null
@@ -628,6 +641,9 @@ export async function importTripFolderCore(
                 uploadImages,
                 geocode,
                 locationContext,
+                cities: dayKnownCities,
+                cityAliases: options.cityAliases,
+                multiCity,
                 metroCityContext: dayContextText,
                 resolveMetro,
                 bookings: createdBookings,
@@ -647,6 +663,10 @@ export async function importTripFolderCore(
         }
 
         for (const act of enrichedActivities) {
+          for (const section of act.sections ?? []) {
+            if (section.type === 'gallery')
+              imagesInActivities += section.imageUrls?.length ?? 0
+          }
           try {
             await transport.createActivity({
               dayId,
@@ -663,14 +683,40 @@ export async function importTripFolderCore(
             throw actErr
           }
         }
+
+        // Persist geocode cache after each day so an interrupted import doesn't lose lookups
+        saveGeocodeCache(geoCache)
       }
 
       saveGeocodeCache(geoCache)
       saveLlmCache(llmCache)
       saveImageUploadCache(persistentImageCache)
+
+      if (geocode)
+        log?.(`📍 Геокодинг: ${formatGeocodeStatsDetails()}`)
+      log?.(`🤖 LLM: ${llmFromCache} из кеша, ${llmGenerated} через LLM, ${llmFallback} встроенным парсером`)
+      log?.(`📸 Изображения: ${imagesInActivities} в галереях активностей`)
     }
 
-    log?.(`${colors.green}Импорт «${tripData.title}» завершен: дней ${dayIdMap.size}, активностей ${activitiesCreated}, заметок ${notesCreated}, документов ${documentsUploaded}${colors.reset}`)
+    log?.(`Импорт «${tripData.title}» завершен: дней ${dayIdMap.size}, активностей ${activitiesCreated}, заметок ${notesCreated}, документов ${documentsUploaded}`)
+
+    if (options.reportPath) {
+      writeImportReport(options.reportPath, {
+        status: 'ok',
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        tripId: createdTrip.id,
+        tripTitle: tripData.title,
+        days: { total: tripData.days.length, created: dayIdMap.size, updated: 0 },
+        activities: { total: activitiesCreated, created: activitiesCreated, updated: 0, failed: 0 },
+        notes: notesCreated,
+        images: { uploaded: 0, cached: 0, inActivities: imagesInActivities },
+        documentsUploaded,
+        geocode: geocode ? getGeocodeStats() : undefined,
+        llm: { fromCache: llmFromCache, generated: llmGenerated, fallback: llmFallback },
+        errors: [],
+      })
+    }
 
     return {
       tripId: createdTrip.id,
@@ -683,6 +729,24 @@ export async function importTripFolderCore(
     }
   }
   catch (error) {
+    if (pendingGeocodeCache)
+      saveGeocodeCache(pendingGeocodeCache)
+    if (options.reportPath) {
+      try {
+        writeImportReport(options.reportPath, {
+          status: 'failed',
+          startedAt,
+          finishedAt: new Date().toISOString(),
+          tripId: createdTrip.id,
+          tripTitle: tripData.title,
+          geocode: options.geocode !== false ? getGeocodeStats() : undefined,
+          errors: [getErrorMessage(error) || String(error)],
+        })
+      }
+      catch {
+        // ignore report errors
+      }
+    }
     if (transport.deleteTrip) {
       try {
         await transport.deleteTrip(createdTrip.id)

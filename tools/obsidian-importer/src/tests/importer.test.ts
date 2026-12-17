@@ -1,9 +1,11 @@
+import type { GeoCache } from '../lib/geocode'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import { enrichActivityWithMediaAndLocation } from '../lib/enricher'
+import { buildGeocodeCacheKey } from '../lib/geocode'
 import { normalizeFsPath } from '../lib/vault-locator'
 import { parseActivitiesFromMarkdown } from '../parsers/activity'
 import { parseHotelsMarkdown } from '../parsers/booking'
@@ -470,7 +472,7 @@ describe('Location Parser', () => {
     }
   })
 
-  it('deduplicates a named map link and its iframe after activity normalization', () => {
+  it('deduplicates a named map link and its iframe after activity normalization', async () => {
     const markdown = `
 * **10:00 - 13:00** — Fenqihu Old Street:
     * _Ссылка на локацию_: [Google Maps: 3. Fenqihu Station — багаж](https://maps.google.com/?q=Fenqihu+Station)<iframe src="https://maps.google.com/maps?q=Fenqihu+Station&output=embed"></iframe>
@@ -485,6 +487,104 @@ describe('Location Parser', () => {
       'Fenqihu Station',
       '奮起湖大飯店',
     ])
+  })
+
+  it('does not duplicate geocode progress when a route endpoint repeats as location link', async () => {
+    const markdown = `
+* **10:00 - 11:00** — Прогулка к KLCC Park:
+    * _Маршрут на карте (пешком)_: [Google Maps: KLCC LRT Station Kuala Lumpur ➔ KLCC Park Kuala Lumpur](https://www.google.com/maps/dir/?api=1&origin=3.15917,101.71389&destination=KLCC+Park+Kuala+Lumpur&travelmode=walking)
+    * _Ссылка на локацию_: [Google Maps: KLCC Park Kuala Lumpur](https://maps.google.com/?q=KLCC+Park+Kuala+Lumpur)
+    `.trim()
+    const activity = parseActivitiesFromMarkdown(markdown)[0]
+    const geoCache: GeoCache = new Map()
+    geoCache.set(buildGeocodeCacheKey('KLCC Park Kuala Lumpur', 'Куала-Лумпур'), {
+      coordinates: [101.7147801, 3.1555803],
+      updatedAt: new Date().toISOString(),
+      source: 'test',
+    })
+    geoCache.set('__city__::куала лумпур', {
+      coordinates: [101.69, 3.14],
+      updatedAt: new Date().toISOString(),
+      source: 'test',
+    })
+    const messages: string[] = []
+
+    const enriched = await enrichActivityWithMediaAndLocation(
+      activity,
+      new Map(),
+      null,
+      null,
+      geoCache,
+      new Map(),
+      {
+        geocode: true,
+        uploadImages: false,
+        locationContext: 'Куала-Лумпур',
+        cities: ['Куала-Лумпур'],
+        onProgress: message => messages.push(message),
+      },
+    )
+
+    expect(messages.filter(message => message.includes('KLCC Park Kuala Lumpur'))).toHaveLength(1)
+    const geolocation = enriched.sections?.find(section => section.type === 'geolocation')
+    expect(geolocation?.type).toBe('geolocation')
+    if (geolocation?.type === 'geolocation') {
+      expect(geolocation.points.filter(point => point.address?.includes('KLCC Park'))).toHaveLength(0)
+      expect(geolocation.routes).toHaveLength(1)
+    }
+  })
+
+  it('deduplicates route endpoint and explicit location differing only by city suffix', async () => {
+    const markdown = `
+* **10:00 - 11:00** — Обед в Suria KLCC:
+    * _Маршрут на карте (пешком)_: [Google Maps: KLCC Park Kuala Lumpur ➔ Suria KLCC Kuala Lumpur](https://www.google.com/maps/dir/?api=1&origin=KLCC+Park+Kuala+Lumpur&destination=Suria+KLCC+Kuala+Lumpur&travelmode=walking)
+    * _Ссылка на локацию_: [Google Maps: Suria KLCC](https://maps.google.com/?q=Suria+KLCC)
+    `.trim()
+    const activity = parseActivitiesFromMarkdown(markdown)[0]
+    const geoCache: GeoCache = new Map()
+    geoCache.set(buildGeocodeCacheKey('KLCC Park Kuala Lumpur', 'Куала-Лумпур'), {
+      coordinates: [101.7147801, 3.1555803],
+      updatedAt: new Date().toISOString(),
+      source: 'test',
+    })
+    geoCache.set(buildGeocodeCacheKey('Suria KLCC Kuala Lumpur', 'Куала-Лумпур'), {
+      coordinates: [101.7123797, 3.1573751],
+      updatedAt: new Date().toISOString(),
+      source: 'test',
+    })
+    geoCache.set(buildGeocodeCacheKey('Suria KLCC', 'Куала-Лумпур'), {
+      coordinates: [101.7123797, 3.1573751],
+      updatedAt: new Date().toISOString(),
+      source: 'test',
+    })
+    geoCache.set('__city__::куала лумпур', {
+      coordinates: [101.69, 3.14],
+      updatedAt: new Date().toISOString(),
+      source: 'test',
+    })
+    const messages: string[] = []
+
+    const enriched = await enrichActivityWithMediaAndLocation(
+      activity,
+      new Map(),
+      null,
+      null,
+      geoCache,
+      new Map(),
+      {
+        geocode: true,
+        uploadImages: false,
+        locationContext: 'Куала-Лумпур',
+        cities: ['Куала-Лумпур'],
+        cityAliases: { 'kuala lumpur': 'Куала-Лумпур', 'kl': 'Куала-Лумпур' },
+        onProgress: message => messages.push(message),
+      },
+    )
+
+    expect(messages.filter(message => message.includes('Suria KLCC'))).toHaveLength(1)
+    const geolocation = enriched.sections?.find(section => section.type === 'geolocation')
+    if (geolocation?.type === 'geolocation')
+      expect(geolocation.points.filter(point => point.address?.includes('Suria KLCC'))).toHaveLength(0)
   })
 
   it('keeps different locations whose names partially overlap', () => {

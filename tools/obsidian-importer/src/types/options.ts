@@ -7,6 +7,9 @@ export interface CliOptions {
   useLlm: boolean
   llmModel?: string
   dryRun: boolean
+  prepare?: boolean
+  apply?: boolean
+  planPath?: string
   checkMetro?: boolean
   visibility: 'private' | 'public'
   status: 'planned' | 'draft' | 'completed'
@@ -25,4 +28,7 @@ export interface CliOptions {
   daysOverwrite?: boolean
   configPath?: string
   validate?: boolean
+  cacheStats?: boolean
+  clearCache?: 'geocode' | 'llm' | 'images' | 'all'
+  reportPath?: string
 }

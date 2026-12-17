@@ -61,4 +61,16 @@ export const DEFAULT_EXCHANGE_RATES: Record<string, number> = {
 export const DEFAULT_GEOCODING_SETTINGS = {
   photonTimeoutMs: 2500,
   nominatimTimeoutMs: 3000,
+  maxDistanceKm: 1000,
+  negativeCacheTtlDays: 30,
+  concurrency: 4,
+  retries: 1,
+  retryDelayMs: 250,
+  nominatimMinIntervalMs: 1100,
+  providerOrder: ['photon', 'nominatim'] as Array<'photon' | 'nominatim'>,
+  photonApiUrl: 'https://photon.komoot.io/api/',
+  photonReverseUrl: 'https://photon.komoot.io/reverse',
+  nominatimSearchUrl: 'https://nominatim.openstreetmap.org/search',
+  nominatimReverseUrl: 'https://nominatim.openstreetmap.org/reverse',
+  reverseGeocode: true,
 }

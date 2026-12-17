@@ -1,3 +1,4 @@
+import type { ImportPlanFileInfo } from '../lib/import-plan'
 import type { ImportGeoPlace } from '../lib/transport'
 import type { CliOptions, ParsedTripData } from '../types'
 import { basename } from 'node:path'
@@ -91,7 +92,7 @@ export async function promptForGeoCity(label: string, candidates: ImportGeoPlace
   return response.placeId as string | undefined
 }
 
-export async function promptForExecutionMode(): Promise<'validate' | 'import' | 'dry-run'> {
+export async function promptForExecutionMode(): Promise<'validate' | 'import' | 'prepare' | 'apply' | 'dry-run'> {
   const resp = await prompts({
     type: 'select',
     name: 'mode',
@@ -103,8 +104,18 @@ export async function promptForExecutionMode(): Promise<'validate' | 'import' | 
         value: 'validate',
       },
       {
+        title: '🧩 Подготовить план импорта (LLM, геокодинг, полное расписание — без загрузки)',
+        description: 'Собирает все дни, активности и медиа локально, показывает расписание и сохраняет план в .json',
+        value: 'prepare',
+      },
+      {
+        title: '🚀 Загрузить подготовленный план (.json) в Trip Scheduler',
+        description: 'Применяет сохранённый план без повторных LLM и геокодинга',
+        value: 'apply',
+      },
+      {
         title: '🚀 Полный импорт в Trip Scheduler',
-        description: 'Создание/синхронизация поездки, дней, активностей, бронирований и чек-листов в веб-платформу',
+        description: 'Подготовка плана и сразу загрузка в веб-платформу одним запуском',
         value: 'import',
       },
       {
@@ -140,6 +151,7 @@ export async function promptForContinueToImport(defaultInitial: boolean = true):
 export async function promptForInteractiveOptions(
   cliOptions: CliOptions,
   tripData: ParsedTripData,
+  options: { prepareOnly?: boolean } = {},
 ): Promise<{
   importTripMeta: boolean
   importDays: boolean
@@ -212,8 +224,8 @@ export async function promptForInteractiveOptions(
         message: 'Как генерировать блоки активностей внутри каждого дня?',
         choices: [
           {
-            title: '🤖 Умный LLM (AIHubMix / OpenAI / Сервер) — извлекает теги и детали расписания',
-            description: 'Использует AI_HUBMIX_KEY / OPENAI_API_KEY или встроенный эндпоинт сервера',
+            title: '🤖 Умный LLM (AIHubMix / OpenAI) — извлекает теги и детали расписания',
+            description: 'Использует AI_HUBMIX_KEY / OPENAI_API_KEY; без ключа — встроенный парсер таймлайна',
             value: 'llm',
           },
           {
@@ -270,7 +282,9 @@ export async function promptForInteractiveOptions(
       const confirmResp = await prompts({
         type: 'confirm',
         name: 'value',
-        message: 'Начать создание и загрузку в Trip Scheduler?',
+        message: options.prepareOnly
+          ? 'Подготовить план импорта и показать полное расписание? (загрузка — отдельным шагом)'
+          : 'Начать создание и загрузку в Trip Scheduler?',
         initial: true,
       })
 
@@ -293,6 +307,56 @@ export async function promptForInteractiveOptions(
     selectedModel,
     confirmed: true,
   }
+}
+
+export async function promptForApplyPreparedPlan(planPath: string): Promise<boolean> {
+  const resp = await prompts({
+    type: 'confirm',
+    name: 'apply',
+    message: `План сохранён: ${planPath}. Загрузить его в Trip Scheduler сейчас? (нет — загрузка позже через --apply)`,
+    initial: false,
+  })
+
+  return !!resp.apply
+}
+
+export async function promptForPlanFile(plans: ImportPlanFileInfo[]): Promise<string> {
+  const choices: Array<{ title: string, value: string, description?: string }> = plans.map(plan => ({
+    title: `${plan.title} · ${plan.days} дн. · ${plan.activities} акт.`,
+    description: `создан ${plan.createdAt} — ${plan.path}`,
+    value: plan.path,
+  }))
+  choices.push({
+    title: '📁 Ввести путь к файлу плана вручную...',
+    description: 'Указать путь к .plan.json',
+    value: 'custom',
+  })
+
+  const resp = await prompts({
+    type: 'select',
+    name: 'plan',
+    message: 'Выберите подготовленный план импорта:',
+    choices,
+  })
+
+  if (!resp.plan) {
+    console.log(`\n${colors.yellow}Загрузка отменена.${colors.reset}\n`)
+    process.exit(0)
+  }
+
+  if (resp.plan !== 'custom')
+    return resp.plan as string
+
+  const customResp = await prompts({
+    type: 'text',
+    name: 'path',
+    message: 'Путь к файлу плана (.plan.json):',
+  })
+  if (!customResp.path) {
+    console.log(`\n${colors.yellow}Загрузка отменена.${colors.reset}\n`)
+    process.exit(0)
+  }
+  return String(customResp.path).trim()
 }
 
 export async function promptForTargetTrip(

@@ -283,6 +283,13 @@ export function parseDayFrontmatter(markdown: string): DayFrontmatter {
       }
       continue
     }
+
+    if (key === 'mode') {
+      const val = unquoteYamlScalar(rawValue)
+      if (val)
+        result.mode = val
+      continue
+    }
   }
 
   return result

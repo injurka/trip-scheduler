@@ -2,7 +2,7 @@ import type { ImporterConfig } from '../types'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { getErrorMessage } from '../lib/value-guards'
+import { getErrorMessage, isRecord } from '../lib/value-guards'
 import {
   AIHUBMIX_MODELS,
   DEFAULT_AIHUBMIX_MODEL,
@@ -54,10 +54,19 @@ export function loadImporterConfig(customPath?: string): ImporterConfig {
           defaultSections: Array.isArray(parsed.defaultSections) && parsed.defaultSections.length > 0 ? parsed.defaultSections : [...DEFAULT_TRIP_SECTIONS],
           batchSize: typeof parsed.batchSize === 'number' ? parsed.batchSize : 8,
           llmTimeoutMs: typeof parsed.llmTimeoutMs === 'number' ? parsed.llmTimeoutMs : 45000,
-          geocoding: {
-            ...DEFAULT_GEOCODING_SETTINGS,
-            ...(parsed.geocoding || {}),
-          },
+          geocoding: (() => {
+            const geocoding = {
+              ...DEFAULT_GEOCODING_SETTINGS,
+              ...(isRecord(parsed.geocoding) ? parsed.geocoding : {}),
+            }
+            const providerOrder = Array.isArray(geocoding.providerOrder)
+              ? geocoding.providerOrder.filter((provider: unknown): provider is 'photon' | 'nominatim' => provider === 'photon' || provider === 'nominatim')
+              : []
+            return {
+              ...geocoding,
+              providerOrder: providerOrder.length > 0 ? providerOrder : [...DEFAULT_GEOCODING_SETTINGS.providerOrder],
+            }
+          })(),
         }
         return activeConfig
       }

@@ -48,8 +48,8 @@ export function extractCoordinatesFromUrl(url: string): [number, number] | undef
       }
     }
 
-    // Google Maps q=lat,lon or q=loc:lat,lon or maps?q=lat,lon
-    const googleQ = decoded.match(/[?&]q=(?:loc:)?([-\d.]+)[,%2C\s]+([-\d.]+)/i)
+    // Google Maps q=lat,lon (или query=lat,lon), q=loc:lat,lon
+    const googleQ = decoded.match(/[?&](?:q|query)=(?:loc:)?([-\d.]+)[,%2C\s]+([-\d.]+)/i)
     if (googleQ) {
       const lat = Number.parseFloat(googleQ[1])
       const lon = Number.parseFloat(googleQ[2])
@@ -170,6 +170,43 @@ export function extractAllCoordinatesFromUrl(url: string): Array<[number, number
  * Извлекает текстовые названия промежуточных точек (вейпоинтов) из ссылок Google Maps
  * вида /dir/Place1/Place2/... или origin=...&destination=...
  */
+function parseCoordinatePair(value: string): [number, number] | undefined {
+  const match = value.trim().match(/^([-+]?\d+(?:\.\d+)?)\s*[, ]\s*([-+]?\d+(?:\.\d+)?)$/)
+  if (!match)
+    return undefined
+  const lat = Number.parseFloat(match[1])
+  const lon = Number.parseFloat(match[2])
+  if (Number.isNaN(lat) || Number.isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return undefined
+  return [lon, lat]
+}
+
+export function extractRouteEndpointsFromUrl(url: string): Array<{ name?: string, coords?: [number, number] }> | undefined {
+  try {
+    const decoded = decodeURIComponent(url)
+    const parsePair = (rawFirst: string, rawSecond: string): Array<{ name?: string, coords?: [number, number] }> => {
+      const values = [rawFirst, rawSecond].map((value) => {
+        const clean = value.replace(/\+/g, ' ').trim()
+        const coords = parseCoordinatePair(clean.replace(/^loc:/i, ''))
+        return coords ? { coords } : { name: clean }
+      })
+      return values
+    }
+    const originMatch = decoded.match(/[?&]origin=([^&]+)/i)
+    const destMatch = decoded.match(/[?&]destination=([^&]+)/i)
+    if (originMatch && destMatch)
+      return parsePair(originMatch[1], destMatch[1])
+    const saddrMatch = decoded.match(/[?&]saddr=([^&]+)/i)
+    const daddrMatch = decoded.match(/[?&]daddr=([^&]+)/i)
+    if (saddrMatch && daddrMatch)
+      return parsePair(saddrMatch[1], daddrMatch[1])
+  }
+  catch {
+    // ignore
+  }
+  return undefined
+}
+
 export function extractNamedWaypointsFromUrl(url: string): string[] {
   try {
     const decoded = decodeURIComponent(url)
@@ -394,8 +431,8 @@ export function extractLocationsFromText(text: string): ExtractedLocation[] {
 
   function addRouteLocations(
     routeName: string,
-    coordsList: Array<[number, number]>,
-    namedList: string[],
+    coordsList: Array<[number, number] | undefined>,
+    namedList: Array<string | undefined>,
     isBike?: boolean,
     externalUrl?: string,
   ) {
@@ -482,6 +519,10 @@ export function extractLocationsFromText(text: string): ExtractedLocation[] {
     let foundLink = false
     for (const { title: linkTitle, url: linkUrl } of markdownLinks) {
       foundLink = true
+      // Внешние трек-сервисы (AllTrails и т.п.) рисуются как trail-карточки,
+      // а не как точки маршрута; их не нужно геокодировать.
+      if (!isSupportedMapUrl(linkUrl) && /alltrails\.com|hikingbook\.net|komoot\.com|wikiloc\.com|strava\.com/i.test(linkUrl))
+        continue
       const isBike = isLineBike || /travelmode=bicycl|travelmode=bike|!3e1/i.test(linkUrl)
       const externalUrl = isSupportedMapUrl(linkUrl) ? linkUrl : undefined
 
@@ -497,7 +538,7 @@ export function extractLocationsFromText(text: string): ExtractedLocation[] {
       let locationQuery = locationName
       try {
         const decoded = decodeURIComponent(linkUrl)
-        const qMatch = decoded.match(/[?&]q=(?:loc:)?([^&]+)/i)
+        const qMatch = decoded.match(/[?&](?:q|query)=(?:loc:)?([^&]+)/i)
         if (qMatch && qMatch[1].trim()) {
           const qVal = qMatch[1].replace(/\+/g, ' ').trim()
           if (qVal && !/^[-\d.,\s]+$/.test(qVal)) {
@@ -530,7 +571,17 @@ export function extractLocationsFromText(text: string): ExtractedLocation[] {
 
       const allCoords = extractAllCoordinatesFromUrl(linkUrl)
       const namedWaypoints = extractNamedWaypointsFromUrl(linkUrl)
-      if (allCoords.length > 1 || namedWaypoints.length > 1) {
+      const routeEndpoints = extractRouteEndpointsFromUrl(linkUrl)
+      if (routeEndpoints && routeEndpoints.length > 1) {
+        addRouteLocations(
+          locationName,
+          routeEndpoints.map(endpoint => endpoint.coords),
+          routeEndpoints.map(endpoint => endpoint.name),
+          isBike,
+          externalUrl,
+        )
+      }
+      else if (allCoords.length > 1 || namedWaypoints.length > 1) {
         addRouteLocations(locationName, allCoords, namedWaypoints, isBike, externalUrl)
       }
       else {
@@ -598,11 +649,14 @@ export function extractLocationsFromText(text: string): ExtractedLocation[] {
   for (const { title, url } of extractMarkdownLinks(remainingText)) {
     if (!standaloneTitlePrefix.test(title))
       continue
+    const allCoords = extractAllCoordinatesFromUrl(url)
+    const namedWaypoints = extractNamedWaypointsFromUrl(url)
+    // «Маршрут метро» и подобные подписи не должны превращать обычные ссылки (PDF/статьи) в локации.
+    if (!isSupportedMapUrl(url) && allCoords.length === 0 && namedWaypoints.length === 0)
+      continue
     const isBike = /вело|bike/i.test(title) || /travelmode=bicycl|travelmode=bike|!3e1/i.test(url)
     const externalUrl = isSupportedMapUrl(url) ? url : undefined
     const cleanTitle = title.replace(PREFIX_CLEAN_REGEX, '').trim() || title
-    const allCoords = extractAllCoordinatesFromUrl(url)
-    const namedWaypoints = extractNamedWaypointsFromUrl(url)
     if (allCoords.length > 1 || namedWaypoints.length > 1) {
       addRouteLocations(cleanTitle, allCoords, namedWaypoints, isBike, externalUrl)
     }
