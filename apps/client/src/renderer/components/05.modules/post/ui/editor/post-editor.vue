@@ -16,7 +16,6 @@ import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
-import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
 import { useRequest } from '~/plugins/request'
 import { useConfirm } from '~/shared/composables/use-confirm'
@@ -47,6 +46,8 @@ const { post, isDirty } = storeToRefs(store)
 const isPreviewMode = ref(false)
 const isPreviewMapPinned = ref(false)
 const activeSection = ref<'about' | 'story' | 'publish'>('about')
+const editorNavigation = ref<HTMLElement | null>(null)
+const editorStart = ref<HTMLElement | null>(null)
 const editorSections = [
   { id: 'about' as const, label: 'О посте', icon: 'mdi:text-box-outline' },
   { id: 'story' as const, label: 'Таймлайн', icon: 'mdi:timeline-outline' },
@@ -155,6 +156,14 @@ const previewData = computed(() => ({
   user: { id: 'me', name: 'Автор (Вы)', avatarUrl: '' },
   stats: post.value?.stats || { likes: 0, saves: 0, isLiked: false, isSaved: false },
 }))
+
+watch(activeSection, () => {
+  const navigation = editorNavigation.value
+
+  // Reset the reading position when moving from a long section to another.
+  if (navigation && navigation.getBoundingClientRect().top <= Number.parseFloat(getComputedStyle(navigation).top) + 1)
+    editorStart.value?.scrollIntoView({ block: 'start' })
+}, { flush: 'pre' })
 
 watch(isPreviewMode, (isPreview) => {
   if (!isPreview)
@@ -551,8 +560,21 @@ onMounted(async () => {
       <PostDetailsView :post="previewData" :is-preview-mode="true" @map-pinned-change="handlePreviewMapPinnedChange" />
     </div>
     <div v-else-if="post" class="editor-container">
-      <nav class="editor-navigation" aria-label="Разделы редактора">
-        <KitViewSwitcher v-model="activeSection" :items="editorSections" full-width />
+      <div ref="editorStart" class="editor-start" aria-hidden="true" />
+      <nav ref="editorNavigation" class="editor-navigation" aria-label="Разделы редактора">
+        <div class="editor-tabs">
+          <button
+            v-for="section in editorSections"
+            :key="section.id"
+            type="button"
+            class="editor-tab"
+            :aria-current="activeSection === section.id ? 'step' : undefined"
+            @click="activeSection = section.id"
+          >
+            <Icon :icon="section.icon" />
+            <span>{{ section.label }}</span>
+          </button>
+        </div>
       </nav>
       <div v-show="activeSection === 'about'" class="editor-panel">
         <div class="panel-heading">
@@ -881,18 +903,34 @@ onMounted(async () => {
         </div>
       </div>
       <footer class="editor-submit">
-        <span class="footer-status">{{ isMediaBusy ? 'Обрабатываем медиа…' : isDirty ? 'Есть изменения' : 'Можно продолжить позже' }}</span>
+        <span class="footer-status" role="status">
+          <Icon :icon="isMediaBusy ? 'mdi:loading' : isDirty ? 'mdi:pencil-outline' : 'mdi:check'" :class="{ spinner: isMediaBusy }" />
+          {{ isMediaBusy ? 'Обработка медиа…' : isDirty ? 'Есть изменения' : 'Нет новых изменений' }}
+        </span>
         <div class="submit-actions">
+          <KitBtn
+            v-if="activeSection !== 'about'"
+            variant="text"
+            color="secondary"
+            size="sm"
+            icon="mdi:arrow-left"
+            aria-label="Предыдущий раздел"
+            title="Предыдущий раздел"
+            @click="activeSection = activeSection === 'publish' ? 'story' : 'about'"
+          />
           <KitBtn
             v-if="isDraft"
             variant="outlined"
+            size="sm"
+            title="Сохранить черновик"
             :disabled="isMediaBusy || isPublishing"
             @click="handleSaveDraft"
           >
-            Сохранить черновик
+            <span class="draft-label">Сохранить черновик</span><span class="draft-label-short">В черновик</span>
           </KitBtn>
           <KitBtn
             v-if="activeSection !== 'publish'"
+            size="sm"
             icon="mdi:arrow-right"
             :disabled="isMediaBusy"
             @click="nextSection"
@@ -901,6 +939,7 @@ onMounted(async () => {
           </KitBtn>
           <KitBtn
             v-else
+            size="sm"
             icon="mdi:check"
             :disabled="isMediaBusy || isPublishing"
             @click="handlePublish"
@@ -967,7 +1006,9 @@ onMounted(async () => {
 <style scoped lang="scss">
 .editor-page {
   --editor-width: 960px;
+  --editor-top: calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px));
   min-width: 0;
+  padding-inline: 12px;
   color: var(--fg-primary-color);
 }
 .editor-topbar {
@@ -977,7 +1018,7 @@ onMounted(async () => {
   gap: 16px;
   max-width: var(--editor-width);
   margin: 0 auto;
-  padding: 8px 0 24px;
+  padding: 4px 0 16px;
 }
 .editor-heading {
   display: flex;
@@ -1004,24 +1045,69 @@ onMounted(async () => {
   margin: 0 auto;
   min-width: 0;
 }
+.editor-start {
+  scroll-margin-top: var(--editor-top);
+}
 .editor-navigation {
   position: sticky;
-  top: calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px));
+  top: var(--editor-top);
   z-index: 21;
-  padding: 8px 0;
-  margin-bottom: 24px;
+  padding: 6px 0;
+  margin-bottom: 16px;
   background: var(--bg-primary-color);
+  border-bottom: 1px solid var(--border-secondary-color);
+}
+.editor-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--r-s);
+  background: var(--bg-secondary-color);
+}
+.editor-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 4px;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-secondary-color);
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    flex-shrink: 0;
+    font-size: 17px;
+  }
+  &[aria-current='step'] {
+    color: var(--fg-accent-color);
+    background: var(--bg-primary-color);
+    box-shadow: var(--s-s);
+  }
+  &:hover {
+    color: var(--fg-primary-color);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
+  }
 }
 .editor-panel {
-  min-height: 440px;
   min-width: 0;
-  padding: 0 4px 28px;
+  padding: 0 0 20px;
 }
 .panel-heading {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   h2 {
     margin: 0 0 6px;
-    font-size: 1.3rem;
+    font-size: 1.15rem;
     letter-spacing: -0.025em;
   }
   p {
@@ -1033,10 +1119,10 @@ onMounted(async () => {
 }
 .meta-section {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 210px;
   align-items: stretch;
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 .main-inputs {
   display: flex;
@@ -1116,8 +1202,8 @@ onMounted(async () => {
 }
 .cover-option {
   position: relative;
-  flex: 0 0 80px;
-  height: 80px;
+  flex: 0 0 72px;
+  height: 72px;
   padding: 0;
   border: 2px solid transparent;
   border-radius: var(--r-s);
@@ -1147,8 +1233,8 @@ onMounted(async () => {
 .essentials-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 .field-group {
   min-width: 0;
@@ -1392,22 +1478,49 @@ onMounted(async () => {
 }
 .editor-submit {
   position: sticky;
-  bottom: calc(var(--footer-height, 0px) + var(--safe-area-inset-bottom, 0px));
+  bottom: calc(8px + var(--safe-area-inset-bottom, 0px));
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-top: 1px solid var(--border-secondary-color);
+  gap: 8px 12px;
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-m);
   background: var(--bg-primary-color);
-  padding: 16px 0;
+  box-shadow: var(--s-m);
+  padding: 8px 12px;
+}
+.footer-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+
+  svg {
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+  .spinner {
+    animation: editor-spin 1s linear infinite;
+  }
 }
 .submit-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
+  min-width: 0;
+}
+.draft-label-short {
+  display: none;
+}
+:global(html.is-keyboard-open) .editor-submit {
+  position: static;
+}
+@media (max-height: 480px) {
+  .editor-submit {
+    position: static;
+  }
 }
 .preview-container {
   max-width: var(--editor-width);
@@ -1608,17 +1721,18 @@ onMounted(async () => {
   .post-status {
     font-size: 11px;
   }
+  .editor-page {
+    padding-inline: 4px;
+  }
   .editor-navigation {
-    margin-bottom: 24px;
-    :deep(.kit-view-switcher-button) {
-      padding: 8px;
-      gap: 5px;
-      font-size: 12px;
-    }
-    :deep(.kit-view-switcher .kit-view-switcher-button .kit-view-switcher-label) {
-      display: inline;
-    }
-    :deep(.kit-view-switcher-icon) {
+    margin-bottom: 14px;
+  }
+  .editor-tab {
+    font-size: 12px;
+    min-height: 40px;
+    gap: 4px;
+
+    svg {
       display: none;
     }
   }
@@ -1627,7 +1741,7 @@ onMounted(async () => {
     gap: 16px;
   }
   .cover-area {
-    min-height: 120px;
+    min-height: 148px;
   }
   .cover-placeholder {
     flex-direction: row;
@@ -1641,7 +1755,6 @@ onMounted(async () => {
     font-size: 19px;
   }
   .editor-panel {
-    min-height: 360px;
     padding-bottom: 16px;
   }
   .timeline-tools {
@@ -1651,20 +1764,36 @@ onMounted(async () => {
       padding: 10px;
     }
   }
-  .footer-status {
-    display: none;
-  }
   .editor-submit {
-    padding: 12px 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px 8px 8px;
+  }
+  .footer-status {
+    font-size: 11px;
+    justify-content: center;
   }
   .submit-actions {
-    flex: 1;
-    gap: 8px;
+    margin-left: 0;
+    gap: 6px;
+
     > button {
       flex: 1;
+      min-height: 44px;
+      padding: 6px 8px;
       font-size: 12px;
-      padding: 10px 8px;
+      white-space: normal;
     }
+    > button[aria-label='Предыдущий раздел'] {
+      flex: 0 0 40px;
+    }
+  }
+  .draft-label {
+    display: none;
+  }
+  .draft-label-short {
+    display: inline;
   }
   .publication-summary {
     padding: 16px;

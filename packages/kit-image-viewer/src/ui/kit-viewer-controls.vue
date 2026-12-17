@@ -18,6 +18,7 @@ interface Props {
   showQualitySelector: boolean
   showInfoButton: boolean
   isDownloading?: boolean
+  hideClose?: boolean
 }
 
 const props = defineProps<Props>()
@@ -102,8 +103,8 @@ const currentQuality = computed({
       </KitViewerTooltip>
     </div>
 
-    <KitViewerTooltip text="Закрыть">
-      <button class="close-btn" @click="emit('close')">
+    <KitViewerTooltip v-if="!hideClose" text="Закрыть">
+      <button type="button" class="close-btn" aria-label="Закрыть просмотр" @click="emit('close')">
         <Icon icon="mdi:close" />
       </button>
     </KitViewerTooltip>

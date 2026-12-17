@@ -139,6 +139,31 @@ bun tools/metro-import/import.ts --city guangzhou
 Для записи на сервер добавьте `--apply` и задайте переменные окружения из
 инструкции выше.
 
+## Чэнду
+
+Каталог `data/chengdu.json` содержит 364 станционных комплекса с координатами WGS84
+на 16 линиях метро и пригородной линии S3. Ветка линии 1 до Wugensong хранится
+отдельным направлением, а линия 7 замкнута. Пересадки используют общий ID
+станции. Названия даны на английском и китайском. Трамвай Rong 2 и
+строящиеся участки в этот каталог не входят.
+
+- Данные [Zouzou, v2026-12-13](https://zouzou.app/en/data) основаны на
+  [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  с отдельными названиями из Wikidata (CC0). Адаптированный
+  [каталог Чэнду](data/chengdu.json) распространяется по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- Состав сети сверён с [отчётом Chengdu Rail Transit](https://static.sse.com.cn/disclosure/bond/announcement/company/c/new/2026-12-14/246572_20261214_W526.pdf#page=57).
+  Порядок [линии 1](https://www.metroman.cn/en/cities/chengdu/lines/line-1)
+  и [линии 18](https://www.metroman.cn/en/cities/chengdu/lines/line-18)
+  проверен 16 декабря 2026 года. Gaoshengqiao восстановлена в сквозном маршруте
+  [линии 10](https://www.metroman.cn/en/cities/chengdu/lines/line-10) из обратного
+  направления исходных данных.
+
+```bash
+bun tools/metro-import/import.ts --city chengdu
+```
+
+Для записи на сервер добавьте `--apply`. Префикс ID `cn-chengdu`.
+
 ## Сингапур
 
 Каталог `data/singapore.json` отражает действующую сеть на 14 декабря 2026 года.
@@ -225,6 +250,7 @@ bun tools/metro-import/import.ts --city kaohsiung
 bun tools/metro-import/import.ts --city taichung
 bun tools/metro-import/import.ts --city moscow
 bun tools/metro-import/import.ts --city guangzhou
+bun tools/metro-import/import.ts --city chengdu
 bun tools/metro-import/import.ts --city singapore
 bun tools/metro-import/import.ts --city kuala-lumpur
 # Все каталоги:

@@ -116,6 +116,36 @@ describe('kitImageViewer - quality change resets zoom', () => {
   })
 })
 
+describe('kitImageViewer - persistent close action', () => {
+  it('keeps the close button available after the other controls become idle', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(KitImageViewer, {
+      props: { visible: true, currentIndex: 0, images: [{ url: 'https://example.com/photo.jpg' }] },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, ImageMetadataPanel: true } },
+    })
+
+    try {
+      await vi.advanceTimersByTimeAsync(3500)
+      await nextTick()
+
+      const header = document.querySelector<HTMLElement>('.viewer-header')
+      const close = document.querySelector<HTMLButtonElement>('.viewer-close-btn')
+      expect(header?.style.display).toBe('none')
+      expect(close?.closest('.viewer-header')).toBeNull()
+      expect(close?.getAttribute('aria-label')).toBe('Закрыть просмотр')
+
+      close?.click()
+      expect(wrapper.emitted('update:visible')).toEqual([[false]])
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    }
+    finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('kitImageViewer - Escape isolation', () => {
   it('closes the image without passing Escape to the fullscreen gallery', async () => {
     const wrapper = mount(KitImageViewer, {

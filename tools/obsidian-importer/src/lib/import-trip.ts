@@ -1,7 +1,7 @@
 import type { FinancesSectionContent } from '../types'
 import type { UploadedDocumentLink } from './document-links'
 import type { ImportSectionContent } from './section-content'
-import type { ImportDocument, ImportGeoPlace, ImportGeoResolution, ImportTripSection, Transport } from './transport'
+import type { ImportGeoPlace, ImportGeoResolution, ImportTripSection, Transport } from './transport'
 import process from 'node:process'
 import { colors } from '../config/colors'
 import { DEFAULT_TRIP_SECTIONS } from '../config/constants'
@@ -18,6 +18,7 @@ import {
   saveImageUploadCache,
   saveLlmCache,
 } from './cache'
+import { findExistingDocument, getPrivateDocumentPaths, prepareDocumentFolders, resolveDocumentFolderId } from './document-import'
 import { convertActivityDocumentLinks } from './document-links'
 import { enrichActivityWithMediaAndLocation } from './enricher'
 import { buildGpxIndex } from './gpx-indexer'
@@ -25,8 +26,8 @@ import { buildImageIndex } from './image-indexer'
 import { batchUploadTripImages, collectTripImagePaths } from './image-uploader'
 import { generateActivitiesViaDirectLlm, mergeLlmActivitiesWithRawMarkdown } from './llm'
 import { createMetroActivityResolver } from './metro-resolver'
-import { readDocumentFolders } from './section-content'
-import { getErrorMessage } from './value-guards'
+import { mergeDocumentFolders, readDocumentFolders } from './section-content'
+import { getErrorMessage, isRecord } from './value-guards'
 
 /**
  * Programmatic-ядро импорта: приводит папку Obsidian-вольта к данным Trip Scheduler
@@ -164,6 +165,7 @@ export async function importTripFolderCore(
 
   progress?.('parsing', 'Чтение и парсинг структуры Obsidian')
   const tripData = parseObsidianTripFolder(targetDir, options.startDate)
+  const privateDocumentPaths = getPrivateDocumentPaths(tripData.documents, tripData.coverImagePath)
 
   log?.(`Найдено: ${tripData.title}, дней: ${tripData.days.length}, городов: ${tripData.cities.join(', ') || '—'}`)
 
@@ -223,7 +225,7 @@ export async function importTripFolderCore(
 
     const persistentImageCache = loadImageUploadCache()
     const uploadCache = new Map<string, string>()
-    const imageIndex = uploadImages ? buildImageIndex(targetDir) : new Map<string, string>()
+    const imageIndex = uploadImages ? buildImageIndex(targetDir, privateDocumentPaths) : new Map<string, string>()
     const gpxIndex = buildGpxIndex(targetDir)
 
     // Pre-upload trip images concurrently with caching
@@ -295,13 +297,7 @@ export async function importTripFolderCore(
           else if (sec.type === 'documents') {
             const existingFolders = readDocumentFolders(existingSec?.content)
             const newFolders = tripData.documentsContent?.folders || []
-            const mergedFolders = [...existingFolders]
-            for (const nf of newFolders) {
-              if (!mergedFolders.some(ef => ef.name.trim().toLowerCase() === nf.name.trim().toLowerCase())) {
-                mergedFolders.push(nf)
-              }
-            }
-            sectionContent = { folders: mergedFolders }
+            sectionContent = { ...(isRecord(existingSec?.content) ? existingSec.content : {}), folders: mergeDocumentFolders(existingFolders, newFolders).folders }
           }
 
           if (existingSec) {
@@ -461,47 +457,16 @@ export async function importTripFolderCore(
       progress?.('documents', `Загрузка документов (${tripData.documents.length} шт.)`)
       log?.(`Загрузка документов (${tripData.documents.length} шт.)...`)
 
-      let currentSectionFolders: Array<{ id: string, name: string }> = []
-      try {
-        const details = await transport.getTripDetails(createdTrip.id)
-        const docSec = details?.sections?.find(s => s.type === 'documents')
-        currentSectionFolders = readDocumentFolders(docSec?.content)
-      }
-      catch {
-        currentSectionFolders = []
-      }
+      const folderMap = await prepareDocumentFolders(transport, createdTrip.id, tripData.documentsContent?.folders || [])
 
-      const folderMap = new Map<string, string>()
-      for (const f of currentSectionFolders) {
-        if (f?.name && f?.id) {
-          folderMap.set(f.name.trim().toLowerCase(), f.id)
-        }
-      }
-      if (tripData.documentsContent?.folders) {
-        for (const f of tripData.documentsContent.folders) {
-          if (f?.name && f?.id && !folderMap.has(f.name.trim().toLowerCase())) {
-            folderMap.set(f.name.trim().toLowerCase(), f.id)
-          }
-        }
-      }
-
-      let existingDocs: ImportDocument[] = []
-      if (transport.listDocuments) {
-        try {
-          existingDocs = await transport.listDocuments(createdTrip.id)
-        }
-        catch {
-          existingDocs = []
-        }
-      }
+      const existingDocs = transport.listDocuments ? await transport.listDocuments(createdTrip.id) : []
 
       for (const doc of tripData.documents) {
         try {
-          const folderId = doc.folderName ? folderMap.get(doc.folderName.trim().toLowerCase()) || null : null
-          const alreadyUploaded = existingDocs.find(d => d.originalName === doc.fileName && tripData.documents!.filter(item => item.fileName === doc.fileName).length === 1)
+          const folderId = resolveDocumentFolderId(doc, folderMap)
+          const alreadyUploaded = findExistingDocument(doc, folderId, tripData.documents!, existingDocs)
 
           if (alreadyUploaded) {
-            uploadedDocumentLinks.push({ filePath: doc.filePath, url: alreadyUploaded.url })
             const currentFolderId = alreadyUploaded.metadata?.folderId ?? null
             const currentCategory = alreadyUploaded.metadata?.category ?? null
             const currentAccess = alreadyUploaded.metadata?.access ?? null
@@ -514,7 +479,9 @@ export async function importTripFolderCore(
               || (doc.title && currentTitle !== doc.title)
             )
 
-            if (needsUpdate && transport.updateDocumentMeta) {
+            if (needsUpdate) {
+              if (!transport.updateDocumentMeta)
+                throw new Error('Транспорт не поддерживает обновление метаданных документа')
               await transport.updateDocumentMeta(alreadyUploaded.id, {
                 folderId,
                 access: doc.access,
@@ -523,8 +490,9 @@ export async function importTripFolderCore(
               })
               documentsUploaded++
               const accessLabel = doc.access === 'private' ? 'личный/private' : 'публичный/public'
-              log?.(`  ✔ Обновлены метаданные документа: ${doc.fileName} (${accessLabel})`)
+              log?.(`  ✔ Обновлены метаданные документа: ${doc.fileName} (Папка: ${doc.folderPath.join(' / ') || 'Корень'}, Категория: ${doc.category}, Доступ: ${accessLabel})`)
             }
+            uploadedDocumentLinks.push({ filePath: doc.filePath, url: alreadyUploaded.url })
             continue
           }
 
@@ -534,13 +502,16 @@ export async function importTripFolderCore(
             title: doc.title,
             category: doc.category,
           })
+          if (!uploadedUrl)
+            throw new Error('Сервер не вернул ссылку на загруженный документ')
           uploadedDocumentLinks.push({ filePath: doc.filePath, url: uploadedUrl })
           documentsUploaded++
           const accessLabel = doc.access === 'private' ? 'личный/private' : 'публичный/public'
-          log?.(`  ✔ Загружен документ: ${doc.fileName} (${accessLabel})`)
+          log?.(`  ✔ Загружен документ: ${doc.fileName} (Папка: ${doc.folderPath.join(' / ') || 'Корень'}, Категория: ${doc.category}, Доступ: ${accessLabel})`)
         }
         catch (docErr) {
           log?.(`⚠ Ошибка загрузки документа «${doc.fileName}»: ${getErrorMessage(docErr) || docErr}`)
+          throw docErr
         }
       }
     }

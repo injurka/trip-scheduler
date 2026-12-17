@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import { Icon } from '@iconify/vue'
-import { KitBtn } from '~/components/01.kit/kit-btn'
+import { computed } from 'vue'
+import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { formatBytes } from '../../constants'
 
 interface Breadcrumb {
@@ -23,90 +25,159 @@ interface Props {
   readonly: boolean
   isUploading: boolean
   uploadProgress: { current: number, total: number }
+  compact: boolean
+  explorerOpen: boolean
 }
 
-defineProps<Props>()
-
+const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'selectCrumb', id: string | null): void
+  (e: 'toggleExplorer'): void
   (e: 'toggleSelectionMode'): void
   (e: 'addFolder'): void
   (e: 'openUpload'): void
 }>()
+
+const current = computed(() => props.breadcrumbs.at(-1) ?? { id: null, name: 'Все документы' })
+const ancestors = computed(() => props.breadcrumbs.slice(0, -1))
+const parent = computed(() => ancestors.value.length > 1 ? ancestors.value.at(-1) : undefined)
+const hiddenAncestors = computed(() => ancestors.value.slice(1, -1))
+const fullPath = computed(() => props.breadcrumbs.map(crumb => crumb.name).join(' / '))
+const explorerLabel = computed(() => props.explorerOpen ? 'Скрыть папки и файлы' : 'Показать папки и файлы')
+const uploadLabel = computed(() => props.isUploading && props.uploadProgress.total ? `Загрузка ${props.uploadProgress.current}/${props.uploadProgress.total}` : 'Загрузить файлы')
+const fileCountLabel = computed(() => {
+  const form = new Intl.PluralRules('ru').select(props.totalStats.count)
+  const unit = form === 'one' ? 'файл' : form === 'few' ? 'файла' : 'файлов'
+
+  return `${props.totalStats.count} ${unit}`
+})
+
+function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
+  return crumbs.map(crumb => ({ value: crumb.id ?? '', label: crumb.name, icon: crumb.id ? 'mdi:folder-outline' : 'mdi:folder-home-outline' }))
+}
 </script>
 
 <template>
-  <header class="section-header">
+  <header class="section-header" :class="{ 'is-compact': compact }">
     <div class="header-left">
-      <!-- Кнопка назад к корню, если мы внутри папки -->
       <button
-        v-if="breadcrumbs.length > 1"
-        class="back-btn"
-        title="На уровень выше"
-        aria-label="На уровень выше"
-        @click="emit('selectCrumb', breadcrumbs[breadcrumbs.length - 2]?.id ?? null)"
+        type="button"
+        class="header-icon explorer-btn"
+        :class="{ 'is-active': explorerOpen }"
+        :title="explorerLabel"
+        :aria-label="explorerLabel"
+        :aria-expanded="explorerOpen"
+        @click="emit('toggleExplorer')"
       >
-        <Icon icon="mdi:arrow-left" width="18" height="18" />
+        <Icon :icon="explorerOpen && !compact ? 'mdi:page-layout-sidebar-left' : 'mdi:file-tree-outline'" />
       </button>
+      <span class="header-divider" aria-hidden="true" />
 
-      <div class="breadcrumbs">
-        <template v-for="(crumb, index) in breadcrumbs" :key="crumb.id || 'root'">
-          <button
-            class="crumb"
-            :class="{ 'is-active': index === breadcrumbs.length - 1 }"
-            :aria-current="index === breadcrumbs.length - 1 ? 'location' : undefined"
-            :title="crumb.name"
-            @click="emit('selectCrumb', crumb.id)"
-          >
-            <Icon v-if="index === 0" icon="mdi:folder-home-outline" class="crumb-icon" />
-            <Icon v-else icon="mdi:folder" class="crumb-icon" />
-            <span class="crumb-text">{{ crumb.name }}</span>
-          </button>
-          <Icon v-if="index < breadcrumbs.length - 1" icon="mdi:chevron-right" class="crumb-separator" />
+      <nav class="breadcrumbs" aria-label="Путь к папке">
+        <template v-if="compact && ancestors.length">
+          <KitDropdown :items="pathItems(ancestors)" size="sm" @update:model-value="id => emit('selectCrumb', id || null)">
+            <template #trigger>
+              <button
+                type="button"
+                class="crumb current-crumb path-trigger"
+                aria-current="location"
+                :title="fullPath"
+                :aria-label="`Путь к папке: ${fullPath}. Перейти к родительской папке`"
+              >
+                <Icon icon="mdi:folder-outline" class="crumb-icon" />
+                <span class="crumb-text">{{ current.name }}</span>
+                <Icon icon="mdi:chevron-down" class="crumb-separator" />
+              </button>
+            </template>
+          </KitDropdown>
         </template>
-      </div>
+        <template v-else>
+          <template v-if="ancestors.length">
+            <button
+              type="button"
+              class="crumb root-crumb"
+              title="Все документы"
+              aria-label="Все документы"
+              @click="emit('selectCrumb', null)"
+            >
+              <Icon icon="mdi:folder-home-outline" class="crumb-icon" />
+            </button>
+            <Icon icon="mdi:chevron-right" class="crumb-separator" />
+            <template v-if="hiddenAncestors.length">
+              <KitDropdown :items="pathItems(hiddenAncestors)" size="sm" @update:model-value="id => emit('selectCrumb', id || null)">
+                <template #trigger>
+                  <button
+                    type="button"
+                    class="crumb hidden-crumbs"
+                    aria-label="Промежуточные папки"
+                    :title="fullPath"
+                  >
+                    <Icon icon="mdi:dots-horizontal" />
+                  </button>
+                </template>
+              </KitDropdown>
+              <Icon icon="mdi:chevron-right" class="crumb-separator" />
+            </template>
+            <template v-if="parent">
+              <button
+                type="button"
+                class="crumb parent-crumb"
+                :title="parent.name"
+                @click="emit('selectCrumb', parent.id)"
+              >
+                <span class="crumb-text">{{ parent.name }}</span>
+              </button>
+              <Icon icon="mdi:chevron-right" class="crumb-separator" />
+            </template>
+          </template>
+          <span class="crumb current-crumb" aria-current="location" :title="fullPath">
+            <Icon v-if="!ancestors.length && !compact" icon="mdi:folder-home-outline" class="crumb-icon" />
+            <span class="crumb-text">{{ compact && !ancestors.length ? 'Документы' : current.name }}</span>
+          </span>
+        </template>
+      </nav>
 
-      <!-- Краткая сводка -->
-      <div v-if="hasDocuments" class="docs-summary-badge">
-        <span>{{ totalStats.count }} файлов</span>
-        <span class="dot">•</span>
-        <span>{{ formatBytes(totalStats.sizeBytes) }}</span>
-      </div>
+      <span v-if="hasDocuments && !compact" class="docs-summary" :title="`Всего файлов: ${totalStats.count}, ${formatBytes(totalStats.sizeBytes)}`">
+        {{ fileCountLabel }} · {{ formatBytes(totalStats.sizeBytes) }}
+      </span>
     </div>
 
-    <div class="header-right">
-      <!-- Кнопка режима мультивыбора -->
+    <div v-if="!readonly" class="header-right">
       <button
-        v-if="!readonly && hasDocuments"
-        class="mode-btn"
+        v-if="hasDocuments"
+        type="button"
+        class="header-icon mode-btn"
         :class="{ 'is-active': isSelectionMode }"
+        :aria-pressed="isSelectionMode"
+        :aria-label="isSelectionMode ? 'Выйти из режима выбора' : 'Выбрать несколько файлов'"
         :title="isSelectionMode ? 'Выйти из режима выбора' : 'Выбрать несколько файлов'"
         @click="emit('toggleSelectionMode')"
       >
-        <Icon icon="mdi:checkbox-multiple-marked-outline" width="18" height="18" />
+        <Icon icon="mdi:checkbox-multiple-marked-outline" />
       </button>
-
-      <!-- Кнопка Новая папка (только в корне) -->
-      <KitBtn
-        v-if="!readonly && canAddFolder"
-        variant="outlined"
-        icon="mdi:folder-plus-outline"
-        size="sm"
+      <button
+        v-if="canAddFolder"
+        type="button"
+        class="header-action folder-action"
+        title="Создать папку"
+        aria-label="Создать папку"
         @click="emit('addFolder')"
       >
-        <span class="btn-text">Папка</span>
-      </KitBtn>
-
-      <!-- Кнопка Загрузить файлы -->
-      <KitBtn
-        v-if="!readonly"
-        icon="mdi:cloud-upload-outline"
-        size="sm"
-        :loading="isUploading"
+        <Icon icon="mdi:folder-plus-outline" />
+        <span v-if="!compact">Папка</span>
+      </button>
+      <button
+        type="button"
+        class="header-action upload-action"
+        :title="uploadLabel"
+        :aria-label="uploadLabel"
+        :disabled="isUploading"
+        :aria-busy="isUploading"
         @click="emit('openUpload')"
       >
-        <span class="btn-text">Загрузить</span>
-      </KitBtn>
+        <Icon :icon="isUploading ? 'mdi:loading' : 'mdi:cloud-upload-outline'" :class="{ 'is-spinning': isUploading }" />
+        <span v-if="!compact">{{ isUploading ? uploadLabel : 'Загрузить' }}</span>
+      </button>
     </div>
   </header>
 </template>
@@ -117,162 +188,190 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
-  min-height: 40px;
+  min-width: 0;
+  min-height: 34px;
+  font-size: 0.8125rem;
 }
-
-.header-left {
+.header-left,
+.header-right,
+.breadcrumbs {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
+.header-left {
+  flex: 1 1 0;
+  gap: 8px;
+}
+.header-right {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+.header-divider {
+  flex: 0 0 1px;
+  height: 18px;
+  background: var(--border-secondary-color);
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  color: var(--fg-secondary-color);
+  background: transparent;
+  border-radius: var(--r-s);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 
-.back-btn {
+  &:hover:not(:disabled) {
+    background: var(--bg-hover-color);
+    color: var(--fg-primary-color);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
+  }
+  &:disabled {
+    cursor: wait;
+    opacity: 0.72;
+  }
+}
+.header-icon,
+.header-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
+  flex: 0 0 auto;
   height: 32px;
-  border-radius: var(--r-s);
-  border: 1px solid var(--border-secondary-color);
-  background-color: var(--bg-secondary-color);
-  color: var(--fg-secondary-color);
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    color: var(--fg-primary-color);
-    border-color: var(--border-primary-color);
-    background-color: var(--bg-hover-color);
-  }
-}
-
-.breadcrumbs {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background-color: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  padding: 3px;
-
-  .crumb {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border-radius: var(--r-s);
-    border: none;
-    background: transparent;
-    color: var(--fg-secondary-color);
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
-
-    &:hover {
-      color: var(--fg-primary-color);
-      background-color: var(--bg-hover-color);
-    }
-
-    &.is-active {
-      color: var(--fg-primary-color);
-      background-color: var(--bg-primary-color);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-      cursor: default;
-    }
-  }
-
-  .crumb-icon {
-    font-size: 1rem;
-    opacity: 0.8;
-  }
-
-  .crumb-separator {
-    color: var(--fg-tertiary-color);
-    font-size: 0.85rem;
-  }
-}
-
-.docs-summary-badge {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  padding: 3px 8px;
-  border-radius: 20px;
-  background-color: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  font-size: 0.78rem;
-  color: var(--fg-tertiary-color);
+  padding: 0 9px;
+  white-space: nowrap;
   font-weight: 500;
 
-  .dot {
-    opacity: 0.5;
+  svg {
+    flex: none;
+    font-size: 17px;
   }
 }
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  .mode-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 32px;
-    border-radius: var(--r-s);
-    border: 1px solid var(--border-secondary-color);
-    background-color: var(--bg-secondary-color);
-    color: var(--fg-secondary-color);
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      color: var(--fg-primary-color);
-      background-color: var(--bg-hover-color);
-    }
-
-    &.is-active {
-      color: var(--fg-accent-color);
-      border-color: var(--fg-accent-color);
-      background-color: rgba(var(--fg-accent-color-rgb), 0.1);
-    }
-  }
-
-  @media (max-width: 480px) {
-    .btn-text {
-      display: none;
-    }
+.header-icon {
+  width: 32px;
+  padding: 0;
+  &.is-active {
+    color: var(--fg-accent-color);
+    background: color-mix(in srgb, var(--fg-accent-color) 10%, transparent);
   }
 }
-.header-left {
-  min-width: 0;
-  max-width: 100%;
+.folder-action {
+  border: 1px solid var(--border-secondary-color);
+}
+.upload-action {
+  color: var(--fg-inverted-color);
+  background: var(--fg-accent-color);
+  &:hover:not(:disabled) {
+    color: var(--fg-inverted-color);
+    background: var(--bg-action-hover-color);
+  }
 }
 .breadcrumbs {
-  flex: 1;
-  min-width: 0;
+  gap: 2px;
+  flex: 0 1 auto;
   max-width: 100%;
-  box-sizing: border-box;
-  overflow-x: auto;
 }
-.breadcrumbs .crumb {
-  flex-shrink: 0;
-  min-height: 44px;
-  max-width: 240px;
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 5px;
+  min-width: 0;
+  height: 30px;
+  white-space: nowrap;
+}
+.root-crumb,
+.hidden-crumbs {
+  flex: 0 0 26px;
+  justify-content: center;
+  font-size: 16px;
+  padding: 0;
+}
+.parent-crumb {
+  flex: 0 1 auto;
+  max-width: 140px;
+}
+.current-crumb {
+  color: var(--fg-primary-color);
+  font-weight: 600;
+  flex: 0 1 auto;
 }
 .crumb-text {
-  overflow-wrap: anywhere;
-  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.back-btn {
+.crumb-icon,
+.crumb-separator {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  font-size: 15px;
+  color: var(--fg-tertiary-color);
+}
+.docs-summary {
+  color: var(--fg-tertiary-color);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.is-compact {
+  gap: 4px;
+  .header-left {
+    gap: 4px;
+  }
+  .header-right {
+    gap: 3px;
+  }
+  .header-icon,
+  .header-action {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .header-divider {
+    display: none;
+  }
+  .breadcrumbs {
+    flex: 1 1 0;
+  }
+  .crumb {
+    height: 36px;
+    padding-inline: 3px;
+  }
+  .path-trigger {
+    max-width: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .is-compact {
+    .header-icon,
+    .header-action {
+      width: 44px;
+      height: 44px;
+    }
+    .crumb {
+      height: 44px;
+    }
+  }
+}
+.is-spinning {
+  animation: document-spin 0.8s linear infinite;
+}
+@keyframes document-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-spinning {
+    animation: none;
+  }
 }
 </style>

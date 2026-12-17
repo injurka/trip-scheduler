@@ -80,7 +80,12 @@ function getEditorThumbUrl(img: PostMedia) {
               <Icon icon="mdi:drag" />
             </div>
 
-            <div class="image-preview" @click="openMarkEditor(element, index)">
+            <button
+              type="button"
+              class="image-preview"
+              :aria-label="`Открыть отметки: ${element.originalName || 'медиа'}`"
+              @click="openMarkEditor(element, index)"
+            >
               <KitImage :src="getEditorThumbUrl(element)" :thumbhash="getPostMediaVariants(element).thumbhash" object-fit="cover" />
 
               <div v-if="element.type === 'video'" class="video-badge">
@@ -99,10 +104,15 @@ function getEditorThumbUrl(img: PostMedia) {
                 <Icon icon="mdi:pencil" />
                 <span>Отметки</span>
               </div>
-            </div>
+            </button>
 
             <KitTooltip text="Убрать из блока">
-              <button class="remove-btn" @click.stop="removeImage(index)">
+              <button
+                type="button"
+                class="remove-btn"
+                aria-label="Убрать медиа из блока"
+                @click.stop="removeImage(index)"
+              >
                 <Icon icon="mdi:close-circle" />
               </button>
             </KitTooltip>
@@ -176,7 +186,8 @@ function getEditorThumbUrl(img: PostMedia) {
   background: var(--bg-tertiary-color);
   border: 1px solid var(--border-secondary-color);
 
-  &:hover {
+  &:hover,
+  &:focus-within {
     .remove-btn,
     .drag-handle {
       opacity: 1;
@@ -189,8 +200,13 @@ function getEditorThumbUrl(img: PostMedia) {
   height: 100%;
   cursor: pointer;
   position: relative;
+  padding: 0;
+  border: 0;
+  display: block;
+  background: transparent;
 
-  &:hover .hover-overlay {
+  &:hover .hover-overlay,
+  &:focus-visible .hover-overlay {
     opacity: 1;
   }
 }
@@ -214,8 +230,8 @@ function getEditorThumbUrl(img: PostMedia) {
   position: absolute;
   top: 4px;
   left: 4px;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,16 +253,16 @@ function getEditorThumbUrl(img: PostMedia) {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: white;
-  border: none;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
+  background: rgba(15, 15, 15, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--fg-error-color);
+  color: #fff;
   opacity: 0;
   z-index: 2;
   transition: opacity 0.2s;
@@ -265,7 +281,8 @@ function getEditorThumbUrl(img: PostMedia) {
 .video-badge {
   position: absolute;
   top: 4px;
-  left: 4px;
+  left: 50%;
+  transform: translateX(-50%);
   background: rgba(0, 0, 0, 0.65);
   color: white;
   border-radius: 4px;
@@ -367,6 +384,14 @@ function getEditorThumbUrl(img: PostMedia) {
     gap: 8px;
     font-weight: 500;
     font-size: 0.9rem;
+  }
+}
+@media (hover: none) {
+  .gallery-item .remove-btn,
+  .gallery-item .drag-handle {
+    opacity: 1;
+    width: 36px;
+    height: 36px;
   }
 }
 </style>

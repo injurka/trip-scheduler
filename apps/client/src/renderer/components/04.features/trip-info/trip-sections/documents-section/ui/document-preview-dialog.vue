@@ -274,7 +274,7 @@ function handleActionSelect(action: string) {
       </div>
 
       <!-- Имя файла для PDF / Текста -->
-      <div v-if="isPdf || isText" class="preview-doc-title" :title="document.title || document.originalName">
+      <div v-if="!inline && (isPdf || isText)" class="preview-doc-title" :title="document.title || document.originalName">
         {{ document.title || document.originalName }}
       </div>
 

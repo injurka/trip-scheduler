@@ -10,5 +10,5 @@ export default defineConfig({
   })],
   resolve: { alias: { '~': fileURLToPath(new URL('../src/renderer', import.meta.url)) } },
   css: { preprocessorOptions: { scss: { additionalData: '@use "~/assets/scss/_setup.scss" as *;' } } },
-  test: { environment: 'happy-dom', include: ['test/documents-tree.spec.ts'], maxWorkers: 1 },
+  test: { environment: 'happy-dom', include: ['test/documents-tree.spec.ts', 'test/documents-layout.spec.ts'], maxWorkers: 1 },
 })

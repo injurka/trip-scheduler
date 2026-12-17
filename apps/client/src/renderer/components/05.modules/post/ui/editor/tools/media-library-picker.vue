@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PostMedia } from '~/shared/types/models/post'
 import { Icon } from '@iconify/vue'
-import { useFileDialog } from '@vueuse/core'
+import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
@@ -41,7 +41,14 @@ const { open, onChange } = useFileDialog({
   accept: 'image/*,video/*',
   multiple: true,
 })
+const isCompactScreen = useMediaQuery('(max-width: 640px)')
 
+const compactCaptureDateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 const { post } = storeToRefs(store)
 const localSelectedIds = ref<string[]>([])
 const captureDateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -55,7 +62,7 @@ const isFullscreen = ref(false)
 const searchQuery = ref('')
 const mediaTypeFilter = ref<'all' | PostMedia['type']>('all')
 const previewMedia = ref<PostMedia | null>(null)
-const isVideoPreviewOpen = ref(false)
+const isPreviewOpen = ref(false)
 const isProcessing = ref(false)
 const processedCount = ref(0)
 const totalToProcess = ref(0)
@@ -92,20 +99,28 @@ const allVisibleMediaSelected = computed(() => filteredMedia.value.length > 0
   && filteredMedia.value.every(media => localSelectedIds.value.includes(media.id)))
 const imageCount = computed(() => post.value.media.filter(media => media.type === 'image').length)
 const videoCount = computed(() => post.value.media.filter(media => media.type === 'video').length)
-const videoPreviewUrl = computed(() => {
+const previewUrl = computed(() => {
   const media = previewMedia.value
 
-  return media ? resolveApiUrl(media.variants?.web || media.metadata?.variants?.web || media.url) : ''
+  if (!media)
+    return ''
+
+  const variants = getPostMediaVariants(media)
+
+  return resolveApiUrl((media.type === 'video' ? variants.web : variants.large || variants.medium) || media.url)
 })
 
 watch(() => props.visible, (isOpen) => {
   if (isOpen) {
-    isFullscreen.value = false
+    isFullscreen.value = isCompactScreen.value
     clearMediaFilters()
     localSelectedIds.value = [...props.selectedIds]
     void store.refreshMedia()
   }
-})
+  else {
+    isPreviewOpen.value = false
+  }
+}, { immediate: true })
 
 function toggleSelection(id: string) {
   if (props.mode === 'manage' && !props.allowTimeline)
@@ -168,19 +183,24 @@ function getMediaThumbnail(media: PostMedia) {
 
   return getMediaVariant(media, 'small') || media.url
 }
-function getMediaCaptureDateTime(media: PostMedia) {
+function getMediaCaptureDateTime(media: PostMedia, compact = false) {
   const capturedAt = readStoredTimelineMedia(media).capturedAt
 
   if (!capturedAt)
-    return 'Дата не указана'
+    return ''
 
   const date = new Date(capturedAt)
 
-  return Number.isFinite(date.getTime()) ? captureDateTimeFormatter.format(date) : 'Дата не указана'
+  if (!Number.isFinite(date.getTime()))
+    return ''
+
+  return compact
+    ? compactCaptureDateTimeFormatter.format(date)
+    : captureDateTimeFormatter.format(date)
 }
-function openVideoPreview(media: PostMedia) {
+function openPreview(media: PostMedia) {
   previewMedia.value = media
-  isVideoPreviewOpen.value = true
+  isPreviewOpen.value = true
 }
 async function handleDelete(id: string) {
   const isConfirmed = await confirm({
@@ -241,29 +261,16 @@ onChange(async (files) => {
 
 <template>
   <KitDialogWithClose
+    v-model:fullscreen="isFullscreen"
     :visible="visible"
     :title="title || (mode === 'select' ? (single ? 'Выбрать обложку' : 'Выбрать медиа') : 'Медиатека поста')"
     icon="mdi:image-multiple-outline"
     :max-width="1100"
-    :content-class="{ 'media-library-dialog--fullscreen': isFullscreen }"
+    content-class="post-media-library-dialog"
+    fullscreenable
     :persistent="true"
-    @update:visible="emit('update:visible', $event)"
+    @update:visible="!isProcessing && emit('update:visible', $event)"
   >
-    <template #header-actions>
-      <KitBtn
-        variant="outlined"
-        color="secondary"
-        size="sm"
-        class="media-library-fullscreen-toggle"
-        :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'"
-        :aria-label="isFullscreen ? 'Свернуть медиатеку' : 'Развернуть медиатеку на весь экран'"
-        :aria-pressed="isFullscreen"
-        @click="isFullscreen = !isFullscreen"
-      >
-        <span class="media-library-fullscreen-label">{{ isFullscreen ? 'Свернуть' : 'На весь экран' }}</span>
-      </KitBtn>
-    </template>
-
     <div class="library-container" :class="{ 'is-empty': !post.media.length, 'is-fullscreen': isFullscreen }">
       <div v-if="isProcessing" class="processing-overlay">
         <Icon icon="mdi:loading" class="spin" />
@@ -271,11 +278,6 @@ onChange(async (files) => {
       </div>
 
       <div v-if="post.media.length" class="media-toolbar">
-        <div class="stats">
-          <strong>{{ post.media.length }} файлов</strong>
-          <span v-if="hasActiveMediaFilters">Показано: {{ filteredMedia.length }}</span>
-          <span v-if="localSelectedIds.length" class="selected-summary">Выбрано: {{ localSelectedIds.length }}</span>
-        </div>
         <div class="toolbar-actions">
           <KitBtn
             variant="tonal"
@@ -284,7 +286,7 @@ onChange(async (files) => {
             :disabled="isProcessing"
             @click="open()"
           >
-            Добавить медиа
+            Добавить
           </KitBtn>
 
           <KitBtn
@@ -381,9 +383,10 @@ onChange(async (files) => {
               'is-private': media.isPrivate,
               'is-filtered-out': !visibleMediaIds.has(media.id),
             }"
+            :title="[media.originalName, getMediaCaptureDateTime(media)].filter(Boolean).join(' · ')"
             @click="toggleSelection(media.id)"
           >
-            <div v-if="mode === 'manage'" class="drag-handle" title="Перетащите, чтобы изменить порядок">
+            <div v-if="mode === 'manage' && !hasActiveMediaFilters" class="drag-handle" title="Перетащите, чтобы изменить порядок">
               <Icon icon="mdi:drag" />
             </div>
 
@@ -395,14 +398,14 @@ onChange(async (files) => {
             />
 
             <button
-              v-if="media.type === 'video'"
               type="button"
-              class="video-preview-btn"
-              :aria-label="`Просмотреть видео ${media.originalName || ''}`"
-              title="Просмотреть видео"
-              @click.stop="openVideoPreview(media)"
+              class="media-preview-btn"
+              :class="{ 'is-video': media.type === 'video' }"
+              :aria-label="`Открыть ${media.originalName || (media.type === 'video' ? 'видео' : 'фото')}`"
+              title="Просмотреть"
+              @click.stop="openPreview(media)"
             >
-              <Icon icon="mdi:play" />
+              <Icon :icon="media.type === 'video' ? 'mdi:play' : 'mdi:fullscreen'" />
             </button>
 
             <button
@@ -430,8 +433,8 @@ onChange(async (files) => {
               </div>
             </button>
 
-            <span class="media-caption" :title="media.originalName || (media.type === 'video' ? 'Видео' : 'Фото')">
-              {{ getMediaCaptureDateTime(media) }}
+            <span v-if="getMediaCaptureDateTime(media)" class="media-caption" :title="getMediaCaptureDateTime(media)">
+              {{ getMediaCaptureDateTime(media, true) }}
             </span>
             <button
               type="button"
@@ -447,7 +450,12 @@ onChange(async (files) => {
       </draggable>
 
       <div class="footer-actions">
+        <span class="library-status" role="status">
+          {{ hasActiveMediaFilters ? `${filteredMedia.length} из ${post.media.length}` : `${post.media.length} файлов` }}
+          <span v-if="localSelectedIds.length"> · выбрано {{ localSelectedIds.length }}</span>
+        </span>
         <KitBtn
+          size="sm"
           variant="text"
           color="secondary"
           :disabled="isProcessing"
@@ -457,6 +465,7 @@ onChange(async (files) => {
         </KitBtn>
         <KitBtn
           v-if="allowTimeline && post.media.length"
+          size="sm"
           :variant="localSelectedIds.length ? 'solid' : 'text'"
           :color="localSelectedIds.length ? 'primary' : 'secondary'"
           :disabled="!localSelectedIds.length || isProcessing"
@@ -465,56 +474,67 @@ onChange(async (files) => {
         >
           В таймлайн ({{ localSelectedIds.length }})
         </KitBtn>
-        <KitBtn v-if="mode === 'select' && post.media.length" :disabled="localSelectedIds.length === 0" @click="handleConfirm">
+        <KitBtn
+          v-if="mode === 'select' && post.media.length"
+          size="sm"
+          :disabled="localSelectedIds.length === 0 || isProcessing"
+          @click="handleConfirm"
+        >
           {{ single ? 'Выбрать' : `Выбрать (${localSelectedIds.length})` }}
         </KitBtn>
       </div>
     </div>
 
     <KitDialogWithClose
-      :visible="isVideoPreviewOpen"
-      :title="previewMedia?.originalName || 'Просмотр видео'"
-      icon="mdi:video-outline"
+      :visible="isPreviewOpen"
+      :title="previewMedia?.originalName || 'Просмотр медиа'"
       :max-width="1100"
-      @update:visible="isVideoPreviewOpen = $event"
+      @update:visible="isPreviewOpen = $event"
     >
       <div class="video-preview-content">
         <video
-          v-if="isVideoPreviewOpen && videoPreviewUrl"
-          :src="videoPreviewUrl"
+          v-if="isPreviewOpen && previewMedia?.type === 'video' && previewUrl"
+          :src="previewUrl"
           controls
           autoplay
           playsinline
           class="video-preview-player"
         />
+        <img
+          v-else-if="isPreviewOpen && previewUrl"
+          :src="previewUrl"
+          :alt="previewMedia?.originalName || 'Фото'"
+          class="photo-preview"
+        >
       </div>
     </KitDialogWithClose>
   </KitDialogWithClose>
 </template>
 
 <style scoped lang="scss">
-:global(.media-library-fullscreen-toggle) {
-  flex: 0 0 auto;
-  min-width: max-content;
-  white-space: nowrap;
+:global(.post-media-library-dialog.dialog-content-wrapper) {
+  gap: 10px;
 }
-
+:global(.post-media-library-dialog .dialog-body) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
 .library-container {
   display: flex;
   flex-direction: column;
   position: relative;
   width: 100%;
   min-width: 0;
-  min-height: 300px;
-  height: min(62dvh, 580px);
+  min-height: 0;
+  height: min(72dvh, 680px);
+  flex: 1 1 auto;
   &.is-fullscreen {
-    flex: 1 1 0;
     height: auto;
-    min-height: 0;
   }
   &.is-empty {
     height: auto;
-    min-height: 0;
   }
 }
 .processing-overlay {
@@ -545,39 +565,22 @@ onChange(async (files) => {
 }
 
 .media-toolbar {
-  display: grid;
-  grid-template-columns: max-content max-content minmax(180px, 1fr) max-content;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
+  gap: 6px 12px;
+  flex-shrink: 0;
   width: 100%;
-  max-width: 1480px;
-  margin: 0 auto 14px;
+  margin-bottom: 10px;
 }
 .toolbar-actions {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-.stats {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 8px 10px;
-  min-height: 38px;
-  font-size: 13px;
-  color: var(--fg-secondary-color);
-  white-space: nowrap;
-
-  strong {
-    color: var(--fg-primary-color);
-    font-weight: 600;
-  }
-}
-.selected-summary {
-  color: var(--fg-accent-color);
+  gap: 4px;
 }
 .media-search-wrap {
+  flex: 1 1 160px;
   min-width: 0;
 }
 .media-type-filters {
@@ -630,18 +633,15 @@ onChange(async (files) => {
   font-size: 11px;
 }
 .media-grid {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 200px));
-  grid-auto-rows: 190px;
-  justify-content: center;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
   align-content: start;
-  gap: 12px;
+  gap: 6px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
   padding: 2px;
 }
 .no-results {
@@ -651,7 +651,8 @@ onChange(async (files) => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 220px;
+  min-height: 0;
+  overflow-y: auto;
   color: var(--fg-secondary-color);
   text-align: center;
 
@@ -671,208 +672,149 @@ onChange(async (files) => {
 }
 .media-caption {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 40px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  padding: 5px 8px;
-  background: var(--bg-primary-color);
-  color: var(--fg-secondary-color);
-  font-size: 12px;
+  bottom: 5px;
+  left: 5px;
+  max-width: calc(100% - 44px);
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: rgba(15, 15, 15, 0.74);
+  color: #fff;
+  font-size: 10px;
   line-height: 1.25;
+  white-space: nowrap;
   text-overflow: ellipsis;
-  overflow-wrap: anywhere;
   overflow: hidden;
   pointer-events: none;
+  z-index: 2;
 }
 .media-card {
   position: relative;
-  border-radius: var(--r-m);
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: var(--r-s);
   overflow: hidden;
   cursor: pointer;
   border: 2px solid transparent;
   background: var(--bg-tertiary-color);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
 
   &.is-filtered-out {
     display: none;
   }
-
   &.selected {
     border-color: var(--fg-accent-color);
     .selection-overlay {
-      background: rgba(var(--fg-accent-color-rgb), 0.2);
+      background: rgba(var(--fg-accent-color-rgb), 0.12);
       .checkbox {
         background: var(--fg-accent-color);
         border-color: var(--fg-accent-color);
-        color: white;
+        color: var(--fg-inverted-color, #fff);
       }
     }
   }
-
   &:hover,
   &:focus-within {
     .delete-btn,
     .privacy-btn,
-    .drag-handle {
+    .drag-handle,
+    .media-preview-btn {
       opacity: 1;
     }
-
-    transform: translateY(-2px);
-    box-shadow: var(--s-s);
   }
 }
-
-.video-preview-btn {
-  position: absolute;
-  top: calc(50% - 20px);
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 48px;
-  height: 48px;
-  background: rgba(0, 0, 0, 0.65);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 50%;
-  padding: 0;
-  font-size: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 4;
-  transition:
-    background-color 0.2s,
-    transform 0.2s;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--fg-accent-color);
-    transform: translate(-50%, -50%) scale(1.08);
-  }
-}
-
-.privacy-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.6);
-  color: white;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 3;
-  opacity: 0;
-  transition:
-    opacity 0.15s ease,
-    background-color 0.15s ease;
-
-  &.active {
-    background: var(--fg-warning-color, #f59e0b);
-    color: #000;
-  }
-
-  @include hover {
-    & {
-      transform: scale(1.1);
-    }
-  }
-}
-
-.media-card.is-private {
-  border: 2px solid var(--fg-warning-color, #f59e0b);
-
-  .privacy-btn {
-    opacity: 1;
-  }
-}
-
+.media-preview-btn,
+.privacy-btn,
+.delete-btn,
 .drag-handle {
   position: absolute;
-  top: 8px;
-  left: calc(50% - 12px);
-  width: 22px;
-  height: 22px;
-  background: rgba(0, 0, 0, 0.5);
-  color: white;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  z-index: 2;
+  background: rgba(15, 15, 15, 0.76);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  z-index: 3;
   opacity: 0;
-  transition: opacity 0.2s;
-
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+}
+.media-preview-btn {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  &.is-video {
+    opacity: 1;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 24px;
+  }
+}
+.privacy-btn {
+  top: 4px;
+  right: 4px;
+  &.active {
+    opacity: 1;
+    color: #111;
+    background: var(--fg-warning-color, #f59e0b);
+  }
+}
+.media-card.is-private:not(.selected) {
+  border-color: var(--fg-warning-color, #f59e0b);
+}
+.drag-handle {
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: grab;
   &:active {
     cursor: grabbing;
   }
 }
-
 .media-img {
   width: 100%;
-  height: calc(100% - 40px);
+  height: 100%;
 }
-
 .selection-overlay {
   border: none;
   cursor: pointer;
   position: absolute;
-  inset: 0 0 40px;
+  inset: 0;
   background: transparent;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: flex-start;
-  padding: 8px;
-  transition: all 0.2s;
+  padding: 5px;
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+  }
 }
-
 .checkbox {
-  width: 24px;
-  height: 24px;
+  width: 25px;
+  height: 25px;
   border-radius: 50%;
   border: 2px solid white;
-  background: rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
 }
-
 .delete-btn {
-  position: absolute;
-  bottom: 48px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: white;
-  color: var(--fg-error-color);
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.2s;
-
+  bottom: 4px;
+  right: 4px;
   &:hover {
     background: var(--fg-error-color);
     color: white;
   }
 }
-
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -880,8 +822,9 @@ onChange(async (files) => {
   justify-content: center;
   text-align: center;
   gap: 12px;
-  min-height: 260px;
-  padding: 28px 20px;
+  min-height: 0;
+  padding: 20px 16px;
+  overflow-y: auto;
   border: 1px dashed var(--border-secondary-color);
   border-radius: var(--r-m);
   background: var(--bg-secondary-color);
@@ -914,37 +857,12 @@ onChange(async (files) => {
   object-fit: contain;
 }
 
-:global(.media-library-dialog--fullscreen) {
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  max-width: none !important;
-  max-height: none !important;
-  padding: max(12px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
-    max(12px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
-    max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
-    max(12px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px))) !important;
-  border-radius: 0 !important;
-  transform: translate(0, 0) !important;
+.photo-preview {
+  display: block;
+  max-width: 100%;
+  max-height: min(72dvh, 720px);
+  object-fit: contain;
 }
-
-:global(.media-library-dialog--fullscreen .dialog-body) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-:global(.media-library-dialog--fullscreen .library-container.is-empty .empty-state) {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  background: transparent;
-}
-
 .empty-symbol {
   width: 52px;
   height: 52px;
@@ -961,81 +879,80 @@ onChange(async (files) => {
 .footer-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  flex-shrink: 0;
+  gap: 6px;
   padding-top: 8px;
+  margin-top: 6px;
   border-top: 1px solid var(--border-secondary-color);
-
-  > button {
-    font-size: 13px;
-  }
 }
-@media (max-width: 980px) {
-  .media-toolbar {
-    grid-template-columns: minmax(0, 1fr) max-content;
-  }
-  .media-search-wrap {
-    grid-column: 1;
-  }
-  .media-type-filters {
-    grid-column: 2;
-  }
+.library-status {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--fg-secondary-color);
 }
-
 @media (max-width: 640px) {
   .library-container {
-    height: min(62dvh, 540px);
+    height: min(72dvh, 560px);
+  }
+  .library-container.is-fullscreen {
+    height: auto;
   }
   .media-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .stats {
-    flex-wrap: wrap;
-    white-space: normal;
+    gap: 6px;
   }
   .toolbar-actions {
-    grid-column: 1;
-    width: 100%;
+    flex: 1 1 100%;
     justify-content: space-between;
   }
   .media-search-wrap {
-    grid-column: 1;
-    max-width: none;
+    flex-basis: 100%;
   }
   .media-type-filters {
-    grid-column: 1;
     width: 100%;
-    justify-content: space-between;
   }
   .media-filter {
     flex: 1;
+    min-height: 35px;
   }
   .media-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 170px;
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+    gap: 5px;
+  }
+  .library-status {
+    flex-basis: 100%;
+    text-align: center;
   }
   .footer-actions > button {
     flex: 1;
+    min-height: 44px;
   }
   .empty-state {
-    min-height: 250px;
-    padding: 20px 12px;
+    min-height: 180px;
+    padding: 12px;
   }
 }
 
-@media (max-width: 480px) {
-  :global(.media-library-fullscreen-label) {
+:global(html.is-keyboard-open) .media-toolbar {
+  margin-bottom: 4px;
+  .toolbar-actions {
     display: none;
   }
 }
-
 @media (hover: none) {
   .media-card .privacy-btn,
   .media-card .delete-btn,
-  .media-card .drag-handle {
+  .media-card .drag-handle,
+  .media-card .media-preview-btn {
     opacity: 1;
+  }
+  .media-card .privacy-btn,
+  .media-card .delete-btn,
+  .media-card .drag-handle,
+  .media-card .media-preview-btn {
+    width: 36px;
+    height: 36px;
   }
 }
 </style>

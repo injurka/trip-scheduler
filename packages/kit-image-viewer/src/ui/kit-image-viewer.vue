@@ -680,6 +680,9 @@ onUnmounted(() => {
         @touchcancel="handleTouchEndCombined"
       >
         <div class="viewer-wrapper">
+          <button type="button" class="viewer-close-btn" aria-label="Закрыть просмотр" title="Закрыть (Esc)" @click.stop="close">
+            <Icon icon="mdi:close" />
+          </button>
           <Transition name="controls-fade">
             <div v-show="areControlsVisible" class="viewer-header" :class="{ 'has-visible-ui': isUiVisible }">
               <div class="header-content-wrapper">
@@ -708,9 +711,9 @@ onUnmounted(() => {
                   :is-video="isCurrentVideo"
                   :show-info-button="showInfoButton"
                   :is-downloading="isDownloading"
+                  hide-close
                   @reset-transform="() => resetTransform(true)"
                   @show-metadata="handleShowMetadata"
-                  @close="close"
                   @download="downloadCurrentImage"
                 />
               </div>
@@ -1088,8 +1091,32 @@ onUnmounted(() => {
 }
 .header-right {
   position: absolute;
-  right: calc(20px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+  right: calc(72px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
   top: calc(20px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+}
+.viewer-close-btn {
+  position: absolute;
+  top: calc(20px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  right: calc(20px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-m, 8px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(15, 15, 15, 0.82);
+  color: #fff;
+  font-size: 23px;
+  cursor: pointer;
+  &:hover {
+    background: rgba(60, 60, 60, 0.95);
+  }
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 }
 
 .viewer-counter,
@@ -1809,7 +1836,13 @@ onUnmounted(() => {
     display: flex;
     justify-content: flex-end;
     top: calc(16px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+    right: calc(56px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+  }
+  .viewer-close-btn {
+    top: calc(12px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
     right: calc(8px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+    width: 44px;
+    height: 44px;
   }
   .header-left {
     justify-content: flex-start;

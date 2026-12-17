@@ -166,7 +166,7 @@ export async function promptForInteractiveOptions(
     const checklistTasksCount = tripData.checklistContent.items?.length || 0
     const documentsCount = tripData.documents?.length || 0
     const documentFolders = [...new Set((tripData.documents || [])
-      .map(doc => doc.folderName)
+      .map(doc => doc.folderPath.join(' / '))
       .filter((name): name is string => !!name))]
     const documentsTitle = documentsCount > 0
       ? `📁 Личные документы (${documentsCount} ${plural(documentsCount, 'файл', 'файла', 'файлов')}${documentFolders.length > 0 ? ` · ${documentFolders.join(', ')}` : ''})`

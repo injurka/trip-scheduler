@@ -87,6 +87,7 @@ function getMimeType(filePath: string): string {
     case 'xls': return 'application/vnd.ms-excel'
     case 'xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     case 'txt': return 'text/plain'
+    case 'md': return 'text/markdown'
     case 'mp4': return 'video/mp4'
     default: return 'application/octet-stream'
   }
@@ -555,14 +556,14 @@ export class ApiClient {
   }
 
   async listDocuments(tripId: string): Promise<ImportDocument[]> {
-    try {
-      const input = encodeURIComponent(JSON.stringify({ tripId }))
-      const res = await this.request<{ result?: { data: ImportDocument[] } } | ImportDocument[]>(`/trpc/image.listDocuments?input=${input}`, { method: 'GET' })
-      return Array.isArray(res) ? res : res.result?.data || []
-    }
-    catch {
-      return []
-    }
+    const input = encodeURIComponent(JSON.stringify({ tripId }))
+    const res = await this.request<unknown>(`/trpc/image.listDocuments?input=${input}`, { method: 'GET' })
+    const documents = isRecord(res) && isRecord(res.result) ? res.result.data : res
+    // A failed or malformed response is not an empty trip. Uploading in that
+    // situation would duplicate existing documents during synchronization.
+    if (!Array.isArray(documents) || !documents.every(doc => isRecord(doc) && typeof doc.id === 'string' && typeof doc.originalName === 'string' && typeof doc.url === 'string' && doc.url.length > 0))
+      throw new Error('API вернул некорректный список документов')
+    return documents as ImportDocument[]
   }
 
   async updateDocumentMeta(

@@ -1,6 +1,6 @@
 import type { UploadedDocumentLink } from '../lib/document-links'
 import type { ImportSectionContent } from '../lib/section-content'
-import type { ImportDocument, ImportTripSection } from '../lib/transport'
+import type { ImportTripSection } from '../lib/transport'
 import type { ActivityPayload, Booking } from '../types'
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
@@ -19,6 +19,7 @@ import {
   saveImageUploadCache,
   saveLlmCache,
 } from '../lib/cache'
+import { findExistingDocument, getPrivateDocumentPaths, prepareDocumentFolders, resolveDocumentFolderId } from '../lib/document-import'
 import { convertActivityDocumentLinks } from '../lib/document-links'
 import { enrichActivityWithMediaAndLocation } from '../lib/enricher'
 import { buildGpxIndex } from '../lib/gpx-indexer'
@@ -28,9 +29,9 @@ import { resolveCityIds } from '../lib/import-trip'
 import { generateActivitiesViaDirectLlm, mergeLlmActivitiesWithRawMarkdown } from '../lib/llm'
 import { createMetroActivityResolver } from '../lib/metro-resolver'
 import { plural } from '../lib/plural'
-import { readDocumentFolders } from '../lib/section-content'
+import { mergeDocumentFolders, readDocumentFolders } from '../lib/section-content'
 import { stableId } from '../lib/stable-id'
-import { getErrorMessage } from '../lib/value-guards'
+import { getErrorMessage, isRecord } from '../lib/value-guards'
 import { parseActivitiesFromMarkdown, stripFrontmatter } from '../parsers/activity'
 import { parseObsidianTripFolder } from '../parsers/vault'
 import {
@@ -136,6 +137,7 @@ export async function runImport(): Promise<void> {
     console.error(`${colors.red}❌ Ошибка парсинга папки Obsidian: ${getErrorMessage(err)}${colors.reset}`)
     process.exit(1)
   }
+  const privateDocumentPaths = getPrivateDocumentPaths(tripData.documents, tripData.coverImagePath)
 
   if (cliOptions.checkMetro) {
     if (cliOptions.dryRun)
@@ -233,7 +235,7 @@ export async function runImport(): Promise<void> {
     if (tripData.documents && tripData.documents.length > 0) {
       console.log(`\n${colors.bright}📁 Документы поездки, которые будут загружены (${tripData.documents.length} шт.):${colors.reset}`)
       for (const doc of tripData.documents) {
-        const folderStr = doc.folderName ? ` [Папка: ${doc.folderName}]` : ''
+        const folderStr = doc.folderPath.length ? ` [Папка: ${doc.folderPath.join(' / ')}]` : ''
         const accessStr = doc.access === 'private' ? 'личный/private' : 'публичный/public'
         console.log(`  • ${doc.fileName}${folderStr} (Категория: ${doc.category}, Доступ: ${accessStr}, ${(doc.sizeBytes / 1024).toFixed(1)} КБ)`)
       }
@@ -413,7 +415,7 @@ export async function runImport(): Promise<void> {
   // 2. Create / Update Trip Section Tabs (All 6 Standard Sections)
   const persistentImageCache = loadImageUploadCache()
   const uploadCache = new Map<string, string>()
-  const imageIndex = buildImageIndex(targetDir)
+  const imageIndex = buildImageIndex(targetDir, privateDocumentPaths)
   const gpxIndex = buildGpxIndex(targetDir)
 
   // Pre-upload trip images concurrently with caching
@@ -490,13 +492,7 @@ export async function runImport(): Promise<void> {
         else if (sec.type === 'documents') {
           const existingFolders = readDocumentFolders(existingSec?.content)
           const newFolders = tripData.documentsContent?.folders || []
-          const mergedFolders = [...existingFolders]
-          for (const nf of newFolders) {
-            if (!mergedFolders.some(ef => ef.name.trim().toLowerCase() === nf.name.trim().toLowerCase())) {
-              mergedFolders.push(nf)
-            }
-          }
-          sectionContent = { folders: mergedFolders }
+          sectionContent = { ...(isRecord(existingSec?.content) ? existingSec.content : {}), folders: mergeDocumentFolders(existingFolders, newFolders).folders }
         }
 
         if (existingSec) {
@@ -718,90 +714,70 @@ export async function runImport(): Promise<void> {
   if (importDocuments && tripData.documents && tripData.documents.length > 0) {
     console.log(`\n${colors.dim}📁 Загрузка документов (${tripData.documents.length} шт.)...${colors.reset}`)
 
-    let currentSectionFolders: Array<{ id: string, name: string }> = []
     try {
-      const details = await api.getTripDetails(createdTrip.id)
-      const docSec = details?.sections?.find(s => s.type === 'documents')
-      currentSectionFolders = readDocumentFolders(docSec?.content)
-    }
-    catch {
-      currentSectionFolders = []
-    }
+      const folderMap = await prepareDocumentFolders(api, createdTrip.id, tripData.documentsContent?.folders || [])
 
-    const folderMap = new Map<string, string>()
-    for (const f of currentSectionFolders) {
-      if (f?.name && f?.id) {
-        folderMap.set(f.name.trim().toLowerCase(), f.id)
-      }
-    }
-    if (tripData.documentsContent?.folders) {
-      for (const f of tripData.documentsContent.folders) {
-        if (f?.name && f?.id && !folderMap.has(f.name.trim().toLowerCase())) {
-          folderMap.set(f.name.trim().toLowerCase(), f.id)
+      const existingDocs = await api.listDocuments(createdTrip.id)
+
+      for (const doc of tripData.documents) {
+        try {
+          const folderId = resolveDocumentFolderId(doc, folderMap)
+          const alreadyUploaded = findExistingDocument(doc, folderId, tripData.documents!, existingDocs)
+
+          if (alreadyUploaded) {
+            const currentFolderId = alreadyUploaded.metadata?.folderId ?? null
+            const currentCategory = alreadyUploaded.metadata?.category ?? null
+            const currentAccess = alreadyUploaded.metadata?.access ?? null
+            const currentTitle = alreadyUploaded.metadata?.title ?? null
+
+            const needsUpdate = (
+              currentFolderId !== folderId
+              || (doc.access && currentAccess !== doc.access)
+              || (doc.category && currentCategory !== doc.category)
+              || (doc.title && currentTitle !== doc.title)
+            )
+
+            if (needsUpdate) {
+              await api.updateDocumentMeta(alreadyUploaded.id, {
+                folderId,
+                access: doc.access,
+                title: doc.title,
+                category: doc.category,
+              })
+              totalDocumentsUploaded++
+              const accessLabel = doc.access === 'private' ? 'личный/private' : 'публичный/public'
+              console.log(`  ${colors.green}✔ Обновлены метаданные документа:${colors.reset} ${doc.fileName} ${colors.dim}(Папка: ${doc.folderPath.join(' / ') || 'Корень'}, Категория: ${doc.category}, Доступ: ${accessLabel})${colors.reset}`)
+            }
+            else if (!overwriteDays) {
+              console.log(`  ${colors.dim}✔ Документ уже загружен:${colors.reset} ${doc.fileName}`)
+              totalDocumentsUploaded++
+            }
+            uploadedDocumentLinks.push({ filePath: doc.filePath, url: alreadyUploaded.url })
+            continue
+          }
+
+          const uploadedUrl = await api.uploadImage(createdTrip.id, doc.filePath, 'documents', {
+            access: doc.access,
+            folderId,
+            title: doc.title,
+            category: doc.category,
+          })
+          if (!uploadedUrl)
+            throw new Error('Сервер не вернул ссылку на загруженный документ')
+          uploadedDocumentLinks.push({ filePath: doc.filePath, url: uploadedUrl })
+          totalDocumentsUploaded++
+          const accessLabel = doc.access === 'private' ? 'личный/private' : 'публичный/public'
+          console.log(`  ${colors.green}✔ Загружен документ:${colors.reset} ${doc.fileName} ${colors.dim}(Папка: ${doc.folderPath.join(' / ') || 'Корень'}, Категория: ${doc.category}, Доступ: ${accessLabel})${colors.reset}`)
+        }
+        catch (docErr) {
+          recordError(`Загрузка документа «${doc.fileName}»`, docErr)
+          console.warn(`  ${colors.yellow}⚠ Документ «${doc.fileName}»: ${getErrorMessage(docErr)}${colors.reset}`)
         }
       }
     }
-
-    let existingDocs: ImportDocument[] = []
-    try {
-      existingDocs = await api.listDocuments(createdTrip.id)
-    }
-    catch {
-      existingDocs = []
-    }
-
-    for (const doc of tripData.documents) {
-      try {
-        const folderId = doc.folderName ? folderMap.get(doc.folderName.trim().toLowerCase()) || null : null
-        const alreadyUploaded = existingDocs.find(d => d.originalName === doc.fileName && tripData.documents!.filter(item => item.fileName === doc.fileName).length === 1)
-
-        if (alreadyUploaded) {
-          uploadedDocumentLinks.push({ filePath: doc.filePath, url: alreadyUploaded.url })
-          const currentFolderId = alreadyUploaded.metadata?.folderId ?? null
-          const currentCategory = alreadyUploaded.metadata?.category ?? null
-          const currentAccess = alreadyUploaded.metadata?.access ?? null
-          const currentTitle = alreadyUploaded.metadata?.title ?? null
-
-          const needsUpdate = (
-            currentFolderId !== folderId
-            || (doc.access && currentAccess !== doc.access)
-            || (doc.category && currentCategory !== doc.category)
-            || (doc.title && currentTitle !== doc.title)
-          )
-
-          if (needsUpdate) {
-            await api.updateDocumentMeta(alreadyUploaded.id, {
-              folderId,
-              access: doc.access,
-              title: doc.title,
-              category: doc.category,
-            })
-            totalDocumentsUploaded++
-            const accessLabel = doc.access === 'private' ? 'личный/private' : 'публичный/public'
-            console.log(`  ${colors.green}✔ Обновлены метаданные документа:${colors.reset} ${doc.fileName} ${colors.dim}(Папка: ${doc.folderName || 'Корень'}, Категория: ${doc.category}, Доступ: ${accessLabel})${colors.reset}`)
-          }
-          else if (!overwriteDays) {
-            console.log(`  ${colors.dim}✔ Документ уже загружен:${colors.reset} ${doc.fileName}`)
-            totalDocumentsUploaded++
-          }
-          continue
-        }
-
-        const uploadedUrl = await api.uploadImage(createdTrip.id, doc.filePath, 'documents', {
-          access: doc.access,
-          folderId,
-          title: doc.title,
-          category: doc.category,
-        })
-        uploadedDocumentLinks.push({ filePath: doc.filePath, url: uploadedUrl })
-        totalDocumentsUploaded++
-        const accessLabel = doc.access === 'private' ? 'личный/private' : 'публичный/public'
-        console.log(`  ${colors.green}✔ Загружен документ:${colors.reset} ${doc.fileName} ${colors.dim}(Папка: ${doc.folderName || 'Корень'}, Категория: ${doc.category}, Доступ: ${accessLabel})${colors.reset}`)
-      }
-      catch (docErr) {
-        recordError(`Загрузка документа «${doc.fileName}»`, docErr)
-        console.warn(`  ${colors.yellow}⚠ Документ «${doc.fileName}»: ${getErrorMessage(docErr)}${colors.reset}`)
-      }
+    catch (error) {
+      recordError('Подготовка папок и документов', error)
+      console.warn(`  ${colors.yellow}⚠ Документы: ${getErrorMessage(error)}${colors.reset}`)
     }
   }
 

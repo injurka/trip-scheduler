@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { TRIP_MEDIA_ROOT_DIR_NAMES } from '../config/paths'
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic', '.heif', '.svg'])
 
-export function buildImageIndex(tripDir: string): Map<string, string> {
+export function buildImageIndex(tripDir: string, excludedPaths: ReadonlySet<string> = new Set()): Map<string, string> {
   const index = new Map<string, string>()
   const basenameOwners = new Map<string, string>()
 
@@ -52,7 +52,7 @@ export function buildImageIndex(tripDir: string): Map<string, string> {
         if (!entry.isFile())
           continue
         const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase()
-        if (IMAGE_EXTENSIONS.has(extension))
+        if (IMAGE_EXTENSIONS.has(extension) && !excludedPaths.has(resolve(fullPath)))
           addImage(root, fullPath, entry.name)
       }
     }

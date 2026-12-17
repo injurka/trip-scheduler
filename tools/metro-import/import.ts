@@ -34,6 +34,7 @@ const availableCities = [
   'taichung',
   'moscow',
   'guangzhou',
+  'chengdu',
   'singapore',
   'kuala-lumpur',
 ] as const

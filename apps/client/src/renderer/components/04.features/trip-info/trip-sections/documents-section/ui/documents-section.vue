@@ -2,7 +2,7 @@
 import type { DocumentFile, DocumentsSectionContent } from '../models/types'
 import { Icon } from '@iconify/vue'
 import { folderPath } from '@injurka/type-utils'
-import { useDropZone, useFileDialog } from '@vueuse/core'
+import { useDropZone, useElementSize, useFileDialog, useMediaQuery, useStorage } from '@vueuse/core'
 import { DialogTitle } from 'reka-ui'
 import { computed, ref, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
@@ -89,9 +89,14 @@ const { open: openFileDialog, onChange: onFileChange, reset: resetFileDialog } =
 })
 const { isOnline } = useConnectivity()
 const offlineStore = useOfflineStore()
+const sidebarVisible = useStorage('documents_sidebar_visible', true)
+const narrowViewport = useMediaQuery('(max-width: 959px)')
 
 const treeOpen = ref(false)
-const sidebarVisible = ref(true)
+const sectionRef = ref<HTMLElement>()
+
+const { width: sectionWidth } = useElementSize(sectionRef)
+
 const activeDocument = ref<DocumentFile | null>(null)
 const dropZoneRef = ref<HTMLElement>()
 
@@ -111,6 +116,8 @@ const editingDocument = ref<DocumentFile | null>(null)
 const previewDialogVisible = ref(false)
 const previewDocument = ref<DocumentFile | null>(null)
 
+const compactExplorer = computed(() => sectionWidth.value > 0 ? sectionWidth.value < 840 : narrowViewport.value)
+const explorerOpen = computed(() => compactExplorer.value ? treeOpen.value : sidebarVisible.value)
 const folderChoices = computed(() => folders.value.map(folder => ({ ...folder, name: folderPath(folders.value, folder.id).map(part => part.name).join(' / ') })))
 const activeDocumentUrl = computed(() => activeDocument.value?.url ?? '')
 const isOfflineUnavailable = computed(() => {
@@ -141,7 +148,24 @@ watch(documents, (docs) => {
   if (activeDocument.value)
     activeDocument.value = docs.find(d => d.id === activeDocument.value?.id) ?? null
 })
+watch(compactExplorer, () => {
+  treeOpen.value = false
+})
+watch(currentFolderId, (id) => {
+  if (activeDocument.value && activeDocument.value.folderId !== id)
+    activeDocument.value = null
+})
 
+function toggleExplorer() {
+  if (compactExplorer.value)
+    treeOpen.value = !treeOpen.value
+  else
+    sidebarVisible.value = !sidebarVisible.value
+}
+function openFolderCreation() {
+  activeDocument.value = null
+  isAddingFolder.value = true
+}
 function selectTreeFolder(id: string | null) {
   setCurrentFolder(id)
   activeDocument.value = null
@@ -197,14 +221,7 @@ onFileChange((files) => {
     :readonly="readonly"
   />
 
-  <div v-else class="documents-section">
-    <div class="explorer-toggle">
-      <KitBtn variant="text" icon="mdi:file-tree-outline" @click="treeOpen = true">
-        Папки и файлы
-      </KitBtn><KitBtn class="desktop-tree-toggle" variant="text" @click="sidebarVisible = !sidebarVisible">
-        {{ sidebarVisible ? 'Скрыть панель' : 'Показать панель' }}
-      </KitBtn>
-    </div>
+  <div v-else ref="sectionRef" class="documents-section">
     <!-- 1. ХЕДЕР НАВИГАЦИИ И ДЕЙСТВИЙ -->
     <DocumentsHeader
       :breadcrumbs="breadcrumbs"
@@ -215,9 +232,12 @@ onFileChange((files) => {
       :readonly="readonly"
       :is-uploading="isUploading"
       :upload-progress="uploadProgress"
-      @select-crumb="setCurrentFolder"
+      :compact="compactExplorer"
+      :explorer-open="explorerOpen"
+      @toggle-explorer="toggleExplorer"
+      @select-crumb="selectTreeFolder"
       @toggle-selection-mode="isSelectionMode = !isSelectionMode"
-      @add-folder="isAddingFolder = true"
+      @add-folder="openFolderCreation"
       @open-upload="openFileDialog()"
     />
 
@@ -245,8 +265,8 @@ onFileChange((files) => {
       @exit-selection-mode="exitSelectionMode"
     />
 
-    <div class="documents-workspace" :class="{ 'sidebar-hidden': !sidebarVisible }">
-      <aside v-if="sidebarVisible" class="documents-sidebar">
+    <div class="documents-workspace" :class="{ 'has-sidebar': !compactExplorer && sidebarVisible }">
+      <aside v-if="!compactExplorer && sidebarVisible" class="documents-sidebar" aria-label="Навигация по документам">
         <DocumentsTree
           :folders="folders"
           :documents="documents"
@@ -264,11 +284,27 @@ onFileChange((files) => {
       <div class="documents-main">
         <div v-if="activeDocument" class="document-reader">
           <div class="reader-heading">
-            <h3>{{ activeDocument.title || activeDocument.originalName }}</h3><KitBtn variant="text" aria-label="Открыть документ на весь экран" @click="handleOpenPreview(activeDocument)">
+            <button
+              type="button"
+              class="reader-action"
+              title="Вернуться к папке"
+              aria-label="Вернуться к папке"
+              @click="activeDocument = null"
+            >
+              <Icon icon="mdi:arrow-left" />
+            </button>
+            <h3 :title="activeDocument.title || activeDocument.originalName">
+              {{ activeDocument.title || activeDocument.originalName }}
+            </h3>
+            <button
+              type="button"
+              class="reader-action"
+              aria-label="Открыть документ на весь экран"
+              title="Открыть документ на весь экран"
+              @click="handleOpenPreview(activeDocument)"
+            >
               <Icon icon="mdi:fullscreen" />
-            </KitBtn><KitBtn variant="text" aria-label="Закрыть документ" @click="activeDocument = null">
-              <Icon icon="mdi:close" />
-            </KitBtn>
+            </button>
           </div>
           <img
             v-if="/\.(?:png|jpe?g|webp|gif|avif)(?:\?|$)/i.test(activeDocumentUrl)"
@@ -322,7 +358,7 @@ onFileChange((files) => {
               :folder-stats="folderStats"
               :readonly="readonly"
               :is-adding-folder="isAddingFolder"
-              @select-folder="setCurrentFolder"
+              @select-folder="selectTreeFolder"
               @rename-folder="renameFolder"
               @delete-folder="deleteFolder"
               @create-folder="addFolder"
@@ -418,9 +454,10 @@ onFileChange((files) => {
     </div>
   </div>
   <KitDrawer
+    v-if="compactExplorer"
     v-model:open="treeOpen"
     side="left"
-    width="320px"
+    width="360px"
     class="documents-tree-drawer"
   >
     <DialogTitle class="tree-drawer-title">
@@ -434,6 +471,7 @@ onFileChange((files) => {
         :selected-document-id="activeDocument?.id"
         :readonly="readonly"
         :storage-key="section.id"
+        compact
         @select-folder="selectTreeFolder"
         @select-document="selectTreeDocument"
         @create-folder="addFolder"
@@ -472,7 +510,7 @@ onFileChange((files) => {
 .documents-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   z-index: 6;
   height: 100%;
   min-width: 0;
@@ -579,19 +617,25 @@ onFileChange((files) => {
 }
 .documents-workspace {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.documents-workspace.sidebar-hidden {
   grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.documents-workspace.has-sidebar {
+  grid-template-columns: clamp(216px, 23%, 248px) minmax(0, 1fr);
 }
 .documents-sidebar {
   position: sticky;
   top: calc(var(--safe-area-inset-top, 0px) + 72px);
-  max-height: 75dvh;
-  overflow: auto;
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  max-height: min(70dvh, 640px);
+  overflow: hidden;
+  padding: 6px;
+  box-sizing: border-box;
   background: var(--bg-secondary-color);
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-m);
@@ -603,45 +647,73 @@ onFileChange((files) => {
 .reader-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
-  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 0 8px;
 }
 .reader-heading h3 {
+  flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-action {
+  display: inline-flex;
+  flex: 0 0 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-s);
+  color: var(--fg-secondary-color);
+  font-size: 18px;
+  cursor: pointer;
+  &:hover {
+    background: var(--bg-hover-color);
+    color: var(--fg-primary-color);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
+  }
 }
 .reader-image {
+  display: block;
+  margin-inline: auto;
   max-width: 100%;
   max-height: 75dvh;
   object-fit: contain;
 }
-.explorer-toggle {
-  display: flex;
-  gap: 8px;
-}
-.explorer-toggle > :first-child {
-  display: none;
-}
 .tree-drawer-title {
   margin: 0;
-  padding: 16px 56px 16px 16px;
-  font-size: 1.1rem;
+  padding: 15px 48px 12px 12px;
+  font-size: 1rem;
+  font-weight: 600;
 }
 .tree-drawer-content {
-  padding: 0 12px 16px;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 12px;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
+
+  :deep(.documents-tree) {
+    flex: 1 1 0;
+  }
 }
-@media (max-width: 959px) {
-  .documents-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .documents-sidebar,
-  .desktop-tree-toggle {
-    display: none;
-  }
-  .explorer-toggle > :first-child {
-    display: inline-flex;
+:global(.drawer-content-wrapper.drawer--left.documents-tree-drawer) {
+  max-width: min(360px, 94vw);
+}
+@media (pointer: coarse) {
+  .reader-action {
+    flex-basis: 44px;
+    height: 44px;
   }
 }
 </style>

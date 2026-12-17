@@ -161,6 +161,13 @@ export function parseObsidianDocuments(tripRootPath: string): {
     scanDocumentDirectory(dir, [], defaultAccess)
   }
 
+  function folderIdFor(path: string[]): string | null {
+    if (!path.length)
+      return null
+    // Preserve root IDs from the flat importer; descendants are keyed by full path.
+    return stableId('doc-folder', path.map(name => name.trim().toLowerCase()).join('/'))
+  }
+
   function scanDocumentDirectory(dirPath: string, parentFolders: string[], currentAccess: 'private' | 'public') {
     let entries: Dirent[]
     try {
@@ -185,14 +192,16 @@ export function parseObsidianDocuments(tripRootPath: string): {
           scanDocumentDirectory(fullPath, parentFolders, scopeAccess)
         }
         else {
-          const folderName = entry.name
-          if (!foldersMap.has(folderName)) {
-            foldersMap.set(folderName, {
-              id: stableId('doc-folder', folderName.trim().toLowerCase()),
-              name: folderName,
+          const folderPath = [...parentFolders, subName]
+          const folderId = folderIdFor(folderPath)!
+          if (!foldersMap.has(folderId)) {
+            foldersMap.set(folderId, {
+              id: folderId,
+              name: subName,
+              parentId: folderIdFor(parentFolders),
             })
           }
-          scanDocumentDirectory(fullPath, [...parentFolders, folderName], currentAccess)
+          scanDocumentDirectory(fullPath, folderPath, currentAccess)
         }
       }
       else if (entry.isFile()) {
@@ -219,6 +228,8 @@ export function parseObsidianDocuments(tripRootPath: string): {
           fileName,
           filePath: fullPath,
           folderName: parentFolderName,
+          folderId: folderIdFor(parentFolders),
+          folderPath: [...parentFolders],
           category,
           access: currentAccess,
           sizeBytes,

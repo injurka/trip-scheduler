@@ -1,0 +1,3002 @@
+{
+  "id": "cn-chengdu",
+  "city": "Чэнду",
+  "country": "Китай",
+  "lines": [
+    {
+      "id": "cn-chengdu-line-1",
+      "lineNumber": "1",
+      "name": "Линия 1",
+      "color": "#10069F",
+      "stations": [
+        {
+          "id": "cn-chengdu-weijianian",
+          "name": "Weijianian · 韦家碾站",
+          "latitude": 30.720198,
+          "longitude": 104.084149
+        },
+        {
+          "id": "cn-chengdu-shengxian-lake",
+          "name": "Shengxian Lake · 升仙湖站",
+          "latitude": 30.707009,
+          "longitude": 104.080956
+        },
+        {
+          "id": "cn-chengdu-north-railway",
+          "name": "North Railway Station · 火车北站",
+          "latitude": 30.698038,
+          "longitude": 104.071408
+        },
+        {
+          "id": "cn-chengdu-renmin-north-road",
+          "name": "Renmin North Road · 人民北路站",
+          "latitude": 30.688272,
+          "longitude": 104.070711
+        },
+        {
+          "id": "cn-chengdu-wenshu-monastery",
+          "name": "Wenshu Monastery · 文殊院站",
+          "latitude": 30.674501,
+          "longitude": 104.065139
+        },
+        {
+          "id": "cn-chengdu-luomashi",
+          "name": "Luomashi · 骡马市站",
+          "latitude": 30.669455,
+          "longitude": 104.063051
+        },
+        {
+          "id": "cn-chengdu-tianfu-square",
+          "name": "Tianfu Square · 天府广场站",
+          "latitude": 30.659916,
+          "longitude": 104.063855
+        },
+        {
+          "id": "cn-chengdu-jinjiang-hotel",
+          "name": "Jinjiang Hotel · 锦江宾馆站",
+          "latitude": 30.651952,
+          "longitude": 104.063646
+        },
+        {
+          "id": "cn-chengdu-huaxiba",
+          "name": "Huaxiba · 华西坝站",
+          "latitude": 30.646124,
+          "longitude": 104.062814
+        },
+        {
+          "id": "cn-chengdu-sichuan-gymnasium",
+          "name": "Sichuan Gymnasium · 省体育馆站",
+          "latitude": 30.635572,
+          "longitude": 104.063969
+        },
+        {
+          "id": "cn-chengdu-nijiaqiao",
+          "name": "Nijiaqiao · 倪家桥站",
+          "latitude": 30.627332,
+          "longitude": 104.064324
+        },
+        {
+          "id": "cn-chengdu-tongzilin",
+          "name": "Tongzilin · 桐梓林站",
+          "latitude": 30.617744,
+          "longitude": 104.064662
+        },
+        {
+          "id": "cn-chengdu-south-railway",
+          "name": "South Railway Station · 火车南站",
+          "latitude": 30.606598,
+          "longitude": 104.064738
+        },
+        {
+          "id": "cn-chengdu-hi-tech-zone",
+          "name": "Hi-Tech Zone · 高新站",
+          "latitude": 30.596627,
+          "longitude": 104.061453
+        },
+        {
+          "id": "cn-chengdu-financial-city",
+          "name": "Financial City · 金融城站",
+          "latitude": 30.584942,
+          "longitude": 104.061493
+        },
+        {
+          "id": "cn-chengdu-incubation-park",
+          "name": "Incubation Park · 孵化园站",
+          "latitude": 30.577897,
+          "longitude": 104.063732
+        },
+        {
+          "id": "cn-chengdu-jincheng-plaza",
+          "name": "Jincheng Plaza · 锦城广场站",
+          "latitude": 30.571446,
+          "longitude": 104.063393
+        },
+        {
+          "id": "cn-chengdu-century-city",
+          "name": "Century City · 世纪城站",
+          "latitude": 30.557312,
+          "longitude": 104.06645
+        },
+        {
+          "id": "cn-chengdu-3rd-tianfu-street",
+          "name": "3rd Tianfu Street · 天府三街站",
+          "latitude": 30.549214,
+          "longitude": 104.066293
+        },
+        {
+          "id": "cn-chengdu-5th-tianfu-street",
+          "name": "5th Tianfu Street · 天府五街站",
+          "latitude": 30.539685,
+          "longitude": 104.066613
+        },
+        {
+          "id": "cn-chengdu-huafu-avenue",
+          "name": "Huafu Avenue · 华府大道站",
+          "latitude": 30.528289,
+          "longitude": 104.066969
+        },
+        {
+          "id": "cn-chengdu-sihe",
+          "name": "Sihe · 四河站",
+          "latitude": 30.519468,
+          "longitude": 104.067252
+        },
+        {
+          "id": "cn-chengdu-huayang",
+          "name": "Huayang · 华阳站",
+          "latitude": 30.505811,
+          "longitude": 104.067671
+        },
+        {
+          "id": "cn-chengdu-haichang-road",
+          "name": "Haichang Road · 海昌路站",
+          "latitude": 30.495088,
+          "longitude": 104.068404
+        },
+        {
+          "id": "cn-chengdu-guangfu",
+          "name": "Guangfu · 广福站",
+          "latitude": 30.480799,
+          "longitude": 104.067334
+        },
+        {
+          "id": "cn-chengdu-hongshi-park",
+          "name": "Hongshi Park · 红石公园站",
+          "latitude": 30.466741,
+          "longitude": 104.070413
+        },
+        {
+          "id": "cn-chengdu-luhu-lake",
+          "name": "Luhu Lake · 麓湖站",
+          "latitude": 30.456833,
+          "longitude": 104.070712
+        },
+        {
+          "id": "cn-chengdu-wuhan-road",
+          "name": "Wuhan Road · 武汉路站",
+          "latitude": 30.444821,
+          "longitude": 104.071024
+        },
+        {
+          "id": "cn-chengdu-tianfu-park",
+          "name": "Tianfu Park · 天府公园站",
+          "latitude": 30.435573,
+          "longitude": 104.075172
+        },
+        {
+          "id": "cn-chengdu-western-china-intl-expo-city",
+          "name": "Western China Int'l Expo City · 西博城站",
+          "latitude": 30.427247,
+          "longitude": 104.073156
+        },
+        {
+          "id": "cn-chengdu-guangzhou-road",
+          "name": "Guangzhou Road · 广州路站",
+          "latitude": 30.421018,
+          "longitude": 104.074483
+        },
+        {
+          "id": "cn-chengdu-xinglong-lake",
+          "name": "Xinglong Lake · 兴隆湖站",
+          "latitude": 30.407661,
+          "longitude": 104.073743
+        },
+        {
+          "id": "cn-chengdu-science-city",
+          "name": "Science City · 科学城站",
+          "latitude": 30.393918,
+          "longitude": 104.070276
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-1-wugensong",
+      "lineNumber": "1",
+      "name": "Линия 1 · ветка Wugensong",
+      "color": "#10069F",
+      "stations": [
+        {
+          "id": "cn-chengdu-weijianian",
+          "name": "Weijianian · 韦家碾站",
+          "latitude": 30.720198,
+          "longitude": 104.084149
+        },
+        {
+          "id": "cn-chengdu-shengxian-lake",
+          "name": "Shengxian Lake · 升仙湖站",
+          "latitude": 30.707009,
+          "longitude": 104.080956
+        },
+        {
+          "id": "cn-chengdu-north-railway",
+          "name": "North Railway Station · 火车北站",
+          "latitude": 30.698038,
+          "longitude": 104.071408
+        },
+        {
+          "id": "cn-chengdu-renmin-north-road",
+          "name": "Renmin North Road · 人民北路站",
+          "latitude": 30.688272,
+          "longitude": 104.070711
+        },
+        {
+          "id": "cn-chengdu-wenshu-monastery",
+          "name": "Wenshu Monastery · 文殊院站",
+          "latitude": 30.674501,
+          "longitude": 104.065139
+        },
+        {
+          "id": "cn-chengdu-luomashi",
+          "name": "Luomashi · 骡马市站",
+          "latitude": 30.669455,
+          "longitude": 104.063051
+        },
+        {
+          "id": "cn-chengdu-tianfu-square",
+          "name": "Tianfu Square · 天府广场站",
+          "latitude": 30.659916,
+          "longitude": 104.063855
+        },
+        {
+          "id": "cn-chengdu-jinjiang-hotel",
+          "name": "Jinjiang Hotel · 锦江宾馆站",
+          "latitude": 30.651952,
+          "longitude": 104.063646
+        },
+        {
+          "id": "cn-chengdu-huaxiba",
+          "name": "Huaxiba · 华西坝站",
+          "latitude": 30.646124,
+          "longitude": 104.062814
+        },
+        {
+          "id": "cn-chengdu-sichuan-gymnasium",
+          "name": "Sichuan Gymnasium · 省体育馆站",
+          "latitude": 30.635572,
+          "longitude": 104.063969
+        },
+        {
+          "id": "cn-chengdu-nijiaqiao",
+          "name": "Nijiaqiao · 倪家桥站",
+          "latitude": 30.627332,
+          "longitude": 104.064324
+        },
+        {
+          "id": "cn-chengdu-tongzilin",
+          "name": "Tongzilin · 桐梓林站",
+          "latitude": 30.617744,
+          "longitude": 104.064662
+        },
+        {
+          "id": "cn-chengdu-south-railway",
+          "name": "South Railway Station · 火车南站",
+          "latitude": 30.606598,
+          "longitude": 104.064738
+        },
+        {
+          "id": "cn-chengdu-hi-tech-zone",
+          "name": "Hi-Tech Zone · 高新站",
+          "latitude": 30.596627,
+          "longitude": 104.061453
+        },
+        {
+          "id": "cn-chengdu-financial-city",
+          "name": "Financial City · 金融城站",
+          "latitude": 30.584942,
+          "longitude": 104.061493
+        },
+        {
+          "id": "cn-chengdu-incubation-park",
+          "name": "Incubation Park · 孵化园站",
+          "latitude": 30.577897,
+          "longitude": 104.063732
+        },
+        {
+          "id": "cn-chengdu-jincheng-plaza",
+          "name": "Jincheng Plaza · 锦城广场站",
+          "latitude": 30.571446,
+          "longitude": 104.063393
+        },
+        {
+          "id": "cn-chengdu-century-city",
+          "name": "Century City · 世纪城站",
+          "latitude": 30.557312,
+          "longitude": 104.06645
+        },
+        {
+          "id": "cn-chengdu-3rd-tianfu-street",
+          "name": "3rd Tianfu Street · 天府三街站",
+          "latitude": 30.549214,
+          "longitude": 104.066293
+        },
+        {
+          "id": "cn-chengdu-5th-tianfu-street",
+          "name": "5th Tianfu Street · 天府五街站",
+          "latitude": 30.539685,
+          "longitude": 104.066613
+        },
+        {
+          "id": "cn-chengdu-huafu-avenue",
+          "name": "Huafu Avenue · 华府大道站",
+          "latitude": 30.528289,
+          "longitude": 104.066969
+        },
+        {
+          "id": "cn-chengdu-sihe",
+          "name": "Sihe · 四河站",
+          "latitude": 30.519468,
+          "longitude": 104.067252
+        },
+        {
+          "id": "cn-chengdu-guangdu",
+          "name": "Guangdu · 广都站",
+          "latitude": 30.513034,
+          "longitude": 104.073395
+        },
+        {
+          "id": "cn-chengdu-wugensong",
+          "name": "Wugensong · 五根松站",
+          "latitude": 30.504323,
+          "longitude": 104.079096
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-2",
+      "lineNumber": "2",
+      "name": "Линия 2",
+      "color": "#FF5C39",
+      "stations": [
+        {
+          "id": "cn-chengdu-xipu-railway",
+          "name": "Xipu Railway · 犀浦站",
+          "latitude": 30.761237,
+          "longitude": 103.968666
+        },
+        {
+          "id": "cn-chengdu-tianhe-road",
+          "name": "Tianhe Road · 天河路站",
+          "latitude": 30.748427,
+          "longitude": 103.973997
+        },
+        {
+          "id": "cn-chengdu-baicao-road",
+          "name": "Baicao Road · 百草路站",
+          "latitude": 30.735592,
+          "longitude": 103.977177
+        },
+        {
+          "id": "cn-chengdu-jinzhou-road",
+          "name": "Jinzhou Road · 金周路站",
+          "latitude": 30.724136,
+          "longitude": 103.993784
+        },
+        {
+          "id": "cn-chengdu-jinke-north-road",
+          "name": "Jinke North Road · 金科北路站",
+          "latitude": 30.723274,
+          "longitude": 104.004264
+        },
+        {
+          "id": "cn-chengdu-yingbin-avenue",
+          "name": "Yingbin Avenue · 迎宾大道站",
+          "latitude": 30.715979,
+          "longitude": 104.01107
+        },
+        {
+          "id": "cn-chengdu-chadianzi-bus-terminal",
+          "name": "Chadianzi Bus Terminal · 茶店子客运站",
+          "latitude": 30.707711,
+          "longitude": 104.009776
+        },
+        {
+          "id": "cn-chengdu-yangxi-flyover",
+          "name": "Yangxi Flyover · 羊犀立交站",
+          "latitude": 30.696746,
+          "longitude": 104.010106
+        },
+        {
+          "id": "cn-chengdu-yipintianxia",
+          "name": "Yipintianxia · 一品天下站",
+          "latitude": 30.691178,
+          "longitude": 104.018036
+        },
+        {
+          "id": "cn-chengdu-shuhan-road-east",
+          "name": "Shuhan Road East · 蜀汉路东站",
+          "latitude": 30.685106,
+          "longitude": 104.027148
+        },
+        {
+          "id": "cn-chengdu-baiguolin",
+          "name": "Baiguolin · 白果林站",
+          "latitude": 30.676614,
+          "longitude": 104.030958
+        },
+        {
+          "id": "cn-chengdu-chengdu-university-of-tcm-and-sichuan-provincial-peoples-hospital",
+          "name": "Chengdu University of TCM & Sichuan Provincial People's Hospital · 中医大·省医院站",
+          "latitude": 30.668601,
+          "longitude": 104.038211
+        },
+        {
+          "id": "cn-chengdu-tonghuimen",
+          "name": "Tonghuimen · 通惠门站",
+          "latitude": 30.664773,
+          "longitude": 104.045868
+        },
+        {
+          "id": "cn-chengdu-peoples-park",
+          "name": "People's Park · 人民公园站",
+          "latitude": 30.661485,
+          "longitude": 104.053638
+        },
+        {
+          "id": "cn-chengdu-tianfu-square",
+          "name": "Tianfu Square · 天府广场站",
+          "latitude": 30.659916,
+          "longitude": 104.063855
+        },
+        {
+          "id": "cn-chengdu-chunxi-road",
+          "name": "Chunxi Road · 春熙路站",
+          "latitude": 30.656037,
+          "longitude": 104.076904
+        },
+        {
+          "id": "cn-chengdu-dongmen-bridge",
+          "name": "Dongmen Bridge · 东门大桥站",
+          "latitude": 30.650547,
+          "longitude": 104.084933
+        },
+        {
+          "id": "cn-chengdu-niuwangmiao",
+          "name": "Niuwangmiao · 牛王庙站",
+          "latitude": 30.648025,
+          "longitude": 104.090928
+        },
+        {
+          "id": "cn-chengdu-niushikou",
+          "name": "Niushikou · 牛市口站",
+          "latitude": 30.640091,
+          "longitude": 104.105206
+        },
+        {
+          "id": "cn-chengdu-dongdalu-road",
+          "name": "Dongdalu Road · 东大路站",
+          "latitude": 30.636042,
+          "longitude": 104.109642
+        },
+        {
+          "id": "cn-chengdu-tazishan-park",
+          "name": "Tazishan Park · 塔子山公园站",
+          "latitude": 30.631874,
+          "longitude": 104.120247
+        },
+        {
+          "id": "cn-chengdu-chengdu-east-railway",
+          "name": "Chengdu East Railway Station · 成都东客站",
+          "latitude": 30.631759,
+          "longitude": 104.137175
+        },
+        {
+          "id": "cn-chengdu-chengyu-flyover",
+          "name": "Chengyu Flyover · 成渝立交站",
+          "latitude": 30.627364,
+          "longitude": 104.144657
+        },
+        {
+          "id": "cn-chengdu-huiwangling",
+          "name": "Huiwangling · 惠王陵站",
+          "latitude": 30.615113,
+          "longitude": 104.150011
+        },
+        {
+          "id": "cn-chengdu-honghe",
+          "name": "Honghe · 洪河站",
+          "latitude": 30.607372,
+          "longitude": 104.155009
+        },
+        {
+          "id": "cn-chengdu-chengdu-academy-of-governance",
+          "name": "Chengdu Academy of Governance · 成都行政学院站",
+          "latitude": 30.59964,
+          "longitude": 104.168204
+        },
+        {
+          "id": "cn-chengdu-longquanyi",
+          "name": "Longquanyi Railway Station · 龙泉驿火车站",
+          "latitude": 30.597626,
+          "longitude": 104.194147
+        },
+        {
+          "id": "cn-chengdu-damianpu",
+          "name": "Damianpu · 大面铺站",
+          "latitude": 30.594997,
+          "longitude": 104.198942
+        },
+        {
+          "id": "cn-chengdu-lianshanpo",
+          "name": "Lianshanpo · 连山坡站",
+          "latitude": 30.590138,
+          "longitude": 104.210477
+        },
+        {
+          "id": "cn-chengdu-jiepai",
+          "name": "Jiepai · 界牌站",
+          "latitude": 30.585365,
+          "longitude": 104.222845
+        },
+        {
+          "id": "cn-chengdu-shufang",
+          "name": "Shufang · 书房站",
+          "latitude": 30.578184,
+          "longitude": 104.239743
+        },
+        {
+          "id": "cn-chengdu-longping-road",
+          "name": "Longping Road · 龙平路站",
+          "latitude": 30.575541,
+          "longitude": 104.25654
+        },
+        {
+          "id": "cn-chengdu-longquanyi-2",
+          "name": "Longquanyi · 龙泉驿站",
+          "latitude": 30.562901,
+          "longitude": 104.265943
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-3",
+      "lineNumber": "3",
+      "name": "Линия 3",
+      "color": "#D40F7D",
+      "stations": [
+        {
+          "id": "cn-chengdu-chengdu-medical-college",
+          "name": "Chengdu Medical College · 成都医学院站",
+          "latitude": 30.819281,
+          "longitude": 104.192012
+        },
+        {
+          "id": "cn-chengdu-southwest-petroleum-university",
+          "name": "Southwest Petroleum University · 石油大学站",
+          "latitude": 30.821068,
+          "longitude": 104.183892
+        },
+        {
+          "id": "cn-chengdu-clock-tower",
+          "name": "Clock Tower · 钟楼站",
+          "latitude": 30.823075,
+          "longitude": 104.172406
+        },
+        {
+          "id": "cn-chengdu-machao-west-road",
+          "name": "Machao West Road · 马超西路站",
+          "latitude": 30.815225,
+          "longitude": 104.162325
+        },
+        {
+          "id": "cn-chengdu-tuanjiexinqu",
+          "name": "Tuanjiexinqu · 团结新区站",
+          "latitude": 30.806198,
+          "longitude": 104.156114
+        },
+        {
+          "id": "cn-chengdu-jinshuihe",
+          "name": "Jinshuihe · 锦水河站",
+          "latitude": 30.799621,
+          "longitude": 104.151159
+        },
+        {
+          "id": "cn-chengdu-sanhechang",
+          "name": "Sanhechang · 三河场站",
+          "latitude": 30.787061,
+          "longitude": 104.136649
+        },
+        {
+          "id": "cn-chengdu-jinhuasi-east-road",
+          "name": "Jinhuasi East Road · 金华寺东路站",
+          "latitude": 30.772822,
+          "longitude": 104.123013
+        },
+        {
+          "id": "cn-chengdu-botanical-garden",
+          "name": "Botanical Garden · 植物园站",
+          "latitude": 30.765732,
+          "longitude": 104.118907
+        },
+        {
+          "id": "cn-chengdu-chengdu-junqu-general-hospital",
+          "name": "Chengdu Junqu General Hospital · 军区总医院站",
+          "latitude": 30.746995,
+          "longitude": 104.111656
+        },
+        {
+          "id": "cn-chengdu-panda-avenue",
+          "name": "Panda Avenue · 熊猫大道站",
+          "latitude": 30.728021,
+          "longitude": 104.105625
+        },
+        {
+          "id": "cn-chengdu-chengdu-zoo",
+          "name": "Chengdu Zoo · 动物园站",
+          "latitude": 30.716025,
+          "longitude": 104.100779
+        },
+        {
+          "id": "cn-chengdu-zhaojuesi-south-road",
+          "name": "Zhaojuesi South Road · 昭觉寺南路站",
+          "latitude": 30.705515,
+          "longitude": 104.094516
+        },
+        {
+          "id": "cn-chengdu-sima-bridge",
+          "name": "Sima Bridge · 驷马桥站",
+          "latitude": 30.697908,
+          "longitude": 104.090852
+        },
+        {
+          "id": "cn-chengdu-lijiatuo",
+          "name": "Lijiatuo · 李家沱站",
+          "latitude": 30.691776,
+          "longitude": 104.092262
+        },
+        {
+          "id": "cn-chengdu-qianfeng-road",
+          "name": "Qianfeng Road · 前锋路站",
+          "latitude": 30.680674,
+          "longitude": 104.089294
+        },
+        {
+          "id": "cn-chengdu-hongxing-bridge",
+          "name": "Hongxing Bridge · 红星桥站",
+          "latitude": 30.674946,
+          "longitude": 104.08808
+        },
+        {
+          "id": "cn-chengdu-chengdu-second-peoples-hospital",
+          "name": "Chengdu Second People's Hospital · 市二医院站",
+          "latitude": 30.663124,
+          "longitude": 104.081466
+        },
+        {
+          "id": "cn-chengdu-chunxi-road",
+          "name": "Chunxi Road · 春熙路站",
+          "latitude": 30.656037,
+          "longitude": 104.076904
+        },
+        {
+          "id": "cn-chengdu-xinnanmen",
+          "name": "Xinnanmen · 新南门站",
+          "latitude": 30.646597,
+          "longitude": 104.072571
+        },
+        {
+          "id": "cn-chengdu-moziqiao",
+          "name": "Moziqiao · 磨子桥站",
+          "latitude": 30.639962,
+          "longitude": 104.073443
+        },
+        {
+          "id": "cn-chengdu-sichuan-gymnasium",
+          "name": "Sichuan Gymnasium · 省体育馆站",
+          "latitude": 30.635572,
+          "longitude": 104.063969
+        },
+        {
+          "id": "cn-chengdu-yiguanmiao",
+          "name": "Yiguanmiao · 衣冠庙站",
+          "latitude": 30.636909,
+          "longitude": 104.049588
+        },
+        {
+          "id": "cn-chengdu-gaoshengqiao",
+          "name": "Gaoshengqiao · 高升桥站",
+          "latitude": 30.643285,
+          "longitude": 104.039606
+        },
+        {
+          "id": "cn-chengdu-hongpailou",
+          "name": "Hongpailou · 红牌楼站",
+          "latitude": 30.637453,
+          "longitude": 104.02781
+        },
+        {
+          "id": "cn-chengdu-tapingyuan",
+          "name": "Taipingyuan · 太平园站",
+          "latitude": 30.627967,
+          "longitude": 104.019085
+        },
+        {
+          "id": "cn-chengdu-chuanzang-flyover",
+          "name": "Chuanzang Flyover · 川藏立交站",
+          "latitude": 30.625803,
+          "longitude": 104.0042
+        },
+        {
+          "id": "cn-chengdu-wuhou-flyover",
+          "name": "Wuhou Flyover · 武侯立交站",
+          "latitude": 30.629397,
+          "longitude": 103.991349
+        },
+        {
+          "id": "cn-chengdu-wuqing-south-road",
+          "name": "Wuqing South Road · 武青南路站",
+          "latitude": 30.625724,
+          "longitude": 103.982803
+        },
+        {
+          "id": "cn-chengdu-shuangfengqiao",
+          "name": "Shuangfengqiao · 双凤桥站",
+          "latitude": 30.618616,
+          "longitude": 103.967595
+        },
+        {
+          "id": "cn-chengdu-longqiao-road",
+          "name": "Longqiao Road · 龙桥路站",
+          "latitude": 30.607681,
+          "longitude": 103.942341
+        },
+        {
+          "id": "cn-chengdu-hangdu-street",
+          "name": "Hangdu Street · 航都大街站",
+          "latitude": 30.593838,
+          "longitude": 103.934906
+        },
+        {
+          "id": "cn-chengdu-yingchunqiao",
+          "name": "Yingchunqiao · 迎春桥站",
+          "latitude": 30.582385,
+          "longitude": 103.931898
+        },
+        {
+          "id": "cn-chengdu-dongsheng",
+          "name": "Dongsheng · 东升站",
+          "latitude": 30.574023,
+          "longitude": 103.923334
+        },
+        {
+          "id": "cn-chengdu-shuangliu-square",
+          "name": "Shuangliu Square · 双流广场站",
+          "latitude": 30.567677,
+          "longitude": 103.918592
+        },
+        {
+          "id": "cn-chengdu-sanliba",
+          "name": "Sanliba · 三里坝站",
+          "latitude": 30.556495,
+          "longitude": 103.912646
+        },
+        {
+          "id": "cn-chengdu-shuangliu-west-railway",
+          "name": "Shuangliu West Railway · 双流西站",
+          "latitude": 30.54592,
+          "longitude": 103.914906
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-4",
+      "lineNumber": "4",
+      "name": "Линия 4",
+      "color": "#44AF52",
+      "stations": [
+        {
+          "id": "cn-chengdu-wansheng",
+          "name": "Wansheng · 万盛站",
+          "latitude": 30.677956,
+          "longitude": 103.816831
+        },
+        {
+          "id": "cn-chengdu-yangliuhe",
+          "name": "Yangliuhe · 杨柳河站",
+          "latitude": 30.683531,
+          "longitude": 103.82908
+        },
+        {
+          "id": "cn-chengdu-fengxihe",
+          "name": "Fengxihe · 凤溪河站",
+          "latitude": 30.689347,
+          "longitude": 103.841905
+        },
+        {
+          "id": "cn-chengdu-nanxun-avenue",
+          "name": "Nanxun Avenue · 南熏大道站",
+          "latitude": 30.692209,
+          "longitude": 103.849684
+        },
+        {
+          "id": "cn-chengdu-guanghua-park",
+          "name": "Guanghua Park · 光华公园站",
+          "latitude": 30.687015,
+          "longitude": 103.858623
+        },
+        {
+          "id": "cn-chengdu-yongquan",
+          "name": "Yongquan · 涌泉站",
+          "latitude": 30.681123,
+          "longitude": 103.871376
+        },
+        {
+          "id": "cn-chengdu-fenghuang-avenue",
+          "name": "Fenghuang Avenue · 凤凰大街站",
+          "latitude": 30.679852,
+          "longitude": 103.887091
+        },
+        {
+          "id": "cn-chengdu-machangba",
+          "name": "Machangba · 马厂坝站",
+          "latitude": 30.680186,
+          "longitude": 103.911687
+        },
+        {
+          "id": "cn-chengdu-intangible-cultural-heritage-park",
+          "name": "Intangible Cultural Heritage Park · 非遗博览园站",
+          "latitude": 30.676761,
+          "longitude": 103.920431
+        },
+        {
+          "id": "cn-chengdu-caiqiao",
+          "name": "Caiqiao · 蔡桥站",
+          "latitude": 30.672164,
+          "longitude": 103.942911
+        },
+        {
+          "id": "cn-chengdu-zhongba",
+          "name": "Zhongba · 中坝站",
+          "latitude": 30.676,
+          "longitude": 103.961833
+        },
+        {
+          "id": "cn-chengdu-chengdu-west-railway",
+          "name": "Chengdu West Railway Station · 成都西站",
+          "latitude": 30.686382,
+          "longitude": 103.973289
+        },
+        {
+          "id": "cn-chengdu-qingjiang-west-road",
+          "name": "Qingjiang West Road · 清江西路站",
+          "latitude": 30.679125,
+          "longitude": 103.996348
+        },
+        {
+          "id": "cn-chengdu-cultural-palace",
+          "name": "Cultural Palace · 文化宫站",
+          "latitude": 30.674665,
+          "longitude": 104.007249
+        },
+        {
+          "id": "cn-chengdu-southwestern-university-of-finance-and-economics",
+          "name": "Southwestern University of Finance and Economics · 西南财大站",
+          "latitude": 30.672881,
+          "longitude": 104.018015
+        },
+        {
+          "id": "cn-chengdu-caotang-north-road",
+          "name": "Caotang North Road · 草堂北路站",
+          "latitude": 30.671548,
+          "longitude": 104.025972
+        },
+        {
+          "id": "cn-chengdu-chengdu-university-of-tcm-and-sichuan-provincial-peoples-hospital",
+          "name": "Chengdu University of TCM & Sichuan Provincial People's Hospital · 中医大·省医院站",
+          "latitude": 30.668601,
+          "longitude": 104.038211
+        },
+        {
+          "id": "cn-chengdu-kuanzhaixiangzi-alleys",
+          "name": "Kuanzhaixiangzi Alleys · 宽窄巷子站",
+          "latitude": 30.667772,
+          "longitude": 104.047917
+        },
+        {
+          "id": "cn-chengdu-luomashi",
+          "name": "Luomashi · 骡马市站",
+          "latitude": 30.669455,
+          "longitude": 104.063051
+        },
+        {
+          "id": "cn-chengdu-taisheng-south-road",
+          "name": "Taisheng South Road · 太升南路站",
+          "latitude": 30.667245,
+          "longitude": 104.073959
+        },
+        {
+          "id": "cn-chengdu-chengdu-second-peoples-hospital",
+          "name": "Chengdu Second People's Hospital · 市二医院站",
+          "latitude": 30.663124,
+          "longitude": 104.081466
+        },
+        {
+          "id": "cn-chengdu-yushuang-road",
+          "name": "Yushuang Road · 玉双路站",
+          "latitude": 30.656219,
+          "longitude": 104.096021
+        },
+        {
+          "id": "cn-chengdu-shuangqiao-road",
+          "name": "Shuangqiao Road · 双桥路站",
+          "latitude": 30.648915,
+          "longitude": 104.111633
+        },
+        {
+          "id": "cn-chengdu-wannianchang",
+          "name": "Wannianchang · 万年场站",
+          "latitude": 30.646635,
+          "longitude": 104.116543
+        },
+        {
+          "id": "cn-chengdu-huaishudian",
+          "name": "Huaishudian · 槐树店站",
+          "latitude": 30.651337,
+          "longitude": 104.137065
+        },
+        {
+          "id": "cn-chengdu-lailong",
+          "name": "Lailong · 来龙站",
+          "latitude": 30.649248,
+          "longitude": 104.162016
+        },
+        {
+          "id": "cn-chengdu-shiling",
+          "name": "Shiling · 十陵站",
+          "latitude": 30.64832,
+          "longitude": 104.170272
+        },
+        {
+          "id": "cn-chengdu-chengdu-university",
+          "name": "Chengdu University · 成都大学站",
+          "latitude": 30.649049,
+          "longitude": 104.178513
+        },
+        {
+          "id": "cn-chengdu-mingshuwangling",
+          "name": "Mingshuwangling · 明蜀王陵站",
+          "latitude": 30.650723,
+          "longitude": 104.194113
+        },
+        {
+          "id": "cn-chengdu-xihe",
+          "name": "Xihe · 西河站",
+          "latitude": 30.649764,
+          "longitude": 104.217894
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-5",
+      "lineNumber": "5",
+      "name": "Линия 5",
+      "color": "#BB29BB",
+      "stations": [
+        {
+          "id": "cn-chengdu-huagui-road",
+          "name": "Huagui Road · 华桂路站",
+          "latitude": 30.827505,
+          "longitude": 104.095883
+        },
+        {
+          "id": "cn-chengdu-baishuichang",
+          "name": "Baishuichang · 柏水场站",
+          "latitude": 30.817808,
+          "longitude": 104.091758
+        },
+        {
+          "id": "cn-chengdu-liaojiawan",
+          "name": "Liaojiawan · 廖家湾站",
+          "latitude": 30.810724,
+          "longitude": 104.088529
+        },
+        {
+          "id": "cn-chengdu-beibu-shopping-mall",
+          "name": "Beibu Shopping Mall · 北部商贸城站",
+          "latitude": 30.793445,
+          "longitude": 104.086444
+        },
+        {
+          "id": "cn-chengdu-xingfuqiao",
+          "name": "Xingfuqiao · 幸福桥站",
+          "latitude": 30.779283,
+          "longitude": 104.085762
+        },
+        {
+          "id": "cn-chengdu-jiudiaoyan",
+          "name": "Jiudiaoyan · 九道堰站",
+          "latitude": 30.773877,
+          "longitude": 104.080174
+        },
+        {
+          "id": "cn-chengdu-dujianian",
+          "name": "Dujianian · 杜家碾站",
+          "latitude": 30.773951,
+          "longitude": 104.072363
+        },
+        {
+          "id": "cn-chengdu-dafeng",
+          "name": "Dafeng · 大丰站",
+          "latitude": 30.773979,
+          "longitude": 104.063219
+        },
+        {
+          "id": "cn-chengdu-shixi-park",
+          "name": "Shixi Park · 石犀公园站",
+          "latitude": 30.762226,
+          "longitude": 104.057309
+        },
+        {
+          "id": "cn-chengdu-huanghuayuan",
+          "name": "Huanghuayuan · 皇花园站",
+          "latitude": 30.754826,
+          "longitude": 104.057268
+        },
+        {
+          "id": "cn-chengdu-lujiaqiao",
+          "name": "Lujiaqiao · 陆家桥站",
+          "latitude": 30.744938,
+          "longitude": 104.05664
+        },
+        {
+          "id": "cn-chengdu-quanshui-road",
+          "name": "Quanshui Road · 泉水路站",
+          "latitude": 30.732534,
+          "longitude": 104.055915
+        },
+        {
+          "id": "cn-chengdu-dongzikou",
+          "name": "Dongzikou · 洞子口站",
+          "latitude": 30.72414,
+          "longitude": 104.05638
+        },
+        {
+          "id": "cn-chengdu-funing-road",
+          "name": "Funing Road · 福宁路站",
+          "latitude": 30.716906,
+          "longitude": 104.057314
+        },
+        {
+          "id": "cn-chengdu-wukuaishi",
+          "name": "Wukuaishi · 五块石站",
+          "latitude": 30.709227,
+          "longitude": 104.062517
+        },
+        {
+          "id": "cn-chengdu-saiyuntai",
+          "name": "Saiyuntai · 赛云台站",
+          "latitude": 30.70333,
+          "longitude": 104.064048
+        },
+        {
+          "id": "cn-chengdu-2nd-beizhan-west-road",
+          "name": "2nd Beizhan West Road · 北站西二路站",
+          "latitude": 30.69704,
+          "longitude": 104.063857
+        },
+        {
+          "id": "cn-chengdu-xibei-bridge",
+          "name": "Xibei Bridge · 西北桥站",
+          "latitude": 30.688133,
+          "longitude": 104.055623
+        },
+        {
+          "id": "cn-chengdu-huapaifang",
+          "name": "Huapaifang · 花牌坊站",
+          "latitude": 30.68605,
+          "longitude": 104.046255
+        },
+        {
+          "id": "cn-chengdu-fuqin",
+          "name": "Fuqin · 抚琴站",
+          "latitude": 30.679084,
+          "longitude": 104.039183
+        },
+        {
+          "id": "cn-chengdu-chengdu-university-of-tcm-and-sichuan-provincial-peoples-hospital",
+          "name": "Chengdu University of TCM & Sichuan Provincial People's Hospital · 中医大·省医院站",
+          "latitude": 30.668601,
+          "longitude": 104.038211
+        },
+        {
+          "id": "cn-chengdu-qingyang-taoist-temple",
+          "name": "Qingyang Taoist Temple · 青羊宫站",
+          "latitude": 30.663067,
+          "longitude": 104.03837
+        },
+        {
+          "id": "cn-chengdu-provincial-orthopaedics-hospital",
+          "name": "Provincial Orthopaedics Hospital · 省骨科医院站",
+          "latitude": 30.654232,
+          "longitude": 104.038616
+        },
+        {
+          "id": "cn-chengdu-gaoshengqiao",
+          "name": "Gaoshengqiao · 高升桥站",
+          "latitude": 30.643285,
+          "longitude": 104.039606
+        },
+        {
+          "id": "cn-chengdu-keyuan",
+          "name": "Keyuan · 科园站",
+          "latitude": 30.63018,
+          "longitude": 104.0353
+        },
+        {
+          "id": "cn-chengdu-jiuxing-avenue",
+          "name": "Jiuxing Avenue · 九兴大道站",
+          "latitude": 30.624386,
+          "longitude": 104.035432
+        },
+        {
+          "id": "cn-chengdu-shenxianshu",
+          "name": "Shenxianshu · 神仙树站",
+          "latitude": 30.611892,
+          "longitude": 104.045675
+        },
+        {
+          "id": "cn-chengdu-shiyang-flyover",
+          "name": "Shiyang Flyover · 石羊立交站",
+          "latitude": 30.597973,
+          "longitude": 104.048361
+        },
+        {
+          "id": "cn-chengdu-chengdu-first-peoples-hospital",
+          "name": "Chengdu First People's Hospital · 市一医院站",
+          "latitude": 30.591559,
+          "longitude": 104.048734
+        },
+        {
+          "id": "cn-chengdu-jiaozi-avenue",
+          "name": "Jiaozi Avenue · 交子大道站",
+          "latitude": 30.584186,
+          "longitude": 104.047717
+        },
+        {
+          "id": "cn-chengdu-jincheng-avenue",
+          "name": "Jincheng Avenue · 锦城大道站",
+          "latitude": 30.577682,
+          "longitude": 104.04793
+        },
+        {
+          "id": "cn-chengdu-jincheng-lake",
+          "name": "Jincheng Lake · 锦城湖站",
+          "latitude": 30.566911,
+          "longitude": 104.043978
+        },
+        {
+          "id": "cn-chengdu-dayuan",
+          "name": "Dayuan · 大源站",
+          "latitude": 30.551885,
+          "longitude": 104.044166
+        },
+        {
+          "id": "cn-chengdu-minle",
+          "name": "Minle · 民乐站",
+          "latitude": 30.542874,
+          "longitude": 104.044381
+        },
+        {
+          "id": "cn-chengdu-qilong",
+          "name": "Qilong · 骑龙站",
+          "latitude": 30.526945,
+          "longitude": 104.041758
+        },
+        {
+          "id": "cn-chengdu-the-police-college",
+          "name": "The Police College · 警官学院站",
+          "latitude": 30.515853,
+          "longitude": 104.037868
+        },
+        {
+          "id": "cn-chengdu-erjiang-temple",
+          "name": "Erjiang Temple · 二江寺站",
+          "latitude": 30.502242,
+          "longitude": 104.033313
+        },
+        {
+          "id": "cn-chengdu-nanhu-flyover",
+          "name": "Nanhu Flyover · 南湖立交站",
+          "latitude": 30.491167,
+          "longitude": 104.030754
+        },
+        {
+          "id": "cn-chengdu-yixin-lake",
+          "name": "Yixin Lake · 怡心湖站",
+          "latitude": 30.473385,
+          "longitude": 104.0239
+        },
+        {
+          "id": "cn-chengdu-longma-road",
+          "name": "Longma Road · 龙马路站",
+          "latitude": 30.460141,
+          "longitude": 104.017236
+        },
+        {
+          "id": "cn-chengdu-huilong",
+          "name": "Huilong · 回龙站",
+          "latitude": 30.447169,
+          "longitude": 104.009748
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-6",
+      "lineNumber": "6",
+      "name": "Линия 6",
+      "color": "#B36924",
+      "stations": [
+        {
+          "id": "cn-chengdu-wangcong-temple",
+          "name": "Wangcong Temple · 望丛祠站",
+          "latitude": 30.810329,
+          "longitude": 103.875653
+        },
+        {
+          "id": "cn-chengdu-heping-street",
+          "name": "Heping Street · 和平街站",
+          "latitude": 30.803202,
+          "longitude": 103.885114
+        },
+        {
+          "id": "cn-chengdu-pitong",
+          "name": "Pitong · 郫筒站",
+          "latitude": 30.798779,
+          "longitude": 103.892452
+        },
+        {
+          "id": "cn-chengdu-shuxin-avenue",
+          "name": "Shuxin Avenue · 蜀新大道站",
+          "latitude": 30.793756,
+          "longitude": 103.901381
+        },
+        {
+          "id": "cn-chengdu-mengzi",
+          "name": "Mengzi · 檬梓站",
+          "latitude": 30.787414,
+          "longitude": 103.912262
+        },
+        {
+          "id": "cn-chengdu-shangjin-road",
+          "name": "Shangjin Road · 尚锦路站",
+          "latitude": 30.779772,
+          "longitude": 103.921787
+        },
+        {
+          "id": "cn-chengdu-honggao-road",
+          "name": "Honggao Road · 红高路站",
+          "latitude": 30.772413,
+          "longitude": 103.934676
+        },
+        {
+          "id": "cn-chengdu-tianyu-road",
+          "name": "Tianyu Road · 天宇路站",
+          "latitude": 30.757376,
+          "longitude": 103.951258
+        },
+        {
+          "id": "cn-chengdu-xipu-railway",
+          "name": "Xipu Railway · 犀浦站",
+          "latitude": 30.761237,
+          "longitude": 103.968666
+        },
+        {
+          "id": "cn-chengdu-xingye-north-street",
+          "name": "Xingye North Street · 兴业北街站",
+          "latitude": 30.761206,
+          "longitude": 103.981115
+        },
+        {
+          "id": "cn-chengdu-zitonggong",
+          "name": "Zitonggong · 梓潼宫站",
+          "latitude": 30.750485,
+          "longitude": 103.991049
+        },
+        {
+          "id": "cn-chengdu-houjiaqiao",
+          "name": "Houjiaqiao · 侯家桥站",
+          "latitude": 30.739262,
+          "longitude": 104.00246
+        },
+        {
+          "id": "cn-chengdu-xingsheng",
+          "name": "Xingsheng · 兴盛站",
+          "latitude": 30.733323,
+          "longitude": 104.019252
+        },
+        {
+          "id": "cn-chengdu-qinggang",
+          "name": "Qinggang · 青杠站",
+          "latitude": 30.727987,
+          "longitude": 104.023595
+        },
+        {
+          "id": "cn-chengdu-xihua-avenue",
+          "name": "Xihua Avenue · 西华大道站",
+          "latitude": 30.721212,
+          "longitude": 104.029436
+        },
+        {
+          "id": "cn-chengdu-jinfu",
+          "name": "Jinfu · 金府站",
+          "latitude": 30.714242,
+          "longitude": 104.034541
+        },
+        {
+          "id": "cn-chengdu-xinghe",
+          "name": "Xinghe · 星河站",
+          "latitude": 30.704714,
+          "longitude": 104.041698
+        },
+        {
+          "id": "cn-chengdu-southwest-jiaotong-university",
+          "name": "Southwest Jiaotong University · 西南交大站",
+          "latitude": 30.696858,
+          "longitude": 104.047336
+        },
+        {
+          "id": "cn-chengdu-shawan",
+          "name": "Shawan · 沙湾站",
+          "latitude": 30.692015,
+          "longitude": 104.048652
+        },
+        {
+          "id": "cn-chengdu-xibei-bridge",
+          "name": "Xibei Bridge · 西北桥站",
+          "latitude": 30.688133,
+          "longitude": 104.055623
+        },
+        {
+          "id": "cn-chengdu-renmin-north-road",
+          "name": "Renmin North Road · 人民北路站",
+          "latitude": 30.688272,
+          "longitude": 104.070711
+        },
+        {
+          "id": "cn-chengdu-liangjiaxiang",
+          "name": "Liangjiaxiang · 梁家巷站",
+          "latitude": 30.684852,
+          "longitude": 104.080489
+        },
+        {
+          "id": "cn-chengdu-qianfeng-road",
+          "name": "Qianfeng Road · 前锋路站",
+          "latitude": 30.680674,
+          "longitude": 104.089294
+        },
+        {
+          "id": "cn-chengdu-jianshe-north-road",
+          "name": "Jianshe North Road · 建设北路站",
+          "latitude": 30.674693,
+          "longitude": 104.095833
+        },
+        {
+          "id": "cn-chengdu-xinhong-road",
+          "name": "Xinhong Road · 新鸿路站",
+          "latitude": 30.665428,
+          "longitude": 104.099526
+        },
+        {
+          "id": "cn-chengdu-yushuang-road",
+          "name": "Yushuang Road · 玉双路站",
+          "latitude": 30.656219,
+          "longitude": 104.096021
+        },
+        {
+          "id": "cn-chengdu-niuwangmiao",
+          "name": "Niuwangmiao · 牛王庙站",
+          "latitude": 30.648025,
+          "longitude": 104.090928
+        },
+        {
+          "id": "cn-chengdu-shunjiang-road",
+          "name": "Shunjiang Road · 顺江路站",
+          "latitude": 30.637485,
+          "longitude": 104.090589
+        },
+        {
+          "id": "cn-chengdu-sanguantang",
+          "name": "Sanguantang · 三官堂站",
+          "latitude": 30.630801,
+          "longitude": 104.092068
+        },
+        {
+          "id": "cn-chengdu-dongguang",
+          "name": "Dongguang · 东光站",
+          "latitude": 30.622037,
+          "longitude": 104.095889
+        },
+        {
+          "id": "cn-chengdu-liulichang",
+          "name": "Liulichang · 琉璃场站",
+          "latitude": 30.610181,
+          "longitude": 104.096456
+        },
+        {
+          "id": "cn-chengdu-liusan-road",
+          "name": "Liusan Road · 琉三路站",
+          "latitude": 30.603023,
+          "longitude": 104.09561
+        },
+        {
+          "id": "cn-chengdu-jinshi-road",
+          "name": "Jinshi Road · 金石路站",
+          "latitude": 30.592691,
+          "longitude": 104.086621
+        },
+        {
+          "id": "cn-chengdu-financial-city-east",
+          "name": "Financial City East · 金融城东站",
+          "latitude": 30.581599,
+          "longitude": 104.081871
+        },
+        {
+          "id": "cn-chengdu-zhonghe",
+          "name": "Zhonghe · 中和站",
+          "latitude": 30.560492,
+          "longitude": 104.093997
+        },
+        {
+          "id": "cn-chengdu-zhangjiasi",
+          "name": "Zhangjiasi · 张家寺站",
+          "latitude": 30.552024,
+          "longitude": 104.095871
+        },
+        {
+          "id": "cn-chengdu-luxiao",
+          "name": "Luxiao · 陆肖站",
+          "latitude": 30.541554,
+          "longitude": 104.095831
+        },
+        {
+          "id": "cn-chengdu-guandong",
+          "name": "Guandong · 观东站",
+          "latitude": 30.533365,
+          "longitude": 104.09592
+        },
+        {
+          "id": "cn-chengdu-xintong-avenue",
+          "name": "Xintong Avenue · 新通大道站",
+          "latitude": 30.523991,
+          "longitude": 104.095954
+        },
+        {
+          "id": "cn-chengdu-xinchuan-road",
+          "name": "Xinchuan Road · 新川路站",
+          "latitude": 30.517902,
+          "longitude": 104.098174
+        },
+        {
+          "id": "cn-chengdu-longdengshan",
+          "name": "Longdengshan · 龙灯山站",
+          "latitude": 30.51144,
+          "longitude": 104.098728
+        },
+        {
+          "id": "cn-chengdu-pucaotang",
+          "name": "Pucaotang · 蒲草塘站",
+          "latitude": 30.504208,
+          "longitude": 104.095951
+        },
+        {
+          "id": "cn-chengdu-wanan",
+          "name": "Wan'an · 万安站",
+          "latitude": 30.49752,
+          "longitude": 104.096864
+        },
+        {
+          "id": "cn-chengdu-lushan-avenue",
+          "name": "Lushan Avenue · 麓山大道站",
+          "latitude": 30.485505,
+          "longitude": 104.100798
+        },
+        {
+          "id": "cn-chengdu-shenyang-road",
+          "name": "Shenyang Road · 沈阳路站",
+          "latitude": 30.470029,
+          "longitude": 104.098979
+        },
+        {
+          "id": "cn-chengdu-qingdao-road",
+          "name": "Qingdao Road · 青岛路站",
+          "latitude": 30.461561,
+          "longitude": 104.099841
+        },
+        {
+          "id": "cn-chengdu-changgongyan",
+          "name": "Changgongyan · 昌公堰站",
+          "latitude": 30.451043,
+          "longitude": 104.092126
+        },
+        {
+          "id": "cn-chengdu-hangzhou-road",
+          "name": "Hangzhou Road · 杭州路站",
+          "latitude": 30.441507,
+          "longitude": 104.086916
+        },
+        {
+          "id": "cn-chengdu-tianfu-commercial-district",
+          "name": "Tianfu Commercial District · 天府商务区站",
+          "latitude": 30.432589,
+          "longitude": 104.083902
+        },
+        {
+          "id": "cn-chengdu-western-china-intl-expo-city",
+          "name": "Western China Int'l Expo City · 西博城站",
+          "latitude": 30.427247,
+          "longitude": 104.073156
+        },
+        {
+          "id": "cn-chengdu-qinhuangsi",
+          "name": "Qinhuangsi · 秦皇寺站",
+          "latitude": 30.42693,
+          "longitude": 104.059327
+        },
+        {
+          "id": "cn-chengdu-songlin",
+          "name": "Songlin · 松林站",
+          "latitude": 30.428548,
+          "longitude": 104.043734
+        },
+        {
+          "id": "cn-chengdu-lujiao",
+          "name": "Lujiao · 芦角站",
+          "latitude": 30.434092,
+          "longitude": 104.0353
+        },
+        {
+          "id": "cn-chengdu-diaoyuzui",
+          "name": "Diaoyuzui · 钓鱼嘴站",
+          "latitude": 30.438967,
+          "longitude": 104.030122
+        },
+        {
+          "id": "cn-chengdu-huilong",
+          "name": "Huilong · 回龙站",
+          "latitude": 30.447169,
+          "longitude": 104.009748
+        },
+        {
+          "id": "cn-chengdu-lanjiagou",
+          "name": "Lanjiagou · 兰家沟站",
+          "latitude": 30.445853,
+          "longitude": 103.994346
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-7",
+      "lineNumber": "7",
+      "name": "Линия 7",
+      "color": "#6AD1E3",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "cn-chengdu-cuijiadian",
+          "name": "Cuijiadian · 崔家店站",
+          "latitude": 30.667749,
+          "longitude": 104.133835
+        },
+        {
+          "id": "cn-chengdu-shaungdian-road",
+          "name": "Shuangdian Road · 双店路站",
+          "latitude": 30.659958,
+          "longitude": 104.134047
+        },
+        {
+          "id": "cn-chengdu-huaishudian",
+          "name": "Huaishudian · 槐树店站",
+          "latitude": 30.651337,
+          "longitude": 104.137065
+        },
+        {
+          "id": "cn-chengdu-yinghui-road",
+          "name": "Yinghui Road · 迎晖路站",
+          "latitude": 30.640452,
+          "longitude": 104.136719
+        },
+        {
+          "id": "cn-chengdu-chengdu-east-railway",
+          "name": "Chengdu East Railway Station · 成都东客站",
+          "latitude": 30.631759,
+          "longitude": 104.137175
+        },
+        {
+          "id": "cn-chengdu-daguan",
+          "name": "Daguan · 大观站",
+          "latitude": 30.623935,
+          "longitude": 104.130133
+        },
+        {
+          "id": "cn-chengdu-shizishan",
+          "name": "Shizishan · 狮子山站",
+          "latitude": 30.618713,
+          "longitude": 104.121966
+        },
+        {
+          "id": "cn-chengdu-sichuan-normal-university",
+          "name": "Sichuan Normal University · 四川师大站",
+          "latitude": 30.611892,
+          "longitude": 104.11392
+        },
+        {
+          "id": "cn-chengdu-liulichang",
+          "name": "Liulichang · 琉璃场站",
+          "latitude": 30.610181,
+          "longitude": 104.096456
+        },
+        {
+          "id": "cn-chengdu-sanwayao",
+          "name": "Sanwayao · 三瓦窑站",
+          "latitude": 30.606604,
+          "longitude": 104.07505
+        },
+        {
+          "id": "cn-chengdu-south-railway",
+          "name": "South Railway Station · 火车南站",
+          "latitude": 30.606598,
+          "longitude": 104.064738
+        },
+        {
+          "id": "cn-chengdu-shenxianshu",
+          "name": "Shenxianshu · 神仙树站",
+          "latitude": 30.611892,
+          "longitude": 104.045675
+        },
+        {
+          "id": "cn-chengdu-gaopeng-avenue",
+          "name": "Gaopeng Avenue · 高朋大道站",
+          "latitude": 30.618706,
+          "longitude": 104.031917
+        },
+        {
+          "id": "cn-chengdu-tapingyuan",
+          "name": "Taipingyuan · 太平园站",
+          "latitude": 30.627967,
+          "longitude": 104.019085
+        },
+        {
+          "id": "cn-chengdu-wuhou-avenue",
+          "name": "Wuhou Avenue · 武侯大道站",
+          "latitude": 30.639904,
+          "longitude": 104.010359
+        },
+        {
+          "id": "cn-chengdu-longzhuayan",
+          "name": "Longzhuayan · 龙爪堰站",
+          "latitude": 30.654467,
+          "longitude": 104.006009
+        },
+        {
+          "id": "cn-chengdu-dongpo-road",
+          "name": "Dongpo Road · 东坡路站",
+          "latitude": 30.663383,
+          "longitude": 104.005925
+        },
+        {
+          "id": "cn-chengdu-cultural-palace",
+          "name": "Cultural Palace · 文化宫站",
+          "latitude": 30.674665,
+          "longitude": 104.007249
+        },
+        {
+          "id": "cn-chengdu-jinsha-site-museum",
+          "name": "Jinsha Site Museum · 金沙博物馆站",
+          "latitude": 30.680043,
+          "longitude": 104.010177
+        },
+        {
+          "id": "cn-chengdu-yipintianxia",
+          "name": "Yipintianxia · 一品天下站",
+          "latitude": 30.691178,
+          "longitude": 104.018036
+        },
+        {
+          "id": "cn-chengdu-chadianzi",
+          "name": "Chadianzi · 茶店子站",
+          "latitude": 30.698932,
+          "longitude": 104.028898
+        },
+        {
+          "id": "cn-chengdu-huazhaobi",
+          "name": "Huazhaobi · 花照壁站",
+          "latitude": 30.699064,
+          "longitude": 104.038391
+        },
+        {
+          "id": "cn-chengdu-southwest-jiaotong-university",
+          "name": "Southwest Jiaotong University · 西南交大站",
+          "latitude": 30.696858,
+          "longitude": 104.047336
+        },
+        {
+          "id": "cn-chengdu-jiulidi",
+          "name": "Jiulidi · 九里堤站",
+          "latitude": 30.69711,
+          "longitude": 104.054833
+        },
+        {
+          "id": "cn-chengdu-2nd-beizhan-west-road",
+          "name": "2nd Beizhan West Road · 北站西二路站",
+          "latitude": 30.69704,
+          "longitude": 104.063857
+        },
+        {
+          "id": "cn-chengdu-north-railway",
+          "name": "North Railway Station · 火车北站",
+          "latitude": 30.698038,
+          "longitude": 104.071408
+        },
+        {
+          "id": "cn-chengdu-sima-bridge",
+          "name": "Sima Bridge · 驷马桥站",
+          "latitude": 30.697908,
+          "longitude": 104.090852
+        },
+        {
+          "id": "cn-chengdu-fuqing-road",
+          "name": "Fuqing Road · 府青路站",
+          "latitude": 30.696603,
+          "longitude": 104.104273
+        },
+        {
+          "id": "cn-chengdu-balizhuang",
+          "name": "Balizhuang · 八里庄站",
+          "latitude": 30.689252,
+          "longitude": 104.115492
+        },
+        {
+          "id": "cn-chengdu-erxianqiao",
+          "name": "Erxianqiao · 二仙桥站",
+          "latitude": 30.683364,
+          "longitude": 104.123394
+        },
+        {
+          "id": "cn-chengdu-chengdu-university-of-technology",
+          "name": "Chengdu University of Technology · 理工大学站",
+          "latitude": 30.674923,
+          "longitude": 104.134258
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-8",
+      "lineNumber": "8",
+      "name": "Линия 8",
+      "color": "#88DD00",
+      "stations": [
+        {
+          "id": "cn-chengdu-guilong-road",
+          "name": "Guilong Road · 桂龙路站",
+          "latitude": 30.719294,
+          "longitude": 104.18627
+        },
+        {
+          "id": "cn-chengdu-guilin",
+          "name": "Guilin · 桂林站",
+          "latitude": 30.719256,
+          "longitude": 104.176688
+        },
+        {
+          "id": "cn-chengdu-tongle",
+          "name": "Tongle · 同乐站",
+          "latitude": 30.714347,
+          "longitude": 104.167919
+        },
+        {
+          "id": "cn-chengdu-longtan-temple",
+          "name": "Longtan Temple · 龙潭寺站",
+          "latitude": 30.704357,
+          "longitude": 104.162509
+        },
+        {
+          "id": "cn-chengdu-longtan-flyover",
+          "name": "Longtan Flyover · 龙潭立交站",
+          "latitude": 30.696697,
+          "longitude": 104.155211
+        },
+        {
+          "id": "cn-chengdu-shengdeng-park",
+          "name": "Shengdeng Park · 圣灯公园站",
+          "latitude": 30.689972,
+          "longitude": 104.14888
+        },
+        {
+          "id": "cn-chengdu-shilidian",
+          "name": "Shilidian · 十里店站",
+          "latitude": 30.681593,
+          "longitude": 104.14145
+        },
+        {
+          "id": "cn-chengdu-chengdu-university-of-technology",
+          "name": "Chengdu University of Technology · 理工大学站",
+          "latitude": 30.674923,
+          "longitude": 104.134258
+        },
+        {
+          "id": "cn-chengdu-dongjiao-memory",
+          "name": "Dongjiao Memory · 东郊记忆站",
+          "latitude": 30.67083,
+          "longitude": 104.126341
+        },
+        {
+          "id": "cn-chengdu-shabanqiao",
+          "name": "Shabanqiao · 杉板桥站",
+          "latitude": 30.66666,
+          "longitude": 104.116879
+        },
+        {
+          "id": "cn-chengdu-wannian-road",
+          "name": "Wannian Road · 万年路站",
+          "latitude": 30.657341,
+          "longitude": 104.112483
+        },
+        {
+          "id": "cn-chengdu-shuangqiao-road",
+          "name": "Shuangqiao Road · 双桥路站",
+          "latitude": 30.648915,
+          "longitude": 104.111633
+        },
+        {
+          "id": "cn-chengdu-dongdalu-road",
+          "name": "Dongdalu Road · 东大路站",
+          "latitude": 30.636042,
+          "longitude": 104.109642
+        },
+        {
+          "id": "cn-chengdu-jingjusi",
+          "name": "Jingjusi · 净居寺站",
+          "latitude": 30.624871,
+          "longitude": 104.101841
+        },
+        {
+          "id": "cn-chengdu-dongguang",
+          "name": "Dongguang · 东光站",
+          "latitude": 30.622037,
+          "longitude": 104.095889
+        },
+        {
+          "id": "cn-chengdu-donghu-park",
+          "name": "Donghu Park · 东湖公园站",
+          "latitude": 30.622,
+          "longitude": 104.085338
+        },
+        {
+          "id": "cn-chengdu-sichuan-university-wangjiang-campus",
+          "name": "Sichuan University Wangjiang Campus · 川大望江校区站",
+          "latitude": 30.627568,
+          "longitude": 104.073045
+        },
+        {
+          "id": "cn-chengdu-nijiaqiao",
+          "name": "Nijiaqiao · 倪家桥站",
+          "latitude": 30.627332,
+          "longitude": 104.064324
+        },
+        {
+          "id": "cn-chengdu-fangcao-street",
+          "name": "Fangcao Street · 芳草街站",
+          "latitude": 30.628312,
+          "longitude": 104.050027
+        },
+        {
+          "id": "cn-chengdu-yongfeng",
+          "name": "Yongfeng · 永丰站",
+          "latitude": 30.630676,
+          "longitude": 104.044311
+        },
+        {
+          "id": "cn-chengdu-jiuxing-avenue",
+          "name": "Jiuxing Avenue · 九兴大道站",
+          "latitude": 30.624386,
+          "longitude": 104.035432
+        },
+        {
+          "id": "cn-chengdu-gaopeng-avenue",
+          "name": "Gaopeng Avenue · 高朋大道站",
+          "latitude": 30.618706,
+          "longitude": 104.031917
+        },
+        {
+          "id": "cn-chengdu-yinjialin",
+          "name": "Yinjialin · 殷家林站",
+          "latitude": 30.608741,
+          "longitude": 104.031833
+        },
+        {
+          "id": "cn-chengdu-qingan",
+          "name": "Qing'an · 庆安站",
+          "latitude": 30.600836,
+          "longitude": 104.031613
+        },
+        {
+          "id": "cn-chengdu-shiyang",
+          "name": "Shiyang · 石羊站",
+          "latitude": 30.587159,
+          "longitude": 104.028182
+        },
+        {
+          "id": "cn-chengdu-sanyuan",
+          "name": "Sanyuan · 三元站",
+          "latitude": 30.583678,
+          "longitude": 104.024014
+        },
+        {
+          "id": "cn-chengdu-shunfeng",
+          "name": "Shunfeng · 顺风站",
+          "latitude": 30.579437,
+          "longitude": 104.008825
+        },
+        {
+          "id": "cn-chengdu-zhujiang-road",
+          "name": "Zhujiang Road · 珠江路站",
+          "latitude": 30.568995,
+          "longitude": 104.005515
+        },
+        {
+          "id": "cn-chengdu-sichuan-university-jiangan-campus",
+          "name": "Sichuan University Jiang'an Campus · 川大江安校区站",
+          "latitude": 30.5578,
+          "longitude": 104.004721
+        },
+        {
+          "id": "cn-chengdu-wenxing",
+          "name": "Wenxing · 文星站",
+          "latitude": 30.553242,
+          "longitude": 103.988352
+        },
+        {
+          "id": "cn-chengdu-lianhua",
+          "name": "Lianhua · 莲花站",
+          "latitude": 30.548576,
+          "longitude": 103.977112
+        },
+        {
+          "id": "cn-chengdu-longgang",
+          "name": "Longgang · 龙港站",
+          "latitude": 30.53782,
+          "longitude": 103.971551
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-9",
+      "lineNumber": "9",
+      "name": "Линия 9",
+      "color": "#FFB81C",
+      "stations": [
+        {
+          "id": "cn-chengdu-financial-city-east",
+          "name": "Financial City East · 金融城东站",
+          "latitude": 30.581599,
+          "longitude": 104.081871
+        },
+        {
+          "id": "cn-chengdu-xindao",
+          "name": "Xindao · 心岛站",
+          "latitude": 30.578239,
+          "longitude": 104.070323
+        },
+        {
+          "id": "cn-chengdu-incubation-park",
+          "name": "Incubation Park · 孵化园站",
+          "latitude": 30.577897,
+          "longitude": 104.063732
+        },
+        {
+          "id": "cn-chengdu-jincheng-avenue",
+          "name": "Jincheng Avenue · 锦城大道站",
+          "latitude": 30.577682,
+          "longitude": 104.04793
+        },
+        {
+          "id": "cn-chengdu-sanyuan",
+          "name": "Sanyuan · 三元站",
+          "latitude": 30.583678,
+          "longitude": 104.024014
+        },
+        {
+          "id": "cn-chengdu-taiping-temple",
+          "name": "Taiping Temple · 太平寺站",
+          "latitude": 30.59368,
+          "longitude": 104.009875
+        },
+        {
+          "id": "cn-chengdu-huaxing",
+          "name": "Huaxing · 华兴站",
+          "latitude": 30.601227,
+          "longitude": 103.999008
+        },
+        {
+          "id": "cn-chengdu-cuqiao",
+          "name": "Cuqiao · 簇桥站",
+          "latitude": 30.609735,
+          "longitude": 103.988095
+        },
+        {
+          "id": "cn-chengdu-wuqing-south-road",
+          "name": "Wuqing South Road · 武青南路站",
+          "latitude": 30.625724,
+          "longitude": 103.982803
+        },
+        {
+          "id": "cn-chengdu-jitouqiao",
+          "name": "Jitouqiao · 机投桥站",
+          "latitude": 30.647535,
+          "longitude": 103.975896
+        },
+        {
+          "id": "cn-chengdu-peifeng",
+          "name": "Peifeng · 培风站",
+          "latitude": 30.663189,
+          "longitude": 103.974917
+        },
+        {
+          "id": "cn-chengdu-chengdu-west-railway",
+          "name": "Chengdu West Railway Station · 成都西站",
+          "latitude": 30.686382,
+          "longitude": 103.973289
+        },
+        {
+          "id": "cn-chengdu-huangtianba",
+          "name": "Huangtianba · 黄田坝站",
+          "latitude": 30.700676,
+          "longitude": 103.969037
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-10",
+      "lineNumber": "10",
+      "name": "Линия 10",
+      "color": "#003DA5",
+      "stations": [
+        {
+          "id": "cn-chengdu-wohou-shrine",
+          "name": "Wuhou Shrine · 武侯祠站",
+          "latitude": 30.647577,
+          "longitude": 104.048931
+        },
+        {
+          "id": "cn-chengdu-gaoshengqiao",
+          "name": "Gaoshengqiao · 高升桥站",
+          "latitude": 30.643285,
+          "longitude": 104.039606
+        },
+        {
+          "id": "cn-chengdu-hongpailou",
+          "name": "Hongpailou · 红牌楼站",
+          "latitude": 30.637453,
+          "longitude": 104.02781
+        },
+        {
+          "id": "cn-chengdu-tapingyuan",
+          "name": "Taipingyuan · 太平园站",
+          "latitude": 30.627967,
+          "longitude": 104.019085
+        },
+        {
+          "id": "cn-chengdu-cujin",
+          "name": "Cujin · 簇锦站",
+          "latitude": 30.613683,
+          "longitude": 104.005789
+        },
+        {
+          "id": "cn-chengdu-huaxing",
+          "name": "Huaxing · 华兴站",
+          "latitude": 30.601227,
+          "longitude": 103.999008
+        },
+        {
+          "id": "cn-chengdu-jinhua",
+          "name": "Jinhua · 金花站",
+          "latitude": 30.594224,
+          "longitude": 103.967902
+        },
+        {
+          "id": "cn-chengdu-terminal-1-of-shuangliu-international-airport",
+          "name": "Terminal 1 of Shuangliu International Airport · 双流机场1航站楼站",
+          "latitude": 30.581346,
+          "longitude": 103.957342
+        },
+        {
+          "id": "cn-chengdu-terminal-2-of-shuangliu-international-airport",
+          "name": "Terminal 2 of Shuangliu International Airport · 双流机场2航站楼站",
+          "latitude": 30.57227,
+          "longitude": 103.954094
+        },
+        {
+          "id": "cn-chengdu-shuangliu-west-railway",
+          "name": "Shuangliu West Railway · 双流西站",
+          "latitude": 30.54592,
+          "longitude": 103.914906
+        },
+        {
+          "id": "cn-chengdu-yingtian-temple",
+          "name": "Yingtian Temple · 应天寺站",
+          "latitude": 30.538523,
+          "longitude": 103.90269
+        },
+        {
+          "id": "cn-chengdu-huangshui",
+          "name": "Huangshui · 黄水站",
+          "latitude": 30.521896,
+          "longitude": 103.889244
+        },
+        {
+          "id": "cn-chengdu-huayuan",
+          "name": "Huayuan · 花源站",
+          "latitude": 30.48814,
+          "longitude": 103.878789
+        },
+        {
+          "id": "cn-chengdu-xinjin-railway",
+          "name": "Xinjin Railway · 新津站",
+          "latitude": 30.465824,
+          "longitude": 103.871214
+        },
+        {
+          "id": "cn-chengdu-huaqiao",
+          "name": "Huaqiao · 花桥站",
+          "latitude": 30.444451,
+          "longitude": 103.855224
+        },
+        {
+          "id": "cn-chengdu-wujin",
+          "name": "Wujin · 五津站",
+          "latitude": 30.42608,
+          "longitude": 103.810846
+        },
+        {
+          "id": "cn-chengdu-rulin-road",
+          "name": "Rulin Road · 儒林路站",
+          "latitude": 30.419145,
+          "longitude": 103.801181
+        },
+        {
+          "id": "cn-chengdu-liujianian",
+          "name": "Liujianian · 刘家碾站",
+          "latitude": 30.418001,
+          "longitude": 103.78919
+        },
+        {
+          "id": "cn-chengdu-xinping",
+          "name": "Xinping · 新平站",
+          "latitude": 30.411167,
+          "longitude": 103.779387
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-13",
+      "lineNumber": "13",
+      "name": "Линия 13",
+      "color": "#C5A900",
+      "stations": [
+        {
+          "id": "cn-chengdu-longan",
+          "name": "Long'an · 龙安站",
+          "latitude": 30.566187,
+          "longitude": 104.19329
+        },
+        {
+          "id": "cn-chengdu-longhuasi",
+          "name": "Longhuasi · 龙华寺站",
+          "latitude": 30.573694,
+          "longitude": 104.177554
+        },
+        {
+          "id": "cn-chengdu-sansheng-flower-town",
+          "name": "Sansheng Flower Town · 三圣花乡站",
+          "latitude": 30.586755,
+          "longitude": 104.150386
+        },
+        {
+          "id": "cn-chengdu-xingfu-meilin",
+          "name": "Xingfu Meilin · 幸福梅林站",
+          "latitude": 30.594852,
+          "longitude": 104.137254
+        },
+        {
+          "id": "cn-chengdu-jiaozi-flyover",
+          "name": "Jiaozi Flyover · 娇子立交站",
+          "latitude": 30.602595,
+          "longitude": 104.125281
+        },
+        {
+          "id": "cn-chengdu-sichuan-normal-university",
+          "name": "Sichuan Normal University · 四川师大站",
+          "latitude": 30.611892,
+          "longitude": 104.11392
+        },
+        {
+          "id": "cn-chengdu-jingjusi",
+          "name": "Jingjusi · 净居寺站",
+          "latitude": 30.624871,
+          "longitude": 104.101841
+        },
+        {
+          "id": "cn-chengdu-sanguantang",
+          "name": "Sanguantang · 三官堂站",
+          "latitude": 30.630801,
+          "longitude": 104.092068
+        },
+        {
+          "id": "cn-chengdu-jiuyan-bridge",
+          "name": "Jiuyan Bridge · 九眼桥站",
+          "latitude": 30.64192,
+          "longitude": 104.085662
+        },
+        {
+          "id": "cn-chengdu-xinnanmen",
+          "name": "Xinnanmen · 新南门站",
+          "latitude": 30.646597,
+          "longitude": 104.072571
+        },
+        {
+          "id": "cn-chengdu-huaxiba",
+          "name": "Huaxiba · 华西坝站",
+          "latitude": 30.646124,
+          "longitude": 104.062814
+        },
+        {
+          "id": "cn-chengdu-wenweng-shishi",
+          "name": "Wenweng Shishi · 文翁石室站",
+          "latitude": 30.651461,
+          "longitude": 104.054782
+        },
+        {
+          "id": "cn-chengdu-xiaonan-street",
+          "name": "Xiaonan Street · 小南街站",
+          "latitude": 30.655292,
+          "longitude": 104.049742
+        },
+        {
+          "id": "cn-chengdu-qingyang-taoist-temple",
+          "name": "Qingyang Taoist Temple · 青羊宫站",
+          "latitude": 30.663067,
+          "longitude": 104.03837
+        },
+        {
+          "id": "cn-chengdu-du-fu-thatched-cottage",
+          "name": "Du Fu Thatched Cottage · 杜甫草堂站",
+          "latitude": 30.664987,
+          "longitude": 104.028111
+        },
+        {
+          "id": "cn-chengdu-guanghuacun",
+          "name": "Guanghuacun · 光华村站",
+          "latitude": 30.664756,
+          "longitude": 104.019302
+        },
+        {
+          "id": "cn-chengdu-dongpo-road",
+          "name": "Dongpo Road · 东坡路站",
+          "latitude": 30.663383,
+          "longitude": 104.005925
+        },
+        {
+          "id": "cn-chengdu-wanshou-bridge",
+          "name": "Wanshou Bridge · 万寿桥站",
+          "latitude": 30.663953,
+          "longitude": 103.990431
+        },
+        {
+          "id": "cn-chengdu-peifeng",
+          "name": "Peifeng · 培风站",
+          "latitude": 30.663189,
+          "longitude": 103.974917
+        },
+        {
+          "id": "cn-chengdu-wanjiawan",
+          "name": "Wanjiawan · 万家湾站",
+          "latitude": 30.665747,
+          "longitude": 103.960927
+        },
+        {
+          "id": "cn-chengdu-wayaotan",
+          "name": "Wayaotan · 瓦窑滩站",
+          "latitude": 30.664728,
+          "longitude": 103.946118
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-17",
+      "lineNumber": "17",
+      "name": "Линия 17",
+      "color": "#80E0A7",
+      "stations": [
+        {
+          "id": "cn-chengdu-jiujiang-north",
+          "name": "Jiujiang North · 九江北站",
+          "latitude": 30.637301,
+          "longitude": 103.919508
+        },
+        {
+          "id": "cn-chengdu-baifoqiao",
+          "name": "Baifoqiao · 白佛桥站",
+          "latitude": 30.643985,
+          "longitude": 103.96191
+        },
+        {
+          "id": "cn-chengdu-jitouqiao",
+          "name": "Jitouqiao · 机投桥站",
+          "latitude": 30.647535,
+          "longitude": 103.975896
+        },
+        {
+          "id": "cn-chengdu-yanggongqiao",
+          "name": "Yanggongqiao · 阳公桥站",
+          "latitude": 30.651857,
+          "longitude": 103.993805
+        },
+        {
+          "id": "cn-chengdu-longzhuayan",
+          "name": "Longzhuayan · 龙爪堰站",
+          "latitude": 30.654467,
+          "longitude": 104.006009
+        },
+        {
+          "id": "cn-chengdu-qingshuihe-bridge",
+          "name": "Qingshuihe Bridge · 清水河大桥站",
+          "latitude": 30.65429,
+          "longitude": 104.018125
+        },
+        {
+          "id": "cn-chengdu-huanhua-lane",
+          "name": "Huanhua Lane · 浣花里站",
+          "latitude": 30.653326,
+          "longitude": 104.029584
+        },
+        {
+          "id": "cn-chengdu-provincial-orthopaedics-hospital",
+          "name": "Provincial Orthopaedics Hospital · 省骨科医院站",
+          "latitude": 30.654232,
+          "longitude": 104.038616
+        },
+        {
+          "id": "cn-chengdu-xiaonan-street",
+          "name": "Xiaonan Street · 小南街站",
+          "latitude": 30.655292,
+          "longitude": 104.049742
+        },
+        {
+          "id": "cn-chengdu-peoples-park",
+          "name": "People's Park · 人民公园站",
+          "latitude": 30.661485,
+          "longitude": 104.053638
+        },
+        {
+          "id": "cn-chengdu-xidajie-street",
+          "name": "Xidajie Street · 西大街站",
+          "latitude": 30.676639,
+          "longitude": 104.056395
+        },
+        {
+          "id": "cn-chengdu-chenghuangmiao",
+          "name": "Chenghuangmiao · 城隍庙站",
+          "latitude": 30.681669,
+          "longitude": 104.077376
+        },
+        {
+          "id": "cn-chengdu-hongxing-bridge",
+          "name": "Hongxing Bridge · 红星桥站",
+          "latitude": 30.674946,
+          "longitude": 104.08808
+        },
+        {
+          "id": "cn-chengdu-jianshe-north-road",
+          "name": "Jianshe North Road · 建设北路站",
+          "latitude": 30.674693,
+          "longitude": 104.095833
+        },
+        {
+          "id": "cn-chengdu-tashui-bridge",
+          "name": "Tashui Bridge · 踏水桥站",
+          "latitude": 30.677576,
+          "longitude": 104.105719
+        },
+        {
+          "id": "cn-chengdu-erxianqiao",
+          "name": "Erxianqiao · 二仙桥站",
+          "latitude": 30.683364,
+          "longitude": 104.123394
+        },
+        {
+          "id": "cn-chengdu-jichechang",
+          "name": "Jichechang · 机车厂站",
+          "latitude": 30.690237,
+          "longitude": 104.130919
+        },
+        {
+          "id": "cn-chengdu-renmintang",
+          "name": "Renmintang · 人民塘站",
+          "latitude": 30.693016,
+          "longitude": 104.148429
+        },
+        {
+          "id": "cn-chengdu-hangtian-road",
+          "name": "Hangtian Road · 航天路站",
+          "latitude": 30.69109,
+          "longitude": 104.163094
+        },
+        {
+          "id": "cn-chengdu-weiling",
+          "name": "Weiling · 威灵站",
+          "latitude": 30.69177,
+          "longitude": 104.177181
+        },
+        {
+          "id": "cn-chengdu-gaohong",
+          "name": "Gaohong · 高洪站",
+          "latitude": 30.692589,
+          "longitude": 104.1924
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-18",
+      "lineNumber": "18",
+      "name": "Линия 18",
+      "color": "#006272",
+      "stations": [
+        {
+          "id": "cn-chengdu-south-railway",
+          "name": "South Railway Station · 火车南站",
+          "latitude": 30.606598,
+          "longitude": 104.064738
+        },
+        {
+          "id": "cn-chengdu-incubation-park",
+          "name": "Incubation Park · 孵化园站",
+          "latitude": 30.577897,
+          "longitude": 104.063732
+        },
+        {
+          "id": "cn-chengdu-jincheng-plaza-east",
+          "name": "Jincheng Plaza East · 锦城广场东站",
+          "latitude": 30.571224,
+          "longitude": 104.066724
+        },
+        {
+          "id": "cn-chengdu-century-city",
+          "name": "Century City · 世纪城站",
+          "latitude": 30.557312,
+          "longitude": 104.06645
+        },
+        {
+          "id": "cn-chengdu-haichang-road",
+          "name": "Haichang Road · 海昌路站",
+          "latitude": 30.495088,
+          "longitude": 104.068404
+        },
+        {
+          "id": "cn-chengdu-western-china-intl-expo-city",
+          "name": "Western China Int'l Expo City · 西博城站",
+          "latitude": 30.427247,
+          "longitude": 104.073156
+        },
+        {
+          "id": "cn-chengdu-xinglong",
+          "name": "Xinglong · 兴隆站",
+          "latitude": 30.41211,
+          "longitude": 104.100125
+        },
+        {
+          "id": "cn-chengdu-tianfu",
+          "name": "Tianfu Station · 天府站",
+          "latitude": 30.392793,
+          "longitude": 104.148609
+        },
+        {
+          "id": "cn-chengdu-sancha",
+          "name": "Sancha · 三岔站",
+          "latitude": 30.313913,
+          "longitude": 104.31481
+        },
+        {
+          "id": "cn-chengdu-futian",
+          "name": "Futian · 福田站",
+          "latitude": 30.280763,
+          "longitude": 104.384848
+        },
+        {
+          "id": "cn-chengdu-terminal-1-and-2-of-tianfu-international-airport",
+          "name": "Terminal 1 & 2 of Tianfu International Airport · 天府机场1号2号航站楼站",
+          "latitude": 30.31541,
+          "longitude": 104.44242
+        },
+        {
+          "id": "cn-chengdu-tianfu-international-airport-north",
+          "name": "Tianfu International Airport North · 天府机场北站",
+          "latitude": 30.336974,
+          "longitude": 104.452572
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-19",
+      "lineNumber": "19",
+      "name": "Линия 19",
+      "color": "#5C88DB",
+      "stations": [
+        {
+          "id": "cn-chengdu-tianfu-international-airport-north",
+          "name": "Tianfu International Airport North · 天府机场北站",
+          "latitude": 30.336974,
+          "longitude": 104.452572
+        },
+        {
+          "id": "cn-chengdu-terminal-1-and-2-of-tianfu-international-airport",
+          "name": "Terminal 1 & 2 of Tianfu International Airport · 天府机场1号2号航站楼站",
+          "latitude": 30.31541,
+          "longitude": 104.44242
+        },
+        {
+          "id": "cn-chengdu-futian",
+          "name": "Futian · 福田站",
+          "latitude": 30.280763,
+          "longitude": 104.384848
+        },
+        {
+          "id": "cn-chengdu-sancha",
+          "name": "Sancha · 三岔站",
+          "latitude": 30.313913,
+          "longitude": 104.31481
+        },
+        {
+          "id": "cn-chengdu-tianfu",
+          "name": "Tianfu Station · 天府站",
+          "latitude": 30.392793,
+          "longitude": 104.148609
+        },
+        {
+          "id": "cn-chengdu-lanjiadian",
+          "name": "Lanjiadian · 蓝家店站",
+          "latitude": 30.420195,
+          "longitude": 104.106614
+        },
+        {
+          "id": "cn-chengdu-tianfu-commercial-district",
+          "name": "Tianfu Commercial District · 天府商务区站",
+          "latitude": 30.432589,
+          "longitude": 104.083902
+        },
+        {
+          "id": "cn-chengdu-honglian",
+          "name": "Honglian · 红莲站",
+          "latitude": 30.435233,
+          "longitude": 104.059798
+        },
+        {
+          "id": "cn-chengdu-zhengxingwan",
+          "name": "Zhengxingwan · 正兴湾站",
+          "latitude": 30.45513,
+          "longitude": 104.03919
+        },
+        {
+          "id": "cn-chengdu-yixin-lake",
+          "name": "Yixin Lake · 怡心湖站",
+          "latitude": 30.473385,
+          "longitude": 104.0239
+        },
+        {
+          "id": "cn-chengdu-muhua-road",
+          "name": "Muhua Road · 牧华路站",
+          "latitude": 30.486739,
+          "longitude": 104.009039
+        },
+        {
+          "id": "cn-chengdu-wenjiashan",
+          "name": "Wenjiashan · 温家山站",
+          "latitude": 30.501479,
+          "longitude": 104.00681
+        },
+        {
+          "id": "cn-chengdu-longgang",
+          "name": "Longgang · 龙港站",
+          "latitude": 30.53782,
+          "longitude": 103.971551
+        },
+        {
+          "id": "cn-chengdu-east-of-terminal-2-of-shuangliu-international-airport",
+          "name": "East of Terminal 2 of Shuangliu International Airport · 双流机场2航站楼东站",
+          "latitude": 30.571697,
+          "longitude": 103.955847
+        },
+        {
+          "id": "cn-chengdu-longqiao-road",
+          "name": "Longqiao Road · 龙桥路站",
+          "latitude": 30.607681,
+          "longitude": 103.942341
+        },
+        {
+          "id": "cn-chengdu-jiujiang-north",
+          "name": "Jiujiang North · 九江北站",
+          "latitude": 30.637301,
+          "longitude": 103.919508
+        },
+        {
+          "id": "cn-chengdu-mingguang",
+          "name": "Mingguang · 明光站",
+          "latitude": 30.661252,
+          "longitude": 103.866278
+        },
+        {
+          "id": "cn-chengdu-wenquan-avenue",
+          "name": "Wenquan Avenue · 温泉大道站",
+          "latitude": 30.675195,
+          "longitude": 103.853417
+        },
+        {
+          "id": "cn-chengdu-fengxihe",
+          "name": "Fengxihe · 凤溪河站",
+          "latitude": 30.689347,
+          "longitude": 103.841905
+        },
+        {
+          "id": "cn-chengdu-chengdu-fifth-peoples-hospital",
+          "name": "Chengdu Fifth People's Hospital · 市五医院站",
+          "latitude": 30.701953,
+          "longitude": 103.826991
+        },
+        {
+          "id": "cn-chengdu-huangshi",
+          "name": "Huangshi · 黄石站",
+          "latitude": 30.724255,
+          "longitude": 103.811795
+        },
+        {
+          "id": "cn-chengdu-jinxing",
+          "name": "Jinxing · 金星站",
+          "latitude": 30.758678,
+          "longitude": 103.791848
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-27",
+      "lineNumber": "27",
+      "name": "Линия 27",
+      "color": "#00A3E0",
+      "stations": [
+        {
+          "id": "cn-chengdu-shifo",
+          "name": "Shifo · 石佛站",
+          "latitude": 30.827528,
+          "longitude": 104.109204
+        },
+        {
+          "id": "cn-chengdu-ciyi",
+          "name": "Ciyi · 慈义站",
+          "latitude": 30.81987,
+          "longitude": 104.11231
+        },
+        {
+          "id": "cn-chengdu-xingcheng-avenue",
+          "name": "Xingcheng Avenue · 兴城大道站",
+          "latitude": 30.812447,
+          "longitude": 104.107632
+        },
+        {
+          "id": "cn-chengdu-zhantan-temple",
+          "name": "Zhantan Temple · 旃檀寺站",
+          "latitude": 30.801864,
+          "longitude": 104.103018
+        },
+        {
+          "id": "cn-chengdu-shimenkan",
+          "name": "Shimenkan · 石门坎站",
+          "latitude": 30.779096,
+          "longitude": 104.099142
+        },
+        {
+          "id": "cn-chengdu-sanshengsi",
+          "name": "Sanshengsi · 三圣寺站",
+          "latitude": 30.772565,
+          "longitude": 104.099268
+        },
+        {
+          "id": "cn-chengdu-fanjia-alley",
+          "name": "Fanjia Alley · 范家巷站",
+          "latitude": 30.762697,
+          "longitude": 104.099855
+        },
+        {
+          "id": "cn-chengdu-liyuwan",
+          "name": "Liyuwan · 鲤鱼湾站",
+          "latitude": 30.754914,
+          "longitude": 104.096701
+        },
+        {
+          "id": "cn-chengdu-laijiadian",
+          "name": "Laijiadian · 赖家店站",
+          "latitude": 30.735126,
+          "longitude": 104.08657
+        },
+        {
+          "id": "cn-chengdu-weijianian",
+          "name": "Weijianian · 韦家碾站",
+          "latitude": 30.720198,
+          "longitude": 104.084149
+        },
+        {
+          "id": "cn-chengdu-shuangshuinian",
+          "name": "Shuangshuinian · 双水碾站",
+          "latitude": 30.715351,
+          "longitude": 104.073659
+        },
+        {
+          "id": "cn-chengdu-wangjiaqiao",
+          "name": "Wangjiaqiao · 王贾桥站",
+          "latitude": 30.71948,
+          "longitude": 104.066345
+        },
+        {
+          "id": "cn-chengdu-dongzikou",
+          "name": "Dongzikou · 洞子口站",
+          "latitude": 30.72414,
+          "longitude": 104.05638
+        },
+        {
+          "id": "cn-chengdu-shaheyuan",
+          "name": "Shaheyuan · 沙河源站",
+          "latitude": 30.725164,
+          "longitude": 104.048186
+        },
+        {
+          "id": "cn-chengdu-xinqiao",
+          "name": "Xinqiao · 新桥站",
+          "latitude": 30.719225,
+          "longitude": 104.041529
+        },
+        {
+          "id": "cn-chengdu-jinfu",
+          "name": "Jinfu · 金府站",
+          "latitude": 30.714242,
+          "longitude": 104.034541
+        },
+        {
+          "id": "cn-chengdu-huazhaobi-north",
+          "name": "Huazhaobi North · 花照壁北站",
+          "latitude": 30.710627,
+          "longitude": 104.027761
+        },
+        {
+          "id": "cn-chengdu-jinniu-park",
+          "name": "Jinniu Park · 金牛公园站",
+          "latitude": 30.706895,
+          "longitude": 104.020608
+        },
+        {
+          "id": "cn-chengdu-yangxi-flyover",
+          "name": "Yangxi Flyover · 羊犀立交站",
+          "latitude": 30.696746,
+          "longitude": 104.010106
+        },
+        {
+          "id": "cn-chengdu-huangzhong",
+          "name": "Huangzhong · 黄忠站",
+          "latitude": 30.689962,
+          "longitude": 104.005403
+        },
+        {
+          "id": "cn-chengdu-jinsha-binhe-park",
+          "name": "Jinsha Binhe Park · 金沙滨河公园站",
+          "latitude": 30.688792,
+          "longitude": 103.999117
+        },
+        {
+          "id": "cn-chengdu-shuxin-road",
+          "name": "Shuxin Road · 蜀鑫路站",
+          "latitude": 30.691962,
+          "longitude": 103.991355
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-30",
+      "lineNumber": "30",
+      "name": "Линия 30",
+      "color": "#F63676",
+      "stations": [
+        {
+          "id": "cn-chengdu-longquanyi-railway-station-south",
+          "name": "Longquanyi Railway Station South · 龙泉驿火车站南站",
+          "latitude": 30.595704,
+          "longitude": 104.194097
+        },
+        {
+          "id": "cn-chengdu-yushi",
+          "name": "Yushi · 玉石站",
+          "latitude": 30.614978,
+          "longitude": 104.164761
+        },
+        {
+          "id": "cn-chengdu-huiwangling",
+          "name": "Huiwangling · 惠王陵站",
+          "latitude": 30.615113,
+          "longitude": 104.150011
+        },
+        {
+          "id": "cn-chengdu-hangtian-flyover",
+          "name": "Hangtian Flyover · 航天立交站",
+          "latitude": 30.615456,
+          "longitude": 104.14057
+        },
+        {
+          "id": "cn-chengdu-haitong-street",
+          "name": "Haitong Street · 海桐街站",
+          "latitude": 30.608415,
+          "longitude": 104.135183
+        },
+        {
+          "id": "cn-chengdu-jiaozi-flyover",
+          "name": "Jiaozi Flyover · 娇子立交站",
+          "latitude": 30.602595,
+          "longitude": 104.125281
+        },
+        {
+          "id": "cn-chengdu-jinyi",
+          "name": "Jinyi · 锦逸站",
+          "latitude": 30.598197,
+          "longitude": 104.111327
+        },
+        {
+          "id": "cn-chengdu-juanzishu",
+          "name": "Juanzishu · 棬子树站",
+          "latitude": 30.596895,
+          "longitude": 104.100089
+        },
+        {
+          "id": "cn-chengdu-jinshi-road",
+          "name": "Jinshi Road · 金石路站",
+          "latitude": 30.592691,
+          "longitude": 104.086621
+        },
+        {
+          "id": "cn-chengdu-fucheng-bridge",
+          "name": "Fucheng Bridge · 府城桥站",
+          "latitude": 30.591277,
+          "longitude": 104.073188
+        },
+        {
+          "id": "cn-chengdu-financial-city-north",
+          "name": "Financial City North · 金融城北站",
+          "latitude": 30.591007,
+          "longitude": 104.067209
+        },
+        {
+          "id": "cn-chengdu-yizhou-avenue",
+          "name": "Yizhou Avenue · 益州大道站",
+          "latitude": 30.591048,
+          "longitude": 104.057965
+        },
+        {
+          "id": "cn-chengdu-chengdu-first-peoples-hospital",
+          "name": "Chengdu First People's Hospital · 市一医院站",
+          "latitude": 30.591559,
+          "longitude": 104.048734
+        },
+        {
+          "id": "cn-chengdu-xinyuan-avenue",
+          "name": "Xinyuan Avenue · 新园大道站",
+          "latitude": 30.590479,
+          "longitude": 104.037278
+        },
+        {
+          "id": "cn-chengdu-shiyangdong",
+          "name": "Shiyangdong · 石羊东站",
+          "latitude": 30.586455,
+          "longitude": 104.030654
+        },
+        {
+          "id": "cn-chengdu-datong",
+          "name": "Datong · 大同站",
+          "latitude": 30.575252,
+          "longitude": 104.014621
+        },
+        {
+          "id": "cn-chengdu-zhujiang-road",
+          "name": "Zhujiang Road · 珠江路站",
+          "latitude": 30.568995,
+          "longitude": 104.005515
+        },
+        {
+          "id": "cn-chengdu-xiejiadu",
+          "name": "Xiejiadu · 谢家渡站",
+          "latitude": 30.566635,
+          "longitude": 103.997182
+        },
+        {
+          "id": "cn-chengdu-guangming",
+          "name": "Guangming · 光明站",
+          "latitude": 30.564252,
+          "longitude": 103.984242
+        },
+        {
+          "id": "cn-chengdu-xingyue",
+          "name": "Xingyue · 星月站",
+          "latitude": 30.564443,
+          "longitude": 103.975701
+        },
+        {
+          "id": "cn-chengdu-sisheng",
+          "name": "Sisheng · 寺圣站",
+          "latitude": 30.562963,
+          "longitude": 103.967291
+        },
+        {
+          "id": "cn-chengdu-east-of-terminal-2-of-shuangliu-international-airport",
+          "name": "East of Terminal 2 of Shuangliu International Airport · 双流机场2航站楼东站",
+          "latitude": 30.571697,
+          "longitude": 103.955847
+        }
+      ]
+    },
+    {
+      "id": "cn-chengdu-line-s3",
+      "lineNumber": "S3",
+      "name": "Линия S3 (Цзыян)",
+      "color": "#9D9D9E",
+      "stations": [
+        {
+          "id": "cn-chengdu-futian",
+          "name": "Futian · 福田站",
+          "latitude": 30.280763,
+          "longitude": 104.384848
+        },
+        {
+          "id": "cn-chengdu-ziyang-airport-economic-zone",
+          "name": "Ziyang Airport Economic Zone · 资阳临空站",
+          "latitude": 30.175727,
+          "longitude": 104.582558
+        },
+        {
+          "id": "cn-chengdu-xingfu-avenue",
+          "name": "Xingfu Avenue · 幸福大道站",
+          "latitude": 30.13001,
+          "longitude": 104.619182
+        },
+        {
+          "id": "cn-chengdu-changhong-square",
+          "name": "Changhong Square · 苌弘广场站",
+          "latitude": 30.111887,
+          "longitude": 104.648235
+        },
+        {
+          "id": "cn-chengdu-baotai",
+          "name": "Baotai · 宝台站",
+          "latitude": 30.11674,
+          "longitude": 104.671321
+        },
+        {
+          "id": "cn-chengdu-ziyang-north-railway",
+          "name": "Ziyang North Railway · 资阳北站",
+          "latitude": 30.129473,
+          "longitude": 104.678572
+        }
+      ]
+    }
+  ]
+}
