@@ -134,7 +134,7 @@ const schedule = computed(() => {
 
 .route {
   color: var(--fg-primary-color);
-  font-size: 1rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 

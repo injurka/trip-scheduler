@@ -1,7 +1,7 @@
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { ViewSwitcherItem } from '~/components/01.kit/kit-view-switcher'
 import type { TripSection } from '~/shared/types/models/trip'
-import { onClickOutside } from '@vueuse/core'
+import { onClickOutside, useIntersectionObserver } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
@@ -73,7 +73,16 @@ export function useTripInfoLayout() {
     return baseItems
   })
 
-  async function selectSection(id: string) {
+  function getRouteDay(preferToday: boolean) {
+    if (preferToday && today.value)
+      return today.value
+
+    const last = store.ui.lastDayByTrip[String(route.params.id)]
+
+    return store.plan.days.find(day => day.id === last) ?? today.value ?? store.plan.days[0]
+  }
+
+  async function selectSection(id: string, preferToday = false) {
     isDrawerOpen.value = false
     isLayoutDropdownOpen.value = false
     isHeaderDropdownOpen.value = false
@@ -94,8 +103,7 @@ export function useTripInfoLayout() {
       router.push({ query: currentQuery })
     }
     else if (id === 'daily-route') {
-      const last = store.ui.lastDayByTrip[String(route.params.id)]
-      const day = store.plan.days.find(d => d.id === last) ?? today.value ?? store.plan.days[0]
+      const day = getRouteDay(preferToday)
 
       if (day)
         void router.push({ query: { ...currentQuery, day: day.id, view: 'plan' } })
@@ -244,19 +252,8 @@ export function useTripInfoLayout() {
     isLayoutDropdownOpen.value = false
   })
 
-  onMounted(() => {
-    if (!mainNavigationRef.value)
-      return
-
-    const observer = new IntersectionObserver(([entry]) => {
-      isNavigationVisible.value = entry.isIntersecting
-    }, { threshold: 0.1 })
-
-    observer.observe(mainNavigationRef.value)
-
-    onUnmounted(() => {
-      observer.disconnect()
-    })
+  useIntersectionObserver(mainNavigationRef, ([entry]) => {
+    isNavigationVisible.value = entry.isIntersecting
   })
 
   return {
@@ -273,6 +270,8 @@ export function useTripInfoLayout() {
     isNavigationVisible,
     isEditSectionDialogOpen,
     sectionToEdit,
+
+    today,
 
     // Computed
     tabItems,

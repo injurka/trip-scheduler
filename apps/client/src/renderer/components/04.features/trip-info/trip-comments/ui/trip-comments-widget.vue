@@ -31,7 +31,7 @@ watch(isPanelOpen, (isOpen) => {
 
 <template>
   <div class="comments-widget">
-    <button class="widget-trigger" @click="isPanelOpen = true">
+    <button class="widget-trigger" :aria-label="drawerTitle" @click="isPanelOpen = true">
       <Icon icon="mdi:forum-outline" width="18" height="18" />
     </button>
 

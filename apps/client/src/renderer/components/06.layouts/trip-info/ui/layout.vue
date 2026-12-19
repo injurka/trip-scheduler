@@ -14,6 +14,7 @@ import { useTripPermissions } from '~/components/04.features/trip-info/composabl
 import { TripCommentsWidget } from '~/components/04.features/trip-info/trip-comments'
 import { useModuleStore } from '~/components/05.modules/trip-info'
 import { SECTION_TYPE_MAP } from '~/components/05.modules/trip-info/composables/use-trip-info-view'
+import { AppRouteNames } from '~/shared/constants/routes'
 import { vRipple } from '~/shared/directives/ripple'
 import { CommentParentType } from '~/shared/types/models/comment'
 import { TripSectionType } from '~/shared/types/models/trip'
@@ -55,6 +56,7 @@ const directSectionThemeColors: Record<string, string> = {
 }
 const isDesktop = mdAndUp
 
+const compactHeader = computed(() => layout.isMobile.value && !!plan.trip && !isTripLoading.value && !fetchError.value)
 const dayId = computed(() => route.query.day as string)
 const isMapView = computed(() => route.query.section === 'map')
 const isNotesView = computed(() => {
@@ -90,6 +92,15 @@ watch([canEdit, () => plan.trip], ([allowed, trip]) => {
     ui.setInteractionMode('view')
 }, { immediate: true })
 
+function goBack() {
+  if (layout.activeTabId.value === 'overview')
+    void router.push({ name: AppRouteNames.TripList })
+  else if (router.options.history.state.back)
+    router.back()
+  else
+    void layout.selectSection('overview')
+}
+
 function handleReadOnlyClick() {
   toast.info('Вы не можете редактировать, так как это не ваше путешествие')
 }
@@ -124,6 +135,46 @@ function scrollToTop() {
 
 <template>
   <AppHeader>
+    <template v-if="compactHeader" #context>
+      <button
+        class="trip-tool"
+        type="button"
+        :aria-label="layout.activeTabId.value === 'overview' ? 'К путешествиям' : 'Назад'"
+        @click="goBack"
+      >
+        <Icon icon="mdi:arrow-left" />
+      </button>
+      <button
+        type="button"
+        class="trip-heading"
+        :aria-label="`${plan.trip?.title} — открыть разделы`"
+        aria-haspopup="dialog"
+        :aria-expanded="layout.isDrawerOpen.value"
+        @click="layout.isDrawerOpen.value = true"
+      >
+        {{ plan.trip?.title }}
+      </button>
+      <OfflineBanner />
+      <button
+        v-if="canEdit"
+        class="trip-tool"
+        type="button"
+        :class="{ 'is-editing': !ui.isViewMode }"
+        :aria-label="ui.isViewMode ? 'Редактировать' : 'Завершить редактирование'"
+        @click="toggleMode"
+      >
+        <Icon :icon="ui.isViewMode ? 'mdi:pencil-outline' : 'mdi:check'" />
+      </button>
+      <button
+        v-else-if="!isOwner"
+        class="trip-tool"
+        type="button"
+        aria-label="Только просмотр"
+        @click="handleReadOnlyClick"
+      >
+        <Icon icon="mdi:lock-outline" />
+      </button>
+    </template>
     <template #center>
       <OfflineBanner />
     </template>
@@ -141,6 +192,7 @@ function scrollToTop() {
         ]"
       >
         <div
+          v-if="!compactHeader"
           ref="mainNavigationRef"
           class="main-navigation"
         >
@@ -252,7 +304,7 @@ function scrollToTop() {
             </template>
           </div>
         </div>
-        <KitDivider class="trip-info-divider">
+        <KitDivider v-if="!compactHeader" class="trip-info-divider">
           <Icon width="16" height="16" icon="mdi-axis-arrow-info" />
         </KitDivider>
 
@@ -280,7 +332,12 @@ function scrollToTop() {
     </div>
 
     <QuickActions
-      v-if="layout.isMobile.value && plan.trip && !isMapView && !isNotesView && !ui.isMemoriesTrackPlayerOpen && !ui.isDaysPanelOpen"
+      v-if="compactHeader && !isMapView && !isNotesView && !ui.isMemoriesTrackPlayerOpen && !ui.isDaysPanelOpen"
+      :active-id="layout.activeTabId.value"
+      :has-days="!!plan.days.length"
+      :today="!!layout.today.value"
+      :expanded="layout.isDrawerOpen.value"
+      @select="layout.selectSection($event, true)"
       @more="layout.isDrawerOpen.value = true"
     />
     <BackgroundEffects />
@@ -991,8 +1048,57 @@ button.current-section {
   .main .trip-info-divider {
     display: none;
   }
+}
+
+.trip-tool,
+.trip-heading {
+  border: 0;
+  background: transparent;
+  color: var(--fg-primary-color);
+  cursor: pointer;
+}
+
+.trip-tool {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 22px;
+
+  &.is-editing,
+  &:active {
+    background: var(--bg-secondary-color);
+    color: var(--fg-accent-color);
+  }
+}
+
+.trip-heading {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  min-height: 44px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@include media-down(md) {
   .main:has(.trip-actions) {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: calc(64px + var(--safe-area-inset-bottom));
+
+    .content-wrapper {
+      padding-bottom: 16px;
+    }
+
+    :deep(.app-footer) {
+      position: static;
+      padding-bottom: 8px;
+    }
   }
 }
 </style>

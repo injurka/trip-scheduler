@@ -279,10 +279,35 @@ progress {
     font-size: 0.875rem;
     max-width: 24cqi;
   }
+  .finances strong {
+    max-width: 48cqi;
+    text-align: right;
+  }
   progress,
   .detail,
   .photos {
     display: none;
+  }
+}
+
+@container (width < 270px) {
+  .finances {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 2px;
+
+    .symbol,
+    .arrow {
+      grid-row: 1 / 3;
+    }
+    .arrow {
+      grid-column: 3;
+    }
+    strong {
+      grid-column: 2;
+      grid-row: 2;
+      max-width: none;
+      text-align: left;
+    }
   }
 }
 </style>

@@ -1,39 +1,60 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 
-const emit = defineEmits<{ more: [] }>()
-
-const { plan, sections } = useModuleStore(['plan', 'sections'])
-const { today } = useTripClock()
-const route = useRoute()
-const router = useRouter()
-
-const target = computed(() => (route.query.day && plan.getSelectedDay) || today.value || plan.calendarDays[0])
-const tickets = computed(() => sections.sections.find(s => s.type === 'bookings') ?? sections.sections.find(s => s.type === 'documents'))
-
-function goDay() {
-  const day = today.value ?? target.value
-
-  if (day)
-    void router.push({ query: { day: day.id, view: 'plan' } })
+interface Props {
+  activeId: string
+  hasDays: boolean
+  today: boolean
+  expanded: boolean
 }
+
+const props = defineProps<Props>()
+const emit = defineEmits<{ more: [], select: [id: string] }>()
+const { sections } = useModuleStore(['sections'])
+
+const actions = computed(() => {
+  const tickets = sections.sections.find(s => s.type === 'bookings') ?? sections.sections.find(s => s.type === 'documents')
+  const items = [{ id: 'overview', icon: 'mdi:view-dashboard-outline', label: 'Обзор' }]
+
+  if (props.hasDays)
+    items.push({ id: 'daily-route', icon: 'mdi:calendar-today', label: props.today ? 'Сегодня' : 'Дни' })
+
+  items.push({ id: 'trip-map', icon: 'mdi:map-outline', label: 'Карта' })
+
+  if (tickets) {
+    const bookings = tickets.type === 'bookings'
+    items.push({
+      id: tickets.id,
+      icon: bookings ? 'mdi:ticket-outline' : 'mdi:file-document-outline',
+      label: bookings ? 'Брони' : 'Документы',
+    })
+  }
+
+  return items
+})
+const moreActive = computed(() => !actions.value.some(item => item.id === props.activeId))
 </script>
 
 <template>
-  <nav v-if="target" class="trip-actions" aria-label="Быстрые действия">
-    <button @click="goDay">
-      <Icon icon="mdi:calendar-today" />{{ today ? 'Сегодня' : 'По дням' }}
+  <nav class="trip-actions" aria-label="Разделы путешествия">
+    <button
+      v-for="item in actions"
+      :key="item.id"
+      type="button"
+      :aria-current="activeId === item.id ? 'page' : undefined"
+      @click="emit('select', item.id)"
+    >
+      <span><Icon :icon="item.icon" /></span>{{ item.label }}
     </button>
-    <button @click="router.push({ query: { section: 'map' } })">
-      <Icon icon="mdi:map-outline" />Карта
-    </button>
-    <button v-if="tickets" @click="router.push({ query: { section: tickets.type } })">
-      <Icon icon="mdi:ticket-outline" />{{ tickets.type === 'bookings' ? 'Брони' : 'Документы' }}
-    </button>
-    <button @click="emit('more')">
-      <Icon icon="mdi:dots-horizontal" />Ещё
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      :aria-expanded="expanded"
+      :aria-current="moreActive ? 'page' : undefined"
+      @click="emit('more')"
+    >
+      <span><Icon icon="mdi:dots-horizontal" /></span>Ещё
     </button>
   </nav>
 </template>
@@ -43,26 +64,45 @@ function goDay() {
   position: fixed;
   inset: auto 0 0;
   display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px max(4px, var(--safe-area-inset-right)) calc(6px + var(--safe-area-inset-bottom))
+    max(4px, var(--safe-area-inset-left));
   background: var(--bg-primary-color);
   border-top: 1px solid var(--border-secondary-color);
   box-shadow: var(--s-m);
   z-index: 20;
+
   button {
+    flex: 1 1 auto;
     display: grid;
     justify-items: center;
     align-content: center;
-    min-width: 52px;
+    gap: 2px;
+    min-width: 44px;
     min-height: 48px;
+    padding: 0;
     border: 0;
     background: transparent;
-    color: var(--fg-primary-color);
-    font-size: 0.75rem;
+    color: var(--fg-secondary-color);
+    font-size: clamp(0.6875rem, 3.2vw, 0.75rem);
     cursor: pointer;
-    :deep(svg) {
+
+    span {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 28px;
+      border-radius: var(--r-full);
       font-size: 22px;
+    }
+
+    &[aria-current],
+    &:active {
+      color: var(--fg-accent-color);
+      font-weight: 600;
+
+      span {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
     }
   }
 }

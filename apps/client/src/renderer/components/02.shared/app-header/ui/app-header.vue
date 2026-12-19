@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import { DropdownMenuItem } from 'reka-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
@@ -92,6 +93,14 @@ function goToSignIn() {
     path: AppRoutePaths.Auth.SignIn,
     query: { returnUrl: route.fullPath },
   })
+}
+function openAccount() {
+  isNavMenuOpen.value = false
+
+  if (appStore.auth.isAuthenticated)
+    handleClickProfile()
+  else
+    goToSignIn()
 }
 function handleClickProfile() {
   if (appStore.auth.isAuthenticated)
@@ -226,14 +235,16 @@ onMounted(() => {
       <div class="topo-overlay-gradient" />
     </div>
 
-    <div class="header-content">
+    <div class="header-content" :class="{ 'has-context': $slots.context }">
+      <slot name="context" />
       <div class="header-left">
         <KitDropdown
+          :key="$slots.context ? 'context' : 'default'"
           v-model:open="isNavMenuOpen"
-          align="start"
+          :align="$slots.context ? 'end' : 'start'"
           :side-offset="8"
           class="nav-dropdown"
-          content-class="nav-dropdown-menu"
+          :content-class="$slots.context ? 'trip-dropdown-menu' : 'nav-dropdown-menu'"
         >
           <template #trigger>
             <button
@@ -242,7 +253,8 @@ onMounted(() => {
               type="button"
               aria-label="Навигация Trip Scheduler"
             >
-              <div class="logo">
+              <Icon v-if="$slots.context" icon="mdi:dots-vertical" width="24" />
+              <div v-else class="logo">
                 <Icon
                   width="20"
                   height="20"
@@ -252,6 +264,7 @@ onMounted(() => {
                 <span class="logo-text">Trip Scheduler</span>
               </div>
               <Icon
+                v-if="!$slots.context"
                 icon="mdi:chevron-down"
                 class="logo-chevron"
                 :class="{ 'is-open': isNavMenuOpen }"
@@ -259,7 +272,28 @@ onMounted(() => {
             </button>
           </template>
 
-          <div class="nav-menu-content">
+          <div v-if="$slots.context" class="trip-menu">
+            <div class="trip-menu-account">
+              <DropdownMenuItem class="trip-menu-item" @select="openAccount">
+                <Icon icon="mdi:account-circle-outline" />
+                {{ appStore.auth.isAuthenticated ? 'Профиль' : 'Войти' }}
+              </DropdownMenuItem>
+              <ThemePopover />
+            </div>
+            <DropdownMenuItem
+              v-for="item in navItems"
+              :key="item.id"
+              class="trip-menu-item"
+              :aria-current="isItemActive(item) ? 'location' : undefined"
+              @select="handleNavigation(item)"
+            >
+              <Icon :icon="item.icon" />
+              {{ item.label }}
+              <Icon v-if="isItemActive(item)" class="trip-menu-check" icon="mdi:check" />
+            </DropdownMenuItem>
+          </div>
+
+          <div v-else class="nav-menu-content">
             <div class="nav-grid">
               <button
                 v-for="item in navItems"
@@ -287,11 +321,11 @@ onMounted(() => {
         </KitDropdown>
       </div>
 
-      <div class="header-center">
+      <div v-if="!$slots.context" class="header-center">
         <slot name="center" />
       </div>
 
-      <div class="header-right">
+      <div v-if="!$slots.context" class="header-right">
         <ThemePopover />
 
         <div class="vr" />
@@ -845,6 +879,95 @@ onMounted(() => {
       margin: 4px;
       gap: 4px;
     }
+  }
+}
+
+.header .header-content.has-context {
+  display: flex;
+  gap: 4px;
+  background: color-mix(in srgb, var(--bg-primary-color) 94%, transparent);
+
+  .header-left {
+    margin: 0;
+    width: 44px;
+    flex-shrink: 0;
+  }
+
+  .logo-wrapper {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    color: var(--fg-primary-color);
+    border: 0;
+    box-shadow: none;
+    border-radius: 50%;
+
+    &.is-open,
+    &:focus-visible {
+      background: var(--bg-secondary-color);
+    }
+  }
+}
+
+:global(.kit-dropdown-content.trip-dropdown-menu) {
+  width: min(224px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid var(--border-secondary-color);
+  border-radius: 16px;
+  box-shadow: var(--s-l);
+}
+
+.trip-menu-account {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-secondary-color);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+
+  :deep(.util-btn) {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+}
+
+.trip-menu-item {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: 500 0.9375rem/1.3 var(--font-base);
+  color: var(--fg-primary-color);
+  cursor: pointer;
+  outline: none;
+
+  :deep(svg) {
+    font-size: 20px;
+    color: var(--fg-secondary-color);
+  }
+
+  &[aria-current] {
+    color: var(--fg-accent-color);
+    background: color-mix(in srgb, currentColor 8%, transparent);
+
+    :deep(svg) {
+      color: inherit;
+    }
+  }
+
+  &[data-highlighted],
+  &:active {
+    background: var(--bg-hover-color);
+  }
+
+  .trip-menu-check {
+    margin-left: auto;
+    font-size: 17px;
   }
 }
 </style>

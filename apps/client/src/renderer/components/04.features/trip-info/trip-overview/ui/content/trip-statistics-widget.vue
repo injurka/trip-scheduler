@@ -123,8 +123,8 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
         </div>
       </div>
       <div class="seal" aria-hidden="true">
-        <span>★ TRAVEL ★</span>
-        <Icon icon="mdi:earth" />
+        <span>Travel</span>
+        <Icon icon="mdi:airplane" />
         <span>{{ startDate.slice(0, 4) }}</span>
       </div>
     </header>
@@ -269,21 +269,49 @@ h2 {
   color: var(--fg-secondary-color);
 }
 .seal {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
   width: 96px;
-  aspect-ratio: 1;
-  padding: 9px 0;
+  height: 96px;
+  padding: 14px 0;
   box-sizing: border-box;
-  border: 4px double;
+  border: 2px solid;
   border-radius: 50%;
-  transform: rotate(12deg);
-  opacity: 0.8;
-  font-weight: bold;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  rotate: -10deg;
+  opacity: 0.85;
+  font-weight: 700;
   font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0.4em;
+    border: 1px dashed;
+    border-radius: inherit;
+    opacity: 0.65;
+  }
+
   svg {
-    font-size: 34px;
+    font-size: 3.2em;
+    rotate: 45deg;
+  }
+
+  span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+
+    &::before,
+    &::after {
+      content: '';
+      width: 0.6em;
+      border-top: 1px solid;
+    }
   }
 }
 .refresh {
@@ -512,8 +540,10 @@ footer {
     position: absolute;
     top: 0;
     right: 0;
-    transform: scale(0.72) rotate(12deg);
-    transform-origin: top right;
+    width: 70px;
+    height: 70px;
+    padding: 10px 0;
+    font-size: 8px;
   }
   .dates {
     margin-top: 12px;

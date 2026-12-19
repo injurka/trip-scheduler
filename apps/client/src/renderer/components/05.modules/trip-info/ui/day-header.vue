@@ -4,8 +4,11 @@ import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitMarkdownViewer } from '~/components/01.kit/kit-markdown-viewer'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { TripCommentsWidget } from '~/components/04.features/trip-info/trip-comments'
 import { lazyComponent } from '~/shared/lib/lazy-component'
+import { CommentParentType } from '~/shared/types/models/comment'
 
+const { smAndDown } = useDisplay()
 const store = useModuleStore(['plan', 'ui'])
 
 const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
@@ -74,6 +77,11 @@ function handleScrollToActivity(activityId: string) {
           </span>
           <Icon :icon="isVisualizerOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'" class="toggle-chevron" />
         </KitBtn>
+        <TripCommentsWidget
+          v-if="smAndDown"
+          :parent-id="selectedDay.id"
+          :parent-type="CommentParentType.DAY"
+        />
       </div>
 
       <KitMarkdownViewer
@@ -354,6 +362,22 @@ function handleScrollToActivity(activityId: string) {
     .day-description {
       margin-top: 3px;
     }
+  }
+}
+@include media-down(md) {
+  .day-header__meta {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .comments-widget {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .toggle-text {
+    display: none;
   }
 }
 </style>
