@@ -126,6 +126,7 @@ class RoutingService {
   ): Promise<CalculatedRoute> {
     try {
       const data = await this.fetchRoute(url, signal)
+      signal?.throwIfAborted()
       const route = data.routes?.[0]
 
       if (data.code !== 'Ok' || !route)
@@ -154,7 +155,11 @@ class RoutingService {
   /**
    * Расчет маршрута между точками с защитой от race conditions и отравления кэша
    */
-  async calculateRoute(waypoints: WaypointInput[], mode: RoutingTransportMode = 'foot', routeId?: string): Promise<CalculatedRoute> {
+  async calculateRoute(waypoints: WaypointInput[], mode: RoutingTransportMode = 'foot', request?: string | AbortSignal): Promise<CalculatedRoute> {
+    const routeId = typeof request === 'string' ? request : undefined
+    const externalSignal = typeof request === 'string' ? undefined : request
+    externalSignal?.throwIfAborted()
+
     const coords = waypoints.map(w => this.normalizeCoords(w))
 
     if (coords.length < 2) {
@@ -182,7 +187,7 @@ class RoutingService {
       }
     }
 
-    const signal = this.createRouteSignal(routeId)
+    const signal = externalSignal ?? this.createRouteSignal(routeId)
     const url = this.getRouteUrl(coords, mode)
 
     try {

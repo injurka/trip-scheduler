@@ -3,14 +3,16 @@ import type { useGeolocationMap } from '~/components/03.domain/trip-info/geoloca
 import type { ActivitySectionGeolocation, MapPoint, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import { Icon } from '@iconify/vue'
-import { useFullscreen, useMediaQuery } from '@vueuse/core'
+import { useFullscreen, useMediaQuery, useStorage } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
+import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { useCurrentLocationRoute } from '~/components/03.domain/trip-info/geolocation-section/composables/use-current-location-route'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { timeToMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType } from '~/shared/types/models/activity'
+import { useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
 import { TripMapDetailsItem } from './details'
 import TripMapSidebarItem from './trip-map-sidebar-item.vue'
 
@@ -35,6 +37,7 @@ const props = defineProps<Props>()
 
 const isSmallScreen = useMediaQuery('(max-width: 1200px)')
 const isLargeScreen = useMediaQuery('(min-width: 1920px)')
+const useRoadRoutes = useStorage('trip-map:road-routes', true)
 
 const mapSectionWrapperRef = ref<HTMLElement | null>(null)
 
@@ -80,6 +83,15 @@ const allPoints = computed(() => allGeoSections.value.flatMap(s => s.section.poi
 const allRoutes = computed(() => allGeoSections.value.flatMap(s => s.section.routes.map(r => ({ ...r, dayId: s.dayId }))))
 const filteredPoints = computed(() => selectedDayId.value === 'all' ? allPoints.value : allPoints.value.filter(p => p.dayId === selectedDayId.value))
 const filteredRoutes = computed(() => selectedDayId.value === 'all' ? allRoutes.value : allRoutes.value.filter(r => r.dayId === selectedDayId.value))
+
+const {
+  displayRoutes: geolocationMapRoutes,
+  isRouting,
+  hasResolvedRoutes,
+  hasUnresolvedRoutes,
+  isOnline,
+} = useTripMapRoadRoutes(filteredRoutes, useRoadRoutes)
+
 const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap((day, dayIndex) => {
   if (selectedDayId.value !== 'all' && day.id !== selectedDayId.value)
     return []
@@ -162,7 +174,15 @@ const geolocationMapPoints = computed<MapPoint[]>(() => {
   return [...filteredPoints.value, ...routePoints]
 })
 const selectedPoint = computed(() => geolocationMapPoints.value.find(point => point.id === selectedItemId.value))
-const geolocationMapRoutes = computed<MapRoute[]>(() => filteredRoutes.value)
+const routingStatus = computed(() => {
+  if (isRouting.value)
+    return 'Строим маршруты…'
+
+  if (hasUnresolvedRoutes.value)
+    return isOnline.value ? 'Для линий пунктиром доступны только точки' : 'Маршруты по дорогам загрузятся при подключении'
+
+  return ''
+})
 
 function withRouteColor(point: MapPoint, route: MapRoute): MapPoint {
   return { ...point, style: { ...point.style, color: getRouteColor(route) } }
@@ -330,6 +350,19 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 @click="isSidebarVisible = false"
               />
             </div>
+            <div class="sidebar-routing">
+              <label class="road-route-switch">
+                <span>По дорогам и тропам</span>
+                <KitSwitch v-model="useRoadRoutes" size="sm" />
+              </label>
+              <div v-if="routingStatus" class="routing-note" role="status">
+                {{ routingStatus }}
+              </div>
+              <div v-if="hasResolvedRoutes" class="routing-note">
+                © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+                · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Исправить карту</a>
+              </div>
+            </div>
             <div class="sidebar-content">
               <div v-if="timelineActivities.length > 0" class="timeline-list">
                 <section v-for="activity in timelineActivities" :key="activity.id" class="timeline-activity">
@@ -372,6 +405,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
         />
 
         <GeolocationMap
+          class="trip-map-canvas"
           :is-loading="false"
           :points="geolocationMapPoints"
           :routes="geolocationMapRoutes"
@@ -475,6 +509,10 @@ function focusOnItem(item: MapPoint | MapRoute) {
   flex: 1;
   background-color: var(--bg-primary-color);
   overflow: hidden;
+}
+
+.trip-map-canvas {
+  isolation: isolate;
 }
 
 .sidebar {
@@ -588,6 +626,27 @@ function focusOnItem(item: MapPoint | MapRoute) {
     background-color: var(--border-primary-color);
     border-radius: 4px;
   }
+}
+
+.sidebar-routing {
+  padding: 8px 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-secondary-color);
+}
+
+.road-route-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.routing-note {
+  margin-top: 4px;
+  color: var(--fg-secondary-color);
+  font-size: 0.75rem;
 }
 
 .timeline-list {
