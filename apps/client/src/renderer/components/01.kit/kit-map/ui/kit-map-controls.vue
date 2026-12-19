@@ -1,63 +1,27 @@
 <script setup lang="ts">
-import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { MapLayerOption } from '../models/types'
+import type { TilePreset } from '~/shared/lib/maps/tile-presets'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitDropdown } from '~/components/01.kit/kit-dropdown'
-import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
-import { useAppSettingsStore } from '~/shared/store/app-settings.store'
+import KitMapLayerMenu from './kit-map-layer-menu.vue'
 
 interface Props {
-  mapInstance: MapLibreMap | null
+  presets?: TilePreset[]
+  selectedPresetId?: string
+  portalTarget?: HTMLElement
   layers?: MapLayerOption[]
   activeLayerId?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   layers: () => [],
 })
 const emit = defineEmits<{
+  (e: 'preset', id: string): void
+  (e: 'configure'): void
   (e: 'zoomIn'): void
   (e: 'zoomOut'): void
   (e: 'update:activeLayerId', id: string): void
 }>()
-
-const appSettingsStore = useAppSettingsStore()
-
-const isTileSettingsOpen = ref(false)
-
-const dropDownLayers = computed(() => {
-  return [
-    ...props.layers.map(l => ({
-      value: l.id,
-      label: l.id === 'custom' && appSettingsStore.customTileName ? appSettingsStore.customTileName : l.label,
-      icon: l.icon,
-    })),
-    {
-      value: 'configure_custom',
-      label: 'Настроить свои тайлы...',
-      icon: 'mdi:cog-outline',
-    },
-  ]
-})
-
-function handleTileApplied(sourceId: 'custom' | 'maptilerStreets') {
-  emit('update:activeLayerId', sourceId)
-}
-function handleLayerSelect(val: unknown) {
-  if (val === 'configure_custom') {
-    isTileSettingsOpen.value = true
-
-    return
-  }
-
-  if (val === 'custom' && !appSettingsStore.customTileUrl) {
-    isTileSettingsOpen.value = true
-
-    return
-  }
-
-  emit('update:activeLayerId', val as string)
-}
 </script>
 
 <template>
@@ -85,29 +49,27 @@ function handleLayerSelect(val: unknown) {
     </div>
 
     <div v-if="layers.length > 0" class="control-group layer-group">
-      <KitDropdown
-        :items="dropDownLayers"
-        :model-value="activeLayerId"
-        align="end"
-        @update:model-value="handleLayerSelect"
+      <KitMapLayerMenu
+        :layers="layers"
+        :active-layer-id="activeLayerId"
+        :presets="presets"
+        :selected-preset-id="selectedPresetId"
+        :portal-target="portalTarget"
+        @select="emit('update:activeLayerId', $event)"
+        @preset="emit('preset', $event)"
+        @configure="emit('configure')"
       >
-        <template #trigger>
-          <KitBtn
-            variant="text"
-            color="secondary"
-            icon="mdi:layers-outline"
-            size="sm"
-            class="map-btn single"
-            title="Слои карты"
-          />
-        </template>
-      </KitDropdown>
+        <KitBtn
+          variant="text"
+          color="secondary"
+          icon="mdi:layers-outline"
+          size="sm"
+          class="map-btn single"
+          title="Слои карты"
+          aria-label="Слои карты"
+        />
+      </KitMapLayerMenu>
     </div>
-
-    <CustomTileSettingsDialog
-      v-model="isTileSettingsOpen"
-      @applied="handleTileApplied"
-    />
   </div>
 </template>
 

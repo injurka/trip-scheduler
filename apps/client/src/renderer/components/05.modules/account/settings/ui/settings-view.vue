@@ -10,7 +10,6 @@ import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { KitTabs } from '~/components/01.kit/kit-tabs'
-import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
 import { NavigationBack } from '~/components/02.shared/navigation-back/index'
 import { resolveApiUrl } from '~/shared/lib/url'
 import { usePrivateOsrm } from '~/shared/services/geo/routing-provider'
@@ -62,7 +61,6 @@ const {
   unlinkProvider,
 } = useProfileSettings()
 
-const isCustomTileModalOpen = ref(false)
 const avatarInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const cropperRef = ref<InstanceType<typeof Cropper> | null>(null)
@@ -346,7 +344,7 @@ function applyCrop() {
                 color="primary"
                 size="sm"
                 icon="mdi:cog-outline"
-                @click="isCustomTileModalOpen = true"
+                @click="appSettingsStore.openTileSettings()"
               >
                 Настроить тайлы
               </KitBtn>
@@ -392,7 +390,7 @@ function applyCrop() {
                       color="secondary"
                       size="sm"
                       icon="mdi:pencil-outline"
-                      @click="isCustomTileModalOpen = true"
+                      @click="appSettingsStore.openTileSettings()"
                     >
                       {{ appSettingsStore.customMapTilerKey ? 'Изменить' : 'Добавить' }}
                     </KitBtn>
@@ -422,7 +420,7 @@ function applyCrop() {
                       color="secondary"
                       size="sm"
                       icon="mdi:pencil-outline"
-                      @click="isCustomTileModalOpen = true"
+                      @click="appSettingsStore.openTileSettings()"
                     >
                       {{ appSettingsStore.customTileUrl ? 'Изменить' : 'Подключить' }}
                     </KitBtn>
@@ -431,8 +429,6 @@ function applyCrop() {
               </div>
             </div>
           </div>
-
-          <CustomTileSettingsDialog v-model="isCustomTileModalOpen" />
         </template>
 
         <!-- Вкладка 3: Безопасность -->

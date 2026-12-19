@@ -6,6 +6,7 @@ import * as maplibregl from 'maplibre-gl'
 // воркер падает с 404 (карта не рендерится).
 import maplibreModuleWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { isAppOnline, onlineFetch } from '~/shared/lib/connectivity'
+import { readTilePreferences, resolveTilePresets } from './maps/tile-presets'
 
 let workerUrlReady: Promise<void> = Promise.resolve()
 
@@ -85,46 +86,18 @@ export function getEffectiveMapTilerKey(): string {
   return MAPTILER_KEY
 }
 
+function getSelectedTilePreset() {
+  const preferences = readTilePreferences()
+
+  return resolveTilePresets(preferences).find(item => item.id === preferences.selectedId)
+}
+
 export function getCustomTileUrl(): string {
-  if (typeof window !== 'undefined') {
-    const raw = localStorage.getItem('app-settings-custom-tile-url')
-
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw)
-
-        if (typeof parsed === 'string' && parsed.trim())
-          return parsed.trim()
-      }
-      catch {
-        if (raw.trim())
-          return raw.trim()
-      }
-    }
-  }
-
-  return ''
+  return getSelectedTilePreset()?.url ?? ''
 }
 
 export function getCustomTileName(): string {
-  if (typeof window !== 'undefined') {
-    const raw = localStorage.getItem('app-settings-custom-tile-name')
-
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw)
-
-        if (typeof parsed === 'string' && parsed.trim())
-          return parsed.trim()
-      }
-      catch {
-        if (raw.trim())
-          return raw.trim()
-      }
-    }
-  }
-
-  return 'Пользовательские тайлы'
+  return getSelectedTilePreset()?.name ?? 'Свои тайлы'
 }
 
 export function createCustomRasterStyle(tileUrl: string, name = 'Custom Tiles'): StyleSpecification {
@@ -220,7 +193,8 @@ export const OSM_STYLE: StyleSpecification = {
 }
 
 function getCustomMapStyle(): string | StyleSpecification {
-  const customUrl = getCustomTileUrl()
+  const preset = getSelectedTilePreset()
+  const customUrl = preset?.url
 
   if (!customUrl)
     return OSM_STYLE
@@ -232,7 +206,7 @@ function getCustomMapStyle(): string | StyleSpecification {
     return customUrl
 
   // Растровый XYZ шаблон
-  return createCustomRasterStyle(customUrl, getCustomTileName())
+  return createCustomRasterStyle(customUrl, preset.name)
 }
 
 function getMapTilerStyle(id: TileSourceId, key: string): string {

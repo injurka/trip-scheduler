@@ -2,8 +2,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { TileSourceId } from '../../../../../shared/lib/map-styles-sources'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitDropdown } from '~/components/01.kit/kit-dropdown'
-import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
+import KitMapLayerMenu from '~/components/01.kit/kit-map/ui/kit-map-layer-menu.vue'
 import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 import { TILE_SOURCES } from '../../../../../shared/lib/map-styles-sources'
 
@@ -30,39 +29,10 @@ const emit = defineEmits<{
 }>()
 
 const appSettingsStore = useAppSettingsStore()
-const isTileSettingsOpen = ref(false)
+const layers = Object.entries(TILE_SOURCES).map(([id, { label, icon }]) => ({ id, label, icon }))
 
-const tillerItems = computed(() => [
-  ...Object.entries(TILE_SOURCES).map(([id, { label, icon }]) => ({
-    value: id,
-    label: id === 'custom' && appSettingsStore.customTileName ? appSettingsStore.customTileName : label,
-    icon,
-  })),
-  {
-    value: 'configure_custom',
-    label: 'Настроить свои тайлы...',
-    icon: 'mdi:cog-outline',
-  },
-])
-
-function handleTileSourceSelect(selected: unknown) {
-  if (selected === 'configure_custom') {
-    isTileSettingsOpen.value = true
-
-    return
-  }
-
-  if (selected === 'custom' && !appSettingsStore.customTileUrl) {
-    isTileSettingsOpen.value = true
-
-    return
-  }
-
-  emit('setTileSource', selected as TileSourceId)
-}
-
-function handleTileSettingsApplied(sourceId: unknown) {
-  emit('setTileSource', sourceId as TileSourceId)
+function selectLayer(id: string) {
+  emit('setTileSource', id as TileSourceId)
 }
 
 function zoomIn() {
@@ -112,26 +82,23 @@ function zoomOut() {
         @click="emit('fitBounds')"
       />
     </div>
-    <KitDropdown
-      :model-value="appSettingsStore.activeTileSource"
-      :items="tillerItems"
+    <KitMapLayerMenu
+      :active-layer-id="appSettingsStore.activeTileSource"
+      :layers="layers"
+      :presets="appSettingsStore.tilePresets"
+      :selected-preset-id="appSettingsStore.selectedPreset?.id"
       :portal-target="portalTarget"
-      @update:model-value="handleTileSourceSelect"
+      @select="selectLayer"
+      @preset="appSettingsStore.applyTilePreset"
+      @configure="appSettingsStore.openTileSettings(portalTarget)"
     >
-      <template #trigger>
-        <KitBtn
-          variant="outlined"
-          color="secondary"
-          icon="mdi:layers-outline"
-          aria-label="Слои карты"
-        />
-      </template>
-    </KitDropdown>
-
-    <CustomTileSettingsDialog
-      v-model="isTileSettingsOpen"
-      @applied="handleTileSettingsApplied"
-    />
+      <KitBtn
+        variant="outlined"
+        color="secondary"
+        icon="mdi:layers-outline"
+        aria-label="Слои карты"
+      />
+    </KitMapLayerMenu>
     <KitBtn
       v-if="withFullscreenControl !== false"
       variant="outlined"

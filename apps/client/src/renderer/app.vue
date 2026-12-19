@@ -3,6 +3,7 @@ import { useHead, useSeoMeta } from '@vueuse/head'
 import { ConfigProvider } from 'reka-ui'
 import { AppUpdatePrompt } from '~/components/02.shared/app-update-prompt'
 import { ConfirmDialogManager } from '~/components/02.shared/confirm-dialog-manager'
+import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
 import { ReloadPrompt } from '~/components/02.shared/reload-prompt'
 import { ToastManager } from '~/components/02.shared/toast-manager'
 import { useKeyboardAwareLayout } from '~/shared/composables/use-keyboard-aware-layout'
@@ -130,6 +131,7 @@ onMounted(async () => {
     <ToastManager />
 
     <ConfirmDialogManager />
+    <CustomTileSettingsDialog />
     <OfflineProgressDialog />
   </ConfigProvider>
 </template>

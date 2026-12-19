@@ -5,178 +5,100 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { useToast } from '~/shared/composables/use-toast'
+import { personalTileId } from '~/shared/lib/maps/tile-presets'
 import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 
-interface Props {
-  modelValue: boolean
-}
-
-interface TilePreset {
-  id: string
-  name: string
-  url: string
-  icon: string
-  badge?: string
-}
-
-const props = defineProps<Props>()
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void
-  (e: 'applied', sourceId: 'custom' | 'maptilerStreets'): void
-}>()
-
-const appSettingsStore = useAppSettingsStore()
+const settings = useAppSettingsStore()
 const toast = useToast()
+const selectedId = ref('')
+const localUrl = ref('')
+const localName = ref('')
+const localKey = ref('')
 
-const TILE_PRESETS: TilePreset[] = [
-  {
-    id: 'carto-voyager',
-    name: 'CARTO Voyager (Туризм)',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-    icon: 'mdi:map-outline',
-    badge: 'Популярно',
-  },
-  {
-    id: 'esri-satellite',
-    name: 'Esri Satellite (Спутник)',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    icon: 'mdi:satellite-variant',
-    badge: 'HD',
-  },
-  {
-    id: 'opentopomap',
-    name: 'OpenTopoMap (Топография)',
-    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-    icon: 'mdi:image-filter-hdr',
-  },
-  {
-    id: 'esri-topo',
-    name: 'Esri Topo (Рельеф)',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-    icon: 'mdi:terrain',
-  },
-  {
-    id: 'carto-light',
-    name: 'CARTO Positron (Светлая)',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-    icon: 'mdi:white-balance-sunny',
-  },
-  {
-    id: 'carto-dark',
-    name: 'CARTO Dark (Тёмная)',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-    icon: 'mdi:weather-night',
-  },
-  {
-    id: 'esri-street',
-    name: 'Esri Street (Дороги)',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    icon: 'mdi:road',
-  },
-  {
-    id: 'osm-de',
-    name: 'OSM Standard',
-    url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-    icon: 'mdi:map-marker-path',
-  },
-  {
-    id: 'osm-hot',
-    name: 'OSM Humanitarian (HOT)',
-    url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-    icon: 'mdi:heart-pulse',
-  },
-]
-const localKey = ref(appSettingsStore.customMapTilerKey || '')
-const localUrl = ref(appSettingsStore.customTileUrl || '')
-const localName = ref(appSettingsStore.customTileName || 'Пользовательская карта')
-
-watch(() => props.modelValue, (isOpen) => {
+watch(() => settings.tileSettingsOpen, (isOpen) => {
   if (isOpen) {
-    localKey.value = appSettingsStore.customMapTilerKey || ''
-    localUrl.value = appSettingsStore.customTileUrl || ''
-    localName.value = appSettingsStore.customTileName || 'Пользовательская карта'
+    localKey.value = settings.customMapTilerKey
+    selectPreset(settings.selectedPreset?.id ?? personalTileId)
+  }
+  else {
+    saveChanges()
+    settings.tileSettingsTarget = undefined
   }
 })
 
-function close() {
-  emit('update:modelValue', false)
-}
-function selectPreset(preset: TilePreset, instant = false) {
+function selectPreset(id: string) {
+  const preset = settings.tilePresets.find(item => item.id === id)
+
+  if (!preset)
+    return
+
+  selectedId.value = preset.id
   localUrl.value = preset.url
   localName.value = preset.name
-
-  if (instant) {
-    handleSave(true)
-  }
 }
-function handleSave(applyCustom = true) {
-  const cleanKey = localKey.value.trim()
-  const cleanUrl = localUrl.value.trim()
-  const cleanName = localName.value.trim() || 'Пользовательская карта'
 
-  appSettingsStore.customMapTilerKey = cleanKey
-  appSettingsStore.customTileUrl = cleanUrl
-  appSettingsStore.customTileName = cleanName
+function saveChanges() {
+  const preset = settings.tilePresets.find(item => item.id === selectedId.value)
+  const url = localUrl.value.trim()
+  const name = localName.value.trim()
 
-  if (cleanUrl) {
-    appSettingsStore.activeTileSource = 'custom'
-  }
-  else if (cleanKey) {
-    appSettingsStore.activeTileSource = 'maptilerStreets'
-  }
+  settings.customMapTilerKey = localKey.value.trim()
 
-  toast.success('Настройки тайлов сохранены')
-  close()
-
-  if (applyCustom && cleanUrl) {
-    emit('applied', 'custom')
-  }
-  else if (applyCustom && cleanKey) {
-    emit('applied', 'maptilerStreets')
-  }
+  if (preset && (url !== preset.url || name !== preset.name))
+    settings.saveTileSettings(preset.id, { url, name })
 }
-function handleReset() {
-  localKey.value = ''
-  localUrl.value = ''
-  localName.value = 'Пользовательская карта'
-  appSettingsStore.customMapTilerKey = ''
-  appSettingsStore.customTileUrl = ''
-  appSettingsStore.customTileName = 'Пользовательская карта'
-  appSettingsStore.activeTileSource = 'maptilerStreets'
-  toast.info('Настройки тайлов сброшены на стандартные')
-  close()
-  emit('applied', 'maptilerStreets')
+
+function switchPreset(id: string) {
+  saveChanges()
+  selectPreset(id)
+}
+
+function applyPreset() {
+  saveChanges()
+
+  if (!localUrl.value.trim())
+    return
+
+  settings.applyTilePreset(selectedId.value)
+  settings.tileSettingsOpen = false
+}
+
+function resetPreset() {
+  settings.saveTileSettings(selectedId.value)
+  selectPreset(selectedId.value)
+  toast.info('Настройки этой карты сброшены')
 }
 </script>
 
 <template>
   <KitDialogWithClose
-    :visible="modelValue"
+    v-model:visible="settings.tileSettingsOpen"
+    :portal-target="settings.tileSettingsTarget"
     title="Настройка тайлов и карт"
-    class="custom-tile-dialog"
-    @update:visible="emit('update:modelValue', $event)"
   >
     <div class="dialog-body">
       <p class="dialog-desc">
-        Выберите готовый пресет из каталога или укажите собственный источник растровых/векторных тайлов.
+        URL и название сохраняются автоматически для каждой карты.
       </p>
 
       <!-- Каталог пресетов -->
       <div class="form-group">
         <label class="group-label">
           <Icon icon="mdi:view-grid-outline" class="label-icon" />
-          <span>Каталог популярных пресетов карт</span>
+          <span>Карты</span>
         </label>
 
         <div class="presets-grid">
           <button
-            v-for="preset in TILE_PRESETS"
+            v-for="preset in settings.tilePresets"
             :key="preset.id"
             type="button"
             class="preset-card"
-            :class="{ 'is-active': localUrl === preset.url }"
-            @click="selectPreset(preset)"
-            @dblclick="selectPreset(preset, true)"
+            :class="{ 'is-active': selectedId === preset.id }"
+            :aria-pressed="selectedId === preset.id"
+            :title="preset.name"
+            @click="switchPreset(preset.id)"
+            @dblclick="applyPreset"
           >
             <div class="preset-card-leading">
               <Icon :icon="preset.icon" class="preset-icon" />
@@ -185,13 +107,13 @@ function handleReset() {
                 <span v-if="preset.badge" class="preset-badge">{{ preset.badge }}</span>
               </div>
             </div>
-            <div class="preset-check" :class="{ 'is-visible': localUrl === preset.url }">
+            <div class="preset-check" :class="{ 'is-visible': selectedId === preset.id }">
               <Icon icon="mdi:check-circle" />
             </div>
           </button>
         </div>
         <span class="group-hint">
-          Кликните по пресету для выбора или дважды для немедленного применения.
+          Двойной клик сразу применяет карту. Быстрый выбор доступен в меню слоёв.
         </span>
       </div>
 
@@ -199,12 +121,14 @@ function handleReset() {
       <div class="form-group">
         <label class="group-label">
           <Icon icon="mdi:web" class="label-icon" />
-          <span>URL пользовательских тайлов / Style JSON</span>
+          <span>URL тайлов или Style JSON</span>
         </label>
         <KitInput
           v-model="localUrl"
+          aria-label="URL тайлов"
           placeholder="https://{s}.tile.example.com/{z}/{x}/{y}.png или ссылка на style.json"
           size="sm"
+          @change="saveChanges"
         />
         <span class="group-hint">
           Поддерживаются растровые XYZ-шаблоны (с <code>{z}</code>, <code>{x}</code>, <code>{y}</code>) и прямые ссылки на MapLibre/Mapbox <code>style.json</code>.
@@ -212,15 +136,17 @@ function handleReset() {
       </div>
 
       <!-- Название источника -->
-      <div v-if="localUrl" class="form-group">
+      <div class="form-group">
         <label class="group-label">
           <Icon icon="mdi:format-title" class="label-icon" />
           <span>Название карты в меню</span>
         </label>
         <KitInput
           v-model="localName"
+          aria-label="Название карты в меню"
           placeholder="Моя карта"
           size="sm"
+          @change="saveChanges"
         />
       </div>
 
@@ -232,11 +158,14 @@ function handleReset() {
         </label>
         <KitInput
           v-model="localKey"
+          type="password"
+          aria-label="Ключ MapTiler"
           placeholder="Например: aBcDeF1234567890..."
           size="sm"
+          @change="saveChanges"
         />
         <span class="group-hint">
-          Снимает лимиты на загрузку детальных карт (Улицы, Природа, Спутник, 3D-рельеф). Получить ключ можно бесплатно на <a href="https://cloud.maptiler.com" target="_blank" rel="noopener">maptiler.com</a>.
+          Один ключ для всех карт MapTiler. Получить ключ можно на <a href="https://cloud.maptiler.com" target="_blank" rel="noopener">maptiler.com</a>.
         </span>
       </div>
 
@@ -246,27 +175,28 @@ function handleReset() {
           variant="subtle"
           color="secondary"
           size="sm"
-          @click="handleReset"
+          @click="resetPreset"
         >
-          Сбросить
+          Сбросить карту
         </KitBtn>
         <div class="spacer" />
         <KitBtn
           variant="outlined"
           color="secondary"
           size="sm"
-          @click="close"
+          @click="settings.tileSettingsOpen = false"
         >
-          Отмена
+          Закрыть
         </KitBtn>
         <KitBtn
           variant="solid"
           color="primary"
           size="sm"
           icon="mdi:check"
-          @click="handleSave(true)"
+          :disabled="!localUrl.trim()"
+          @click="applyPreset"
         >
-          Сохранить и применить
+          Применить
         </KitBtn>
       </div>
     </div>
@@ -274,15 +204,11 @@ function handleReset() {
 </template>
 
 <style scoped lang="scss">
-.custom-tile-dialog {
-  max-width: 600px;
-}
-
 .dialog-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 4px 0;
+  padding: 4px 6px;
 }
 
 .dialog-desc {
@@ -342,17 +268,8 @@ function handleReset() {
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 8px;
   margin-top: 4px;
-  max-height: 230px;
+  max-height: 244px;
   overflow-y: auto;
-  padding-right: 2px;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: var(--border-secondary-color);
-    border-radius: 2px;
-  }
 }
 
 .preset-card {
@@ -365,18 +282,28 @@ function handleReset() {
   border-radius: var(--r-s, 8px);
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
   user-select: none;
+
+  &:first-child {
+    grid-column: 1 / -1;
+  }
 
   &:hover {
     background: var(--bg-hover-color);
     border-color: var(--fg-accent-color);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -3px;
+  }
+
   &.is-active {
     background: rgba(var(--fg-accent-color-rgb, 67, 99, 216), 0.12);
     border-color: var(--fg-accent-color);
-    box-shadow: 0 0 0 1px var(--fg-accent-color);
 
     .preset-name {
       color: var(--fg-accent-color);
@@ -443,6 +370,7 @@ function handleReset() {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
   margin-top: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--border-secondary-color);

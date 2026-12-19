@@ -302,8 +302,12 @@ onUnmounted(() => {
 
     <KitMapControls
       v-model:active-layer-id="activeLayerId"
-      :map-instance="mapInstance"
       :layers="availableLayers"
+      :presets="customLayers ? undefined : appSettingsStore.tilePresets"
+      :selected-preset-id="appSettingsStore.selectedPreset?.id"
+      :portal-target="isFullscreen ? mapWrapperRef ?? undefined : undefined"
+      @preset="appSettingsStore.applyTilePreset"
+      @configure="appSettingsStore.openTileSettings(isFullscreen ? mapWrapperRef ?? undefined : undefined)"
       @zoom-in="zoomIn"
       @zoom-out="zoomOut"
     />

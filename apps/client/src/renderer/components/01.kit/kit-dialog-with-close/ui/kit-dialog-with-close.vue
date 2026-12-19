@@ -14,6 +14,7 @@ import { computed, useId, watch } from 'vue'
 import { useDialogHistory } from '../composables/use-dialog-history'
 
 interface Props {
+  portalTarget?: HTMLElement
   maxWidth?: number
   title?: string
   icon?: string
@@ -25,6 +26,7 @@ interface Props {
 }
 
 const {
+  portalTarget,
   maxWidth = 700,
   title,
   icon,
@@ -100,7 +102,7 @@ useDialogHistory(dialogId, visible, {
 
 <template>
   <DialogRoot v-model:open="visible">
-    <DialogPortal>
+    <DialogPortal :to="portalTarget">
       <DialogOverlay class="dialog-overlay" />
       <DialogContent
         class="dialog-content-wrapper"
