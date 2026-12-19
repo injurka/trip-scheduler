@@ -860,6 +860,7 @@ function scrollToTop() {
   .main-navigation {
     flex-wrap: nowrap;
     gap: 8px;
+    margin-bottom: 16px;
 
     .navigation-wrapper {
       flex: 1;
@@ -987,7 +988,7 @@ button.current-section {
   font: inherit;
 }
 @include media-down(sm) {
-  .trip-info-divider {
+  .main .trip-info-divider {
     display: none;
   }
   .main:has(.trip-actions) {

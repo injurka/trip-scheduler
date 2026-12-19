@@ -420,13 +420,23 @@ onKeyStroke('Escape', (e) => {
     overflow: hidden;
 
     @include media-down(sm) {
+      padding-top: var(--safe-area-inset-top, 0px);
+      padding-bottom: var(--safe-area-inset-bottom, 0px);
       padding-right: calc(2px + var(--safe-area-inset-right, 0px));
       padding-left: calc(2px + var(--safe-area-inset-left, 0px));
     }
 
     .divider-with-action {
       flex-shrink: 0;
-      margin-bottom: 0px;
+      margin: 0;
+
+      @include media-down(sm) {
+        .view-mode-controls.right {
+          position: static;
+          align-self: flex-end;
+          transform: none;
+        }
+      }
 
       &::before {
         display: none;
@@ -453,6 +463,10 @@ onKeyStroke('Escape', (e) => {
         overscroll-behavior: contain;
         padding-left: 8px;
         padding-bottom: 32px;
+
+        @include media-down(sm) {
+          padding-bottom: 0;
+        }
 
         &::-webkit-scrollbar {
           width: 6px;
@@ -896,12 +910,27 @@ onKeyStroke('Escape', (e) => {
     padding: 0;
   }
   .plan-view .view-mode-controls {
+    .mode-group {
+      gap: 8px;
+    }
+
     .whats-next-toggle-btn,
     .fullscreen-toggle-btn,
     .collapse-all-btn,
-    :deep(.kit-btn) {
-      min-width: 44px;
-      min-height: 44px;
+    .kit-btn {
+      position: relative;
+      min-width: 36px;
+      min-height: 36px;
+
+      // Сохраняем область нажатия 44 × 44 px.
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: 44px;
+        height: 44px;
+        transform: translate(-50%, -50%);
+      }
     }
   }
   .card-actions :deep(.kit-btn) {

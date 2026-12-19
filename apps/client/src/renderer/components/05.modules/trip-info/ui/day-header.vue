@@ -339,7 +339,7 @@ function handleScrollToActivity(activityId: string) {
 }
 @include media-down(sm) {
   .day-header {
-    margin: 4px 0 8px;
+    margin: 12px 0 16px;
     .day-header__inner {
       padding: 10px 12px;
       gap: 5px;

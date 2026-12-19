@@ -2,6 +2,7 @@
 import type { FinancesSectionContent } from '../models/types'
 import { Icon } from '@iconify/vue'
 import { parseDate } from '@internationalized/date'
+import { useResizeObserver, useScroll } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { vRipple } from '~/shared/directives/ripple'
 import { useFinancesSection } from '../composables'
@@ -63,6 +64,11 @@ const {
 const initialExpense = ref<NonNullable<Props['quickExpense']>>()
 const selectedDashboardCategory = ref<string | null>(null)
 const transactionFormVisibleBeforeCategoryManager = ref(false)
+const categoryPills = ref<HTMLElement | null>(null)
+
+const { arrivedState: categoryEdges, measure: measureCategories } = useScroll(categoryPills, {
+  observe: { mutation: true },
+})
 
 const dashboardCategory = computed(() => spendingByCategory.value.find(category => category.id === selectedDashboardCategory.value))
 const dashboardCategoryTransactions = computed(() => filteredTransactions.value.filter(tx => (tx.categoryId || 'cat-other') === dashboardCategory.value?.id))
@@ -162,6 +168,8 @@ function resetAllFilters() {
   toggleCategoryFilter(null)
   dateFilter.value = { start: null, end: null }
 }
+
+useResizeObserver(categoryPills, measureCategories)
 </script>
 
 <template>
@@ -282,7 +290,11 @@ function resetAllFilters() {
 
       <!-- Строка 2: Категории расходов и быстрые фильтры -->
       <div class="category-filters-row">
-        <div class="category-filter-pills">
+        <div
+          ref="categoryPills"
+          class="category-filter-pills"
+          :class="{ 'fade-left': !categoryEdges.left, 'fade-right': !categoryEdges.right }"
+        >
           <!-- Все категории -->
           <button
             v-ripple
@@ -845,6 +857,21 @@ function resetAllFilters() {
         scrollbar-width: none;
         scroll-behavior: smooth;
         overscroll-behavior-x: contain;
+        mask-image: linear-gradient(
+          to right,
+          transparent,
+          black var(--fade-left, 0px),
+          black calc(100% - var(--fade-right, 0px)),
+          transparent
+        );
+
+        &.fade-left {
+          --fade-left: 24px;
+        }
+
+        &.fade-right {
+          --fade-right: 24px;
+        }
 
         &::-webkit-scrollbar {
           display: none;
