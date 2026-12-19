@@ -6,6 +6,7 @@ import draggable from 'vuedraggable'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitTabs } from '~/components/01.kit/kit-tabs'
 import { useBookingSection } from '../composables'
+import BookingJump from './booking-jump.vue'
 import AttractionCard from './cards/attraction-card.vue'
 import CarCard from './cards/car-card.vue'
 import FlightCard from './cards/flight-card.vue'
@@ -143,35 +144,18 @@ onMounted(() => {
 
     <div v-if="bookings.length > 0 && tabItems.length > 0" class="tabs-container">
       <nav v-if="activeTimelineEntries.length || nextTimelineEntry" class="timeline-navigation" aria-label="Актуальные бронирования">
-        <KitBtn
+        <BookingJump
           v-for="entry in activeTimelineEntries"
           :key="entry.id"
-          icon="mdi:play-circle-outline"
-          variant="outlined"
-          class="jump-active"
-          :aria-label="`Перейти к текущему бронированию: ${entry.sublabel || entry.booking.title || entry.label}`"
-          :title="entry.sublabel || entry.booking.title || entry.label"
+          :entry="entry"
+          active
           @click="navigateToEntry(entry.id)"
-        >
-          <span class="jump-label">
-            <span class="jump-action">Перейти к текущему</span>
-            <span class="jump-title">{{ entry.sublabel || entry.booking.title || entry.label }}</span>
-          </span>
-        </KitBtn>
-        <KitBtn
+        />
+        <BookingJump
           v-if="nextTimelineEntry"
-          icon="mdi:skip-next-circle-outline"
-          variant="outlined"
-          class="jump-next"
-          :aria-label="`Перейти к следующему бронированию: ${nextTimelineEntry.sublabel || nextTimelineEntry.booking.title || nextTimelineEntry.label}`"
-          :title="nextTimelineEntry.sublabel || nextTimelineEntry.booking.title || nextTimelineEntry.label"
+          :entry="nextTimelineEntry"
           @click="navigateToEntry(nextTimelineEntry.id)"
-        >
-          <span class="jump-label">
-            <span class="jump-action">Перейти к следующему</span>
-            <span class="jump-title">{{ nextTimelineEntry.sublabel || nextTimelineEntry.booking.title || nextTimelineEntry.label }}</span>
-          </span>
-        </KitBtn>
+        />
       </nav>
       <KitTabs
         v-model="activeTab"
@@ -213,31 +197,31 @@ onMounted(() => {
                     },
                   ]"
                 >
+                  <div class="timeline-meta">
+                    <span class="timeline-type">{{ entry.label }}</span>
+                    <time v-if="entry.time" :datetime="`${entry.date}T${entry.time}`">{{ entry.time }}</time>
+                    <span v-else-if="entry.booking.type === 'hotel' && entry.date">Заезд</span>
+                    <span v-else-if="entry.date">Время не указано</span>
+                    <span v-if="entry.sublabel" class="timeline-sublabel">{{ entry.sublabel }}</span>
+                    <div
+                      v-if="timelineConflictMap[entry.id]?.length"
+                      class="timeline-conflicts"
+                    >
+                      <span
+                        v-for="(warning, wIdx) in timelineConflictMap[entry.id]"
+                        :key="`${entry.id}-warn-${wIdx}`"
+                        class="timeline-conflict-badge"
+                        :class="`is-${warning.severity}`"
+                      >
+                        <Icon icon="mdi:alert-outline" />
+                        <span>{{ warning.message }}</span>
+                      </span>
+                    </div>
+                  </div>
                   <div class="timeline-marker" aria-hidden="true">
                     <Icon :icon="entry.icon" />
                   </div>
                   <div class="timeline-content">
-                    <div class="timeline-meta">
-                      <span class="timeline-type">{{ entry.label }}</span>
-                      <time v-if="entry.time" :datetime="`${entry.date}T${entry.time}`">{{ entry.time }}</time>
-                      <span v-else-if="entry.booking.type === 'hotel' && entry.date">Заезд</span>
-                      <span v-else-if="entry.date">Время не указано</span>
-                      <span v-if="entry.sublabel" class="timeline-sublabel">{{ entry.sublabel }}</span>
-                      <div
-                        v-if="timelineConflictMap[entry.id]?.length"
-                        class="timeline-conflicts"
-                      >
-                        <span
-                          v-for="(warning, wIdx) in timelineConflictMap[entry.id]"
-                          :key="`${entry.id}-warn-${wIdx}`"
-                          class="timeline-conflict-badge"
-                          :class="`is-${warning.severity}`"
-                        >
-                          <Icon icon="mdi:alert-outline" />
-                          <span>{{ warning.message }}</span>
-                        </span>
-                      </div>
-                    </div>
                     <Component
                       :is="getCardComponent(entry.booking.type)"
                       :booking="entry.booking"
@@ -371,56 +355,6 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-
-  .jump-active {
-    color: var(--fg-success-color);
-    border-color: var(--fg-success-color);
-  }
-
-  .jump-next {
-    color: var(--fg-info-color);
-    border-color: var(--fg-info-color);
-  }
-
-  :deep(.kit-btn) {
-    flex: 1 1 240px;
-    min-width: 0;
-    max-width: 100%;
-    height: auto;
-    min-height: 46px;
-    text-align: left;
-    justify-content: flex-start;
-  }
-
-  :deep(.kit-btn-content) {
-    min-width: 0;
-    width: 100%;
-  }
-
-  :deep(.kit-btn-icon) {
-    flex-shrink: 0;
-  }
-
-  .jump-label {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    gap: 2px;
-  }
-
-  .jump-action {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .jump-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 400;
-    color: var(--fg-secondary-color);
-    font-size: 0.8rem;
-  }
 }
 
 .timeline-day {
@@ -514,23 +448,29 @@ onMounted(() => {
   padding: 0;
   margin: 0;
   gap: 1.25rem;
+}
+
+.timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--timeline-rail-width) minmax(0, 1fr);
+  column-gap: var(--timeline-gap);
 
   &::before {
     content: '';
     position: absolute;
-    z-index: 0;
     top: -1.25rem;
-    bottom: 2rem;
+    bottom: 0;
     left: calc(var(--timeline-rail-width) / 2 - 1px);
     width: 2px;
     background: var(--border-secondary-color);
   }
-}
 
-.timeline-item {
-  display: grid;
-  grid-template-columns: var(--timeline-rail-width) minmax(0, 1fr);
-  gap: var(--timeline-gap);
+  &:last-child::before {
+    grid-row: 1 / 2;
+    bottom: calc(-1 * var(--timeline-rail-width) / 2);
+  }
+
   --timeline-tone: #94a3b8;
 
   &.timeline-tone-flight {
@@ -570,7 +510,8 @@ onMounted(() => {
 .timeline-marker {
   position: relative;
   z-index: 1;
-  margin-top: 1.75rem;
+  grid-row: 2;
+  margin-top: 0.3rem;
   color: var(--timeline-tone);
   background: var(--bg-secondary-color);
   border-color: color-mix(in srgb, var(--timeline-tone) 40%, var(--border-secondary-color));
@@ -621,6 +562,9 @@ onMounted(() => {
 }
 
 .timeline-meta {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -707,7 +651,7 @@ onMounted(() => {
   }
 
   .timeline-marker {
-    margin-top: 1.95rem;
+    margin-top: 0.55rem;
     font-size: 0.95rem;
     box-shadow: 0 0 0 3px var(--bg-primary-color);
   }

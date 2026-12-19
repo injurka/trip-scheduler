@@ -387,7 +387,7 @@ function formatDuration(ms: number) {
 <style scoped lang="scss">
 .card-content {
   display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 1.5fr) minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   padding: 0.5rem 0;
@@ -403,7 +403,7 @@ function formatDuration(ms: number) {
   .station {
     font-size: 1rem;
     font-weight: 500;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .date {
     font-size: 0.8rem;
@@ -427,19 +427,24 @@ function formatDuration(ms: number) {
   color: var(--fg-tertiary-color);
   background-color: var(--bg-tertiary-color);
   padding: 2px 8px;
-  margin-bottom: 4px;
   border-radius: var(--r-full);
 }
 
 .route-line {
   width: 100%;
-  height: 2px;
-  background-color: var(--fg-tertiary-color);
+  height: 1.5rem;
+  background: linear-gradient(
+      to right,
+      currentColor calc(50% - 1rem),
+      transparent calc(50% - 1rem) calc(50% + 1rem),
+      currentColor calc(50% + 1rem)
+    )
+    center / 100% 2px no-repeat;
+  color: var(--fg-tertiary-color);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  margin: 8px 0;
 
   &::before,
   &::after {
@@ -463,8 +468,8 @@ function formatDuration(ms: number) {
 
 .route-icon {
   color: var(--fg-tertiary-color);
-  background-color: var(--bg-secondary-color);
-  padding: 0 4px;
+  display: flex;
+  align-items: center;
   font-size: 1.2rem;
 }
 
@@ -523,12 +528,8 @@ function formatDuration(ms: number) {
     border: 1px solid var(--border-secondary-color);
     box-shadow: var(--s-l);
     margin: 8px 0;
-    padding: 16px 16px 8px 8px;
+    padding: 12px;
     border-radius: var(--r-l);
-
-    .route-icon {
-      background-color: var(--bg-primary-color);
-    }
   }
 
   .span-2 {
