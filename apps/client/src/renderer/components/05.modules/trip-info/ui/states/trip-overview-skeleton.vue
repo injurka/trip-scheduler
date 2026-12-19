@@ -120,6 +120,11 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+
+  @include media-down(md) {
+    padding-top: 0;
+    gap: 1rem;
+  }
 }
 
 .overview-banner-skeleton {
@@ -134,7 +139,7 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
   box-sizing: border-box;
 
   @include media-down(md) {
-    min-height: 360px;
+    min-height: 380px;
   }
 }
 
@@ -170,6 +175,7 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 }
 
 .status-line-skeleton {
+  min-width: 0;
   display: flex;
   gap: 8px;
 }

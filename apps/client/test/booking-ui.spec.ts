@@ -5,6 +5,7 @@ import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import BookingSection from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'
 import BookingDateTimeField from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/shared/booking-date-time-field.vue'
+import TripInfoSkeleton from '../src/renderer/components/05.modules/trip-info/ui/states/trip-info-skeleton.vue'
 import { TripsHubKey } from '../src/renderer/components/05.modules/trips-hub/composables'
 import TripCard from '../src/renderer/components/05.modules/trips-hub/ui/list-trip/trip-card/card-item.vue'
 
@@ -63,6 +64,14 @@ afterEach(() => {
 })
 
 describe('booking section with real UI components', () => {
+  it('shows the booking timeline skeleton during the initial trip request', () => {
+    const wrapper = mount(TripInfoSkeleton, { props: { sectionQuery: 'bookings', readonly: true } })
+    wrappers.push(wrapper)
+    expect(wrapper.find('.booking-summary').exists()).toBe(true)
+    expect(wrapper.find('.booking-entry').exists()).toBe(true)
+    expect(wrapper.find('.generic-section-skeleton').exists()).toBe(false)
+  })
+
   it('highlights active/next cards and keeps their status text visible in the markup', () => {
     const wrapper = renderBookings()
     expect(wrapper.find('[data-entry-id="active"] .booking-card').classes()).toContain('highlight-active')
@@ -79,7 +88,7 @@ describe('booking section with real UI components', () => {
     await vi.advanceTimersByTimeAsync(1000)
     await flushPromises()
     expect(wrapper.find('.bookings-timeline').exists()).toBe(false)
-    const jump = wrapper.find('button[aria-label="Перейти к следующему бронированию: next"]')
+    const jump = wrapper.find('button[aria-label^="Перейти к следующему бронированию: next"]')
     expect(jump.exists()).toBe(true)
     await jump.trigger('click')
     await vi.advanceTimersByTimeAsync(1000)
@@ -94,8 +103,8 @@ describe('booking section with real UI components', () => {
     const wrapper = renderBookings()
     const tabs = wrapper.findComponent({ name: 'KitTabs' })
     tabs.vm.$emit('beforeLeave')
-    await wrapper.find('button[aria-label="Перейти к текущему бронированию: active"]').trigger('click')
-    await wrapper.find('button[aria-label="Перейти к следующему бронированию: next"]').trigger('click')
+    await wrapper.find('button[aria-label^="Перейти к текущему бронированию: active"]').trigger('click')
+    await wrapper.find('button[aria-label^="Перейти к следующему бронированию: next"]').trigger('click')
     expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled()
     tabs.vm.$emit('afterEnter')
     await nextTick()

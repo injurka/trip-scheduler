@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 
 interface Props {
+  loading: boolean
   activeId: string
   hasDays: boolean
   today: boolean
@@ -37,7 +39,13 @@ const moreActive = computed(() => !actions.value.some(item => item.id === props.
 </script>
 
 <template>
-  <nav class="trip-actions" aria-label="Разделы путешествия">
+  <div v-if="loading" class="trip-actions" aria-hidden="true">
+    <div v-for="i in 5" :key="i" class="action-placeholder">
+      <KitSkeleton width="22px" height="22px" border-radius="7px" />
+      <KitSkeleton width="38px" height="10px" />
+    </div>
+  </div>
+  <nav v-else class="trip-actions" aria-label="Разделы путешествия">
     <button
       v-for="item in actions"
       :key="item.id"
@@ -70,6 +78,15 @@ const moreActive = computed(() => !actions.value.some(item => item.id === props.
   border-top: 1px solid var(--border-secondary-color);
   box-shadow: var(--s-m);
   z-index: 20;
+
+  .action-placeholder {
+    display: grid;
+    flex: 1;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    height: 48px;
+  }
 
   button {
     flex: 1 1 auto;

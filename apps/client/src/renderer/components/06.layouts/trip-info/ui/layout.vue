@@ -56,7 +56,7 @@ const directSectionThemeColors: Record<string, string> = {
 }
 const isDesktop = mdAndUp
 
-const compactHeader = computed(() => layout.isMobile.value && !!plan.trip && !isTripLoading.value && !fetchError.value)
+const compactHeader = computed(() => layout.isMobile.value && (isTripLoading.value || (!!plan.trip && !fetchError.value)))
 const dayId = computed(() => route.query.day as string)
 const isMapView = computed(() => route.query.section === 'map')
 const isNotesView = computed(() => {
@@ -144,7 +144,11 @@ function scrollToTop() {
       >
         <Icon icon="mdi:arrow-left" />
       </button>
+      <div v-if="isTripLoading" class="trip-heading-placeholder">
+        <KitSkeleton width="78%" height="18px" />
+      </div>
       <button
+        v-else
         type="button"
         class="trip-heading"
         :aria-label="`${plan.trip?.title} — открыть разделы`"
@@ -155,8 +159,11 @@ function scrollToTop() {
         {{ plan.trip?.title }}
       </button>
       <OfflineBanner />
+      <div v-if="isTripLoading" class="trip-tool">
+        <KitSkeleton width="22px" height="22px" border-radius="50%" />
+      </div>
       <button
-        v-if="canEdit"
+        v-else-if="canEdit"
         class="trip-tool"
         type="button"
         :class="{ 'is-editing': !ui.isViewMode }"
@@ -333,6 +340,7 @@ function scrollToTop() {
 
     <QuickActions
       v-if="compactHeader && !isMapView && !isNotesView && !ui.isMemoriesTrackPlayerOpen && !ui.isDaysPanelOpen"
+      :loading="isTripLoading"
       :active-id="layout.activeTabId.value"
       :has-days="!!plan.days.length"
       :today="!!layout.today.value"
@@ -1071,6 +1079,11 @@ button.current-section {
     background: var(--bg-secondary-color);
     color: var(--fg-accent-color);
   }
+}
+
+.trip-heading-placeholder {
+  flex: 1;
+  min-width: 0;
 }
 
 .trip-heading {

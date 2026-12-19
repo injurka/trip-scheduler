@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
+import TripBookingsSkeleton from './trip-bookings-skeleton.vue'
 import TripDocumentsSkeleton from './trip-documents-skeleton.vue'
 import TripGenericSectionSkeleton from './trip-generic-section-skeleton.vue'
 import TripMapSkeleton from './trip-map-skeleton.vue'
@@ -137,6 +138,7 @@ const { smAndDown: isMobile } = useDisplay()
     </div>
   </div>
 
+  <TripBookingsSkeleton v-else-if="sectionQuery === 'bookings'" />
   <TripNotesSkeleton v-else-if="sectionQuery === 'notes'" />
   <TripMapSkeleton v-else-if="sectionQuery === 'map'" />
   <TripDocumentsSkeleton v-else-if="sectionQuery === 'documents'" :readonly="readonly" />
@@ -167,10 +169,6 @@ const { smAndDown: isMobile } = useDisplay()
     align-items: center;
     gap: 16px;
   }
-
-  // .right-controls-skeleton {
-  //   width: 30%;
-  // }
 
   .day-info-skeleton {
     display: flex;
@@ -284,6 +282,27 @@ const { smAndDown: isMobile } = useDisplay()
   :deep(.skeleton) {
     border: 2px dashed var(--border-secondary-color) !important;
     background: transparent !important;
+  }
+}
+
+@include media-down(sm) {
+  .controls-skeleton {
+    min-height: 54px;
+    gap: 8px;
+  }
+
+  .divider-skeleton {
+    display: none;
+  }
+
+  .day-header-skeleton {
+    padding: 12px;
+    margin: 12px 0 16px;
+  }
+
+  .activities-list-skeleton {
+    padding-left: 20px;
+    gap: 24px;
   }
 }
 </style>

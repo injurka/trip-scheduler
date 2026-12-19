@@ -109,10 +109,10 @@ function openDay(day: string, view = 'plan') {
       <small v-if="spent">Сегодня оплачено · {{ spent }}</small>
     </template>
     <template v-else-if="finished">
-      <div class="summary-label">
+      <div class="summary-label" :class="{ 'is-on-cover': plan.trip?.status === 'completed' }">
         <Icon icon="mdi:check-circle-outline" /> Поездка завершена
       </div>
-      <div class="actions">
+      <div class="recap-actions">
         <KitBtn
           size="sm"
           variant="text"
@@ -178,7 +178,8 @@ function openDay(day: string, view = 'plan') {
     }
   }
 
-  .actions {
+  .recap-actions {
+    display: flex;
     gap: 4px;
   }
 }
@@ -216,47 +217,58 @@ small {
 .cache {
   justify-self: start;
 }
-@include media-down(sm) {
+@include media-down(md) {
   .trip-focus.is-finished {
     flex-direction: column;
     align-items: stretch;
 
-    padding: 12px;
-    gap: 12px;
-    background: var(--bg-secondary-color);
-    border: 1px solid var(--border-secondary-color);
-
+    .is-on-cover,
     .detail {
       display: none;
     }
+  }
 
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
-      gap: 8px;
-    }
+  .recap-actions {
+    align-items: center;
+    gap: 0;
+    padding: 3px;
+    background: var(--bg-secondary-color);
+    border: 1px solid var(--border-secondary-color);
+    border-radius: var(--r-m);
 
-    .actions :deep(.kit-btn) {
+    :deep(.kit-btn) {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
       height: auto;
-      padding: 10px 4px;
+      padding: 8px 2px;
       color: var(--fg-primary-color);
-      background: rgba(var(--fg-accent-color-rgb), 0.08);
       border-radius: var(--r-s);
       white-space: normal;
     }
 
-    .actions :deep(.kit-btn-content) {
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
+    :deep(.kit-btn-content) {
+      gap: 6px;
     }
 
-    .actions :deep(.kit-btn-icon) {
+    :deep(.kit-btn-icon) {
       color: var(--fg-accent-color);
-      font-size: 20px;
+    }
+
+    &:has(> :nth-child(2))::before {
+      content: '';
+      width: 1px;
+      height: 22px;
+      background: var(--border-secondary-color);
+    }
+
+    > :first-child {
+      order: -1;
     }
   }
+}
 
+@include media-down(sm) {
   .actions :deep(.kit-btn) {
     min-height: 44px;
   }

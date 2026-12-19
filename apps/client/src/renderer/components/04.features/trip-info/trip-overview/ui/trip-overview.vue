@@ -1788,7 +1788,12 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
 
 @include media-down(md) {
   .trip-overview {
+    padding-top: 0;
     gap: 1rem;
+  }
+
+  .trip-focus.is-finished + .overview-banner {
+    order: -1;
   }
   .overview-banner {
     min-height: 380px;
