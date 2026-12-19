@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  test: { environment: 'happy-dom', include: ['test/trip-ui.spec.ts'], maxWorkers: 1 },
+  resolve: { alias: { '~': fileURLToPath(new URL('../src/renderer', import.meta.url)) } },
+  test: { environment: 'happy-dom', include: ['test/trip-ui.spec.ts', 'test/trip-schedule.spec.ts'], maxWorkers: 1 },
 })

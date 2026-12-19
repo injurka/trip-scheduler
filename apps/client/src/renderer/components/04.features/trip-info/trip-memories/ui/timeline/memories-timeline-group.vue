@@ -6,8 +6,8 @@ import { onClickOutside } from '@vueuse/core'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info'
-import { getTagInfo } from '~/components/05.modules/trip-info/lib/helpers'
+import { getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
+import { useModuleStore } from '~/components/04.features/trip-info/composables'
 import MemoriesItem from './memories-timeline-item.vue'
 
 interface TimelineGroup {

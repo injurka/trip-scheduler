@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CalendarDate } from '@internationalized/date'
-import type { IDay } from '~/components/05.modules/trip-info/models/types'
+import type { IDay } from '~/components/03.domain/trip-info/models/types'
 import type { Memory } from '~/shared/types/models/memory'
 import { Icon } from '@iconify/vue'
 import { getLocalTimeZone, parseDate, Time } from '@internationalized/date'
@@ -9,8 +9,8 @@ import { KitImage } from '~/components/01.kit/kit-image'
 import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
 import { CalendarPopover } from '~/components/02.shared/calendar-popover'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { ETripMemoriesKeys } from '~/components/04.features/trip-info/trip-memories/store/trip-memories.store'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
 import { useRequestStatus } from '~/plugins/request'
 import { resolveApiUrl } from '~/shared/lib/url'
 

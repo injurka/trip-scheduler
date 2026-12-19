@@ -16,11 +16,11 @@ import { KitImage } from '~/components/01.kit/kit-image'
 import { KitMarkdownViewer } from '~/components/01.kit/kit-markdown-viewer'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { OfflineDownloadDialog } from '~/components/02.shared/offline-manager'
+import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { ETripPlanKeys } from '~/components/04.features/trip-info/trip-plan/store/trip-plan.store'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { useTripPermissions } from '~/components/05.modules/trip-info/composables/use-trip-permissions'
 import { useRequest, useRequestStatusByPrefix } from '~/plugins/request'
-import { useCurrentTime } from '~/shared/composables/use-current-time'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { vRipple } from '~/shared/directives/ripple'
 import { isMobileApp } from '~/shared/lib/env'
@@ -32,6 +32,7 @@ import { exportToMapsMe } from '../lib/mapsme-export'
 import CountdownWidget from './content/countdown-widget.vue'
 import TripMapWidget from './content/map-widget.vue'
 import StatsWidget from './content/stats-widget.vue'
+import TripFocus from './content/trip-focus.vue'
 import TripStatisticsWidget from './content/trip-statistics-widget.vue'
 import WeatherWidget from './content/weather-widget.vue'
 import {
@@ -59,7 +60,7 @@ const router = useRouter()
 const confirm = useConfirm()
 const toast = useToast()
 const appStore = useAppStore(['auth', 'notif'])
-const now = useCurrentTime()
+const { today } = useTripClock()
 const { canEdit, canDelete } = useTripPermissions()
 const offlineStore = useOfflineStore()
 const moduleStore = useModuleStore(['plan', 'ui'])
@@ -179,11 +180,6 @@ const citiesSummary = computed(() => {
     hasMore: count > 1,
     moreCount: count - 1,
   }
-})
-const today = computed(() => {
-  const date = now.value
-
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 })
 const overviewCalendarDays = computed(() =>
   props.days
@@ -353,7 +349,7 @@ watch([() => props.trip?.id, () => appStore.auth.user?.id], ([tripId, userId]) =
     void appStore.notif.checkTripSubscription(tripId)
 }, { immediate: true })
 
-const isToday = (day: IDay) => day.date?.slice(0, 10) === today.value
+const isToday = (day: IDay) => day.id === today.value?.id
 function formatTag(tag: string): string {
   if (!tag)
     return ''
@@ -475,7 +471,7 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
   if (moduleStore.plan.trip) {
     const fullTripData = {
       ...moduleStore.plan.trip,
-      days: props.days,
+      days: moduleStore.plan.offlineDays,
       sections: props.sections,
     }
     await offlineStore.saveTripForOffline(fullTripData, options)
@@ -485,6 +481,7 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
 
 <template>
   <div v-if="trip" class="trip-overview">
+    <TripFocus :cached="!!isCached" :downloading="!!isDownloading" @download="showOfflineDownloadDialog" />
     <div class="overview-banner">
       <KitImage
         v-if="trip.imageUrl"

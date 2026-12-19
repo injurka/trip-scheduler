@@ -5,18 +5,20 @@ import { onClickOutside } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { SECTION_TYPE_MAP } from '~/components/05.modules/trip-info/composables/use-trip-info-view'
+import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { SECTION_TYPE_MAP, useTripRoute } from '~/components/05.modules/trip-info/composables/use-trip-info-view'
 
 export function useTripInfoLayout() {
-  const store = useModuleStore(['sections', 'plan'])
+  const store = useModuleStore(['sections', 'plan', 'ui'])
+  const { today } = useTripClock()
   const { sortedSections } = storeToRefs(store.sections)
   const confirm = useConfirm()
   const { smAndDown: isMobile } = useDisplay()
   const router = useRouter()
   const route = useRoute()
 
-  const activeTabId = ref<string>('overview')
+  const { tabId: activeTabId } = useTripRoute()
 
   const isDrawerOpen = ref(false)
   const isLayoutDropdownOpen = ref(false)
@@ -45,64 +47,20 @@ export function useTripInfoLayout() {
       icon: section.icon || 'mdi:file-document-outline',
     }))
 
-    return [overviewTab, mapTab, ...sectionTabs]
+    const daysTab = { id: 'daily-route', label: 'По дням', icon: 'mdi:calendar-month-outline' }
+
+    return store.plan.days.length ? [overviewTab, daysTab, mapTab, ...sectionTabs] : [overviewTab, mapTab, ...sectionTabs]
   })
 
-  watchEffect(() => {
-    const sectionQuery = route.query.section as string
-    const dayQuery = route.query.day as string
-
-    if (dayQuery) {
-      activeTabId.value = 'daily-route'
-
-      return
-    }
-
-    if (!sectionQuery) {
-      activeTabId.value = 'overview'
-
-      return
-    }
-
-    if (sectionQuery === 'map') {
-      activeTabId.value = 'trip-map'
-
-      return
-    }
-
-    const sectionBySlug = sortedSections.value.find(s => SECTION_TYPE_MAP[s.type] === sectionQuery)
-
-    if (sectionBySlug) {
-      activeTabId.value = sectionBySlug.id
-
-      return
-    }
-
-    const sectionById = sortedSections.value.find(s => s.id === sectionQuery)
-
-    if (sectionById) {
-      activeTabId.value = sectionById.id
-
-      return
-    }
-
-    activeTabId.value = 'overview'
-  })
-
-  const activeTab = computed(() => {
-    if (activeTabId.value === 'daily-route') {
-      return { id: 'daily-route', label: 'Маршрут по дням', icon: 'mdi:calendar-month-outline' }
-    }
-
-    return tabItems.value.find(item => item.id === activeTabId.value)
-  })
+  const activeTab = computed(() => tabItems.value.find(item => item.id === activeTabId.value)
+    ?? { id: 'missing', label: 'Раздел не найден', icon: 'mdi:file-document-outline' })
 
   const menuItems = computed((): KitDropdownItem[] => {
     const baseItems: KitDropdownItem[] = [
       { value: 'share', label: 'Поделиться', icon: 'mdi:share-variant-outline' },
     ]
 
-    if (activeTab.value && !['daily-route', 'overview', 'trip-map'].includes(activeTab.value.id)) {
+    if (activeTab.value && !['daily-route', 'overview', 'trip-map', 'missing'].includes(activeTab.value.id)) {
       const sectionActions: KitDropdownItem[] = [
         { value: 'edit', label: 'Редактировать', icon: 'mdi:pencil-outline' },
         { value: 'clear', label: 'Очистить', icon: 'mdi:broom' },
@@ -126,6 +84,8 @@ export function useTripInfoLayout() {
     delete currentQuery.day
     delete currentQuery.section
     delete currentQuery.folder
+    delete currentQuery.booking
+    delete currentQuery.view
 
     if (id === 'trip-map') {
       router.push({ query: { ...currentQuery, section: 'map' } })
@@ -134,10 +94,11 @@ export function useTripInfoLayout() {
       router.push({ query: currentQuery })
     }
     else if (id === 'daily-route') {
-      // Маршрут по дням обычно привязан к конкретному дню, если он был выбран ранее,
-      // но если мы просто переключаемся, то логика в компоненте выберет день.
-      // Здесь мы ничего не делаем, так как daily-route обычно не кликабелен из меню как таковой,
-      // но если нужно - можно редиректить на первый день.
+      const last = store.ui.lastDayByTrip[String(route.params.id)]
+      const day = store.plan.days.find(d => d.id === last) ?? today.value ?? store.plan.days[0]
+
+      if (day)
+        void router.push({ query: { ...currentQuery, day: day.id, view: 'plan' } })
     }
     else {
       const section = sortedSections.value.find(s => s.id === id)
@@ -166,7 +127,7 @@ export function useTripInfoLayout() {
   function openEditDialog(targetSectionId?: string) {
     const id = targetSectionId || activeTab.value?.id
 
-    if (!id || ['daily-route', 'overview', 'trip-map'].includes(id))
+    if (!id || ['daily-route', 'overview', 'trip-map', 'missing'].includes(id))
       return
 
     const section = sortedSections.value.find((s: TripSection) => s.id === id)
@@ -197,7 +158,7 @@ export function useTripInfoLayout() {
   }
 
   async function handleClearSection() {
-    if (!activeTab.value || ['daily-route', 'overview', 'trip-map'].includes(activeTab.value.id))
+    if (!activeTab.value || ['daily-route', 'overview', 'trip-map', 'missing'].includes(activeTab.value.id))
       return
 
     const isConfirmed = await confirm({
@@ -212,7 +173,7 @@ export function useTripInfoLayout() {
   }
 
   async function handleDeleteSection() {
-    if (!activeTab.value || ['daily-route', 'overview', 'trip-map'].includes(activeTab.value.id))
+    if (!activeTab.value || ['daily-route', 'overview', 'trip-map', 'missing'].includes(activeTab.value.id))
       return
 
     const isConfirmed = await confirm({

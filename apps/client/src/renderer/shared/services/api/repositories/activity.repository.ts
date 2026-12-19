@@ -5,6 +5,8 @@ import { throttle } from '../lib/decorators'
 import { normalizeActivity } from '../lib/normalize-models'
 
 class ActivityRepository implements IActivityRepository {
+  reschedule: IActivityRepository['reschedule'] = input => trpc.activity.reschedule.mutate(input)
+
   /**
    * Создает новую активность через tRPC мутацию.
    * @param activityData - Данные новой активности.

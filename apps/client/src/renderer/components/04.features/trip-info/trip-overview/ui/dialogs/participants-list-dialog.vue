@@ -10,7 +10,7 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitInput } from '~/components/01.kit/kit-input'
-import { useModuleStore, useTripPermissions } from '~/components/05.modules/trip-info'
+import { useModuleStore, useTripPermissions } from '~/components/04.features/trip-info/composables'
 import { useRequest, useRequestStatus } from '~/plugins/request'
 import { AppRoutePaths } from '~/shared/constants/routes'
 

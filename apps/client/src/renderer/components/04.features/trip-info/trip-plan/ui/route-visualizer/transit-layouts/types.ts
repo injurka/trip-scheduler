@@ -1,4 +1,4 @@
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { BusRide, MetroRide } from '~/shared/types/models/activity'
 
 export type TransitLayoutMode

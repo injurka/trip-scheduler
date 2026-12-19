@@ -1,4 +1,4 @@
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useAppStore } from '~/shared/composables/use-store'
 import { useConnectivity } from '~/shared/lib/connectivity'
 

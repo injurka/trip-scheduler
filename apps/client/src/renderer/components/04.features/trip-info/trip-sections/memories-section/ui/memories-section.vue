@@ -4,7 +4,7 @@ import { onKeyStroke, useIntersectionObserver, useScrollLock } from '@vueuse/cor
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useAppStore } from '~/shared/composables/use-store'
 import { useMemoriesView } from '../composables/use-memories-view'
 import MemoriesFilters from './memories-filters.vue'

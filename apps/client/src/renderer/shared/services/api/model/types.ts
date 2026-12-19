@@ -333,6 +333,7 @@ export interface IDayRepository {
 }
 
 export interface IActivityRepository {
+  reschedule: (input: RouterInput['activity']['reschedule']) => Promise<{ dayId: string }>
   create: (activityData: Omit<Activity, 'id'>) => Promise<Activity>
   update: (activityData: Activity) => Promise<Activity>
   remove: (id: string) => Promise<Activity>

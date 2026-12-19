@@ -1,7 +1,9 @@
 import { addCollection } from '@iconify/vue'
 import { addPluginListener } from '@tauri-apps/api/core'
 import { createHead } from '@vueuse/head'// файл генерируется скриптом
-import iconsBundle from '~/assets/icons-bundle.json'import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan/store/trip-plan.store'
+import iconsBundle from '~/assets/icons-bundle.json'import { useTripSectionsStore } from '~/components/04.features/trip-info/store/trip-info-sections.store'
+import { useDayNotesStore } from '~/components/04.features/trip-info/trip-plan/store/day-notes.store'
+import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan/store/trip-plan.store'
 import { useRequestStore } from '~/plugins/request/store/request.store'
 import { initializeDeepLinks } from '~/shared/lib/deep-link'
 import { isMobileApp, isTauri } from '~/shared/lib/env'
@@ -58,6 +60,11 @@ async function initializeApp() {
   app.directive('image', vImage)
 
   app.use(pinia)
+  app.provide('activeOfflineTrip', () => {
+    const plan = useTripPlanStore(pinia)
+
+    return plan.trip ? { ...plan.trip, days: plan.offlineDays, sections: useTripSectionsStore(pinia).sections } : null
+  })
   app.use(head)
   app.use(requestPlugin, { databaseService })
   app.use(router)
@@ -98,6 +105,7 @@ async function initializeApp() {
 
         requests.$reset()
         useTripPlanStore(pinia).$reset()
+        useDayNotesStore(pinia).$reset()
       }
     }
 

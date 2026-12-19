@@ -1,5 +1,5 @@
 import type { CalculateLayoutOptions, CentralSpineHub, LayoutEdge, LayoutNode, LayoutResult } from './types'
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { PADDING_X, PADDING_Y } from './constants'
 import { computeEdgeBase } from './edges'
 import { estimateColumnNodeWidth, estimateNodeHeight } from './measure'

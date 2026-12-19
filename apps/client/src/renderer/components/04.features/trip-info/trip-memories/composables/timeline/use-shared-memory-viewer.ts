@@ -1,11 +1,11 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { TimelineGroup } from '../../types'
 import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
-import type { CustomImageViewerImageMeta } from '~/components/05.modules/trip-info/lib/helpers'
-import type { IMemory } from '~/components/05.modules/trip-info/models/types'
+import type { CustomImageViewerImageMeta } from '~/components/03.domain/trip-info/lib/helpers'
+import type { IMemory } from '~/components/03.domain/trip-info/models/types'
 import { Time } from '@internationalized/date'
 import { useImageViewer } from '~/components/01.kit/kit-image-viewer'
-import { useModuleStore } from '~/components/05.modules/trip-info'
+import { useModuleStore } from '~/components/04.features/trip-info/composables'
 
 interface UseSharedMemoryViewerProps {
   galleryImages: Ref<ImageViewerImage[]> | ComputedRef<ImageViewerImage[]>

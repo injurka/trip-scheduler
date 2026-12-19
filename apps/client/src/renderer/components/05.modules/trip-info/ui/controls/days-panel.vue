@@ -2,8 +2,8 @@
 import type { Day } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { useCurrentTime } from '~/shared/composables/use-current-time'
+import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useDisplay } from '~/shared/composables/use-display'
 
 interface Props {
@@ -23,17 +23,12 @@ const emit = defineEmits<{
 const { ui } = useModuleStore(['ui'])
 const { mdAndDown } = useDisplay()
 const appStore = useAppStore(['layout'])
-const now = useCurrentTime()
+const { today } = useTripClock()
 
 const { isHeaderVisible } = storeToRefs(appStore.layout)
 const { isDaysPanelPinned, isViewMode } = storeToRefs(ui)
 const { toggleDaysPanelPinned } = ui
 
-const today = computed(() => {
-  const date = now.value
-
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-})
 const calendarDays = computed(() =>
   props.days
     .filter(d => !!d.date)
@@ -44,7 +39,7 @@ const draftDays = computed(() =>
 function parseCalendarDateUtc(date: string): Date {
   return new Date(`${date.slice(0, 10)}T00:00:00Z`)
 }
-const isToday = (day: Day) => day.date?.slice(0, 10) === today.value
+const isToday = (day: Day) => day.id === today.value?.id
 function onSelectDay(dayId: string) {
   emit('selectDay', dayId)
 

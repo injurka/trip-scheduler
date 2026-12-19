@@ -11,7 +11,7 @@ import type {
 import { useDebounceFn } from '@vueuse/core'
 import { v4 as uuidv4 } from 'uuid'
 import { computed, nextTick, ref, watch } from 'vue'
-import { useTripPermissions } from '~/components/05.modules/trip-info/composables/use-trip-permissions'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 
 interface UseChecklistSectionProps {
   section: {

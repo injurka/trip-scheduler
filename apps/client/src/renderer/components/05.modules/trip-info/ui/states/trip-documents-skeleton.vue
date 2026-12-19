@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DocumentsSkeleton } from '~/components/04.features/trip-info/trip-sections/documents-section/ui'
+import DocumentsSkeleton from '~/components/04.features/trip-info/trip-sections/documents-section/ui/documents-skeleton.vue'
 
 interface Props {
   readonly?: boolean

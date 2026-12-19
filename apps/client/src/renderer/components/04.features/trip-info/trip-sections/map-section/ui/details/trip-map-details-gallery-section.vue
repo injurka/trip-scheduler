@@ -5,8 +5,8 @@ import type { TripMedia } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { tripMediaToViewerImage } from '~/components/05.modules/trip-info/lib/helpers'
+import { tripMediaToViewerImage } from '~/components/03.domain/trip-info/lib/helpers'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 
 interface Props {
   section: ActivitySectionGallery

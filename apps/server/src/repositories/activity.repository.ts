@@ -1,13 +1,35 @@
 import type { z } from 'zod'
-import type { CreateActivityInputSchema, UpdateActivityInputSchema } from '~/modules/activity/activity.schemas'
-import { eq } from 'drizzle-orm'
+import type { CreateActivityInputSchema, ScheduleInputSchema, UpdateActivityInputSchema } from '~/modules/activity/activity.schemas'
+import { and, eq } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
+import { measureDbQuery } from '~/lib/db-monitoring'
+import { createTRPCError } from '~/lib/trpc'
 import { db } from '../../db'
 import { activities } from '../../db/schema'
 
 type ActivityInsert = typeof activities.$inferInsert
 
 export const activityRepository = {
+  async reschedule({ dayId, changes }: z.infer<typeof ScheduleInputSchema>) {
+    return measureDbQuery('activities', 'transaction', () => db.transaction(async (tx) => {
+      // Lock in a stable order even if two participants reorder the same day.
+      for (const { id, before, after } of [...changes].sort((a, b) => a.id.localeCompare(b.id))) {
+        const [row] = await tx.update(activities).set(after).where(and(
+          eq(activities.dayId, dayId),
+          eq(activities.id, id),
+          eq(activities.startTime, before.startTime),
+          eq(activities.endTime, before.endTime),
+          eq(activities.status, before.status),
+        )).returning({ id: activities.id })
+
+        if (!row)
+          throw createTRPCError('CONFLICT', 'Расписание изменилось. Обновите день перед повторной попыткой.')
+      }
+
+      return { dayId }
+    }))
+  },
+
   /**
    * Создает новую активность.
    * @param data - Данные для создания активности.

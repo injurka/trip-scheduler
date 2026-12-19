@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import draggable from 'vuedraggable'
 import { KitBtn } from '~/components/01.kit/kit-btn'

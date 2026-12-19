@@ -25,6 +25,7 @@ import { MAX_TRANSACTION_PHOTOS } from '../../models/types'
 interface Props {
   visible: boolean
   transaction: Transaction | null
+  initialExpense?: { date?: string, title: string, sourceActivityId?: string }
   categories: Category[]
   mainCurrency: string
   exchangeRates?: Record<string, number>
@@ -183,10 +184,11 @@ watch(() => props.visible, (isVisible) => {
           photos: props.transaction.photos ? [...props.transaction.photos] : [],
         }
       : {
-          date: todayStr.value,
+          date: props.initialExpense?.date || todayStr.value,
           currency: props.mainCurrency || 'RUB',
           categoryId: null,
-          title: '',
+          title: props.initialExpense?.title || '',
+          sourceActivityId: props.initialExpense?.sourceActivityId,
           amount: '' as unknown as number,
           notes: '',
           photos: [],

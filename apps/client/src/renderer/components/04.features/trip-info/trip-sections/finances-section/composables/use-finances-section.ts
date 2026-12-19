@@ -504,6 +504,9 @@ export function useFinancesSection(props: UseFinancesSectionProps, emit: (event:
   }, { deep: true })
 
   watch([transactions, categories, settings], debouncedUpdate, { deep: true })
+  onBeforeUnmount(() => {
+    void debouncedUpdate.flush()
+  })
 
   return {
     // State

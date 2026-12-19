@@ -10,15 +10,16 @@ import { AppHeader } from '~/components/02.shared/app-header'
 import { BackgroundEffects } from '~/components/02.shared/background-effects'
 import { OfflineBanner } from '~/components/02.shared/offline-banner'
 import { ThemeManager } from '~/components/02.shared/theme-manager'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { TripCommentsWidget } from '~/components/04.features/trip-info/trip-comments'
 import { useModuleStore } from '~/components/05.modules/trip-info'
 import { SECTION_TYPE_MAP } from '~/components/05.modules/trip-info/composables/use-trip-info-view'
-import { useTripPermissions } from '~/components/05.modules/trip-info/composables/use-trip-permissions'
 import { vRipple } from '~/shared/directives/ripple'
 import { CommentParentType } from '~/shared/types/models/comment'
 import { TripSectionType } from '~/shared/types/models/trip'
 import { useTripInfoLayout } from '../composables'
 import EditSectionDialog from './dialogs/edit-section-dialog.vue'
+import QuickActions from './quick-actions.vue'
 
 const layout = useTripInfoLayout()
 const route = useRoute()
@@ -26,10 +27,8 @@ const router = useRouter()
 const {
   plan,
   ui,
-  routeGallery,
-  memories,
   sections,
-} = useModuleStore(['plan', 'ui', 'routeGallery', 'memories', 'sections'])
+} = useModuleStore(['plan', 'ui', 'sections'])
 const { canEdit, isOwner } = useTripPermissions()
 const { mdAndDown, mdAndUp } = useDisplay()
 const toast = useToast()
@@ -86,6 +85,11 @@ const isScrolledPastThreshold = computed(() => {
   return scrollY.value >= threshold
 })
 
+watch([canEdit, () => plan.trip], ([allowed, trip]) => {
+  if (trip && !allowed)
+    ui.setInteractionMode('view')
+}, { immediate: true })
+
 function handleReadOnlyClick() {
   toast.info('Вы не можете редактировать, так как это не ваше путешествие')
 }
@@ -116,14 +120,6 @@ function scrollToTop() {
     behavior: 'smooth',
   })
 }
-
-onBeforeUnmount(() => {
-  plan.reset()
-  memories.reset()
-  sections.reset()
-  routeGallery.reset()
-  ui.reset()
-})
 </script>
 
 <template>
@@ -162,21 +158,25 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <KitTooltip text="Предыдущая секция">
-                <button class="nav-arrow left" @click="layout.navigate('prev')">
+                <button aria-label="Предыдущий раздел" class="nav-arrow left" @click="layout.navigate('prev')">
                   <Icon icon="mdi:chevron-left" />
                 </button>
               </KitTooltip>
 
-              <div v-ripple class="current-section" @click="layout.handleCurrentSectionClick">
+              <button
+                v-ripple
+                type="button"
+                class="current-section"
+                :aria-expanded="layout.isDrawerOpen.value || layout.isLayoutDropdownOpen.value"
+                @click="layout.handleCurrentSectionClick"
+              >
                 <Icon v-if="layout.activeTab.value?.icon" :icon="layout.activeTab.value.icon" class="current-section-icon" />
-                <h1 class="current-section-title">
-                  {{ layout.activeTab.value?.label }}
-                </h1>
+                <span class="current-section-title">{{ layout.activeTab.value?.label }}</span>
                 <Icon icon="mdi:chevron-down" class="chevron-icon" :class="{ 'is-open': layout.isLayoutDropdownOpen.value }" />
-              </div>
+              </button>
 
               <KitTooltip text="Следующая секция">
-                <button class="nav-arrow right" @click="layout.navigate('next')">
+                <button aria-label="Следующий раздел" class="nav-arrow right" @click="layout.navigate('next')">
                   <Icon icon="mdi:chevron-right" />
                 </button>
               </KitTooltip>
@@ -191,6 +191,10 @@ onBeforeUnmount(() => {
                       class="section-item"
                       :class="{ 'is-active': layout.activeTab.value?.id === item.id }"
                       :style="{ '--section-theme-color': getSectionThemeColor(item.id) }"
+                      role="button"
+                      tabindex="0"
+                      @keydown.enter.prevent="layout.selectSection(item.id)"
+                      @keydown.space.prevent="layout.selectSection(item.id)"
                       @click="layout.selectSection(item.id)"
                     >
                       <div class="section-item-icon-wrapper">
@@ -230,6 +234,7 @@ onBeforeUnmount(() => {
               <KitTooltip v-if="canEdit" :text="ui.isViewMode ? 'Перейти в режим редактирования' : 'Перейти в режим просмотра'">
                 <button
                   class="nav-button"
+                  :aria-label="ui.isViewMode ? 'Редактировать' : 'Завершить редактирование'"
                   @click="toggleMode"
                 >
                   <Icon width="18" height="18" :icon="ui.isViewMode ? 'mdi:pencil-outline' : 'mdi:eye-outline'" />
@@ -274,6 +279,10 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <QuickActions
+      v-if="layout.isMobile.value && plan.trip && !isMapView && !isNotesView && !ui.isMemoriesTrackPlayerOpen && !ui.isDaysPanelOpen"
+      @more="layout.isDrawerOpen.value = true"
+    />
     <BackgroundEffects />
     <AppFooter
       v-if="!isMapView && !isNotesView"
@@ -294,6 +303,10 @@ onBeforeUnmount(() => {
         v-ripple
         :class="{ 'is-active': layout.activeTab.value?.id === item.id }"
         :style="{ '--section-theme-color': getSectionThemeColor(item.id) }"
+        role="button"
+        tabindex="0"
+        @keydown.enter.prevent="layout.selectSection(item.id)"
+        @keydown.space.prevent="layout.selectSection(item.id)"
         @click="layout.selectSection(item.id)"
       >
         <div class="sheet-section-icon-wrapper">
@@ -966,5 +979,19 @@ onBeforeUnmount(() => {
 .scroll-top-leave-to {
   opacity: 0;
   transform: translateY(12px) scale(0.9);
+}
+button.current-section {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+@include media-down(sm) {
+  .trip-info-divider {
+    display: none;
+  }
+  .main:has(.trip-actions) {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
 }
 </style>

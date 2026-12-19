@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { IActivity } from '../../models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
+import { EActivityTag } from '~/components/03.domain/trip-info/models/types'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import DayMetaBadges from '~/components/04.features/trip-info/trip-plan/ui/day-meta-badges.vue'
 import DayActivitiesList from '~/components/04.features/trip-info/trip-plan/ui/list.vue'
 import { EActivityStatus } from '~/shared/types/models/activity'
-import { useModuleStore } from '../../composables/use-trip-info-module'
-import { EActivityTag } from '../../models/types'
 
 const store = useModuleStore(['plan', 'ui'])
 

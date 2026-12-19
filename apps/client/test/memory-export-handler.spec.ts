@@ -21,7 +21,7 @@ vi.mock('~/shared/lib/env', () => ({
 }))
 vi.mock('~/shared/lib/url', () => ({ resolveApiUrl: (url: string) => url }))
 vi.mock('~/shared/composables/use-toast', () => ({ useToast: () => mocks }))
-vi.mock('~/components/05.modules/trip-info/composables/use-trip-info-module', () => ({ useModuleStore: mocks.module }))
+vi.mock('~/components/04.features/trip-info/composables/use-trip-info-module', () => ({ useModuleStore: mocks.module }))
 
 const useMemories = defineStore('test-memories', {
   state: () => ({ memoriesForSelectedDay: [] as { image?: TripMedia }[] }),

@@ -22,6 +22,7 @@ interface Props {
     content: BookingSectionContent
   }
   days?: Day[]
+  bookingId?: string
   readonly: boolean
 }
 
@@ -103,6 +104,17 @@ function handleAddBooking(type: BookingType) {
 function getCardComponent(type: Booking['type']) {
   return cardComponents[type]
 }
+
+onMounted(() => {
+  const bookingId = props.bookingId
+
+  if (typeof bookingId === 'string') {
+    const entry = timelineGroups.value.flatMap(group => group.entries).find(item => item.booking.id === bookingId)
+
+    if (entry)
+      navigateToEntry(entry.id)
+  }
+})
 </script>
 
 <template>

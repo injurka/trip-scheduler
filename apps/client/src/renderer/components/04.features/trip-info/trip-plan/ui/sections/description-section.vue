@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ActivitySectionText } from '~/shared/types/models/activity'
 import { KitMarkdownViewer } from '~/components/01.kit/kit-markdown-viewer'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { getDocumentLinkPath } from '~/shared/lib/document-link'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { openExternalUrl } from '~/shared/lib/opener'

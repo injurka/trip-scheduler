@@ -1,7 +1,7 @@
 import type { Memory } from '~/shared/types/models/memory'
 import type { TripMedia } from '~/shared/types/models/trip'
 import { describe, expect, it } from 'vitest'
-import { memoryToViewerImage, tripMediaToViewerImage } from '~/components/05.modules/trip-info/lib/helpers'
+import { memoryToViewerImage, tripMediaToViewerImage } from '~/components/03.domain/trip-info/lib/helpers'
 
 function makeMedia(overrides: Partial<TripMedia> = {}): TripMedia {
   return {

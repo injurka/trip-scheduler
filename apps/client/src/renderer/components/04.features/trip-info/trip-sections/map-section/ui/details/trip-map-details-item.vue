@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Activity, ActivitySection } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
-import { getTagInfo } from '~/components/05.modules/trip-info/lib/helpers'
+import { getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
 import SectionRenderer from './trip-map-details-section-renderer.vue'
 
 interface Props {

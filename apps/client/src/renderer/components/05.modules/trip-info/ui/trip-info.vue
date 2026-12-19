@@ -5,13 +5,12 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
 import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
-import { TripEditInfoDialog } from '~/components/04.features/trip-info/trip-edit-info-dialog'
-import { TripMemoriesView } from '~/components/04.features/trip-info/trip-memories'
-import { DayMetaBadges, TripPlanView } from '~/components/04.features/trip-info/trip-plan'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import DayMetaBadges from '~/components/04.features/trip-info/trip-plan/ui/day-meta-badges.vue'
+import TripPlanView from '~/components/04.features/trip-info/trip-plan/ui/trip-plan-view.vue'
 import { useDisplay } from '~/shared/composables/use-display'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
-import { useModuleStore } from '../composables/use-trip-info-module'
 import { useTripInfoView } from '../composables/use-trip-info-view'
 import SectionRenderer from './content/section-renderer.vue'
 import DayNavigation from './controls/day-navigation.vue'
@@ -32,6 +31,8 @@ const { isOnline } = useConnectivity()
 const { mdAndUp } = useDisplay()
 const { width: windowWidth, height: windowHeight } = useWindowSize()
 
+const TripMemoriesView = lazyComponent(() => import('~/components/04.features/trip-info/trip-memories/ui/trip-memories-view.vue'), { showLoader: true })
+const TripEditInfoDialog = lazyComponent(() => import('~/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue'), { showLoader: true })
 const DayRouteMap = lazyComponent(() => import('./content/day-route-map.vue'))
 const TripOverviewContent = lazyComponent(() => import('./content/trip-overview.vue'))
 const {
@@ -120,7 +121,7 @@ onUnmounted(() => {
           @edit="handleEditTrip"
         />
 
-        <template v-else-if="dayId && !sectionQuery">
+        <template v-else-if="dayId && !sectionQuery && getSelectedDay">
           <DaysControls
             :wrapper-bounding="{
               left: wrapperLeft,
@@ -128,7 +129,7 @@ onUnmounted(() => {
             }"
           />
           <div :key="plan.currentDayId!" class="trip-info-day-view">
-            <KitDivider :is-loading="plan.isLoadingUpdateDay || plan.isLoadingUpdateDay">
+            <KitDivider class="about-day" :is-loading="plan.isLoadingUpdateDay">
               о дне
             </KitDivider>
             <DayHeader />
@@ -288,5 +289,10 @@ onUnmounted(() => {
 .fade-view-enter-from,
 .fade-view-leave-to {
   opacity: 0;
+}
+@include media-down(sm) {
+  .about-day {
+    display: none;
+  }
 }
 </style>

@@ -1,9 +1,12 @@
 import type { RemovableRef } from '@vueuse/core'
-import type { ActiveView, InteractionMode } from '../models/types'
+import type { ActiveView, InteractionMode } from '~/components/03.domain/trip-info/models/types'
 import { useStorage } from '@vueuse/core'
 import { isAppOnline, useConnectivity } from '~/shared/lib/connectivity'
 
 export interface ITripInfoUiState {
+  quickAction: 'note' | 'activity' | null
+  quickExpense: { title: string, date?: string, sourceActivityId?: string } | null
+  lastDayByTrip: Record<string, string>
   isDaysPanelOpen: boolean
   isDaysPanelPinned: boolean
   isAddSectionDialogOpen: boolean
@@ -19,6 +22,9 @@ export interface ITripInfoUiState {
 
 export const useTripInfoUiStore = defineStore('tripInfoUi', {
   state: (): ITripInfoUiState => ({
+    quickAction: null,
+    quickExpense: null,
+    lastDayByTrip: {},
     isDaysPanelOpen: false,
     isDaysPanelPinned: false,
     isAddSectionDialogOpen: false,
@@ -135,6 +141,8 @@ export const useTripInfoUiStore = defineStore('tripInfoUi', {
     },
 
     reset() {
+      this.quickAction = null
+      this.quickExpense = null
       this.isDaysPanelOpen = false
       this.isDaysPanelPinned = false
       this.isParallelPlanView = false

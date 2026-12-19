@@ -19,19 +19,20 @@ import { v4 as uuidv4 } from 'uuid'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { activityTagIcons, activityTagLabels, getTagInfo } from '~/components/05.modules/trip-info/lib/helpers'
-import AddSectionMenu from '~/components/05.modules/trip-info/ui/controls/add-section-menu.vue'
+import { activityTagIcons, activityTagLabels, getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import AddSectionMenu from '~/components/04.features/trip-info/trip-plan/ui/add-section-menu.vue'
 import { useConfirm } from '~/shared/composables/use-confirm'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivitySectionType, EActivityTag } from '~/shared/types/models/activity'
+import { useQuickExpense } from '../../composables/use-quick-expense'
 import { useActivityDiff } from '../composables/use-activity-diff'
-import SelectBookingDialog from './dialogs/select-booking-dialog.vue'
 import LlmActivityEditor from './llm-activity-editor.vue'
 import ActivitySectionRenderer from './sections/section-renderer.vue'
 
 interface ActivityItemProps {
   activity: Activity
+  expenses?: string[]
   draft?: Activity | null
   isFirst: boolean
   isLast: boolean
@@ -57,9 +58,11 @@ const emit = defineEmits<{
 }>()
 
 const confirm = useConfirm()
+const { available, openExpense } = useQuickExpense()
 
 const store = useModuleStore(['ui'])
 
+const SelectBookingDialog = lazyComponent(() => import('./dialogs/select-booking-dialog.vue'))
 const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
 const { isViewMode } = storeToRefs(store.ui)
 const isTimeEditing = ref(false)
@@ -441,10 +444,20 @@ function isSectionExpanded(groupId: string, sectionId: string): boolean {
 function handleInlineEditorBlur() {
   updateActivity({ title: activityTitle.value })
 }
+function handleMenu(action: string) {
+  if (action === 'expense')
+    openExpense(props.activity)
+  else if (action === 'restore')
+    updateActivity({ status: 'none' })
+  else if (action === 'delete')
+    void handleDelete()
+  else
+    isAiEditing.value = !isAiEditing.value
+}
 async function handleDelete() {
   const isConfirmed = await (confirm)({
     title: 'Удалить активность?',
-    description: 'Это действие необратимо. Все секции внутри этой активности будут удалены.',
+    description: 'Вместе с активностью удалятся все её блоки.',
     type: 'danger',
     confirmText: 'Удалить',
   })
@@ -533,10 +546,10 @@ onClickOutside(timeEditorRef, saveTimeChanges)
         </template>
       </div>
       <div class="draft-actions">
-        <button class="draft-action-btn draft-action-btn--discard" @click="handleDiscard">
+        <button aria-label="Отклонить предложение" class="draft-action-btn draft-action-btn--discard" @click="handleDiscard">
           <Icon icon="mdi:close" />
         </button>
-        <button class="draft-action-btn draft-action-btn--accept" @click="handleAccept">
+        <button aria-label="Принять предложение" class="draft-action-btn draft-action-btn--accept" @click="handleAccept">
           <Icon icon="mdi:check" />
         </button>
       </div>
@@ -586,7 +599,7 @@ onClickOutside(timeEditorRef, saveTimeChanges)
           @update:model-value="handleTagUpdate"
         >
           <template #trigger>
-            <button class="tag-chip" :style="{ backgroundColor: tagInfo?.color }">
+            <button :aria-label="tagInfo?.label || 'Выбрать тег'" class="tag-chip" :style="{ backgroundColor: tagInfo?.color }">
               <Icon v-if="tagInfo" :icon="tagInfo.icon" />
               <span class="tag-chip-label">{{ tagInfo ? tagInfo.label : 'Выбрать тег' }}</span>
               <Icon icon="mdi:chevron-down" class="chevron" />
@@ -599,14 +612,21 @@ onClickOutside(timeEditorRef, saveTimeChanges)
         </div>
       </div>
 
-      <button v-if="isReadOnly" class="collapse-toggle-btn" @click="$emit('toggleCollapse')">
+      <button
+        v-if="isReadOnly"
+        class="collapse-toggle-btn"
+        :aria-label="isCollapsed ? 'Развернуть активность' : 'Свернуть активность'"
+        :aria-expanded="!isCollapsed"
+        @click="$emit('toggleCollapse')"
+      >
         <Icon :icon="isCollapsed ? 'mdi:chevron-down' : 'mdi:chevron-up'" />
       </button>
 
-      <div class="activity-controls">
+      <div v-if="!isReadOnly" class="activity-controls">
         <KitTooltip text="Поднять вверх">
           <button
             class="control-btn"
+            aria-label="Поднять вверх"
             :disabled="isFirst"
             @click="$emit('moveUp')"
           >
@@ -616,32 +636,36 @@ onClickOutside(timeEditorRef, saveTimeChanges)
         <KitTooltip text="Опустить вниз">
           <button
             class="control-btn"
+            aria-label="Опустить вниз"
             :disabled="isLast"
             @click="$emit('moveDown')"
           >
             <Icon icon="mdi:arrow-down" />
           </button>
         </KitTooltip>
-        <!-- Кнопка Редактировать с ИИ -->
-        <KitTooltip v-if="!isReadOnly" text="Редактировать с ИИ">
-          <button
-            class="control-btn ai-btn"
-            :class="{ active: isAiEditing }"
-            @click="isAiEditing = !isAiEditing"
-          >
-            <Icon icon="mdi:robot-outline" />
-          </button>
-        </KitTooltip>
-        <KitTooltip text="Удалить активность">
-          <button
-            class="control-btn delete-btn"
-            @click="handleDelete"
-          >
-            <Icon icon="mdi:trash-can-outline" />
-          </button>
-        </KitTooltip>
+        <KitDropdown
+          align="end"
+          :items="[
+            ...(available && !activity.id.startsWith('temp-') ? [{ label: 'Добавить расход', value: 'expense', icon: 'mdi:cash-plus' }] : []),
+            ...(activity.status === 'skipped' ? [{ label: 'Вернуть в план', value: 'restore', icon: 'mdi:undo' }] : []),
+            { label: 'Редактировать с ИИ', value: 'ai', icon: 'mdi:robot-outline' },
+            { label: 'Удалить активность', value: 'delete', icon: 'mdi:trash-can-outline', isDestructive: true },
+          ]"
+          @update:model-value="handleMenu"
+        >
+          <template #trigger>
+            <button type="button" class="control-btn" aria-label="Действия с активностью">
+              <Icon icon="mdi:dots-horizontal" />
+            </button>
+          </template>
+        </KitDropdown>
       </div>
     </div>
+
+    <RouterLink v-if="expenses?.length" class="expense-link" :to="{ query: { section: 'finances' } }">
+      <Icon icon="mdi:wallet-outline" /> {{ expenses.join(' · ') }}
+    </RouterLink>
+    <span v-if="activity.status === 'skipped'" class="expense-link">Пропущено</span>
 
     <!-- Инлайн-редактор изменений через ИИ -->
     <LlmActivityEditor
@@ -793,7 +817,7 @@ onClickOutside(timeEditorRef, saveTimeChanges)
   width: 100%;
   position: relative;
   transition: all 0.3s ease;
-  margin: 32px 0;
+  margin: 24px 0;
 
   /* Draft-mode styles */
   &.is-draft {
@@ -1553,9 +1577,21 @@ onClickOutside(timeEditorRef, saveTimeChanges)
 }
 
 @include media-down(sm) {
+  .activity-item .activity-header {
+    flex-wrap: wrap;
+    .activity-controls .control-btn,
+    .collapse-toggle-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+  .activity-item .draft-banner .draft-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .activity-item:not(.view-mode) .activity-tag-wrapper .tag-chip {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     justify-content: center;
     gap: 0;
@@ -1594,5 +1630,12 @@ onClickOutside(timeEditorRef, saveTimeChanges)
     box-shadow: 0 0 0 0 transparent;
     transform: none;
   }
+}
+.expense-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--fg-secondary-color);
 }
 </style>

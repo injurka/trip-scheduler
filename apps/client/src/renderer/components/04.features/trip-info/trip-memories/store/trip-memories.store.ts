@@ -4,7 +4,7 @@ import type { CreateMemoryInput, Memory, UpdateMemoryInput } from '~/shared/type
 import type { TripMedia } from '~/shared/types/models/trip'
 import { defineStore } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
-import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan'
+import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan/store'
 import { useAbortRequest, useRequest, useRequestStatus, useRequestStore } from '~/plugins/request'
 import { getDatabaseService } from '~/plugins/request/lib/service'
 import { getLocalDate } from '~/shared/lib/date-time'

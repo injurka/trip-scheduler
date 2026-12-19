@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { KitImage } from '~/components/01.kit/kit-image'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { resolveApiUrl } from '~/shared/lib/url'
 
 const store = useModuleStore(['memories', 'ui', 'plan'])

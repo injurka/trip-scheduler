@@ -10,10 +10,10 @@ import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
+import { getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
 import { DayTrackDrawer } from '~/components/04.features/day-track-player'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { ETripMemoriesKeys } from '~/components/04.features/trip-info/trip-memories/store/trip-memories.store'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { getTagInfo } from '~/components/05.modules/trip-info/lib/helpers'
 import { useRequestError } from '~/plugins/request'
 import { useDisplay } from '~/shared/composables/use-display'
 import { useFullscreenBackground } from '~/shared/composables/use-fullscreen-background'
@@ -164,6 +164,13 @@ const playerDayUtc = computed<string | undefined>(() => {
   return DAY_REGEX.test(datePart) ? datePart : undefined
 })
 
+watch(() => ui.quickAction, async (action) => {
+  if (action === 'note' && !ui.isViewMode) {
+    await nextTick()
+    ui.quickAction = null
+    isAddNoteDialogVisible.value = true
+  }
+}, { immediate: true })
 watch(isFullScreen, (val) => {
   isBodyScrollLocked.value = val
   isHtmlScrollLocked.value = val

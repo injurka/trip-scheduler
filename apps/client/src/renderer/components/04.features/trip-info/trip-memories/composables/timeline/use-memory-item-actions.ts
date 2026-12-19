@@ -1,8 +1,8 @@
 import type { MaybeRefOrGetter } from 'vue'
-import type { IMemory } from '~/components/05.modules/trip-info/models/types'
+import type { IMemory } from '~/components/03.domain/trip-info/models/types'
 import { Time } from '@internationalized/date'
 import { toValue } from 'vue'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 
 export function useMemoryItemActions(props: {
   memory: IMemory

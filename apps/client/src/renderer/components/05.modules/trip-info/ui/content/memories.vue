@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { useDropZone } from '@vueuse/core'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { TripMemoriesView } from '~/components/04.features/trip-info/trip-memories'
-import { useModuleStore } from '../../composables/use-trip-info-module'
 
 const { ui, memories } = useModuleStore(['ui', 'memories'])
 const { activeView, isViewMode } = storeToRefs(ui)

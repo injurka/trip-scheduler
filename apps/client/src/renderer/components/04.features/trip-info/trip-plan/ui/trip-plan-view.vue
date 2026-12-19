@@ -1,31 +1,27 @@
 <script setup lang="ts">
-import type { ActivitySectionGeolocation } from '~/components/03.domain/trip-info/geolocation-section/models/types'
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
-import type { ActivitySectionMetro } from '~/shared/types/models/activity'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import { onKeyStroke } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { useDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { useCurrentTime } from '~/shared/composables/use-current-time'
+import { extractActivityLocation, openActivityMapRoute } from '~/components/03.domain/trip-info/lib/activity-location'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useFullscreenBackground } from '~/shared/composables/use-fullscreen-background'
-import { minutesToTime, timeToMinutes } from '~/shared/lib/date-time'
+import { timeToMinutes } from '~/shared/lib/date-time'
 import { lazyComponent } from '~/shared/lib/lazy-component'
-import { openExternalUrl } from '~/shared/lib/opener'
-import { EActivitySectionType, EActivityStatus, EActivityTag } from '~/shared/types/models/activity'
+import { EActivityStatus, EActivityTag } from '~/shared/types/models/activity'
+import { useTripClock } from '../../composables/use-trip-clock'
+import { useTripPermissions } from '../../composables/use-trip-permissions'
 import DayActivitiesList from './list.vue'
 
-interface ActivityLocationSummary {
-  label: string
-  coordsText?: string
-  mapsUrl: string
-}
-
 const { plan, ui } = useModuleStore(['plan', 'ui'])
-const now = useCurrentTime()
+const { schedule } = useTripClock()
+const { canEdit } = useTripPermissions()
 
+const quickOpen = ref(false)
+const QuickActivityDialog = lazyComponent(() => import('./route-visualizer/quick-activity-dialog.vue'))
 const DayNote = lazyComponent(() => import('./day-note.vue'))
 const { getActivitiesForSelectedDay, getSelectedDay, lastDeletedActivity } = storeToRefs(plan)
 const { isViewMode, areAllActivitiesCollapsed, isParallelPlanView } = storeToRefs(ui)
@@ -39,42 +35,10 @@ const hasRenderedPlan = computed(() => isParallelPlanView.value || viewMode.valu
 const allActivityIds = computed(() => getActivitiesForSelectedDay.value.map((a: IActivity) => a.id))
 const allRouteBlocksCollapsed = computed(() => areAllActivitiesCollapsed.value(allActivityIds.value))
 const collapseRouteIcon = computed(() => allRouteBlocksCollapsed.value ? 'mdi:chevron-double-down' : 'mdi:chevron-double-up')
-const isSelectedDayToday = computed(() => {
-  const dayDate = getSelectedDay.value?.date?.slice(0, 10)
-
-  if (!dayDate)
-    return false
-
-  const d = now.value
-  const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
-  return dayDate === todayStr
-})
-const currentMinutes = computed(() => now.value.getHours() * 60 + now.value.getMinutes())
-const currentActivity = computed<IActivity | null>(() => {
-  if (!isSelectedDayToday.value)
-    return null
-
-  return getActivitiesForSelectedDay.value.find((act) => {
-    if (act.status === EActivityStatus.SKIPPED || act.status === EActivityStatus.COMPLETED)
-      return false
-
-    const startMin = timeToMinutes(act.startTime)
-    const rawEndMin = timeToMinutes(act.endTime)
-    const endMin = rawEndMin >= startMin ? rawEndMin : rawEndMin + 24 * 60
-
-    return startMin <= currentMinutes.value && currentMinutes.value < endMin
-  }) ?? null
-})
-const nextActivity = computed<IActivity | null>(() => {
-  const uncompleted = getActivitiesForSelectedDay.value.filter(act => act.status !== EActivityStatus.SKIPPED && act.status !== EActivityStatus.COMPLETED)
-
-  if (isSelectedDayToday.value) {
-    return uncompleted.find(act => timeToMinutes(act.startTime) > currentMinutes.value) ?? null
-  }
-
-  return uncompleted[0] ?? null
-})
+const isSelectedDayToday = computed(() => schedule.value.today)
+const currentMinutes = computed(() => schedule.value.minutes)
+const currentActivity = computed(() => schedule.value.current)
+const nextActivity = computed(() => schedule.value.today ? schedule.value.next : schedule.value.current ? undefined : schedule.value.first)
 const showWhatsNextWidget = computed(() => {
   if (getActivitiesForSelectedDay.value.length === 0)
     return false
@@ -82,17 +46,30 @@ const showWhatsNextWidget = computed(() => {
   if (isWhatsNextPinnedOpen.value)
     return !!(currentActivity.value || nextActivity.value)
 
-  return isSelectedDayToday.value && !isWhatsNextDismissed.value && !!(currentActivity.value || nextActivity.value)
+  return !isWhatsNextDismissed.value && !!(currentActivity.value || (isSelectedDayToday.value && nextActivity.value))
 })
 
 watch(() => getSelectedDay.value?.id, () => {
   isWhatsNextDismissed.value = false
+  quickOpen.value = false
 })
 watchEffect(() => {
   if (isParallelPlanView.value || viewMode.value === 'canvas') {
     hasRenderedCanvas.value = true
   }
 })
+watch(() => ui.quickAction, (action) => {
+  if (action !== 'activity')
+    return
+
+  ui.quickAction = null
+
+  if (ui.isViewMode || plan.hasDraftForDay)
+    return
+
+  setViewMode('template')
+  quickOpen.value = true
+}, { immediate: true })
 
 function formatRelativeMinutes(diffMinutes: number): string {
   const abs = Math.max(0, Math.round(diffMinutes))
@@ -124,44 +101,6 @@ function getNextActivityWaitText(activity: IActivity): string | null {
 
   return `через ${formatRelativeMinutes(wait)}`
 }
-// eslint-disable-next-line complexity
-function extractActivityLocation(activity: IActivity): ActivityLocationSummary | null {
-  const sections = activity.sections || []
-
-  for (const sec of sections) {
-    if (sec.type === EActivitySectionType.GEOLOCATION) {
-      const geo = sec as ActivitySectionGeolocation
-      const point = geo.points?.[0] || geo.routes?.[0]?.points?.[0]
-
-      if (point) {
-        const [lon, lat] = point.coordinates || []
-        const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lon)
-        const coordsText = hasValidCoords ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : undefined
-        const label = point.address || point.comment || geo.title || coordsText || 'Локация на карте'
-        const mapsUrl = hasValidCoords
-          ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`
-
-        return { label, coordsText, mapsUrl }
-      }
-    }
-    else if (sec.type === EActivitySectionType.METRO) {
-      const metro = sec as ActivitySectionMetro
-      const firstRide = metro.rides?.[0]
-
-      if (firstRide?.startStation) {
-        const label = `${firstRide.startStation} → ${firstRide.endStation}`
-
-        return {
-          label,
-          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(firstRide.startStation)}`,
-        }
-      }
-    }
-  }
-
-  return null
-}
 function scrollToActivity(activityId: string) {
   const el = document.getElementById(`activity-${activityId}`)
 
@@ -173,11 +112,6 @@ function scrollToActivity(activityId: string) {
   setTimeout(() => {
     el.classList.remove('highlight-pulse')
   }, 1800)
-}
-function openActivityMapRoute(activity: IActivity) {
-  const loc = extractActivityLocation(activity)
-  const url = loc?.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activity.title)}`
-  void openExternalUrl(url)
 }
 function toggleWhatsNextWidget() {
   if (showWhatsNextWidget.value) {
@@ -206,25 +140,21 @@ function toggleParallelView() {
 function toggleFullScreen() {
   isFullScreen.value = !isFullScreen.value
 }
-function handleAddNewActivity() {
-  if (!getSelectedDay.value)
+function handleAddNewActivity(data: Partial<IActivity>) {
+  const dayId = getSelectedDay.value?.id
+
+  if (!dayId || dayId !== data.dayId || !data.startTime || !data.endTime || !canEdit.value)
     return
 
-  const lastActivity = getActivitiesForSelectedDay.value.at(-1)
-  const startTimeMinutes = lastActivity ? timeToMinutes(lastActivity.endTime) : 9 * 60 // 9:00
-  const endTimeMinutes = startTimeMinutes + 60
-
-  const newActivity: Omit<IActivity, 'id'> = {
-    dayId: getSelectedDay.value.id,
-    title: 'Новая активность',
-    startTime: minutesToTime(startTimeMinutes),
-    endTime: minutesToTime(endTimeMinutes),
-    tag: EActivityTag.ACTIVITY,
+  void plan.addActivity(dayId, {
+    dayId,
+    title: data.title || 'Новая активность',
+    startTime: data.startTime,
+    endTime: data.endTime,
+    tag: data.tag ?? EActivityTag.ACTIVITY,
     sections: [],
     status: EActivityStatus.NONE,
-  }
-
-  plan.addActivity(getSelectedDay.value.id, newActivity)
+  })
 }
 
 useFullscreenBackground(isFullScreen)
@@ -285,6 +215,7 @@ onKeyStroke('Escape', (e) => {
           <KitTooltip v-if="allActivityIds.length > 0" text="Режим «Что дальше?»">
             <button
               class="whats-next-toggle-btn"
+              aria-label="Сейчас и далее"
               type="button"
               :aria-pressed="showWhatsNextWidget"
               :class="{ active: showWhatsNextWidget }"
@@ -310,6 +241,7 @@ onKeyStroke('Escape', (e) => {
           <KitTooltip v-if="isViewMode && allActivityIds.length > 0 && !isFullScreen" text="Свернуть/развернуть все активности">
             <button
               class="collapse-all-btn"
+              aria-label="Свернуть или развернуть все активности"
               @click="ui.toggleAllActivities(allActivityIds)"
             >
               <Icon :icon="collapseRouteIcon" />
@@ -347,7 +279,7 @@ onKeyStroke('Escape', (e) => {
         <header class="whats-next-header">
           <div class="whats-next-title">
             <Icon icon="mdi:compass-outline" />
-            <span>Сейчас и далее («Что дальше?»)</span>
+            <span>Сейчас и далее</span>
           </div>
           <button
             type="button"
@@ -391,7 +323,7 @@ onKeyStroke('Escape', (e) => {
                 icon="mdi:directions"
                 @click="openActivityMapRoute(currentActivity)"
               >
-                Маршрут в картах
+                {{ extractActivityLocation(currentActivity)?.coordsText ? 'Маршрут' : 'Найти на карте' }}
               </KitBtn>
             </div>
           </div>
@@ -429,7 +361,7 @@ onKeyStroke('Escape', (e) => {
                 icon="mdi:directions"
                 @click="openActivityMapRoute(nextActivity)"
               >
-                Маршрут в картах
+                {{ extractActivityLocation(nextActivity)?.coordsText ? 'Маршрут' : 'Найти на карте' }}
               </KitBtn>
             </div>
           </div>
@@ -442,7 +374,14 @@ onKeyStroke('Escape', (e) => {
           v-show="isParallelPlanView || viewMode === 'template'"
           class="plan-column"
         >
-          <DayActivitiesList @add="handleAddNewActivity" />
+          <DayActivitiesList @add="quickOpen = true" />
+          <QuickActivityDialog
+            v-if="quickOpen && getSelectedDay"
+            v-model:visible="quickOpen"
+            :day-id="getSelectedDay.id"
+            :default-start-time="getActivitiesForSelectedDay.at(-1)?.endTime"
+            @save="handleAddNewActivity"
+          />
         </div>
 
         <div
@@ -948,6 +887,28 @@ onKeyStroke('Escape', (e) => {
     .kit-divider {
       margin-left: 0;
     }
+  }
+}
+
+@include media-down(sm) {
+  .plan-view .divider-with-action {
+    margin: 4px 0 8px;
+    padding: 0;
+  }
+  .plan-view .view-mode-controls {
+    .whats-next-toggle-btn,
+    .fullscreen-toggle-btn,
+    .collapse-all-btn,
+    :deep(.kit-btn) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+  .card-actions :deep(.kit-btn) {
+    min-height: 44px;
+  }
+  .plan-view .route-divider {
+    display: none;
   }
 }
 </style>

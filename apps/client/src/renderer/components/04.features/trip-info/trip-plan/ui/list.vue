@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { FinancesSectionContent } from '../../trip-sections/finances-section/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import { getErrorMessage } from '@injurka/type-utils'
 import draggable from 'vuedraggable'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import AddDayActivity from '~/components/05.modules/trip-info/ui/controls/add-day-activity.vue'
-import { useCurrentTime } from '~/shared/composables/use-current-time'
+import { conflicts } from '~/components/03.domain/trip-info/lib/schedule'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import AddDayActivity from '~/components/04.features/trip-info/trip-plan/ui/add-day-activity.vue'
 import { useToast } from '~/shared/composables/use-toast'
-import { timeToMinutes } from '~/shared/lib/date-time'
 import { trpc } from '~/shared/services/trpc/trpc.service'
-import { EActivityStatus } from '~/shared/types/models/activity'
+import { useTripClock } from '../../composables/use-trip-clock'
 import ActivityItem from './item.vue'
 import LlmCanvasAssistant from './llm-canvas-assistant.vue'
 
@@ -19,8 +19,8 @@ const emit = defineEmits<{
 }>()
 
 const toast = useToast()
-const { plan: data, ui } = useModuleStore(['plan', 'ui'])
-const now = useCurrentTime()
+const { plan: data, ui, sections } = useModuleStore(['plan', 'ui', 'sections'])
+const { schedule } = useTripClock()
 
 const {
   getActivitiesForSelectedDay,
@@ -48,50 +48,22 @@ const generatingActivityId = ref<string | null>(null)
 const undoDayId = ref<string | null>(null)
 let undoTimer: ReturnType<typeof setTimeout> | null = null
 
-const isSelectedDayToday = computed(() => {
-  const dayDate = getSelectedDay.value?.date?.slice(0, 10)
+const linkedExpenses = computed(() => {
+  const content = sections.sections.find(s => s.type === 'finances')?.content as FinancesSectionContent | undefined
+  const expenses = new Map<string, string[]>()
 
-  if (!dayDate)
-    return false
+  for (const tx of content?.transactions ?? []) {
+    if (!tx.sourceActivityId)
+      continue
 
-  const d = now.value
-  const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const list = expenses.get(tx.sourceActivityId) ?? []
+    list.push(`${tx.amount} ${tx.currency}${tx.status === 'planned' ? ' · план' : ''}`)
+    expenses.set(tx.sourceActivityId, list)
+  }
 
-  return dayDate === todayStr
+  return expenses
 })
-const currentMinutes = computed(() => now.value.getHours() * 60 + now.value.getMinutes())
-const currentActivityId = computed<string | null>(() => {
-  if (!isSelectedDayToday.value)
-    return null
-
-  const current = getActivitiesForSelectedDay.value.find((act) => {
-    if (act.status === EActivityStatus.SKIPPED || act.status === EActivityStatus.COMPLETED)
-      return false
-
-    const startMin = timeToMinutes(act.startTime)
-    const rawEndMin = timeToMinutes(act.endTime)
-    const endMin = rawEndMin >= startMin ? rawEndMin : rawEndMin + 24 * 60
-
-    return startMin <= currentMinutes.value && currentMinutes.value < endMin
-  })
-
-  return current?.id ?? null
-})
-const nextActivityId = computed<string | null>(() => {
-  if (!isSelectedDayToday.value)
-    return null
-
-  const next = getActivitiesForSelectedDay.value.find((act) => {
-    if (act.status === EActivityStatus.SKIPPED || act.status === EActivityStatus.COMPLETED)
-      return false
-
-    const startMin = timeToMinutes(act.startTime)
-
-    return startMin > currentMinutes.value
-  })
-
-  return next?.id ?? null
-})
+const overlaps = computed(() => conflicts(getActivitiesForSelectedDay.value))
 const draggableActivities = computed({
   get: () => getActivitiesForSelectedDay.value,
   set: (newOrder: IActivity[]) => {
@@ -101,33 +73,10 @@ const draggableActivities = computed({
   },
 })
 
-function getActivityOverlapWarning(index: number): string | null {
-  const list = draggableActivities.value
-  const curr = list[index]
+function getActivityOverlapWarning(id: string) {
+  const other = overlaps.value.get(id)
 
-  if (!curr)
-    return null
-
-  const currStart = timeToMinutes(curr.startTime)
-  const currEnd = timeToMinutes(curr.endTime)
-
-  if (index > 0) {
-    const prev = list[index - 1]
-
-    if (prev && timeToMinutes(prev.endTime) > currStart) {
-      return `Накладка по времени с «${prev.title || 'предыдущей активностью'}» (${prev.startTime}–${prev.endTime})`
-    }
-  }
-
-  if (index < list.length - 1) {
-    const next = list[index + 1]
-
-    if (next && currEnd > timeToMinutes(next.startTime)) {
-      return `Накладка по времени с «${next.title || 'следующей активностью'}» (${next.startTime}–${next.endTime})`
-    }
-  }
-
-  return null
+  return other ? `Накладка с «${other.title}» (${other.startTime}–${other.endTime})` : null
 }
 function getDraftForActivity(activityId: string) {
   return data.getDraftForActivity(activityId)
@@ -160,7 +109,6 @@ function buildDaysContext(excludeDayId: string) {
       title: d.title || '',
       description: d.description ?? null,
       activitiesSummary: d.activities
-        .filter(a => !a.id.startsWith('new-ai-'))
         .map(a => ({ startTime: a.startTime, endTime: a.endTime, title: a.title, tag: a.tag ?? 'activity' })),
     }))
 }
@@ -168,6 +116,8 @@ async function handleGlobalGenerate({ prompt, useDaysContext, useCanvasAsRef }: 
   if (!getSelectedDay.value)
     return
 
+  const day = getSelectedDay.value
+  const snapshot = JSON.stringify(day.activities)
   isGeneratingGlobal.value = true
 
   try {
@@ -179,7 +129,15 @@ async function handleGlobalGenerate({ prompt, useDaysContext, useCanvasAsRef }: 
       daysContext: useDaysContext ? buildDaysContext(getSelectedDay.value.id) : undefined,
     })
 
+    if (getSelectedDay.value !== day || JSON.stringify(day.activities) !== snapshot) {
+      toast.info('План изменился. Предложения ИИ не применены.')
+
+      return
+    }
+
     applyGlobalGenerateResults(updatedActivities as IActivity[])
+
+    setPreviewMode([...data.activityDrafts.values()].some(a => a.dayId === day.id && a.id.startsWith('new-ai-')))
   }
   catch (error) {
     console.error('Global template generation failed:', error)
@@ -201,13 +159,12 @@ function applyGlobalGenerateResults(updatedActivities: IActivity[]) {
 
   for (const updatedActivity of updatedActivities) {
     if (origIds.has(updatedActivity.id)) {
-      setActivityDraft(updatedActivity.id, updatedActivity)
+      setActivityDraft(updatedActivity.id, { ...updatedActivity, dayId: selectedDay.id })
       continue
     }
 
     const tempId = `new-ai-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     const newActivity = { ...updatedActivity, id: tempId, dayId: selectedDay.id }
-    selectedDay.activities.push(newActivity)
     setActivityDraft(tempId, newActivity)
   }
 }
@@ -215,6 +172,8 @@ async function handleActivityAiEdit(activity: IActivity, prompt: string) {
   if (!getSelectedDay.value)
     return
 
+  const day = getSelectedDay.value
+  const snapshot = JSON.stringify(activity)
   generatingActivityId.value = activity.id
 
   try {
@@ -226,8 +185,11 @@ async function handleActivityAiEdit(activity: IActivity, prompt: string) {
 
     const updatedActivity = (updatedActivities as IActivity[])[0]
 
+    if (day !== getSelectedDay.value || JSON.stringify(day.activities.find(a => a.id === activity.id)) !== snapshot)
+      return
+
     if (updatedActivity) {
-      setActivityDraft(activity.id, { ...updatedActivity, id: activity.id })
+      setActivityDraft(activity.id, { ...updatedActivity, id: activity.id, dayId: day.id })
     }
   }
   catch (error) {
@@ -281,6 +243,10 @@ function handleUndo() {
       clearTimeout(undoTimer)
   }
 }
+onUnmounted(() => {
+  if (undoTimer)
+    clearTimeout(undoTimer)
+})
 </script>
 
 <template>
@@ -345,21 +311,23 @@ function handleUndo() {
         animation="300"
         item-key="id"
         handle=".drag-handle"
-        :disabled="isViewMode || hasDraftForDay"
+        :disabled="isViewMode || hasDraftForDay || data.isRescheduling"
         class="draggable-area"
+        :inert="data.isRescheduling"
       >
         <template #item="{ element: activity, index }">
           <ActivityItem
             :activity="activity"
-            :draft="isPreviewMode ? null : getDraftForActivity(activity.id)"
+            :expenses="linkedExpenses.get(activity.id)"
+            :draft="isPreviewMode && !activity.id.startsWith('new-ai-') ? null : getDraftForActivity(activity.id)"
             :is-preview-mode="isPreviewMode"
             :is-first="index === 0"
             :is-last="index === draggableActivities.length - 1"
             :is-collapsed="collapsedActivities.has(activity.id)"
-            :has-time-overlap="!!getActivityOverlapWarning(index)"
-            :overlap-message="getActivityOverlapWarning(index)"
-            :is-current-activity="currentActivityId === activity.id"
-            :is-next-activity="nextActivityId === activity.id"
+            :has-time-overlap="overlaps.has(activity.id)"
+            :overlap-message="getActivityOverlapWarning(activity.id)"
+            :is-current-activity="schedule.current?.id === activity.id"
+            :is-next-activity="schedule.next?.id === activity.id"
             @update="onUpdateActivity"
             @delete="onDeleteActivity"
             @move-up="onMoveActivity(activity, 'up')"
@@ -433,6 +401,24 @@ function handleUndo() {
     border-radius: var(--r-s);
     background: rgba(var(--fg-accent-color-rgb), 0.06);
     border: 1px dashed var(--fg-accent-color);
+
+    flex-wrap: wrap;
+    gap: 10px;
+
+    @include media-down(sm) {
+      flex-direction: column;
+      padding: 12px;
+
+      .mode-group.mr-2,
+      .global-draft-actions {
+        width: 100%;
+        margin-right: 0;
+        :deep(.kit-btn) {
+          flex: 1;
+          min-height: 44px;
+        }
+      }
+    }
 
     .global-draft-info {
       display: flex;

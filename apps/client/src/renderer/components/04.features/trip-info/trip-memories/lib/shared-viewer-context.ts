@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import type { IMemory } from '~/components/05.modules/trip-info/models/types'
+import type { IMemory } from '~/components/03.domain/trip-info/models/types'
 
 export interface SharedMemoryViewerContext {
   openImageViewer: (memory: IMemory) => void

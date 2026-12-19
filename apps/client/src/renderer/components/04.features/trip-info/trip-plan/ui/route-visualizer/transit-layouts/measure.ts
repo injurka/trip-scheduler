@@ -1,4 +1,4 @@
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { ActivitySectionBus, ActivitySectionMetro } from '~/shared/types/models/activity'
 import { EActivitySectionType } from '~/shared/types/models/activity'
 import { NODE_HEIGHT, NODE_WIDTH } from './constants'

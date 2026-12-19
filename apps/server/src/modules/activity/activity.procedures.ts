@@ -3,11 +3,16 @@ import {
   ActivitySchema,
   CreateActivityInputSchema,
   DeleteActivityInputSchema,
+  ScheduleInputSchema,
   UpdateActivityInputSchema,
 } from './activity.schemas'
 import { activityService } from './activity.service'
 
 export const activityProcedures = {
+  reschedule: protectedProcedure
+    .input(ScheduleInputSchema)
+    .mutation(({ input, ctx }) => activityService.reschedule(input, ctx.user.id, ctx.user.role)),
+
   create: protectedProcedure
     .meta({
       openapi: {

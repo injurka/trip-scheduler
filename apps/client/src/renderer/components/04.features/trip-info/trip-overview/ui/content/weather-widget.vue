@@ -5,9 +5,9 @@ import { Icon } from '@iconify/vue'
 import { getErrorMessage } from '@injurka/type-utils'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
-import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
-import { useTripPermissions } from '~/components/05.modules/trip-info/composables/use-trip-permissions'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
+import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan/store'
 
 interface Props {
   cityRefs?: TripCityRef[]

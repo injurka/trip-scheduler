@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { BusRide, MetroRide } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
-import { activityTagIcons } from '~/components/05.modules/trip-info/lib/helpers'
+import { activityTagIcons } from '~/components/03.domain/trip-info/lib/helpers'
 import { EActivityTag } from '~/shared/types/models/activity'
 
 export interface ITransitEdgeInfo {

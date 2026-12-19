@@ -3,70 +3,72 @@ import { Icon } from '@iconify/vue'
 import { useDebounceFn } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitMarkdownViewer } from '~/components/01.kit/kit-markdown-viewer'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { trpc } from '~/shared/services/trpc/trpc.service'
+import { useDayNotesStore } from '../store/day-notes.store'
 import LlmCanvasAssistant from './llm-canvas-assistant.vue'
 
-const { ui, plan } = useModuleStore(['ui', 'plan'])
+interface Props { dayId: string }
+const props = defineProps<Props>()
+
+const { ui } = useModuleStore(['ui'])
+const notes = useDayNotesStore()
+const saveToDb = useDebounceFn((dayId: string) => notes.save(dayId), 1000)
 
 const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
 const { isViewMode } = storeToRefs(ui)
-const { getSelectedDay, isLoadingUpdateNote, isLoadingNote } = storeToRefs(plan)
-
-const saveToDb = useDebounceFn((val: string) => {
-  if (!getSelectedDay.value)
-    return
-
-  plan.updateDayNote(getSelectedDay.value.id, val)
-}, 1000)
-
-const noteContent = ref('')
-const isInitialized = ref(false)
+const loading = ref(false)
 const assistantRef = ref<InstanceType<typeof LlmCanvasAssistant> | null>(null)
 const generatedDraft = ref<string | null>(null)
 const isGeneratingDraft = ref(false)
 
-watch(getSelectedDay, async (newDay) => {
-  if (!newDay)
-    return
+const noteContent = computed(() => notes.notes.get(props.dayId) ?? '')
+const status = computed(() => notes.status.get(props.dayId))
 
-  isInitialized.value = false
+watch(() => props.dayId, (dayId, previous) => {
+  if (previous)
+    void saveToDb.flush()
 
-  const cachedNote = plan.getNoteForCurrentDay
-
-  if (cachedNote !== null) {
-    noteContent.value = cachedNote
-  }
-
-  await plan.fetchDayNote(newDay.id)
-
-  if (plan.getNoteForCurrentDay !== null) {
-    noteContent.value = plan.getNoteForCurrentDay
-  }
-
-  isInitialized.value = true
+  generatedDraft.value = null
+  loading.value = false
+  void loadNote(dayId)
 }, { immediate: true })
 
-function onContentUpdate(val: string) {
-  noteContent.value = val
+async function loadNote(dayId: string) {
+  if (!dayId || notes.notes.has(dayId))
+    return
 
-  if (isInitialized.value && !isViewMode.value) {
-    saveToDb(val)
-  }
+  loading.value = true
+  await notes.load(dayId)
+
+  if (props.dayId === dayId)
+    loading.value = false
+}
+function onContentUpdate(val: string) {
+  if (isViewMode.value || val === noteContent.value || !notes.notes.has(props.dayId))
+    return
+
+  notes.stage(props.dayId, val)
+  void saveToDb(props.dayId)
 }
 async function handleGenerate({ prompt, useDaysContext }: { prompt: string, useDaysContext: boolean }) {
-  if (!getSelectedDay.value)
+  const dayId = props.dayId
+
+  if (!dayId)
     return
 
   isGeneratingDraft.value = true
 
   try {
     const response = await trpc.day.generateNote.mutate({
-      dayId: getSelectedDay.value.id,
+      dayId,
       prompt,
       useContext: useDaysContext,
     })
+
+    if (dayId !== props.dayId)
+      return
 
     generatedDraft.value = `${noteContent.value
     }\n\n---\n\n✨ **[AI]** Сгенерированный контент:\n\n${response}`
@@ -90,6 +92,10 @@ function acceptDraft() {
 function discardDraft() {
   generatedDraft.value = null
 }
+
+onBeforeUnmount(() => {
+  void saveToDb.flush()
+})
 </script>
 
 <template>
@@ -104,19 +110,26 @@ function discardDraft() {
     <div class="note-container" :class="{ 'is-draft': generatedDraft !== null }">
       <div class="status-bar">
         <transition name="status-fade" mode="out-in">
-          <span v-if="isLoadingNote && !isInitialized" key="loading" class="status loading">
+          <span v-if="loading" key="loading" class="status loading">
             <Icon icon="mdi:loading" class="spin" /> Загрузка...
           </span>
-          <span v-else-if="isLoadingUpdateNote" key="saving" class="status saving">
+          <span v-else-if="status === 'failed'" key="failed" class="status">
+            <KitBtn size="sm" @click="notes.save(dayId)">Не сохранено · Повторить</KitBtn>
+          </span>
+          <span v-else-if="status" key="saving" class="status saving">
             <Icon icon="mdi:cloud-upload-outline" /> Сохранение...
           </span>
-          <span v-else key="saved" class="status saved">
+          <span v-else-if="notes.notes.has(dayId)" key="saved" class="status saved">
             <Icon icon="mdi:cloud-check-outline" /> Сохранено
           </span>
         </transition>
       </div>
 
-      <div v-if="isGeneratingDraft" class="draft-loading">
+      <KitBtn v-if="!notes.notes.has(dayId) && !loading" size="sm" @click="loadNote(dayId)">
+        Загрузить полотно повторно
+      </KitBtn>
+      <div v-else-if="loading" />
+      <div v-else-if="isGeneratingDraft" class="draft-loading">
         <Icon icon="mdi:loading" class="spin-icon draft-spinner" />
         <span>Нейросеть генерирует план...</span>
       </div>
@@ -163,7 +176,7 @@ function discardDraft() {
       />
 
       <transition name="faded">
-        <div v-if="noteContent && !isLoadingNote && !isLoadingUpdateNote && generatedDraft === null" class="note-container-tip">
+        <div v-if="noteContent && !loading && !status && generatedDraft === null" class="note-container-tip">
           Markdown поддерживается *
         </div>
       </transition>

@@ -4,7 +4,7 @@ import type { Day } from '~/shared/types/models/activity'
 import type { Memory } from '~/shared/types/models/memory'
 import { useStorage } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
-import { memoryToViewerImage } from '~/components/05.modules/trip-info/lib/helpers'
+import { memoryToViewerImage } from '~/components/03.domain/trip-info/lib/helpers'
 import { usePagination } from '~/shared/composables/use-pagination'
 import { formatDate } from '~/shared/lib/date-time'
 

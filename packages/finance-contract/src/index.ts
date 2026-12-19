@@ -19,6 +19,7 @@ export const FinanceTransactionSchema = z.object({
   status: TransactionStatusSchema.optional().default('paid'),
   source: TransactionSourceSchema.optional().default('manual'),
   sourceKey: z.string().min(1).max(240).optional(),
+  sourceActivityId: z.string().min(1).max(160).optional(),
 })
 
 export const FinanceCategorySchema = z.object({

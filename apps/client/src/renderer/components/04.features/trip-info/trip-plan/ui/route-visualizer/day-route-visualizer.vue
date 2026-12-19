@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { IActivity, IDay } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity, IDay } from '~/components/03.domain/trip-info/models/types'
 import type { ActivitySectionMetro, EActivityStatus } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { onKeyStroke } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { timeRangeDurationMinutes, timeToMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType } from '~/shared/types/models/activity'
 import QuickActivityDialog from './quick-activity-dialog.vue'

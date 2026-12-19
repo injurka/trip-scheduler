@@ -4,8 +4,8 @@ import { Icon } from '@iconify/vue'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { BOOKING_TYPES_CONFIG } from '~/components/04.features/trip-info/trip-sections/booking-section'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
 import { TripSectionType } from '~/shared/types/models/trip'
 
 interface Props {

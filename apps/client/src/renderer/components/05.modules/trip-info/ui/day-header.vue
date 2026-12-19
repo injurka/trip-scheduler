@@ -3,7 +3,7 @@ import type { DayMetaInfo } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitMarkdownViewer } from '~/components/01.kit/kit-markdown-viewer'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 
 const store = useModuleStore(['plan', 'ui'])
@@ -336,5 +336,24 @@ function handleScrollToActivity(activityId: string) {
   max-height: 0;
   opacity: 0;
   transform: translateY(-8px);
+}
+@include media-down(sm) {
+  .day-header {
+    margin: 4px 0 8px;
+    .day-header__inner {
+      padding: 10px 12px;
+      gap: 5px;
+    }
+    .day-header__meta {
+      margin-bottom: 4px;
+    }
+    .day-title {
+      font-size: 1.1rem;
+      margin-bottom: 0;
+    }
+    .day-description {
+      margin-top: 3px;
+    }
+  }
 }
 </style>

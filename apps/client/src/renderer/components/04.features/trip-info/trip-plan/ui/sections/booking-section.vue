@@ -4,13 +4,13 @@ import type { ActivitySectionBooking } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import AttractionCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/attraction-card.vue'
 import CarCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/car-card.vue'
 import FlightCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/flight-card.vue'
 import HotelCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/hotel-card.vue'
 import OtherCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/other-card.vue'
 import TrainCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/train-card.vue'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
 import { TripSectionType } from '~/shared/types/models/trip'
 import SelectBookingDialog from '../dialogs/select-booking-dialog.vue'
 
@@ -81,6 +81,7 @@ function goToBookingsSection() {
     query: {
       ...route.query,
       section: 'bookings',
+      booking: props.section.bookingId,
       day: undefined,
     },
   })

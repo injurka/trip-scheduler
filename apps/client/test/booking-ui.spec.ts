@@ -9,7 +9,7 @@ import TripCard from '../src/renderer/components/05.modules/trips-hub/ui/list-tr
 
 // Only services and unrelated maps/photos/editors are replaced; cards, buttons, tabs and tooltips are real.
 vi.mock('~/shared/composables/use-confirm', () => ({ useConfirm: () => async () => false }))
-vi.mock('~/components/04.features/trip-info/trip-plan', () => ({ useTripPlanStore: () => ({ currentTripId: 'trip' }) }))
+vi.mock('~/components/04.features/trip-info/trip-plan/store', () => ({ useTripPlanStore: () => ({ currentTripId: 'trip' }) }))
 vi.mock('~/plugins/request', () => ({ useRequest: async () => null }))
 vi.mock('~/components/03.domain/geo-place-picker', () => ({ GeoPlacePicker: { render: () => null } }))
 vi.mock('~/components/01.kit/kit-map', () => ({ KitMap: { render: () => null } }))

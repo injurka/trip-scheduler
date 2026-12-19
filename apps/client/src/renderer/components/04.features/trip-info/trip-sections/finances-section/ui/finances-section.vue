@@ -21,10 +21,11 @@ interface Props {
     content: FinancesSectionContent
   }
   readonly: boolean
+  quickExpense?: { title: string, date?: string, sourceActivityId?: string } | null
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits(['updateSection'])
+const emit = defineEmits(['updateSection', 'expenseOpened'])
 
 const {
   categories,
@@ -59,6 +60,7 @@ const {
   saveSettings,
 } = useFinancesSection(props, emit)
 
+const initialExpense = ref<NonNullable<Props['quickExpense']>>()
 const selectedDashboardCategory = ref<string | null>(null)
 const transactionFormVisibleBeforeCategoryManager = ref(false)
 
@@ -126,6 +128,19 @@ const availableDateRange = computed(() => {
   }
 })
 
+watch(() => props.quickExpense, async (expense) => {
+  if (!expense || props.readonly)
+    return
+
+  await nextTick()
+  initialExpense.value = expense
+  openTransactionForm()
+  emit('expenseOpened')
+}, { immediate: true })
+watch(isTransactionFormOpen, (open) => {
+  if (!open)
+    initialExpense.value = undefined
+})
 watch(isCategoryManagerOpen, (isOpen) => {
   if (!isOpen && transactionFormVisibleBeforeCategoryManager.value) {
     isTransactionFormOpen.value = true
@@ -373,6 +388,7 @@ function resetAllFilters() {
     <TransactionFormDialog
       v-model:visible="isTransactionFormOpen"
       :transaction="transactionToEdit"
+      :initial-expense="initialExpense"
       :categories="categories"
       :main-currency="settings.mainCurrency"
       :exchange-rates="settings.exchangeRates"

@@ -15,7 +15,7 @@ import { KitCheckbox } from '~/components/01.kit/kit-checkbox'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitFileInput } from '~/components/01.kit/kit-file-input'
 import { KitInput } from '~/components/01.kit/kit-input'
-import { useTripPermissions } from '~/components/05.modules/trip-info/composables/use-trip-permissions'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { useRequest, useRequestStatus } from '~/plugins/request'
 import { checklistDescription } from '../lib/location'
 

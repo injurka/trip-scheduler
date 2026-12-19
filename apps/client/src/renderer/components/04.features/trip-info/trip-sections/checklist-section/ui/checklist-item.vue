@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { computed, ref } from 'vue'
 import { KitCheckbox } from '~/components/01.kit/kit-checkbox'
 import { KitEditable } from '~/components/01.kit/kit-editable'
-import { useTripPermissions } from '~/components/05.modules/trip-info/composables/use-trip-permissions'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { checklistDescription, checklistMapCoords, isChecklistMapUrl } from '../lib/location'
 import ChecklistLocationMap from './checklist-location-map.vue'
 

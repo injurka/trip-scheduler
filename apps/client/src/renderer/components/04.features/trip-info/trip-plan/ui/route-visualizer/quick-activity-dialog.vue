@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import { Time } from '@internationalized/date'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
-import { activityTagColors, activityTagIcons, activityTagLabels } from '~/components/05.modules/trip-info/lib/helpers'
+import { activityTagColors, activityTagIcons, activityTagLabels } from '~/components/03.domain/trip-info/lib/helpers'
 import { minutesToTime, timeToMinutes } from '~/shared/lib/date-time'
 import { EActivityStatus, EActivityTag } from '~/shared/types/models/activity'
 
@@ -114,9 +114,11 @@ function handleDelete() {
       <div class="form-row">
         <label class="field-label">Категория / Тег</label>
         <div class="tag-selector-row">
-          <div
+          <button
             v-for="tag in Object.values(EActivityTag)"
             :key="tag"
+            type="button"
+            :aria-pressed="selectedTag === tag"
             class="tag-pill-option"
             :class="{ active: selectedTag === tag }"
             :style="{
@@ -126,7 +128,7 @@ function handleDelete() {
           >
             <Icon :icon="activityTagIcons[tag]" class="tag-icon" />
             <span class="tag-label">{{ activityTagLabels[tag] }}</span>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -277,6 +279,12 @@ function handleDelete() {
     &:hover {
       background: var(--bg-error-color) !important;
     }
+  }
+}
+@include media-down(sm) {
+  .dialog-actions :deep(.kit-btn),
+  .tag-pill-option {
+    min-height: 44px;
   }
 }
 </style>

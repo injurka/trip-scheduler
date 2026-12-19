@@ -2,7 +2,7 @@ import type { BackgroundMemoryExportStatus } from '../lib/background-memory-expo
 import { invoke } from '@tauri-apps/api/core'
 import { storeToRefs } from 'pinia'
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted } from 'vue'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useToast } from '~/shared/composables/use-toast'
 import { isMobileApp, isTauri } from '~/shared/lib/env'
 import { observeBackgroundMemoryExport, startBackgroundMemoryExport } from '../lib/background-memory-export'

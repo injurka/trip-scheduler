@@ -42,6 +42,7 @@ describe('native memory uploads', () => {
       return {
         id: 'job',
         tripId: 'trip',
+        accountId: 'account',
         isRunning: polls === 1,
         items: [
           { id: 'one', status: 'success', progress: 100 },
@@ -73,6 +74,8 @@ describe('native memory uploads', () => {
       ? true
       : {
           id: 'job',
+          tripId: 'trip',
+          accountId: 'account',
           isRunning: false,
           items: [{ id: 'one', status: 'error', error: 'HTTP 503', image: { id: 'image' } }, { id: 'two', status: 'cancelled' }],
         })

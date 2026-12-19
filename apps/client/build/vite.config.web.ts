@@ -15,7 +15,6 @@ import { pwaCfg } from './cfg/pwa.ts'
 import { resolveAppVersion, visualizerPlugin } from './lib/helpers.ts'
 import { postcssHoverMedia } from './lib/postcss-hover-media.ts'
 import { buildStaticPages } from './lib/static-pages.ts'
-import { getVendorChunkName } from './vendor-chunks.ts'
 
 const require = createRequire(import.meta.url)
 const appVersion = resolveAppVersion(packageJson.version)
@@ -100,9 +99,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, '../src/renderer/index.html'),
-      },
-      output: {
-        manualChunks: getVendorChunkName,
       },
     },
   },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { ActivitySectionBus, ActivitySectionMetro, BusRide, MetroRide } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { timeToMinutes } from '~/shared/lib/date-time'

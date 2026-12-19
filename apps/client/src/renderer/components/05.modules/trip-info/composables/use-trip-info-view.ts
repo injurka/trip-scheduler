@@ -1,6 +1,6 @@
 import type { UpdateTripInput } from '~/shared/types/models/trip'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { TripSectionType } from '~/shared/types/models/trip'
-import { useModuleStore } from './use-trip-info-module'
 
 export const SECTION_SLUG_MAP: Record<string, TripSectionType> = {
   bookings: TripSectionType.BOOKINGS,
@@ -16,6 +16,38 @@ export const SECTION_TYPE_MAP: Record<string, string> = Object.entries(SECTION_S
 
   return acc
 }, {} as Record<string, string>)
+
+export function useTripRoute() {
+  const route = useRoute()
+  const { sections } = useModuleStore(['sections'])
+  const sectionQuery = computed(() => {
+    const section = route.query.section
+
+    return typeof section === 'string' && section !== 'overview' ? section : undefined
+  })
+  const dayId = computed(() => !sectionQuery.value && typeof route.query.day === 'string' ? route.query.day : undefined)
+  const resolvedSectionId = computed(() => {
+    const query = sectionQuery.value
+
+    if (!query || query === 'map')
+      return query ?? null
+
+    const type = SECTION_SLUG_MAP[query]
+
+    return sections.sections.find(s => type ? s.type === type : s.id === query)?.id ?? query
+  })
+  const tabId = computed(() => {
+    if (dayId.value)
+      return 'daily-route'
+
+    if (sectionQuery.value === 'map')
+      return 'trip-map'
+
+    return resolvedSectionId.value || 'overview'
+  })
+
+  return { sectionQuery, dayId, resolvedSectionId, tabId }
+}
 
 export function useTripInfoView() {
   const route = useRoute()
@@ -42,29 +74,8 @@ export function useTripInfoView() {
 
     return routeTripId.value
   })
-  const dayId = computed(() => route.query.day as string)
-  const sectionQuery = computed(() => route.query.section as string)
+  const { sectionQuery, dayId, resolvedSectionId } = useTripRoute()
   const viewQuery = computed(() => route.query.view)
-
-  const resolvedSectionId = computed(() => {
-    const query = sectionQuery.value
-
-    if (!query || query === 'overview')
-      return null
-
-    if (query === 'map')
-      return 'map'
-
-    const type = SECTION_SLUG_MAP[query]
-
-    if (type) {
-      const section = sections.sections.find(s => s.type === type)
-
-      return section ? section.id : null
-    }
-
-    return query
-  })
 
   const isMapView = computed(() => sectionQuery.value === 'map')
 
@@ -72,6 +83,9 @@ export function useTripInfoView() {
     if (routeTripId.value) {
       plan.fetchTripDetails(routeTripId.value, dayId.value, (loadedSections) => {
         sections.setSections(loadedSections)
+
+        if (dayId.value && plan.trip && !plan.days.some(day => day.id === dayId.value))
+          void router.replace({ query: { ...route.query, day: undefined } })
       })
     }
   }
@@ -85,6 +99,7 @@ export function useTripInfoView() {
   watch(() => plan.currentDayId, (newDayId, oldDayId) => {
     if (newDayId && newDayId !== oldDayId) {
       ui.clearCollapsedState()
+      ui.lastDayByTrip[routeTripId.value] = newDayId
       nextTick(() => {
         window.scrollTo({ top: 0, behavior: 'instant' })
       })
@@ -107,6 +122,12 @@ export function useTripInfoView() {
   })
 
   watch(dayId, (newDayId) => {
+    if (newDayId && plan.trip && !plan.days.some(day => day.id === newDayId)) {
+      void router.replace({ query: { ...route.query, day: undefined } })
+
+      return
+    }
+
     if (newDayId && newDayId !== plan.currentDayId) {
       plan.setCurrentDay(newDayId)
     }
@@ -114,6 +135,11 @@ export function useTripInfoView() {
       plan.setCurrentDay('')
     }
   }, { immediate: true })
+
+  watch(() => ui.activeView, (view) => {
+    if (dayId.value && route.query.view && route.query.view !== view)
+      void router.replace({ query: { ...route.query, view } })
+  })
 
   watch(viewQuery, (view) => {
     if (view === 'plan' || view === 'memories')
@@ -126,7 +152,7 @@ export function useTripInfoView() {
     }
   }, { immediate: true })
 
-  onBeforeUnmount(() => {
+  onUnmounted(() => {
     plan.reset()
     memories.reset()
     sections.reset()

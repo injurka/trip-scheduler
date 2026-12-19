@@ -14,14 +14,10 @@ import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { IconPicker } from '~/components/02.shared/icon-picker'
-import { GallerySection } from '~/components/03.domain/trip-info/gallery-section'
-import { GeolocationSection } from '~/components/03.domain/trip-info/geolocation-section'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivitySectionType } from '~/shared/types/models/activity'
-import BookingSection from './booking-section.vue'
-import BusSection from './bus-section.vue'
 import DescriptionSection from './description-section.vue'
-import MetroSection from './metro-section.vue'
 
 interface Props {
   section: ActivitySection
@@ -34,6 +30,11 @@ const emit = defineEmits(['updateSection', 'deleteSection', 'moveSectionUp', 'mo
 const store = useModuleStore(['ui'])
 
 const { isViewMode } = storeToRefs(store.ui)
+const GallerySection = lazyComponent(() => import('~/components/04.features/trip-info/gallery-section/ui/gallery-section.vue'))
+const GeolocationSection = lazyComponent(() => import('~/components/03.domain/trip-info/geolocation-section/ui/geolocation-section.vue'))
+const MetroSection = lazyComponent(() => import('./metro-section.vue'))
+const BusSection = lazyComponent(() => import('./bus-section.vue'))
+const BookingSection = lazyComponent(() => import('./booking-section.vue'))
 const defaultColors = [
   'var(--bg-secondary-color)',
   'var(--bg-tertiary-color)',

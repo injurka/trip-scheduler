@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { ActivitySectionBus, ActivitySectionMetro } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
-import { activityTagIcons } from '~/components/05.modules/trip-info/lib/helpers'
+import { activityTagIcons } from '~/components/03.domain/trip-info/lib/helpers'
 import { timeRangeDurationMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType, EActivityStatus, EActivityTag } from '~/shared/types/models/activity'
 

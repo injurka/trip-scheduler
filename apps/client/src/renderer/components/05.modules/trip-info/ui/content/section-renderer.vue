@@ -3,8 +3,8 @@ import type { Component } from 'vue'
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import type { TripSection } from '~/shared/types/models/trip'
 import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
-import { DocumentsSkeleton } from '~/components/04.features/trip-info/trip-sections/documents-section/ui'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import DocumentsSkeleton from '~/components/04.features/trip-info/trip-sections/documents-section/ui/documents-skeleton.vue'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { TripSectionType } from '~/shared/types/models/trip'
@@ -49,8 +49,9 @@ function handleSectionUpdate(updatedSectionData: TripSection) {
         :is="componentsMap[section.type]"
         v-if="componentsMap[section.type]"
         :section="section"
-        v-bind="section.type === TripSectionType.BOOKINGS ? { days } : {}"
+        v-bind="section.type === TripSectionType.BOOKINGS ? { days, bookingId: $route.query.booking } : section.type === TripSectionType.FINANCES ? { quickExpense: uiStore.quickExpense } : {}"
         :readonly="uiStore.isViewMode"
+        @expense-opened="uiStore.quickExpense = null"
         @update-section="handleSectionUpdate"
       />
       <div v-else class="unknown-section">
@@ -66,7 +67,12 @@ function handleSectionUpdate(updatedSectionData: TripSection) {
       message="Этот раздел не был сохранён для работы без подключения к сети"
     />
     <template v-else>
-      Раздел не найден.
+      <ErrorPlaceholder
+        title="Раздел не найден"
+        message="Возможно, раздел удалили или ссылка устарела."
+        action-text="К обзору путешествия"
+        @action="$router.replace({ query: {} })"
+      />
     </template>
   </div>
 </template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { OfflineDownloadOptions, OfflineTripEntry } from '~/shared/store/offline.store'
+import type { TripWithDays } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { formatDate } from '~/shared/lib/date-time'
@@ -24,9 +24,9 @@ const emit = defineEmits<{
 const offlineStore = useOfflineStore()
 const router = useRouter()
 const confirm = useConfirm()
-const moduleStore = useModuleStore(['plan', 'sections'])
 const { isOnline } = useConnectivity()
 
+const getActiveTrip = inject<() => TripWithDays | null>('activeOfflineTrip', () => null)
 const selectedTripForUpdate = ref<{ id: string, title: string, hasCoordinates: boolean } | null>(null)
 const isDownloadDialogOpen = ref(false)
 const storageEstimate = ref<{ usage: number, quota: number } | null>(null)
@@ -125,10 +125,12 @@ function hasUpdateAvailable(entry: OfflineTripEntry): boolean {
   entry.data?.days?.forEach(day => candidates.push(toTimestamp((day as { updatedAt?: string }).updatedAt)))
   entry.data?.sections?.forEach(sec => candidates.push(toTimestamp(sec.updatedAt)))
 
-  if (moduleStore.plan.currentTripId === entry.id && moduleStore.plan.trip) {
-    candidates.push(toTimestamp(moduleStore.plan.trip.updatedAt))
-    moduleStore.plan.days.forEach(day => candidates.push(toTimestamp((day as { updatedAt?: string }).updatedAt)))
-    moduleStore.sections.sections.forEach(sec => candidates.push(toTimestamp(sec.updatedAt)))
+  const trip = getActiveTrip()
+
+  if (trip?.id === entry.id) {
+    candidates.push(toTimestamp(trip.updatedAt))
+    trip.days.forEach(day => candidates.push(toTimestamp((day as { updatedAt?: string }).updatedAt)))
+    trip.sections?.forEach(sec => candidates.push(toTimestamp(sec.updatedAt)))
   }
 
   return candidates.some(ts => ts > entry.savedAt)
@@ -174,12 +176,10 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
 
   const id = selectedTripForUpdate.value.id
 
-  if (moduleStore.plan.currentTripId === id && moduleStore.plan.trip) {
-    await offlineStore.saveTripForOffline({
-      ...moduleStore.plan.trip,
-      days: moduleStore.plan.days,
-      sections: moduleStore.sections.sections,
-    }, options)
+  const trip = getActiveTrip()
+
+  if (trip?.id === id) {
+    await offlineStore.saveTripForOffline(trip, options)
   }
   else {
     await offlineStore.saveTripByIdForOffline(id, options)

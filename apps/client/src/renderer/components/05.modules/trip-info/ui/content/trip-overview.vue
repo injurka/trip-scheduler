@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { useTripSectionsStore } from '~/components/04.features/trip-info/store/trip-info-sections.store'
 import type { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan'
-import type { useTripSectionsStore } from '~/components/05.modules/trip-info/store/trip-info-sections.store'
 import { TripOverview } from '~/components/04.features/trip-info/trip-overview'
 
 interface Props {

@@ -1,11 +1,17 @@
 import type { z } from 'zod'
-import type { CreateActivityInputSchema, UpdateActivityInputSchema } from './activity.schemas'
+import type { CreateActivityInputSchema, ScheduleInputSchema, UpdateActivityInputSchema } from './activity.schemas'
 import { createTRPCError } from '~/lib/trpc'
 import { activityRepository } from '~/repositories/activity.repository'
 import { dayRepository } from '~/repositories/day.repository'
 import { accessControlService } from '~/services/access-control.service'
 
 export const activityService = {
+  async reschedule(input: z.infer<typeof ScheduleInputSchema>, userId: string, userRole: string) {
+    await accessControlService.getDayAndVerifyAccess(input.dayId, userId, userRole)
+
+    return activityRepository.reschedule(input)
+  },
+
   async create(data: z.infer<typeof CreateActivityInputSchema>, userId: string, userRole: string) {
     const day = await dayRepository.findByIdWithOwner(data.dayId)
     if (!day)

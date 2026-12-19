@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ActivitySection, ActivitySectionGallery, ActivitySectionText } from '~/shared/types/models/activity'
-import { GallerySection } from '~/components/03.domain/trip-info/gallery-section'
+import { GallerySection } from '~/components/04.features/trip-info/gallery-section'
 import { EActivitySectionType } from '~/shared/types/models/activity'
 import DescriptionSection from './trip-map-details-description-section.vue'
 

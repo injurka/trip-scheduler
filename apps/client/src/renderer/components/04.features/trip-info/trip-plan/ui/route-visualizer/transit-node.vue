@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { ActivitySectionGeolocation } from '~/components/03.domain/trip-info/geolocation-section'
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { ActivitySectionBus, ActivitySectionMetro } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { activityTagColors, activityTagIcons, getTagInfo } from '~/components/05.modules/trip-info/lib/helpers'
+import { activityTagColors, activityTagIcons, getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
 import { timeRangeDurationMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType, EActivityStatus } from '~/shared/types/models/activity'
 

@@ -2,7 +2,7 @@
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import { Icon } from '@iconify/vue'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
-import { useCurrentTime } from '~/shared/composables/use-current-time'
+import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
 
 interface Props {
   visible: boolean
@@ -15,13 +15,8 @@ const emit = defineEmits<{
   (e: 'navigate', dayId: string): void
 }>()
 
-const now = useCurrentTime()
+const { today } = useTripClock()
 
-const today = computed(() => {
-  const date = now.value
-
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-})
 const calendarDays = computed(() =>
   props.days
     .filter(d => !!d.date)
@@ -29,7 +24,7 @@ const calendarDays = computed(() =>
 const draftDays = computed(() =>
   props.days.filter(d => !d.date))
 
-const isToday = (day: IDay) => day.date?.slice(0, 10) === today.value
+const isToday = (day: IDay) => day.id === today.value?.id
 function handleNavigate(dayId: string) {
   emit('navigate', dayId)
   emit('update:visible', false)

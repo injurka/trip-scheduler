@@ -2,19 +2,20 @@ import type { IActivity } from '../models/types'
 import type { IImageViewerImageMeta, ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { Memory } from '~/shared/types/models/memory'
 import type { TripMedia } from '~/shared/types/models/trip'
+import { timeRangeDurationMinutes } from '~/shared/lib/date-time'
 import { EActivityTag } from '../models/types'
 
 export function getActivityDuration(activity: IActivity): number {
-  return timeToMinutes(activity.endTime) - timeToMinutes(activity.startTime)
+  return timeRangeDurationMinutes(activity.startTime, activity.endTime)
 }
 
 export const activityTagIcons: Record<EActivityTag, string> = {
-  [EActivityTag.TRANSPORT]: 'mdi-car',
-  [EActivityTag.WALK]: 'mdi-walk',
-  [EActivityTag.FOOD]: 'mdi-food',
-  [EActivityTag.ATTRACTION]: 'mdi-camera',
-  [EActivityTag.RELAX]: 'mdi-bed',
-  [EActivityTag.ACTIVITY]: 'mdi-label-outline',
+  [EActivityTag.TRANSPORT]: 'mdi:car',
+  [EActivityTag.WALK]: 'mdi:walk',
+  [EActivityTag.FOOD]: 'mdi:food',
+  [EActivityTag.ATTRACTION]: 'mdi:camera',
+  [EActivityTag.RELAX]: 'mdi:bed',
+  [EActivityTag.ACTIVITY]: 'mdi:label-outline',
 }
 
 export const activityTagColors: Record<EActivityTag, string> = {

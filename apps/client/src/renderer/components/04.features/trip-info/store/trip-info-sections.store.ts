@@ -1,6 +1,6 @@
 import type { TripSection } from '~/shared/types/models/trip'
 import { defineStore } from 'pinia'
-import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan'
+import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan/store'
 import { useRequest } from '~/plugins/request'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { TripSectionType } from '~/shared/types/models/trip'

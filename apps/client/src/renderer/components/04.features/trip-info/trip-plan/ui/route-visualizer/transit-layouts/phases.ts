@@ -1,5 +1,5 @@
 import type { CalculateLayoutOptions, LayoutEdge, LayoutNode, LayoutResult, PhaseContainer } from './types'
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { timeToMinutes } from '~/shared/lib/date-time'
 import { NODE_HEIGHT, NODE_WIDTH, PADDING_X, PADDING_Y } from './constants'
 import { computeEdgeBase } from './edges'

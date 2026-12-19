@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useModuleStore } from '../../composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 
 const store = useModuleStore(['plan'])
 </script>

@@ -1,5 +1,5 @@
 import type { CalculateLayoutOptions, ILayoutOption, LayoutResult, TransitLayoutMode } from './types'
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { computeColumnLayout } from './column'
 import { computePhasesLayout } from './phases'
 import { computeRadialLayout } from './radial'

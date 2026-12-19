@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ITransitEdgeInfo } from './transit-edge-dialog.vue'
 import type { LayoutEdge, TransitLayoutMode } from './transit-layouts'
-import type { IActivity } from '~/components/05.modules/trip-info/models/types'
+import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import type { ActivitySectionMetro } from '~/shared/types/models/activity'
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue'
 import { Icon } from '@iconify/vue'

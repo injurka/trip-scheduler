@@ -1,25 +1,26 @@
 import type { IActivity, IDay } from '../models/types'
-/* eslint-disable no-console */
 import type { Trip, TripSection, TripWithDays, UpdateTripInput } from '~/shared/types/models/trip'
+/* eslint-disable no-console */
 import { defineStore } from 'pinia'
-import { sanitizeActivity } from '~/components/05.modules/trip-info/lib/helpers'
+import { v4 as uuidv4 } from 'uuid'
+import { sanitizeActivity } from '~/components/03.domain/trip-info/lib/helpers'
+import { applySchedule, reorder, scheduleChanges } from '~/components/03.domain/trip-info/lib/schedule'
 import { useRequest, useRequestError, useRequestStatus, useRequestStatusByPrefix, useRequestStore } from '~/plugins/request'
 import { createApiErrorHandler } from '~/plugins/request/lib/error-handler'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { isAppOnline } from '~/shared/lib/connectivity'
-import { timeRangeDurationMinutes } from '~/shared/lib/date-time'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useActivityDiff } from '../composables/use-activity-diff'
+import { useDayNotesStore } from './day-notes.store'
 
 export enum ETripPlanKeys {
   FETCH_TRIP_DETAILS = 'trip-plan:fetch-details',
-  FETCH_DAY_NOTE = 'trip-plan:fetch-day-note',
   ADD_DAY = 'trip-plan:add-day',
   UPDATE_DAY = 'trip-plan:update-day',
   DELETE_DAY = 'trip-plan:delete-day',
   ADD_ACTIVITY = 'trip-plan:add-activity',
+  RESCHEDULE = 'trip-plan:reschedule',
   UPDATE_ACTIVITY = 'trip-plan:update-activity',
-  UPDATE_DAY_NOTE = 'trip-plan:update-day-note',
   REMOVE_ACTIVITY = 'trip-plan:remove-activity',
   UPDATE_TRIP = 'trip-plan:update-trip',
   DELETE_TRIP = 'trip-plan:delete-trip',
@@ -39,12 +40,12 @@ export interface ITripPlanState {
   days: IDay[]
   currentTripId: string | null
   currentDayId: string | null
-  dayNote: Map<string, string>
   /** Draft-версии конкретных активностей (activityId -> proposed Activity) */
+  savingDrafts: Set<string>
   activityDrafts: Map<string, IActivity>
   deletedDraftsCache: Map<string, Map<string, IActivity>>
   lastDeletedActivities: IDeletedActivityRecord[]
-  isPreviewMode: boolean
+  previewDayId: string | null
 }
 
 function copyAcceptedActivityFields(target: IActivity, source: IActivity, fields: string[]) {
@@ -89,11 +90,11 @@ export const useTripPlanStore = defineStore('tripPlan', {
     days: [],
     currentTripId: null,
     currentDayId: null,
-    dayNote: new Map(),
+    savingDrafts: new Set(),
     activityDrafts: new Map(),
     deletedDraftsCache: new Map(),
     lastDeletedActivities: [],
-    isPreviewMode: false,
+    previewDayId: null,
   }),
 
   getters: {
@@ -118,14 +119,19 @@ export const useTripPlanStore = defineStore('tripPlan', {
     },
     isLoadingUpdateDay: () => useRequestStatusByPrefix(ETripPlanKeys.UPDATE_DAY).value,
     isLoadingNewDay: () => useRequestStatus(ETripPlanKeys.ADD_DAY).value,
+    isRescheduling: () => useRequestStatusByPrefix(ETripPlanKeys.RESCHEDULE).value,
     isLoadingUpdateActivity: () => useRequestStatusByPrefix(ETripPlanKeys.UPDATE_ACTIVITY).value,
-    isLoadingNote: () => useRequestStatus(ETripPlanKeys.FETCH_DAY_NOTE).value,
-    isLoadingUpdateNote: () => useRequestStatus(ETripPlanKeys.UPDATE_DAY_NOTE).value,
     isAddingParticipant: () => useRequestStatus(ETripPlanKeys.ADD_PARTICIPANT).value,
     isGeneratingWeather: () => useRequestStatus(ETripPlanKeys.GENERATE_WEATHER).value,
 
     getAllDays(state): IDay[] {
       return state.days
+    },
+
+    offlineDays(state): IDay[] {
+      const { notes } = useDayNotesStore()
+
+      return state.days.map(day => notes.has(day.id) ? { ...day, note: notes.get(day.id) } : day)
     },
 
     calendarDays(state): IDay[] {
@@ -145,35 +151,30 @@ export const useTripPlanStore = defineStore('tripPlan', {
       return state.days.find(day => day.id === state.currentDayId) ?? null
     },
 
+    isPreviewMode(state): boolean {
+      return !!state.currentDayId && state.previewDayId === state.currentDayId && this.hasDraftForDay
+    },
+
     getActivitiesForSelectedDay(state): IActivity[] {
       const day = this.getSelectedDay
 
       if (!day)
         return []
 
-      let activities = day.activities.slice()
+      const activities = day.activities.map(a => this.isPreviewMode ? state.activityDrafts.get(a.id) ?? a : a)
 
-      if (state.isPreviewMode) {
-        activities = activities.map(a => state.activityDrafts.get(a.id) ?? a)
-      }
-      else {
-        activities = activities.filter(a => !a.id.startsWith('new-ai-'))
+      if (this.isPreviewMode) {
+        for (const draft of state.activityDrafts.values()) {
+          if (draft.dayId === day.id && draft.id.startsWith('new-ai-') && !state.savingDrafts.has(draft.id))
+            activities.push(draft)
+        }
       }
 
       return activities.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime))
     },
 
-    /** Возвращает все ID активностей, для которых есть незакоммиченный черновик */
     hasDraftForDay(state): boolean {
-      if (!state.currentDayId)
-        return false
-
-      const day = state.days.find(d => d.id === state.currentDayId)
-
-      if (!day)
-        return false
-
-      return day.activities.some(a => state.activityDrafts.has(a.id))
+      return [...state.activityDrafts.values()].some(draft => draft.dayId === state.currentDayId)
     },
 
     /** Получить черновик для конкретной активности */
@@ -225,7 +226,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
       if (!state.currentDayId)
         return null
 
-      return state.dayNote.get(state.currentDayId) ?? null
+      return useDayNotesStore().notes.get(state.currentDayId) ?? null
     },
 
     canUndoActivityChange(state): boolean {
@@ -248,133 +249,52 @@ export const useTripPlanStore = defineStore('tripPlan', {
     },
 
     /** Принять черновик активности — применить к реальным данным */
-    acceptActivityDraft(dayId: string, activityId: string) {
-      const rawDraft = this.activityDrafts.get(activityId)
+    async acceptActivityDraft(dayId: string, activityId: string) {
+      const draft = this.activityDrafts.get(activityId)
 
-      if (!rawDraft)
+      if (!draft || draft.dayId !== dayId || this.savingDrafts.has(activityId))
         return
 
-      const draft = sanitizeActivity(rawDraft)
-      const day = this.days.find(d => d.id === dayId)
+      this.savingDrafts.add(activityId)
 
-      if (!day)
-        return
+      try {
+        const { id, ...newActivity } = draft
+        const saved = id.startsWith('new-ai-')
+          ? await this.addActivity(dayId, newActivity)
+          : await this.updateActivity(dayId, draft)
 
-      const idx = day.activities.findIndex(a => a.id === activityId)
-
-      if (idx !== -1) {
-        day.activities[idx] = draft
-        this.updateActivity(dayId, draft)
+        if (saved && this.activityDrafts.get(id) === draft)
+          this.activityDrafts.delete(id)
       }
-      else if (activityId.startsWith('new-ai-')) {
-        // Accept a new AI activity
-        // We need to call the actual addActivity method, but removing the 'new-ai-' temp ID.
-        const newActIndex = day.activities.findIndex(a => a.id === activityId)
-
-        if (newActIndex !== -1)
-          day.activities.splice(newActIndex, 1)
-
-        this.addActivity(dayId, draft)
+      finally {
+        this.savingDrafts.delete(activityId)
       }
-
-      this.activityDrafts.delete(activityId)
-      this.isPreviewMode = false
     },
 
-    /** Отклонить черновик для конкретной активности */
     discardActivityDraft(activityId: string) {
-      if (activityId.startsWith('new-ai-')) {
-        // If it was a new AI activity, remove it from the day array
-        for (const day of this.days) {
-          const idx = day.activities.findIndex(a => a.id === activityId)
-
-          if (idx !== -1) {
-            day.activities.splice(idx, 1)
-          }
-        }
-      }
-
-      this.activityDrafts.delete(activityId)
-      this.isPreviewMode = false
+      if (!this.savingDrafts.has(activityId))
+        this.activityDrafts.delete(activityId)
     },
 
     /** Принять все черновики дня */
     acceptAllDraftsForDay(dayId: string) {
-      const day = this.days.find(d => d.id === dayId)
-
-      if (!day)
-        return
-
-      const newActivitiesToAdd: IActivity[] = []
-
-      // Build a fresh activities array: apply drafts for existing, drop new-ai- temp entries
-      const nextActivities: IActivity[] = []
-
-      for (const activity of day.activities) {
-        const rawDraft = this.activityDrafts.get(activity.id)
-        const draft = rawDraft ? sanitizeActivity(rawDraft) : undefined
-
-        if (activity.id.startsWith('new-ai-')) {
-          // Will be added via addActivity after the loop — skip here
-          if (draft)
-            newActivitiesToAdd.push(draft)
-        }
-        else {
-          // Existing activity: use draft if present, otherwise keep original
-          const finalAct = sanitizeActivity(draft ?? activity)
-          nextActivities.push(finalAct)
-
-          if (draft)
-            this.updateActivity(dayId, finalAct)
-        }
-
-        this.activityDrafts.delete(activity.id)
+      for (const draft of this.activityDrafts.values()) {
+        if (draft.dayId === dayId)
+          void this.acceptActivityDraft(dayId, draft.id)
       }
-
-      // Atomically replace the activities array (no in-loop splices → no order/dupe bugs)
-      day.activities = nextActivities
-
-      // Persist new AI-generated activities
-      for (const draft of newActivitiesToAdd) {
-        this.addActivity(dayId, draft)
-      }
-
-      this.isPreviewMode = false
     },
 
-    /** Отклонить все черновики дня */
     discardAllDraftsForDay(dayId: string) {
-      const day = this.days.find(d => d.id === dayId)
-
-      if (!day)
-        return
-
-      // Save to cache for undo
       const cache = new Map<string, IActivity>()
 
-      for (const [key, draft] of this.activityDrafts.entries()) {
-        const originalAct = day.activities.find(a => a.id === key)
-
-        if (originalAct || key.startsWith('new-ai-')) {
-          cache.set(key, draft)
+      for (const [id, draft] of this.activityDrafts) {
+        if (draft.dayId === dayId && !this.savingDrafts.has(id)) {
+          cache.set(id, draft)
+          this.activityDrafts.delete(id)
         }
       }
 
       this.deletedDraftsCache.set(dayId, cache)
-
-      day.activities = day.activities.filter(a => !a.id.startsWith('new-ai-'))
-
-      for (const activity of day.activities) {
-        this.activityDrafts.delete(activity.id)
-      }
-
-      // Also delete any remaining new-ai drafts that might be orphaned
-      for (const key of Array.from(this.activityDrafts.keys())) {
-        if (key.startsWith('new-ai-'))
-          this.activityDrafts.delete(key)
-      }
-
-      this.isPreviewMode = false
     },
 
     undoDiscardAllDraftsForDay(dayId: string) {
@@ -383,20 +303,9 @@ export const useTripPlanStore = defineStore('tripPlan', {
       if (!cache)
         return
 
-      const day = this.days.find(d => d.id === dayId)
-
-      if (!day)
-        return
-
-      for (const [key, draft] of cache.entries()) {
-        if (key.startsWith('new-ai-')) {
-          // Re-add to activities so it renders
-          if (!day.activities.some(a => a.id === key)) {
-            day.activities.push(draft)
-          }
-        }
-
-        this.activityDrafts.set(key, draft)
+      for (const [key, draft] of cache) {
+        if (!this.activityDrafts.has(key))
+          this.activityDrafts.set(key, draft)
       }
 
       this.deletedDraftsCache.delete(dayId)
@@ -413,6 +322,14 @@ export const useTripPlanStore = defineStore('tripPlan', {
     },
 
     async fetchTripDetails(tripId: string, initialDayIdFromQuery: string | undefined, onSectionsLoad?: (sections: TripSection[]) => void) {
+      if (this.currentTripId && this.currentTripId !== tripId) {
+        this.activityDrafts.clear()
+        this.deletedDraftsCache.clear()
+        this.lastDeletedActivities = []
+        this.previewDayId = null
+        useDayNotesStore().$reset()
+      }
+
       this.currentTripId = tripId
       const offlineStore = useOfflineStore()
 
@@ -424,12 +341,12 @@ export const useTripPlanStore = defineStore('tripPlan', {
         const sortedDays = sortDaysList(result.days || [])
         this.days = sortedDays as IDay[]
 
-        this.dayNote.clear()
-        sortedDays.forEach((day) => {
-          if (day.note) {
-            this.dayNote.set(day.id, day.note)
-          }
-        })
+        const notes = useDayNotesStore()
+
+        for (const day of sortedDays) {
+          if (day.note !== undefined && !notes.status.has(day.id))
+            notes.notes.set(day.id, day.note ?? '')
+        }
 
         onSectionsLoad?.(result.sections || [])
 
@@ -632,7 +549,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
       }
 
       const sanitizedData = sanitizeActivity(activityData)
-      const tempId = `temp-activity-${Date.now()}`
+      const tempId = `temp-activity-${uuidv4()}`
       const optimisticActivity: IActivity = {
         ...sanitizedData,
         id: tempId,
@@ -640,7 +557,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
 
       day.activities.push(optimisticActivity)
 
-      useRequest({
+      return useRequest({
         key: `${ETripPlanKeys.ADD_ACTIVITY}:${tempId}`,
         fn: db => db.activities.create(sanitizedData),
         onSuccess: (createdActivityFromServer) => {
@@ -745,13 +662,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
       const originalActivity = JSON.parse(JSON.stringify(day.activities[activityIndex]))
       day.activities[activityIndex] = sanitizedActivity
 
-      if (sanitizedActivity.id.startsWith('new-ai-')) {
-        this.setActivityDraft(sanitizedActivity.id, sanitizedActivity)
-
-        return
-      }
-
-      useRequest({
+      return useRequest({
         key: `${ETripPlanKeys.UPDATE_ACTIVITY}:${sanitizedActivity.id}`,
         fn: db => db.activities.update(sanitizedActivity),
         onSuccess: (activityFromServer) => {
@@ -964,97 +875,57 @@ export const useTripPlanStore = defineStore('tripPlan', {
       })
     },
 
-    // eslint-disable-next-line complexity
-    reorderActivities(newOrder: IActivity[]) {
-      const day = this.days.find(d => d.id === this.currentDayId)
-
-      if (!day)
-        return
-
-      if (newOrder.length === 0) {
-        day.activities = []
-
-        return
+    reorderActivities(order: IActivity[]) {
+      try {
+        return this.saveSchedule(reorder(order))
       }
+      catch (error) {
+        useToast().error((error as Error).message)
 
-      const originalStarts = newOrder.map(a => timeToMinutes(a.startTime))
-      const anchorStartTimeMinutes = originalStarts.length > 0
-        ? Math.min(...originalStarts)
-        : 9 * 60
-
-      const GAP_BETWEEN_ACTIVITIES_MINUTES = 15
-      const recalculatedActivities: IActivity[] = []
-      let minAllowedStartMinutes = anchorStartTimeMinutes
-
-      for (let i = 0; i < newOrder.length; i++) {
-        const activity = newOrder[i]
-        const currentStart = timeToMinutes(activity.startTime)
-        const duration = timeRangeDurationMinutes(activity.startTime, activity.endTime)
-        const currentEnd = currentStart + duration
-        const hasLaterItemWithEarlierStart = newOrder
-          .slice(i + 1)
-          .some(later => timeToMinutes(later.startTime) < currentEnd)
-
-        if (currentStart >= minAllowedStartMinutes && !hasLaterItemWithEarlierStart) {
-          const preserved = sanitizeActivity({ ...activity })
-          recalculatedActivities.push(preserved)
-          minAllowedStartMinutes = currentEnd + GAP_BETWEEN_ACTIVITIES_MINUTES
-        }
-        else {
-          const newStartTimeMinutes = minAllowedStartMinutes
-          const newEndTimeMinutes = newStartTimeMinutes + duration
-          const adjusted = sanitizeActivity({
-            ...activity,
-            startTime: minutesToTime(newStartTimeMinutes),
-            endTime: minutesToTime(newEndTimeMinutes),
-          })
-          recalculatedActivities.push(adjusted)
-          minAllowedStartMinutes = newEndTimeMinutes + GAP_BETWEEN_ACTIVITIES_MINUTES
-        }
-      }
-
-      const previousById = new Map(day.activities.map(a => [a.id, a]))
-      day.activities = recalculatedActivities
-
-      for (const updated of recalculatedActivities) {
-        const prev = previousById.get(updated.id)
-
-        if (prev && (prev.startTime !== updated.startTime || prev.endTime !== updated.endTime)) {
-          this.updateActivity(day.id, updated)
-        }
+        return false
       }
     },
 
-    async fetchDayNote(dayId: string) {
-      if (this.dayNote.has(dayId))
-        return
+    async saveSchedule(proposed: IActivity[]) {
+      const day = this.getSelectedDay
 
-      await useRequest({
-        key: ETripPlanKeys.FETCH_DAY_NOTE,
-        fn: db => db.days.getNote({ dayId }),
-        onSuccess: (data) => {
-          this.dayNote.set(dayId, data || '')
-        },
+      if (!day || this.isRescheduling || this.isLoadingUpdateActivity || this.hasDraftForDay)
+        return false
+
+      const changes = scheduleChanges(day.activities, proposed)
+
+      if (!changes) {
+        useToast().error('Дождитесь сохранения активностей.')
+
+        return false
+      }
+
+      if (!changes.length)
+        return true
+
+      // Commit only after the whole schedule was accepted. Retain all non-schedule edits.
+      const result = await useRequest({
+        key: `${ETripPlanKeys.RESCHEDULE}:${day.id}`,
+        fn: db => db.activities.reschedule({ dayId: day.id, changes }),
+        onError: ({ error }) => { useToast().error(`Расписание не сохранено. ${error.customMessage}`) },
       })
-    },
 
-    async updateDayNote(dayId: string, noteContent: string) {
-      this.dayNote.set(dayId, noteContent)
+      if (!result)
+        return false
 
-      await useRequest({
-        key: ETripPlanKeys.UPDATE_DAY_NOTE,
-        fn: db => db.days.updateDayDetails(dayId, { note: noteContent }),
-        onError: () => {
-          useToast().error('Ошибка при сохранении заметки')
-        },
-      })
+      const updated = this.days.find(d => d.id === day.id)
+
+      if (updated)
+        applySchedule(updated.activities, changes)
+
+      return true
     },
 
     setPreviewMode(value: boolean) {
-      this.isPreviewMode = value
+      this.previewDayId = value ? this.currentDayId : null
     },
 
-    acceptActivityDraftFields(dayId: string, activityId: string, fields: string[]) {
+    async acceptActivityDraftFields(dayId: string, activityId: string, fields: string[]) {
       if (activityId.startsWith('new-ai-')) {
         this.acceptActivityDraft(dayId, activityId)
 
@@ -1081,7 +952,9 @@ export const useTripPlanStore = defineStore('tripPlan', {
       copyAcceptedActivityFields(updatedActivity, draft, fields)
 
       const finalSanitized = sanitizeActivity(updatedActivity)
-      this.updateActivity(dayId, finalSanitized)
+
+      if (!await this.updateActivity(dayId, finalSanitized) || this.activityDrafts.get(activityId) !== rawDraft)
+        return
 
       const updatedDraft = { ...draft }
       copyAcceptedActivityFields(updatedDraft, finalSanitized, fields)
@@ -1097,7 +970,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
       }
 
       if (this.activityDrafts.size === 0) {
-        this.isPreviewMode = false
+        this.previewDayId = null
       }
     },
 
@@ -1106,9 +979,11 @@ export const useTripPlanStore = defineStore('tripPlan', {
       this.days = []
       this.currentTripId = null
       this.currentDayId = null
-      this.dayNote.clear()
+      useDayNotesStore().$reset()
+      this.activityDrafts.clear()
+      this.deletedDraftsCache.clear()
       this.lastDeletedActivities = []
-      this.isPreviewMode = false
+      this.previewDayId = null
 
       const requestStore = useRequestStore()
       Object.values(ETripPlanKeys).forEach(key => requestStore.reset(key))

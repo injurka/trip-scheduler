@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ActiveView } from '../../models/types'
 import type { ViewSwitcherItem } from '~/components/01.kit/kit-view-switcher'
+import type { ActiveView } from '~/components/03.domain/trip-info/models/types'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 
 const store = useModuleStore(['ui'])
 const { activeView } = storeToRefs(store.ui)

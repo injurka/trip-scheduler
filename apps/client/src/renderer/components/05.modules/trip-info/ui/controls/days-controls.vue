@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CalendarDate } from '@internationalized/date'
-import type { IDay } from '../../models/types'
+import type { IDay } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import { parseDate } from '@internationalized/date'
 import { useElementBounding, useIntersectionObserver, useWindowSize } from '@vueuse/core'
@@ -8,10 +8,10 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { CalendarPopover } from '~/components/02.shared/calendar-popover'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { useDisplay } from '~/shared/composables/use-display'
 import { useToast } from '~/shared/composables/use-toast'
-import { useModuleStore } from '../../composables/use-trip-info-module'
-import { useTripPermissions } from '../../composables/use-trip-permissions'
 import DaysPanel from './days-panel.vue'
 import ViewSwitcher from './view-switcher.vue'
 
@@ -173,6 +173,7 @@ onUnmounted(() => {
         <KitTooltip v-if="!isDaysPanelPinned" text="Открыть меню дней">
           <button
             class="menu-btn"
+            aria-label="Открыть список дней"
             @click="isDaysPanelOpen = !isDaysPanelOpen"
           >
             <Icon icon="mdi:menu" />
@@ -276,6 +277,7 @@ onUnmounted(() => {
           <KitTooltip v-if="!isDaysPanelPinned" text="Открыть меню дней">
             <button
               class="menu-btn"
+              aria-label="Открыть список дней"
               @click="isDaysPanelOpen = !isDaysPanelOpen"
             >
               <Icon icon="mdi:menu" />
@@ -538,6 +540,21 @@ onUnmounted(() => {
   color: var(--fg-error-color);
   &:hover {
     background-color: var(--bg-error-color);
+  }
+}
+@include media-down(sm) {
+  .controls {
+    min-height: 54px;
+    gap: 4px;
+    padding: 0;
+  }
+  .left-controls,
+  .right-controls {
+    gap: 6px;
+  }
+  .menu-btn {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 </style>

@@ -35,7 +35,9 @@ export const pwaCfg: Parameters<typeof VitePWA>[0] = {
   },
   injectManifest: {
     globPatterns: ['**/*.{js,mjs,json,css,html,txt,svg,png,ico,webp,woff,woff2,ttf,eot,otf,wasm}'],
-    globIgnores: ['emojis/**', 'manifest**.webmanifest'],
+    // The decorative wallpaper and mobile debugging console can be cached on first use.
+    // Keep every itinerary, map, editor and PDF dependency available on first offline use.
+    globIgnores: ['emojis/**', 'manifest**.webmanifest', 'assets/cloudy_crescent-*.png', 'assets/eruda-*.js'],
     maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
     dontCacheBustURLsMatching: /\.\w{8}\./,
     additionalManifestEntries: [{

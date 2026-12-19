@@ -2,7 +2,7 @@
 import { Icon } from '@iconify/vue'
 import { KitCheckbox } from '~/components/01.kit/kit-checkbox'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { useModuleStore } from '~/components/05.modules/trip-info/composables/use-trip-info-module'
+import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import MemoryProcessingCard from './processing-card.vue'
 
 const { memories: memoriesStore } = useModuleStore(['memories'])
