@@ -7,13 +7,12 @@ import { useFullscreen, useMediaQuery, useStorage } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
-import { useCurrentLocationRoute } from '~/components/03.domain/trip-info/geolocation-section/composables/use-current-location-route'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { visibleTravelSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
 import { timeToMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType } from '~/shared/types/models/activity'
-import { useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
+import { useRoadRoutesPreference, useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
 import { useTripMetro } from '../composables/use-trip-metro'
 import { TripMapDetailsItem } from './details'
 import TripMapSidebarItem from './trip-map-sidebar-item.vue'
@@ -37,9 +36,10 @@ interface TimelineActivity {
 
 const props = defineProps<Props>()
 
+const isMobile = useMediaQuery('(max-width: 768px)')
 const isSmallScreen = useMediaQuery('(max-width: 1200px)')
 const isLargeScreen = useMediaQuery('(min-width: 1920px)')
-const useRoadRoutes = useStorage('trip-map:road-routes', true)
+const useRoadRoutes = useRoadRoutesPreference()
 const showMetro = useStorage('trip-map:metro', true)
 const {
   rides,
@@ -57,16 +57,18 @@ const { isFullscreen: isNativeFullscreen, isSupported: isFullscreenSupported, to
 const isCustomFullscreen = ref(false)
 const mapController = shallowRef<ReturnType<typeof useGeolocationMap>>()
 
-const { routeTo, isLocating, navigationRoute, clearNavigation } = useCurrentLocationRoute(mapController)
-
 const selectedDayId = ref('all')
 const selectedItemId = ref<string | null>(null)
+const isRoutingExpanded = ref(false)
 const isSidebarVisible = ref(!isSmallScreen.value)
 const sidebarWidth = ref(320)
 const isSidebarResizing = ref(false)
-const detailsPanelSize = ref(isLargeScreen.value ? 600 : 300)
+const detailsPanelRef = ref<HTMLElement | null>(null)
+const detailsWidth = ref(480)
+const detailsHeight = ref<number>()
 const isDetailsResizing = ref(false)
 
+const showRoutingSettings = computed(() => !isMobile.value || isRoutingExpanded.value)
 const isFullscreen = computed(() => isNativeFullscreen.value || isCustomFullscreen.value)
 const dayOptions = computed(() => {
   const options: Array<{ value: string, label: string, dayNumber: number | null }> = [{ value: 'all', label: 'Все дни', dayNumber: null }]
@@ -162,20 +164,17 @@ const selectedActivity = computed(() => {
   return day?.activities.find(a => a.id === geoSection.activityId) || null
 })
 const detailsPanelStyle = computed(() => {
-  const style: Record<string, string> = {}
+  if (isLargeScreen.value)
+    return { width: `${detailsWidth.value}px` }
 
-  if (isLargeScreen.value) {
-    style.width = `${detailsPanelSize.value}px`
+  if (isSmallScreen.value)
+    return {}
+
+  return {
+    height: detailsHeight.value ? `${detailsHeight.value}px` : undefined,
+    maxHeight: detailsHeight.value ? '60%' : undefined,
+    left: isSidebarVisible.value ? `${sidebarWidth.value + 24}px` : undefined,
   }
-  else {
-    style.height = `${detailsPanelSize.value}px`
-
-    if (isSidebarVisible.value && !isSmallScreen.value) {
-      style.left = `${sidebarWidth.value + 24}px`
-    }
-  }
-
-  return style
 })
 const mapCenter = computed((): [number, number] => {
   if (allPoints.value.length > 0)
@@ -199,7 +198,6 @@ const geolocationMapPoints = computed<MapPoint[]>(() => {
 
   return [...filteredPoints.value, ...routePoints, ...stations]
 })
-const selectedPoint = computed(() => geolocationMapPoints.value.find(point => point.id === selectedItemId.value))
 const routingStatus = computed(() => {
   if (isRouting.value)
     return 'Строим маршруты'
@@ -212,7 +210,6 @@ const routingStatus = computed(() => {
 
 watch([selectedDayId, showMetro], () => {
   selectedItemId.value = null
-  clearNavigation()
 })
 // The catalog and the map load independently. Fit after both are ready,
 // including on days with no standalone geolocation sections.
@@ -277,11 +274,14 @@ function startSidebarResize(e: MouseEvent) {
   document.body.style.userSelect = 'none'
 }
 function startDetailsResize(e: MouseEvent) {
+  if (!detailsPanelRef.value)
+    return
+
   isDetailsResizing.value = true
   const startX = e.clientX
   const startY = e.clientY
-  const startSize = detailsPanelSize.value
   const isSideMode = isLargeScreen.value
+  const startSize = isSideMode ? detailsWidth.value : detailsPanelRef.value.offsetHeight
 
   const doResize = (moveEvent: MouseEvent) => {
     if (!isDetailsResizing.value)
@@ -292,7 +292,7 @@ function startDetailsResize(e: MouseEvent) {
       const newWidth = startSize + diff
 
       if (newWidth > 300 && newWidth < 1000) {
-        detailsPanelSize.value = newWidth
+        detailsWidth.value = newWidth
       }
     }
     else {
@@ -300,7 +300,7 @@ function startDetailsResize(e: MouseEvent) {
       const newHeight = startSize + diff
 
       if (newHeight > 150 && newHeight < 600) {
-        detailsPanelSize.value = newHeight
+        detailsHeight.value = newHeight
       }
     }
   }
@@ -380,6 +380,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
               <KitSelectWithSearch
                 v-model="selectedDayId"
                 :items="dayOptions"
+                :icon="isMobile ? 'mdi:calendar-outline' : undefined"
                 :clearable="false"
                 size="sm"
               >
@@ -393,24 +394,36 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 </template>
               </KitSelectWithSearch>
               <KitBtn
+                v-if="isMobile"
+                :variant="isRoutingExpanded ? 'tonal' : 'text'"
+                :color="isRoutingExpanded ? 'primary' : 'secondary'"
+                size="sm"
+                icon="mdi:tune-variant"
+                aria-label="Настройки маршрута"
+                :aria-expanded="isRoutingExpanded"
+                title="Настройки маршрута"
+                @click="isRoutingExpanded = !isRoutingExpanded"
+              />
+              <KitBtn
                 variant="text"
                 size="sm"
-                icon="mdi:chevron-left"
+                :icon="isMobile ? 'mdi:close' : 'mdi:chevron-left'"
+                aria-label="Скрыть панель"
                 title="Скрыть панель"
                 class="close-sidebar-btn"
                 @click="isSidebarVisible = false"
               />
             </div>
             <div class="sidebar-routing">
-              <label class="road-route-switch">
+              <label v-if="showRoutingSettings" class="road-route-switch">
                 <span>По дорогам и тропам</span>
                 <KitSwitch v-model="useRoadRoutes" size="sm" />
               </label>
-              <label v-if="hasMetro" class="road-route-switch">
+              <label v-if="showRoutingSettings && hasMetro" class="road-route-switch metro-switch">
                 <span>Метро</span>
                 <KitSwitch v-model="showMetro" size="sm" />
               </label>
-              <div v-if="showMetro && hasMetro" role="status">
+              <div v-if="showMetro && hasMetro && (showRoutingSettings || pending.size || hasError || incomplete)" class="metro-status" role="status">
                 <div v-if="pending.size" class="routing-note">
                   Загружаем станции…
                 </div>
@@ -427,7 +440,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
                   Линии метро показаны схематично
                 </div>
               </div>
-              <div v-if="routingStatus" class="routing-note" role="status">
+              <div v-if="routingStatus && (showRoutingSettings || isRouting || !isOnline)" class="routing-note" role="status">
                 <span>{{ routingStatus }}</span>
                 <span v-if="isRouting" class="routing-count">{{ completed }} / {{ total }}</span>
               </div>
@@ -506,39 +519,17 @@ function focusOnItem(item: MapPoint | MapRoute) {
         <Transition name="slide-up">
           <div
             v-if="selectedActivity"
+            ref="detailsPanelRef"
             class="details-panel"
             :class="{ 'is-side-panel': isLargeScreen }"
             :style="detailsPanelStyle"
           >
-            <div class="resizer details-resizer" @mousedown.prevent="startDetailsResize" />
-
-            <div class="details-header">
-              <h4>Активность: {{ selectedActivity.title }}</h4>
-              <div class="details-header-actions">
-                <KitBtn
-                  v-if="selectedPoint"
-                  icon="mdi:directions"
-                  size="sm"
-                  :disabled="isLocating"
-                  @click="selectedPoint && routeTo(selectedPoint.coordinates)"
-                >
-                  {{ isLocating ? 'Определяем GPS…' : 'Пешком сюда' }}
-                </KitBtn>
-                <KitBtn
-                  icon="mdi:close"
-                  variant="text"
-                  size="sm"
-                  @click="selectedItemId = null"
-                />
-              </div>
-            </div>
-            <div class="details-content">
-              <div v-if="navigationRoute" class="details-navigation-banner">
-                <span>От GPS · {{ ((navigationRoute.distance || 0) / 1000).toFixed(1) }} км · {{ Math.ceil((navigationRoute.duration || 0) / 60) }} мин</span>
-                <KitBtn variant="text" size="sm" @click="clearNavigation">
-                  Убрать маршрут
-                </KitBtn>
-              </div>
+            <div class="details-resizer" @mousedown.prevent="startDetailsResize" />
+            <TripMapDetailsItem
+              :key="selectedActivity.id"
+              :activity="selectedActivity"
+              @close="selectedItemId = null"
+            >
               <div v-if="selectedRide" class="metro-details">
                 <strong>
                   <Icon icon="mdi:subway-variant" :color="selectedRide.route.color" />
@@ -547,8 +538,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 <span>{{ selectedRide.direction }}</span>
                 <span>{{ selectedRide.route.points.map(point => point.address).join(' → ') }}</span>
               </div>
-              <TripMapDetailsItem :activity="selectedActivity" />
-            </div>
+            </TripMapDetailsItem>
           </div>
         </Transition>
       </main>
@@ -718,11 +708,23 @@ function focusOnItem(item: MapPoint | MapRoute) {
 
 .metro-details {
   display: grid;
-  gap: 6px;
-  padding: 14px;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--bg-secondary-color);
+  font-size: 0.875rem;
   line-height: 1.5;
-  overflow-wrap: anywhere;
-  border-bottom: 1px solid var(--border-secondary-color);
+
+  strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .iconify {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+  }
 }
 
 .sidebar-routing {
@@ -863,88 +865,64 @@ function focusOnItem(item: MapPoint | MapRoute) {
 
 .details-panel {
   position: absolute;
-  background-color: rgba(var(--bg-secondary-color-rgb), 0.9);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  box-shadow: var(--s-xl);
   z-index: 15;
-  display: flex;
-  flex-direction: column;
-
   bottom: 12px;
   left: 12px;
   right: 12px;
-  max-height: 60%;
-
-  .details-resizer {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 5px;
-    cursor: row-resize;
-  }
+  max-width: 760px;
+  margin-inline: auto;
+  max-height: min(45%, 360px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-l);
+  background: var(--bg-primary-color);
+  box-shadow: var(--s-xl);
 
   &.is-side-panel {
     top: 12px;
-    bottom: 12px;
-    right: 12px;
-    left: auto !important;
-    max-height: 100%;
+    bottom: auto;
+    right: 60px;
+    left: auto;
+    max-width: none;
+    max-height: calc(100% - 24px);
+  }
+}
 
-    .details-resizer {
-      top: 0;
-      left: 0;
-      width: 5px;
-      height: 100%;
-      cursor: col-resize;
-    }
+.details-resizer {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  display: grid;
+  place-items: center;
+  cursor: row-resize;
+
+  &::after {
+    content: '';
+    width: 36px;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--border-primary-color);
   }
 
-  .details-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 8px 8px 16px;
-    border-bottom: 1px solid var(--border-secondary-color);
-    flex-shrink: 0;
-
-    h4 {
-      margin: 0;
-      font-size: 0.95rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .details-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+  &:hover::after,
+  &:active::after {
+    background: var(--fg-accent-color);
   }
 
-  .details-content {
-    overflow-y: auto;
-    padding: 1rem;
-    flex: 1;
-  }
+  .is-side-panel & {
+    width: 12px;
+    height: 100%;
+    cursor: col-resize;
 
-  .details-navigation-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-    padding: 6px 10px;
-    border-radius: var(--r-s);
-    background-color: rgba(var(--bg-tertiary-color-rgb), 0.7);
-    border: 1px solid var(--border-secondary-color);
-    font-size: 0.85rem;
-    color: var(--fg-primary-color);
+    &::after {
+      width: 4px;
+      height: 36px;
+    }
   }
 }
 
@@ -989,15 +967,15 @@ function focusOnItem(item: MapPoint | MapRoute) {
 }
 
 @media (max-width: 1200px) {
-  .resizer {
-    display: none !important;
+  .resizer,
+  .details-resizer {
+    display: none;
   }
   .sidebar {
     width: 320px !important;
   }
   .details-panel {
-    height: auto !important;
-    max-height: 40%;
+    max-height: 45%;
   }
 }
 
@@ -1012,9 +990,69 @@ function focusOnItem(item: MapPoint | MapRoute) {
   .sidebar {
     width: calc(100% - 60px) !important;
     max-height: 100%;
+
+    .sidebar-content {
+      order: -2;
+    }
+
+    .sidebar-header {
+      padding: 6px 8px;
+      gap: 4px;
+      container-type: inline-size;
+      border-top: 1px solid var(--border-secondary-color);
+      border-radius: 0 0 var(--r-m) var(--r-m);
+
+      :deep(.dropdown-panel) {
+        width: 100cqw;
+        max-width: none;
+      }
+    }
+
+    &:has(.map-credits) .sidebar-header {
+      border-radius: 0;
+    }
+
+    .sidebar-routing {
+      order: -1;
+      display: flex;
+      flex-direction: column;
+      padding: 4px 12px;
+      border-top: 1px solid var(--border-secondary-color);
+      border-bottom: none;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    .road-route-switch {
+      min-height: 36px;
+      font-size: 0.8125rem;
+    }
+
+    .metro-switch,
+    .metro-status {
+      order: 1;
+    }
+
+    .routing-note {
+      padding: 0 0 4px;
+      line-height: 1.35;
+    }
+
+    .routing-progress {
+      margin: 2px 0 4px;
+    }
+
+    .map-credits {
+      padding: 0 8px 2px;
+      border-top: none;
+      font-size: 0.6875rem;
+    }
   }
   .details-panel {
-    left: 12px !important;
+    inset: auto 8px 8px;
+    max-height: 50%;
   }
 }
 </style>

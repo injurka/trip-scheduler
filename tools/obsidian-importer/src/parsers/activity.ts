@@ -175,6 +175,7 @@ export function parseActivitiesFromMarkdown(dayContent: string): ActivityPayload
           title: block.title,
           mode: 'free',
           systemId: null,
+          showMap: true,
           rides: block.routes.map((route, rideIndex) => ({
             id: stableId('metro-ride', activityKey, 'transport', sectionIndex, rideIndex, route.from, route.to, route.route),
             startStation: route.from,

@@ -97,6 +97,8 @@ export class ApiClient {
       headers.Authorization = `Bearer ${this.token}`
     }
 
+    const method = options.method ?? 'GET'
+    const creatingTrip = method === 'POST' && path === '/trips'
     const maxRetries = 3
     let lastError: unknown
 
@@ -117,6 +119,17 @@ export class ApiClient {
         }
 
         if (!response.ok) {
+          // A proxy with no active backend returns plain text. A JSON 404 from
+          // the application means a missing resource and must pass through.
+          if (response.status === 404 && text.trim() === '404 page not found') {
+            const endpoint = creatingTrip ? 'POST /trips' : method
+            if (attempt < maxRetries && (creatingTrip || method === 'GET')) {
+              this.onWarning?.(`HTTP 404 · ${endpoint} — шлюз не нашёл маршрут API. Повтор ${attempt + 1}/${maxRetries}`)
+              await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt))
+              continue
+            }
+            throw new ApiHttpError(`HTTP 404 · ${endpoint} — шлюз не нашёл маршрут API. Проверьте API_URL и доступность сервера.`, 404)
+          }
           const issues: ValidationIssue[] = isRecord(data) && Array.isArray(data.issues)
             ? data.issues.filter((issue): issue is ValidationIssue => isRecord(issue) && (issue.message === undefined || typeof issue.message === 'string') && (issue.code === undefined || typeof issue.code === 'string') && (issue.path === undefined || (Array.isArray(issue.path) && issue.path.every(part => typeof part === 'string' || typeof part === 'number'))))
             : []
@@ -134,6 +147,10 @@ export class ApiClient {
           || getErrorMessage(err)?.includes('ECONNRESET')
           || getErrorMessage(err)?.includes('ETIMEDOUT')
           || getErrorCode(err) === 'ECONNRESET'
+
+        // A dropped connection can hide a successful creation. Never replay it.
+        if (creatingTrip && isSocketOrNetworkError)
+          throw new Error('Соединение прервано после POST /trips. Проверьте список поездок перед повторным импортом.', { cause: err })
 
         if (attempt < maxRetries && isSocketOrNetworkError) {
           const backoff = (attempt + 1) * 750

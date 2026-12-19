@@ -396,7 +396,10 @@ export function validateObsidianVault(context: ValidationScopeContext, startDate
 
       const mdImgMatches = content.matchAll(/!\[[^\]]*\]\(([^)]+\.(?:png|jpg|jpeg|webp|gif|heic|heif|svg))\)/gi)
       for (const m of mdImgMatches) {
-        const imgName = basename(m[1].trim())
+        const imagePath = m[1].trim()
+        if (/^(?:https?:)?\/\//i.test(imagePath))
+          continue
+        const imgName = basename(imagePath)
         if (!imagesReferenced.includes(imgName)) {
           imagesReferenced.push(imgName)
           if (!imageIndex.get(imgName) && !imageIndex.get(imgName.toLowerCase())) {

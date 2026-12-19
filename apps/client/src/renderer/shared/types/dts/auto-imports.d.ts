@@ -160,6 +160,7 @@ declare global {
   const onWatcherCleanup: typeof import('vue').onWatcherCleanup
   const onlineFetch: typeof import('../../lib/connectivity').onlineFetch
   const openExternalUrl: typeof import('../../lib/opener').openExternalUrl
+  const parseTileSource: typeof import('../../lib/map-layer-preference').parseTileSource
   const pausableWatch: typeof import('@vueuse/core').pausableWatch
   const planOfflineMap: typeof import('../../lib/offline-map').planOfflineMap
   const provide: typeof import('vue').provide
@@ -199,6 +200,7 @@ declare global {
   const templateRef: typeof import('@vueuse/core').templateRef
   const throttledRef: typeof import('@vueuse/core').throttledRef
   const throttledWatch: typeof import('@vueuse/core').throttledWatch
+  const tileSourceStorageKey: typeof import('../../lib/map-layer-preference').tileSourceStorageKey
   const timeRangeDurationMinutes: typeof import('../../lib/date-time').timeRangeDurationMinutes
   const timeToMinutes: typeof import('../../lib/date-time').timeToMinutes
   const toRaw: typeof import('vue').toRaw
@@ -621,6 +623,7 @@ declare module 'vue' {
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
     readonly onlineFetch: UnwrapRef<typeof import('../../lib/connectivity')['onlineFetch']>
     readonly openExternalUrl: UnwrapRef<typeof import('../../lib/opener')['openExternalUrl']>
+    readonly parseTileSource: UnwrapRef<typeof import('../../lib/map-layer-preference')['parseTileSource']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
     readonly planOfflineMap: UnwrapRef<typeof import('../../lib/offline-map')['planOfflineMap']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
@@ -660,6 +663,7 @@ declare module 'vue' {
     readonly templateRef: UnwrapRef<typeof import('@vueuse/core')['templateRef']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>
+    readonly tileSourceStorageKey: UnwrapRef<typeof import('../../lib/map-layer-preference')['tileSourceStorageKey']>
     readonly timeRangeDurationMinutes: UnwrapRef<typeof import('../../lib/date-time')['timeRangeDurationMinutes']>
     readonly timeToMinutes: UnwrapRef<typeof import('../../lib/date-time')['timeToMinutes']>
     readonly toRaw: UnwrapRef<typeof import('vue')['toRaw']>

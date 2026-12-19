@@ -281,6 +281,26 @@ describe('importer regressions', () => {
     }
   })
 
+  it('checks local attachments without treating external Markdown images as missing files', () => {
+    const directory = temporaryDirectory('-- Image-links-')
+    mkdirSync(join(directory, '02 - Маршрутный план'))
+    writeFileSync(join(directory, 'Trip.md'), '# Trip\n')
+    writeFileSync(join(directory, '02 - Маршрутный план', '01 City.md'), [
+      '* **09:00 - 10:00** — Walk:',
+      '    * Description',
+      '![Night market](https://thumb.wikimedia.org/example/960px-Photo_%28night%29.jpg)',
+      '![Remote](http://example.org/photo.png)',
+      '![Remote](//example.org/photo.webp)',
+      '![Local](images/missing.jpg)',
+      '![[local.png]]',
+    ].join('\n'))
+
+    const report = validateObsidianVault(resolveValidationScopeContext(directory), '2026-10-29')
+    expect(report.days[0]!.imagesReferenced.sort()).toEqual(['local.png', 'missing.jpg'])
+    expect(report.days[0]!.missingImages.sort()).toEqual(['local.png', 'missing.jpg'])
+    expect(report.totalImagesMissing).toBe(2)
+  })
+
   it('blocks import when semantic booking dates or budget totals are invalid', () => {
     const directory = temporaryDirectory('-- Invalid-trip-')
     mkdirSync(join(directory, '02 - Маршрутный план'))

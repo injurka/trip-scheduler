@@ -1,6 +1,7 @@
 import type { MapRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
 import { until } from '@vueuse/core'
 import { afterEach, expect, it, mock } from 'bun:test'
+import { IDBFactory } from 'fake-indexeddb'
 import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import { useTripMapRoadRoutes } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/composables/use-trip-map-road-routes'
 
@@ -109,5 +110,49 @@ it('abandons pending work when disabled and keeps the original line if routing i
   }
   finally {
     scope.stop()
+  }
+})
+
+it('reuses trip geometry for a day without requesting uncached routes', async () => {
+  const previousDB = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
+  Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: new IDBFactory() })
+  const fetchMock = mock(async () => routeResponse())
+  globalThis.fetch = Object.assign(fetchMock, { preconnect: originalFetch.preconnect })
+  const tripScope = effectScope()
+  const dayScope = effectScope()
+
+  try {
+    const original = route('walk', 'foot', 100.31)
+    const trip = tripScope.run(() => useTripMapRoadRoutes(shallowRef([{ ...original, dayId: 'day-1' }]), ref(true)))!
+    await until(trip.isRouting).toBe(false, { timeout: 2500, throwOnTimeout: true })
+    const geometry = trip.displayRoutes.value[0].geometry
+    expect(geometry).toHaveLength(3)
+    tripScope.stop()
+    fetchMock.mockClear()
+
+    const differentMode = route('drive', 'car', 100.31)
+    const differentPoints = route('other', 'foot', 100.32)
+    const routes = shallowRef([original, differentMode, differentPoints])
+    const expanded = ref(false)
+    const day = dayScope.run(() => useTripMapRoadRoutes(routes, expanded, 'cache-only'))!
+    expect(day.displayRoutes.value).toBe(routes.value)
+
+    expanded.value = true
+    await nextTick()
+    await until(day.isRouting).toBe(false, { timeout: 1000, throwOnTimeout: true })
+    expect(day.displayRoutes.value[0]).toEqual({ ...original, geometry, isDirect: false })
+    expect(day.displayRoutes.value[1]).toBe(differentMode)
+    expect(day.displayRoutes.value[2]).toBe(differentPoints)
+    expect(original.geometry).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+  }
+  finally {
+    tripScope.stop()
+    dayScope.stop()
+
+    if (previousDB)
+      Object.defineProperty(globalThis, 'indexedDB', previousDB)
+    else
+      Reflect.deleteProperty(globalThis, 'indexedDB')
   }
 })

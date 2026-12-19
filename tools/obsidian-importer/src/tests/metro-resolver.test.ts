@@ -70,7 +70,7 @@ describe('metro catalog resolution', () => {
     const ambiguous = { ...catalog, listMetroSystems: async () => [{ id: 'one', city: 'City' }, { id: 'two', city: 'City' }] }
     expect(metro(await createMetroActivityResolver(ambiguous)(activity(), 'City')).mode).toBe('free')
   })
-  test('caches requests for one run, including failures, and skips activities without metro', async () => {
+  test('caches successful requests for one run, and skips activities without metro', async () => {
     let systems = 0
     let details = 0
     const resolve = createMetroActivityResolver({
@@ -95,6 +95,37 @@ describe('metro catalog resolution', () => {
     expect(await failing(activity(), 'Тайбэй')).toEqual(activity())
     await failing(activity(), 'Тайбэй')
     expect(warnings).toHaveLength(1)
+  })
+  test('a temporary catalog failure does not disable later days', async () => {
+    let systems = 0
+    let details = 0
+    const resolve = createMetroActivityResolver({
+      listMetroSystems: async () => {
+        if (++systems === 1)
+          throw new Error('offline')
+        return catalog.listMetroSystems()
+      },
+      getMetroSystemDetails: async () => {
+        if (++details === 1)
+          throw new Error('offline')
+        return taipei
+      },
+    })
+    for (const mode of ['free', 'free', 'city', 'city'] as const)
+      expect(metro(await resolve(activity(), 'Тайбэй')).mode).toBe(mode)
+    expect([systems, details]).toEqual([2, 2])
+  })
+  test('uses the origin city from the activity on a travel day', async () => {
+    const input = activity()
+    input.sections!.push({ id: 'description', type: 'description', text: 'Walk to Dongmen, Taipei' })
+    const result = await enrichActivityWithMediaAndLocation(input, new Map(), null, null, new Map(), new Map(), {
+      uploadImages: false,
+      geocode: false,
+      multiCity: true,
+      metroCityContext: 'Flight to Penang',
+      resolveMetro: createMetroActivityResolver(catalog),
+    })
+    expect(metro(result).mode).toBe('city')
   })
   test('enrichment resolves metro even when the activity has no description', async () => {
     const result = await enrichActivityWithMediaAndLocation(activity(), new Map(), null, null, new Map(), new Map(), { uploadImages: false, geocode: false, locationContext: 'Тайбэй', resolveMetro: createMetroActivityResolver(catalog) })

@@ -12,6 +12,10 @@ export function visibleTravelSections(sections: ActivitySections = []): Activity
   if (!metro.length)
     return sections
 
+  const stations = new Set(metro.flatMap(section => section.type === 'metro'
+    ? section.rides.flatMap(ride => [stationName(ride.startStation), stationName(ride.endStation)])
+    : []))
+
   return sections.flatMap<ActivitySections[number]>((section) => {
     if (section.type !== 'geolocation')
       return [section]
@@ -29,10 +33,29 @@ export function visibleTravelSections(sections: ActivitySections = []): Activity
           stationName(ride.startStation) === from && block.rides.slice(index).some(last => stationName(last.endStation) === to)))
     })
 
-    if (routes.length === section.routes.length)
+    // A partially geocoded walking link can leave just the station as a POI.
+    const points = section.points.filter((point) => {
+      if (point.comment || !point.address || !point.externalUrl?.includes('/maps/dir/'))
+        return true
+
+      const name = stationName(point.address.split(',')[0]!.replace(/\s+(?:exit|entrance|выход|вход)\s+[\p{L}\d-]+$/iu, ''))
+
+      return !name || !stations.has(name)
+    })
+
+    if (routes.length === section.routes.length && points.length === section.points.length)
       return [section]
 
-    return routes.length || section.points.length ? [{ ...section, routes }] : []
+    if (!routes.length && !points.length)
+      return []
+
+    const removed = new Set([
+      ...section.points.filter(point => !points.includes(point)).map(point => point.address),
+      ...section.routes.filter(route => !routes.includes(route)).map(route => route.title),
+    ])
+    const title = section.title?.split(' • ').filter(label => !removed.has(label)).join(' • ')
+
+    return [{ ...section, title, points, routes }]
   })
 }
 

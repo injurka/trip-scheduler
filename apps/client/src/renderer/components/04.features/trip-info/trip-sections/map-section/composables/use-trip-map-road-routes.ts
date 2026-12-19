@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import type { Coordinate, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
-import { promiseTimeout } from '@vueuse/core'
+import { promiseTimeout, useStorage } from '@vueuse/core'
 import { computed, ref, shallowReactive, watch } from 'vue'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
@@ -60,13 +60,20 @@ async function fetchRoadGeometry(input: NonNullable<ReturnType<typeof getRouting
   }
 }
 
-export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled: Readonly<Ref<boolean>>) {
+export function useRoadRoutesPreference() {
+  return useStorage('trip-map:road-routes', true)
+}
+
+export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled: Readonly<Ref<boolean>>, mode: 'cache-only' | 'cache-first' = 'cache-first') {
   const { isOnline } = useConnectivity()
+  const canFetch = computed(() => mode === 'cache-first' && isOnline.value)
   const geometries = shallowReactive(new Map<string, Coordinate[]>())
   const completed = ref(0)
   const total = ref(0)
   const isRouting = computed(() => completed.value < total.value)
-  const entries = computed(() => routes.value.map(route => ({ route, input: getRoutingInput(route) })))
+  const entries = computed(() => enabled.value
+    ? routes.value.map(route => ({ route, input: getRoutingInput(route) }))
+    : [])
 
   const displayRoutes = computed(() => {
     if (!enabled.value)
@@ -82,14 +89,11 @@ export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled:
   const hasResolvedRoutes = computed(() => enabled.value && entries.value.some(({ input }) => input && geometries.has(input.key)))
   const hasUnresolvedRoutes = computed(() => enabled.value && entries.value.some(({ input }) => input && !geometries.has(input.key)))
 
-  watch([entries, enabled, isOnline], async ([currentEntries, active, online], _previous, onCleanup) => {
+  watch([entries, canFetch], async ([currentEntries, allowFetch], _previous, onCleanup) => {
     const controller = new AbortController()
     onCleanup(() => controller.abort())
     total.value = 0
     completed.value = 0
-
-    if (!active)
-      return
 
     const pending = new Map(currentEntries.flatMap(({ input }) =>
       input && !geometries.has(input.key) ? [[input.key, input] as const] : []))
@@ -108,9 +112,9 @@ export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled:
       pending.delete(key)
     }
 
-    total.value = online ? pending.size : 0
+    total.value = allowFetch ? pending.size : 0
 
-    if (!online)
+    if (!allowFetch)
       return
 
     for (const [key, input] of pending) {

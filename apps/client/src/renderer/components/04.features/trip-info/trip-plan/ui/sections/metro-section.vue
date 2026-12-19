@@ -3,16 +3,15 @@ import type { MetroSystemDetails } from '../../lib/metro-route'
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { ActivitySectionMetro, MetroRide } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
-import { v4 as uuidv4 } from 'uuid'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
-import { KitInput } from '~/components/01.kit/kit-input'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
 import { MetroMap, MetroMapDialog } from '~/components/03.domain/metro'
 import { metroService } from '~/shared/services/database/metro.service'
-import { getMetroDurationMinutes, getMetroGeometry, getMetroRidePath } from '../../lib/metro-route'
+import { createMetroRide, getMetroDurationMinutes, getMetroGeometry, getMetroRidePath } from '../../lib/metro-route'
+import MetroRideEditor from './metro-ride-editor.vue'
 
 interface Props {
   section: ActivitySectionMetro
@@ -31,6 +30,7 @@ const showMap = ref(false)
 const isLoadingSystems = ref(false)
 const isLoadingDetails = ref(false)
 let detailsRequest = 0
+let alternateMode: ActivitySectionMetro | undefined
 
 const sectionData = computed(() => {
   const rides = (props.section.rides || []).map(ride => ({
@@ -50,8 +50,6 @@ const sectionData = computed(() => {
 const hasMapData = computed(() => activeSystemDetails.value?.lines.some(line => getMetroGeometry(line.stations)))
 const systemOptions = computed((): KitDropdownItem<string>[] =>
   metroSystems.value.map(s => ({ value: s.id, label: s.city })))
-const lineOptions = computed((): KitDropdownItem<string>[] =>
-  activeSystemDetails.value?.lines.map(l => ({ value: l.id, label: `${l.lineNumber ? `${l.lineNumber} ` : ''}${l.name}` })) || [])
 
 watch([() => sectionData.value.systemId, () => sectionData.value.mode], ([id]) => {
   fetchSystemDetails(id)
@@ -107,14 +105,6 @@ function getTransferText(currentRide: MetroRide, nextRide?: MetroRide): string {
     return `Пересадка на ст. «${station}»`
 
   return 'Пересадка'
-}
-function getStationOptionsForLine(lineId: string | null): KitDropdownItem<string>[] {
-  if (!lineId || !activeSystemDetails.value)
-    return []
-
-  const line = activeSystemDetails.value.lines.find(l => l.id === lineId)
-
-  return line?.stations.map(s => ({ value: s.id, label: s.name })) || []
 }
 function getDirectionText(ride: MetroRide): string {
   if (sectionData.value.mode !== 'city')
@@ -187,39 +177,30 @@ async function fetchSystemDetails(systemId: string | null) {
   }
 }
 function handleSystemChange(systemId: string | null) {
-  if (systemId === sectionData.value.systemId)
+  if (!systemId || systemId === sectionData.value.systemId)
     return
 
   showMap.value = false
-  updateSection({
-    systemId,
-    rides: sectionData.value.rides.map(ride => ({
-      ...ride,
-      lineId: null,
-      lineNumber: null,
-      lineName: '',
-      lineColor: '#808080',
-      startStationId: null,
-      startStation: '',
-      endStationId: null,
-      endStation: '',
-      direction: '',
-      stops: 0,
-    })),
-  })
+  updateSection({ systemId, rides: [createMetroRide()] })
 }
 function updateSection(newSectionData: Partial<ActivitySectionMetro>) {
   emit('updateSection', { ...sectionData.value, ...newSectionData })
 }
-function handleModeChange(newMode: 'free' | 'city') {
-  const newSection: ActivitySectionMetro = { ...sectionData.value, mode: newMode }
+function handleModeChange(mode: ActivitySectionMetro['mode']) {
+  const current = sectionData.value
 
-  if (newMode === 'free') {
-    newSection.systemId = null
-    activeSystemDetails.value = null
-  }
+  if (mode === current.mode)
+    return
 
-  emit('updateSection', newSection)
+  // Keep the other mode's edits while this section is open.
+  const draft = alternateMode?.id === current.id && alternateMode.mode === mode ? alternateMode : undefined
+  alternateMode = current
+  showMap.value = false
+  updateSection({
+    mode,
+    systemId: draft?.systemId ?? null,
+    rides: draft?.rides ?? current.rides,
+  })
 }
 function updateRide(rideId: string, updatedRide: Partial<MetroRide>) {
   const updatedRides = sectionData.value.rides.map((ride) => {
@@ -238,43 +219,13 @@ function updateRide(rideId: string, updatedRide: Partial<MetroRide>) {
   })
   updateSection({ rides: updatedRides })
 }
-function handleLineChange(ride: MetroRide, newLineId: string | null) {
-  const line = activeSystemDetails.value?.lines.find(l => l.id === newLineId)
-
-  updateRide(ride.id, {
-    lineId: newLineId,
-    lineNumber: line?.lineNumber || null,
-    lineName: line?.name || '',
-    lineColor: line?.color || '#808080',
-    startStationId: null,
-    startStation: '',
-    endStationId: null,
-    endStation: '',
-  })
-}
-function handleStationChange(ride: MetroRide, field: 'startStation' | 'endStation', stationId: string | null) {
-  const station = activeSystemDetails.value?.lines.find(line => line.id === ride.lineId)?.stations.find(s => s.id === stationId)
-
-  updateRide(ride.id, {
-    [`${field}Id`]: stationId,
-    [field]: station?.name || '',
-  })
-}
 function addRide() {
-  const newRide: MetroRide = {
-    id: uuidv4(),
-    startStation: '',
-    endStation: '',
-    lineName: '',
-    lineNumber: null,
-    lineColor: '#808080',
-    direction: '',
-    stops: 1,
-    startStationId: null,
-    endStationId: null,
-    lineId: null,
-  }
-  updateSection({ rides: [...sectionData.value.rides, newRide] })
+  const ride = createMetroRide()
+
+  if (sectionData.value.mode === 'free')
+    ride.startStation = sectionData.value.rides.at(-1)?.endStation ?? ''
+
+  updateSection({ rides: [...sectionData.value.rides, ride] })
 }
 function removeRide(rideId: string) {
   const updatedRides = sectionData.value.rides.filter(ride => ride.id !== rideId)
@@ -283,11 +234,11 @@ function removeRide(rideId: string) {
 </script>
 
 <template>
-  <div class="metro-section" :class="{ 'with-map': sectionData.mode === 'city' }">
+  <div class="metro-section" :class="{ 'editing': !readonly, 'with-map': readonly && sectionData.mode === 'city' }">
     <div v-if="!readonly" class="controls-header">
       <KitViewSwitcher
         :model-value="sectionData.mode"
-        :items="[{ id: 'free', label: 'Свободный ввод' }, { id: 'city', label: 'По городу' }]"
+        :items="[{ id: 'city', label: 'По городу' }, { id: 'free', label: 'Вручную' }]"
         @update:model-value="handleModeChange($event as 'free' | 'city')"
       />
       <KitSelectWithSearch
@@ -295,20 +246,22 @@ function removeRide(rideId: string) {
         :model-value="sectionData.systemId"
         :items="systemOptions"
         :loading="isLoadingSystems"
+        :clearable="false"
+        icon="mdi:city-variant-outline"
         placeholder="Выберите город"
-        class="city-selector"
         @update:model-value="handleSystemChange($event as string | null)"
       />
+      <KitBtn
+        v-if="sectionData.mode === 'city'"
+        color="secondary"
+        variant="text"
+        icon="mdi:map-outline"
+        :disabled="!hasMapData"
+        @click="showMap = true"
+      >
+        Карта
+      </KitBtn>
     </div>
-
-    <label v-if="!readonly && sectionData.mode === 'city'" class="map-switch">
-      Показывать карту под маршрутом
-      <KitSwitch
-        :model-value="sectionData.showMap ?? false"
-        size="sm"
-        @update:model-value="updateSection({ showMap: $event })"
-      />
-    </label>
     <p v-if="loadError" role="alert">
       {{ loadError }} <KitBtn size="sm" variant="text" @click="fetchMetroSystems(); fetchSystemDetails(sectionData.systemId)">
         Повторить
@@ -318,7 +271,7 @@ function removeRide(rideId: string) {
       В этом городе пока нет линий метро.
     </p>
     <KitBtn
-      v-if="sectionData.mode === 'city'"
+      v-if="readonly && sectionData.mode === 'city'"
       class="map-button"
       color="secondary"
       :disabled="!hasMapData"
@@ -330,94 +283,28 @@ function removeRide(rideId: string) {
     />
     <MetroMapDialog v-model:visible="showMap" :system="activeSystemDetails" :rides="sectionData.rides" />
 
-    <div class="rides-container">
+    <div v-if="sectionData.rides.length && (readonly || sectionData.mode === 'free' || sectionData.systemId)" class="rides-container">
       <div v-for="(ride, index) in sectionData.rides" :key="ride.id" class="ride-wrapper">
-        <div class="ride-segment" :class="{ editable: !readonly }">
-          <!-- Editable City Mode -->
-          <div v-if="sectionData.mode === 'city' && !readonly" class="ride-content city-mode editable">
-            <div class="line-indicator" :style="{ backgroundColor: ride.lineColor }">
-              <span class="line-number">{{ ride.lineNumber }}</span>
-            </div>
-            <div class="city-inputs">
-              <KitSelectWithSearch
-                :model-value="ride.lineId"
-                :items="lineOptions"
-                :loading="isLoadingDetails"
-                placeholder="Линия"
-                @update:model-value="handleLineChange(ride, $event as string)"
-              />
-              <KitSelectWithSearch
-                :model-value="ride.startStationId"
-                :items="getStationOptionsForLine(ride.lineId)"
-                placeholder="Откуда"
-                @update:model-value="handleStationChange(ride, 'startStation', $event as string)"
-              />
-              <KitSelectWithSearch
-                :model-value="ride.endStationId"
-                :items="getStationOptionsForLine(ride.lineId)"
-                placeholder="Куда"
-                @update:model-value="handleStationChange(ride, 'endStation', $event as string)"
-              />
-              <span v-if="ridePath(ride)" class="city-ride-summary">{{ getDirectionText(ride) }} · {{ formatStationsSummary(ride) }}</span>
-            </div>
+        <div v-if="!readonly" class="ride-form">
+          <MetroRideEditor
+            :ride="ride"
+            :previous-ride="sectionData.rides[index - 1]"
+            :city-mode="sectionData.mode === 'city'"
+            :system="activeSystemDetails"
+            :loading="isLoadingDetails"
+            @update="updateRide(ride.id, $event)"
+            @remove="removeRide(ride.id)"
+          />
+          <div v-if="sectionData.mode === 'city' && ride.startStationId && ride.endStationId && activeSystemDetails" class="ride-summary" aria-live="polite">
+            <template v-if="ridePath(ride)">
+              <span><Icon icon="mdi:subway-variant" :color="ride.lineColor" />{{ getDirectionText(ride) }}</span>
+              <span><Icon icon="mdi:clock-outline" />{{ formatStationsSummary(ride) }}</span>
+            </template>
+            <span v-else class="route-error">{{ getDirectionText(ride) }}</span>
           </div>
-
-          <!-- Editable Free Mode -->
-          <div v-else-if="sectionData.mode === 'free' && !readonly" class="ride-content free-mode editable">
-            <div class="line-indicator" :style="{ backgroundColor: ride.lineColor }">
-              <span class="line-number">{{ ride.lineNumber }}</span>
-            </div>
-            <div class="free-mode-grid">
-              <KitInput
-                :model-value="ride.startStation"
-                placeholder="Откуда"
-                size="sm"
-                @update:model-value="updateRide(ride.id, { startStation: $event as string })"
-              />
-              <KitInput
-                :model-value="ride.endStation"
-                placeholder="Куда"
-                size="sm"
-                @update:model-value="updateRide(ride.id, { endStation: $event as string })"
-              />
-              <KitInput
-                :model-value="ride.lineName"
-                placeholder="Название линии"
-                size="sm"
-                @update:model-value="updateRide(ride.id, { lineName: $event as string })"
-              />
-              <KitInput
-                :model-value="ride.lineNumber"
-                placeholder="№"
-                size="sm"
-                @update:model-value="updateRide(ride.id, { lineNumber: $event as string })"
-              />
-              <div class="line-color-picker">
-                <input
-                  type="color"
-                  :value="ride.lineColor"
-                  class="color-input"
-                  @input="updateRide(ride.id, { lineColor: ($event.target as HTMLInputElement).value })"
-                >
-              </div>
-              <KitInput
-                :model-value="ride.direction"
-                placeholder="Направление (необяз.)"
-                size="sm"
-                @update:model-value="updateRide(ride.id, { direction: $event as string })"
-              />
-              <KitInput
-                :model-value="ride.stops"
-                placeholder="Станции"
-                type="number"
-                size="sm"
-                @update:model-value="updateRide(ride.id, { stops: Number($event) || 0 })"
-              />
-            </div>
-          </div>
-
-          <!-- Readonly View (for both modes) -->
-          <div v-else class="ride-content readonly">
+        </div>
+        <div v-else class="ride-segment">
+          <div class="ride-content readonly">
             <div class="line-indicator" :style="{ backgroundColor: ride.lineColor }">
               <span v-if="ride.lineNumber" class="line-number">{{ ride.lineNumber }}</span>
             </div>
@@ -456,27 +343,33 @@ function removeRide(rideId: string) {
               </div>
             </div>
           </div>
-
-          <KitBtn
-            v-if="!readonly"
-            icon="mdi:delete-outline"
-            variant="text"
-            size="sm"
-            class="delete-ride-btn"
-            @click="removeRide(ride.id)"
-          />
         </div>
         <div v-if="index < sectionData.rides.length - 1" class="transfer-info">
-          <Icon icon="mdi:swap-horizontal-bold" class="transfer-icon" />
+          <Icon icon="mdi:transit-transfer" class="transfer-icon" />
           <span>{{ getTransferText(ride, sectionData.rides[index + 1]) }}</span>
         </div>
       </div>
     </div>
 
-    <div v-if="!readonly" class="add-ride-wrapper">
-      <KitBtn variant="subtle" icon="mdi:plus" @click="addRide">
-        Добавить отрезок
+    <div v-if="!readonly && (sectionData.mode === 'free' || sectionData.systemId)" class="editor-footer">
+      <KitBtn
+        variant="text"
+        size="sm"
+        icon="mdi:plus"
+        :disabled="sectionData.mode === 'city' && !activeSystemDetails?.lines.length"
+        @click="addRide"
+      >
+        {{ sectionData.rides.length ? 'Добавить пересадку' : 'Добавить отрезок' }}
       </KitBtn>
+      <label v-if="sectionData.mode === 'city'" class="map-switch">
+        <KitSwitch
+          :model-value="sectionData.showMap ?? false"
+          aria-label="Карта под маршрутом"
+          size="sm"
+          @update:model-value="updateSection({ showMap: $event })"
+        />
+        Карта под маршрутом
+      </label>
     </div>
   </div>
   <MetroMap
@@ -495,8 +388,8 @@ function removeRide(rideId: string) {
 .map-switch {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  color: var(--fg-secondary-color);
   font-size: 0.875rem;
   cursor: pointer;
 }
@@ -524,11 +417,6 @@ function removeRide(rideId: string) {
     line-height: 1.5;
   }
 }
-.city-ride-summary {
-  grid-column: 1 / -1;
-  font-size: 0.8rem;
-  color: var(--fg-secondary-color);
-}
 .metro-section {
   position: relative;
   background-color: var(--bg-secondary-color);
@@ -542,15 +430,99 @@ function removeRide(rideId: string) {
 .metro-section.with-map {
   padding-right: 60px;
 }
+.metro-section.editing {
+  container: metro / inline-size;
+  padding: 14px;
+  gap: 12px;
+
+  :deep(input:not(:focus)) {
+    text-overflow: ellipsis;
+  }
+
+  :deep(.kit-select-with-search:has(.clear-btn) input) {
+    padding-right: 36px;
+  }
+
+  :deep(.kit-view-switcher-label) {
+    display: inline;
+  }
+
+  :deep(.kit-btn:focus-visible) {
+    outline: 2px solid var(--border-focus-color);
+  }
+}
+
 .controls-header {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.ride-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--border-secondary-color);
+  background-color: var(--bg-primary-color);
+}
+
+.ride-summary,
+.editor-footer {
   display: flex;
-  gap: 16px;
   align-items: center;
   flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
-.city-selector {
-  min-width: 200px;
+
+.ride-summary {
+  font-size: 0.85rem;
+  color: var(--fg-secondary-color);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .iconify {
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
 }
+
+.route-error {
+  color: var(--fg-error-color);
+}
+
+@container metro (max-width: 550px) {
+  .controls-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    :deep(.kit-view-switcher) {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
+
+    :deep(.kit-view-switcher-button) {
+      flex: 1;
+      justify-content: center;
+      padding-inline: 6px;
+    }
+  }
+
+  .ride-form {
+    padding: 10px;
+  }
+
+  .editor-footer {
+    justify-content: center;
+  }
+}
+
 .rides-container {
   display: flex;
   flex-direction: column;
@@ -595,64 +567,11 @@ function removeRide(rideId: string) {
     align-items: center;
   }
 }
-.ride-segment.editable .line-indicator {
-  height: 54px;
-  top: 50%;
-  left: -8px;
-  transform: translateY(-50%);
-  border-radius: var(--r-s);
-
-  .line-number {
-    display: none;
-  }
-}
 .ride-content {
   flex-grow: 1;
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.city-mode.editable .city-inputs {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-  width: 100%;
-}
-@include media-down(sm) {
-  .city-mode.editable .city-inputs {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.free-mode.editable .free-mode-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto;
-  gap: 8px;
-  width: 100%;
-  align-items: center;
-  :deep(.kit-input-group) {
-    gap: 4px;
-  }
-}
-.line-color-picker {
-  position: relative;
-  width: 100%;
-  height: 36px;
-  flex-shrink: 0;
-  align-self: center;
-  justify-self: center;
-  border-radius: var(--r-s);
-  overflow: hidden;
-  border: 1px solid var(--border-secondary-color);
-  .color-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    cursor: pointer;
-    padding: 0;
-    border: none;
-  }
 }
 .ride-content.readonly {
   padding-left: 32px;
@@ -718,14 +637,5 @@ function removeRide(rideId: string) {
   .transfer-icon {
     font-size: 1.2rem;
   }
-}
-.delete-ride-btn {
-  color: var(--fg-tertiary-color) !important;
-  &:hover {
-    color: var(--fg-error-color) !important;
-  }
-}
-.add-ride-wrapper {
-  margin-top: 8px;
 }
 </style>

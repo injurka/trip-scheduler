@@ -103,3 +103,27 @@ describe('ApiClient activity validation', () => {
     expect(calls).toBe(1)
   })
 })
+
+describe('trip creation during a gateway outage', () => {
+  it('recovers from a plain proxy 404 on POST /trips', async () => {
+    let calls = 0
+    globalThis.fetch = (async () => ++calls === 1
+      ? new Response('404 page not found\n', { status: 404 })
+      : jsonResponse({ id: 'trip' })) as unknown as typeof fetch
+    const result = await new ApiClient('http://api.test').createTrip({ title: 'Test' })
+    expect(result.id).toBe('trip')
+    expect(calls).toBe(2)
+  })
+  it('does not replay a create after an application error or a lost response', async () => {
+    let calls = 0
+    globalThis.fetch = (async () => {
+      if (++calls === 1)
+        return jsonResponse({ message: 'Not Found' }, 404)
+      throw new Error('ECONNRESET')
+    }) as unknown as typeof fetch
+    const api = new ApiClient('http://api.test')
+    await expect(api.createTrip({ title: 'Test' })).rejects.toBeInstanceOf(ApiHttpError)
+    await expect(api.createTrip({ title: 'Test' })).rejects.toThrow('Проверьте список поездок')
+    expect(calls).toBe(2)
+  })
+})

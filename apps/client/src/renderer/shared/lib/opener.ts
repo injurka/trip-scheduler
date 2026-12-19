@@ -5,7 +5,7 @@ import { isTauri } from './env'
  * Открывает URL или локальный путь в системном браузере / стандартном приложении.
  * В Tauri использует нативный плагин opener, в обычном браузере — window.open.
  */
-export async function openExternalUrl(url: string, target = '_blank'): Promise<void> {
+export async function openExternalUrl(url: string, target = '_blank', features?: string): Promise<void> {
   if (!url)
     return
 
@@ -20,5 +20,5 @@ export async function openExternalUrl(url: string, target = '_blank'): Promise<v
     }
   }
 
-  window.open(url, target)
+  window.open(url, target, features)
 }

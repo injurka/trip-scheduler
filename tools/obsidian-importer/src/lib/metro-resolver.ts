@@ -156,13 +156,20 @@ export function createMetroActivityResolver(source: Partial<MetroCatalogSource>,
     if (!source.listMetroSystems || !source.getMetroSystemDetails)
       return activity
     try {
-      const systems = await (systemsPromise ??= source.listMetroSystems())
+      const systems = await (systemsPromise ??= source.listMetroSystems().catch((error) => {
+        systemsPromise = undefined
+        throw error
+      }))
       const citySystems = cityContext ? systems.filter(system => cityMatches(system.city, cityContext)) : []
       // An explicit city context must match: do not apply another city's station codes.
       const candidates = cityContext ? citySystems : systems
       const catalogs = await Promise.all(candidates.map((system) => {
-        if (!details.has(system.id))
-          details.set(system.id, source.getMetroSystemDetails!(system.id))
+        if (!details.has(system.id)) {
+          details.set(system.id, source.getMetroSystemDetails!(system.id).catch((error) => {
+            details.delete(system.id)
+            throw error
+          }))
+        }
         return details.get(system.id)!
       }))
       const sections = activity.sections.map((section) => {

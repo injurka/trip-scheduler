@@ -1,5 +1,6 @@
 import type { TileSourceId } from './map-styles-sources'
 import type { TripWithDays } from '~/shared/types/models/trip'
+import { parseTileSource, tileSourceStorageKey } from './map-layer-preference'
 import { calculateTripBoundingBox } from './tile-calc'
 
 export interface OfflineMapOptions {
@@ -50,10 +51,7 @@ export function getSelectedMapAreas(trip: TripWithDays, options: OfflineMapOptio
 
 export function getOfflineMapStyle(): TileSourceId {
   try {
-    const source: unknown = JSON.parse(localStorage.getItem('app-settings-active-tile-source') || '"maptilerStreets"')
-
-    if (source === 'osm' || source === 'custom' || source === 'satellite' || source === 'maptilerOutdoor')
-      return source
+    return parseTileSource(localStorage.getItem(tileSourceStorageKey))
   }
   catch {
     // Use the default style when settings are absent or malformed.

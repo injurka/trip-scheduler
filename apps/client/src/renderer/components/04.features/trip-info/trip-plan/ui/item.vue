@@ -28,6 +28,7 @@ import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivitySectionType, EActivityTag } from '~/shared/types/models/activity'
 import { useQuickExpense } from '../../composables/use-quick-expense'
 import { useActivityDiff } from '../composables/use-activity-diff'
+import { createMetroRide } from '../lib/metro-route'
 import LlmActivityEditor from './llm-activity-editor.vue'
 import ActivitySectionRenderer from './sections/section-renderer.vue'
 
@@ -348,36 +349,8 @@ function addSection(type: EActivitySectionType) {
         id: uuidv4(),
         type: EActivitySectionType.METRO,
         mode: 'free',
-        city: null,
         systemId: null,
-        rides: [
-          {
-            id: uuidv4(),
-            startStation: 'Начальная станция',
-            endStation: 'Станция пересадки',
-            lineName: 'Линия 1',
-            lineColor: '#E53935', // red
-            lineNumber: null,
-            direction: 'На север',
-            stops: 2,
-            endStationId: null,
-            lineId: null,
-            startStationId: null,
-          },
-          {
-            id: uuidv4(),
-            startStation: 'Станция пересадки',
-            endStation: 'Конечная станция',
-            lineName: 'Линия 2',
-            lineColor: '#1E88E5', // blue
-            lineNumber: null,
-            direction: 'На запад',
-            stops: 3,
-            endStationId: null,
-            lineId: null,
-            startStationId: null,
-          },
-        ],
+        rides: [createMetroRide()],
       } as ActivitySectionMetro
       break
     case EActivitySectionType.BUS:

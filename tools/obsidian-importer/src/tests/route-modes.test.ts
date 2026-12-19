@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, expect, it } from 'bun:test'
-import { enrichActivityWithMediaAndLocation } from '../lib/enricher'
+import { enrichActivityWithMediaAndLocation, makeMapSection } from '../lib/enricher'
 import { parseActivitiesFromMarkdown } from '../parsers/activity'
 import { extractLabeledRouteMode, extractRouteTransportMode } from '../parsers/location'
 
@@ -105,4 +105,30 @@ it('removes only the transit route duplicated by a metro block', async () => {
   expect(geo.routes.map(route => route.title)).toEqual(['Hotel → Bugis', 'Downtown → Hotel'])
   expect(geo.routes.map(route => route.transportMode)).toEqual(['foot', 'transit'])
   expect(result.sections?.some(section => section.type === 'metro')).toBe(true)
+})
+
+it('drops only the unresolved walk’s lone metro station marker', () => {
+  const activity = parseActivitiesFromMarkdown([
+    '* **11:00 - 11:30** — MRT Bugis → Downtown:',
+    '    * Вход E.',
+    '',
+    '```transport',
+    'type: metro',
+    'routes:',
+    '  - from: "Bugis (DT14)"',
+    '    to: "Downtown (DT17)"',
+    '    line: "Downtown Line"',
+    '    code: "DT"',
+    '```',
+  ].join('\n'))[0]!
+  const station = {
+    id: 'exit',
+    type: 'poi' as const,
+    address: 'Bugis MRT Station Exit E, Singapore',
+    coordinates: [103.85, 1.3] as [number, number],
+    externalUrl: 'https://www.google.com/maps/dir/Hotel/Bugis/data=!3e2',
+  }
+  expect(makeMapSection(activity, [station], [])).toBeNull()
+  const explicit = { ...station, externalUrl: 'https://maps.google.com/?q=Bugis' }
+  expect(makeMapSection(activity, [station, explicit], [])?.points).toEqual([explicit])
 })

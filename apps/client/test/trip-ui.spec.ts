@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, Teleport } from 'vue'
+import { useTripLinkPreview } from '../src/renderer/components/05.modules/trip-info/composables/use-trip-link-preview'
 import { useCurrentTime } from '../src/renderer/shared/composables/use-current-time'
 import { useFullscreenBackground } from '../src/renderer/shared/composables/use-fullscreen-background'
 
@@ -12,6 +13,60 @@ afterEach(() => {
   document.body.style.overflow = ''
   vi.useRealTimers()
   vi.restoreAllMocks()
+})
+
+describe('trip link preview', () => {
+  const external = 'https://example.org/path?route=1#garden'
+
+  function clickLink(href: string, options: MouseEventInit = {}, download = false) {
+    const preview = useTripLinkPreview()
+    const root = document.createElement('div')
+    const link = document.createElement('a')
+    link.href = href
+
+    if (download)
+      link.download = 'file'
+
+    const label = document.createElement('strong')
+    root.append(link)
+    link.append(label)
+    root.addEventListener('click', preview.handleLinkClick, true)
+    const followLink = vi.fn((event: Event) => event.preventDefault())
+    link.addEventListener('click', followLink)
+    label.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...options }))
+
+    return { ...preview, followLink }
+  }
+
+  it('previews the original URL when clicking nested link text without activating the parent', () => {
+    const { previewUrl, previewVisible, followLink } = clickLink(external)
+    expect(previewVisible.value).toBe(true)
+    expect(previewUrl.value?.href).toBe(external)
+    expect(followLink).not.toHaveBeenCalled()
+  })
+
+  it.each(['www.gardensbythebay.com.sg', 'gardensbythebay.com.sg'])('opens %s directly without a blocked iframe', (host) => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const href = `https://${host}/en/plan-your-visit/getting-here.html#map`
+    const { previewVisible, previewUrl, followLink } = clickLink(href)
+    expect(previewVisible.value).toBe(false)
+    expect(previewUrl.value).toBeUndefined()
+    expect(followLink).not.toHaveBeenCalled()
+    expect(open).toHaveBeenCalledExactlyOnceWith(href, '_blank', 'noopener,noreferrer')
+  })
+
+  it.each(['#trip-document=trips%2Fa%2Fdocuments%2Fb', '/trip/other', 'mailto:test@example.org', 'tel:123', 'https://user:pass@example.org'])('leaves %s untouched', (href) => {
+    const { previewVisible, followLink } = clickLink(href)
+    expect(previewVisible.value).toBe(false)
+    expect(followLink).toHaveBeenCalledOnce()
+  })
+
+  it('preserves download and browser shortcuts', () => {
+    for (const options of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }])
+      expect(clickLink(external, options).previewVisible.value).toBe(false)
+
+    expect(clickLink(external, {}, true).previewVisible.value).toBe(false)
+  })
 })
 
 describe('fullscreen route isolation', () => {

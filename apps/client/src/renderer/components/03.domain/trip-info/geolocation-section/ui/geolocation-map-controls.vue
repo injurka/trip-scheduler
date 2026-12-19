@@ -112,7 +112,12 @@ function zoomOut() {
         @click="emit('fitBounds')"
       />
     </div>
-    <KitDropdown :items="tillerItems" :portal-target="portalTarget" @update:model-value="handleTileSourceSelect">
+    <KitDropdown
+      :model-value="appSettingsStore.activeTileSource"
+      :items="tillerItems"
+      :portal-target="portalTarget"
+      @update:model-value="handleTileSourceSelect"
+    >
       <template #trigger>
         <KitBtn
           variant="outlined"

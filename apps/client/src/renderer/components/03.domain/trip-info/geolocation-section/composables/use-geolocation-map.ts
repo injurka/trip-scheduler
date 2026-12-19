@@ -2,7 +2,7 @@ import type { ExpressionSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import type { Coordinate, GeolocationMapOptions, MapPoint, MapRoute, TransportMode } from '../models/types'
 import type { TileSourceId } from '~/shared/lib/map-styles-sources'
 import * as maplibregl from 'maplibre-gl'
-import { onUnmounted, readonly, ref } from 'vue'
+import { onUnmounted, readonly, ref, watch } from 'vue'
 import { useBaseMap } from '~/components/01.kit/kit-map'
 import { useToast } from '~/shared/composables/use-toast'
 import { getMapStyle } from '~/shared/lib/map-styles-sources'
@@ -12,6 +12,7 @@ import {
   nominatimService,
   routingService,
 } from '~/shared/services/geo'
+import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 import { getRouteColor } from '../constant/route-color'
 
 const POINT_TYPE_COLORS: Record<string, string> = {
@@ -134,6 +135,7 @@ export type PointDragEndCallback = (pointId: string, coords: Coordinate) => void
 
 export function useGeolocationMap() {
   const baseMap = useBaseMap()
+  const settings = useAppSettingsStore()
 
   const pointsMap = new Map<string, PointItem>()
   const routesMap = new Map<string, MapRoute>()
@@ -277,8 +279,12 @@ export function useGeolocationMap() {
   }
 
   const setTileSource = (sourceId: TileSourceId) => {
-    baseMap.setStyle(getMapStyle(sourceId))
+    settings.activeTileSource = sourceId
   }
+
+  watch([() => settings.activeTileSource, () => settings.customTileUrl, () => settings.customMapTilerKey], ([id]) => {
+    baseMap.setStyle(getMapStyle(id))
+  })
 
   const getStaticRouteData = (routes: MapRoute[]): GeoJSON.FeatureCollection<GeoJSON.LineString> => ({
     type: 'FeatureCollection',
@@ -1024,6 +1030,7 @@ export function useGeolocationMap() {
     isDraggableAllowed.value = options.interactive ?? true
 
     await baseMap.initMap({
+      style: getMapStyle(settings.activeTileSource),
       container: containerEl,
       center: options.center,
       zoom: options.zoom ?? 12,

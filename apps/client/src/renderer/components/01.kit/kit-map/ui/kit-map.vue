@@ -73,7 +73,7 @@ const appSettingsStore = useAppSettingsStore()
 const mapWrapperRef = ref<HTMLElement | null>(null)
 const popupRef = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
-const activeLayerId = ref<string>('maptilerStreets')
+const localLayerId = ref<string>('osm')
 const availableLayers = shallowRef<MapLayerOption[]>([])
 const externalMaps = mapProviders.map(provider => ({
   label: provider.name,
@@ -81,12 +81,22 @@ const externalMaps = mapProviders.map(provider => ({
   value: provider.name,
 }))
 
+const activeLayerId = computed({
+  get: () => props.customLayers ? localLayerId.value : getPreferredMapLayerId(availableLayers.value),
+  set: (id: string) => {
+    if (props.customLayers)
+      localLayerId.value = id
+    else if (Object.hasOwn(TILE_SOURCES, id))
+      appSettingsStore.activeTileSource = id as TileSourceId
+  },
+})
+
 const externalMapLabel = computed(() => props.markers.length === 1
   ? 'Открыть метку в другой карте'
   : 'Открыть центр карты в другом сервисе')
 
-watch(activeLayerId, (newId) => {
-  applyTileLayer(newId)
+watch([activeLayerId, () => appSettingsStore.customTileUrl, () => appSettingsStore.customMapTilerKey], ([id]) => {
+  applyTileLayer(id)
 })
 watch(() => props.center, (newCenter) => {
   mapInstance.value?.flyTo({ center: newCenter, duration: 500 })
@@ -171,38 +181,19 @@ function applyTileLayer(newId: string) {
   if (!isMapReady.value)
     return
 
-  const customIndex = availableLayers.value.findIndex(l => l.id === 'custom')
+  const style = props.customLayers?.find(layer => layer.id === newId)?.style ?? getMapStyle(newId as TileSourceId)
 
-  if (customIndex !== -1) {
-    const updatedCustomStyle = getMapStyle('custom')
-    const updatedLayers = [...availableLayers.value]
-    updatedLayers[customIndex] = {
-      ...updatedLayers[customIndex],
-      label: appSettingsStore.customTileName || TILE_SOURCES.custom.label,
-      style: updatedCustomStyle,
-    }
-    availableLayers.value = updatedLayers
-  }
-
-  const style = newId === 'custom'
-    ? getMapStyle('custom')
-    : (availableLayers.value.find(l => l.id === newId)?.style || getMapStyle(newId as TileSourceId))
-
-  if (style) {
-    setStyle(style, { diff: false })
-  }
+  setStyle(style, { diff: false })
 }
 async function initializeAvailableLayers() {
   if (props.customLayers) {
     availableLayers.value = props.customLayers
-    activeLayerId.value = props.customLayers[0]?.id || 'osm'
+    localLayerId.value = props.customLayers[0]?.id || 'osm'
 
     return
   }
 
-  const layers = await createDefaultMapLayers()
-  availableLayers.value = layers
-  activeLayerId.value = getPreferredMapLayerId(layers)
+  availableLayers.value = await createDefaultMapLayers()
 }
 async function createDefaultMapLayers(): Promise<MapLayerOption[]> {
   const layers: MapLayerOption[] = []
@@ -229,7 +220,7 @@ function getPreferredMapLayerId(layers: MapLayerOption[]): string {
 
   return preferredSource && layers.some(layer => layer.id === preferredSource)
     ? preferredSource
-    : layers[0].id
+    : layers[0]?.id ?? 'osm'
 }
 async function initializeKitMap() {
   const initialStyle = availableLayers.value.find(l => l.id === activeLayerId.value)?.style || getMapStyle('maptilerStreets')
@@ -315,7 +306,6 @@ onUnmounted(() => {
       :layers="availableLayers"
       @zoom-in="zoomIn"
       @zoom-out="zoomOut"
-      @tile-settings-applied="applyTileLayer($event)"
     />
 
     <div

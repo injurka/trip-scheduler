@@ -57,7 +57,7 @@ routes:
       else {
         expect(activities).toHaveLength(1)
         const section = activities[0].sections.find(section => section.type === 'metro')
-        expect(section).toMatchObject({ mode: 'city', systemId: 'tw-taipei' })
+        expect(section).toMatchObject({ mode: 'city', systemId: 'tw-taipei', showMap: true })
         expect(section?.rides[0]).toMatchObject({ lineId: 'tw-taipei-g', startStationId: 'tw-taipei-g12', endStationId: 'tw-taipei-g13', stops: 1 })
       }
     }

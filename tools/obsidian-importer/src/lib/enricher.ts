@@ -555,6 +555,27 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
     })
   }
 
+  return makeMapSection(act, mapPoints, routes)
+}
+
+export function makeMapSection(
+  act: ActivityPayload,
+  points: GeolocationPoint[],
+  routes: ActivitySectionGeolocation['routes'],
+): ActivitySectionGeolocation | null {
+  const stations = new Set(act.sections?.flatMap(section => section.type === 'metro'
+    ? section.rides.flatMap(ride => [normalizeStation(ride.startStation), normalizeStation(ride.endStation)])
+    : []))
+
+  // An incomplete directions link sometimes resolves only the station entrance.
+  // Keep explicit landmarks and complete walking routes.
+  const mapPoints = points.filter((point) => {
+    if (!stations.size || point.comment || !point.address || !point.externalUrl?.includes('/maps/dir/'))
+      return true
+    const name = normalizeStation(point.address.split(',')[0]!.replace(/\s+(?:exit|entrance|выход|вход)\s+[\p{L}\d-]+$/iu, ''))
+    return !name || !stations.has(name)
+  })
+
   if (mapPoints.length === 0 && routes.length === 0)
     return null
 
@@ -605,8 +626,16 @@ export async function enrichActivityWithMediaAndLocation(
     persistentImageCache?: Map<string, ImageCacheEntry>
   } = {},
 ): Promise<ActivityPayload> {
-  if (options.resolveMetro)
-    act = await options.resolveMetro(act, options.metroCityContext ?? options.locationContext)
+  if (options.resolveMetro) {
+    let context = options.metroCityContext ?? options.locationContext
+    // On travel days the metro can belong to the origin city, while the
+    // day title names only the destination. Include the activity's map labels.
+    if (options.multiCity && act.sections?.some(section => section.type === 'metro')) {
+      const descriptions = act.sections.flatMap(section => section.type === 'description' ? [section.text] : [])
+      context = [context, act.title, ...descriptions].filter(Boolean).join(' ')
+    }
+    act = await options.resolveMetro(act, context)
+  }
 
   const shouldUpload = options.uploadImages !== false && api !== null && tripId !== null
   const shouldGeocode = options.geocode !== false

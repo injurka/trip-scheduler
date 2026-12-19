@@ -58,3 +58,33 @@ test('old transit links never hide walks or actual driving routes, and edit data
   expect(geo.routes).toHaveLength(3)
   expect(visibleTravelSections([{ ...geo, routes: [route] }, metro])).toEqual([metro])
 })
+
+test('hides an orphan metro entrance without dropping the actual walk or a landmark', () => {
+  const station = {
+    id: 'exit',
+    type: 'poi' as const,
+    address: 'Bugis MRT Station Exit E, Singapore',
+    coordinates: [103.85, 1.3] as [number, number],
+    externalUrl: 'https://www.google.com/maps/dir/Hotel/Bugis/data=!3e2',
+  }
+  const geo = {
+    id: 'g',
+    type: 'geolocation' as const,
+    title: station.address,
+    points: [station],
+    routes: [],
+  }
+  expect(visibleTravelSections([geo, metro])).toEqual([metro])
+  expect(visibleTravelSections([geo])).toEqual([geo])
+  const park = { ...station, id: 'park', address: 'Park' }
+  const walk = {
+    id: 'walk',
+    title: 'Park → Bugis',
+    isVisible: true,
+    transportMode: 'foot' as const,
+    points: [park, station],
+  }
+  const [result] = visibleTravelSections([{ ...geo, title: [station.address, walk.title].join(' • '), points: [park, station], routes: [walk] }, metro])
+  expect(result).toEqual({ ...geo, title: walk.title, points: [park], routes: [walk] })
+  expect(geo.points).toHaveLength(1)
+})

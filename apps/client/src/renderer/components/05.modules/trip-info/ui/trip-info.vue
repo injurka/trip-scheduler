@@ -12,6 +12,7 @@ import { useDisplay } from '~/shared/composables/use-display'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { useTripInfoView } from '../composables/use-trip-info-view'
+import { useTripLinkPreview } from '../composables/use-trip-link-preview'
 import SectionRenderer from './content/section-renderer.vue'
 import DayNavigation from './controls/day-navigation.vue'
 import DaysControls from './controls/days-controls.vue'
@@ -19,6 +20,7 @@ import DayHeader from './day-header.vue'
 import TripInfoEmpty from './states/trip-info-empty.vue'
 import TripInfoSkeleton from './states/trip-info-skeleton.vue'
 import TripOverviewSkeleton from './states/trip-overview-skeleton.vue'
+import TripLinkPreviewDialog from './trip-link-preview-dialog.vue'
 
 const {
   tripId,
@@ -31,6 +33,7 @@ const { plan, ui, sections } = useModuleStore(['plan', 'ui', 'sections'])
 const { isOnline } = useConnectivity()
 const { mdAndUp } = useDisplay()
 const { width: windowWidth, height: windowHeight } = useWindowSize()
+const { previewUrl, previewVisible, handleLinkClick } = useTripLinkPreview()
 
 const TripMemoriesView = lazyComponent(() => import('~/components/04.features/trip-info/trip-memories/ui/trip-memories-view.vue'), { showLoader: true })
 const TripEditInfoDialog = lazyComponent(() => import('~/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue'), { showLoader: true })
@@ -85,7 +88,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="tripInfoWrapperRef" class="trip-info-wrapper">
+  <div ref="tripInfoWrapperRef" class="trip-info-wrapper" @click.capture="handleLinkClick">
     <AsyncStateWrapper
       :loading="isLoading || plan.isLoadingNewDay"
       :error="fetchError"
@@ -185,6 +188,12 @@ onUnmounted(() => {
       </template>
     </AsyncStateWrapper>
   </div>
+
+  <TripLinkPreviewDialog
+    v-if="previewUrl"
+    v-model:visible="previewVisible"
+    :url="previewUrl"
+  />
 
   <Teleport to="body">
     <Transition name="fade">

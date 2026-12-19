@@ -19,7 +19,6 @@ const emit = defineEmits<{
   (e: 'zoomIn'): void
   (e: 'zoomOut'): void
   (e: 'update:activeLayerId', id: string): void
-  (e: 'tileSettingsApplied', sourceId: 'custom' | 'maptilerStreets'): void
 }>()
 
 const appSettingsStore = useAppSettingsStore()
@@ -43,7 +42,6 @@ const dropDownLayers = computed(() => {
 
 function handleTileApplied(sourceId: 'custom' | 'maptilerStreets') {
   emit('update:activeLayerId', sourceId)
-  emit('tileSettingsApplied', sourceId)
 }
 function handleLayerSelect(val: unknown) {
   if (val === 'configure_custom') {
