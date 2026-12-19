@@ -211,11 +211,8 @@ export function useTripsHub() {
   }
 
   async function createTrip() {
-    if (!authStore.canCreateTrip) {
-      toast.error('Вы достигли лимита на создание путешествий.')
-
+    if (!authStore.isAuthenticated)
       return
-    }
 
     const newTrip = await useRequest({
       key: ETripHubKeys.CREATE,
@@ -322,10 +319,6 @@ export function useTripsHub() {
   function openCreateModal() {
     if (!authStore.isAuthenticated) {
       router.push(AppRoutePaths.Auth.SignIn)
-    }
-
-    if (!authStore.canCreateTrip) {
-      toast.error('Вы достигли лимита на создание путешествий. Улучшите ваш план, чтобы создавать больше.')
 
       return
     }

@@ -62,7 +62,12 @@ function openDay(day: string, view = 'plan') {
 </script>
 
 <template>
-  <section v-if="days.length && (today || current || finished)" class="trip-focus" aria-label="Сводка путешествия">
+  <section
+    v-if="days.length && (today || current || finished)"
+    class="trip-focus"
+    :class="{ 'is-finished': finished && !today && !current }"
+    aria-label="Сводка путешествия"
+  >
     <template v-if="today || current">
       <div class="summary-label">
         <Icon icon="mdi:compass-outline" />
@@ -105,16 +110,22 @@ function openDay(day: string, view = 'plan') {
     </template>
     <template v-else-if="finished">
       <div class="summary-label">
-        <Icon icon="mdi:camera-iris" /> Поездка завершена
+        <Icon icon="mdi:check-circle-outline" /> Поездка завершена
       </div>
       <div class="actions">
-        <KitBtn size="sm" @click="openDay(days[0].id, 'memories')">
+        <KitBtn
+          size="sm"
+          variant="text"
+          icon="mdi:image-multiple-outline"
+          @click="openDay(days[0].id, 'memories')"
+        >
           Воспоминания по дням
         </KitBtn>
         <KitBtn
           v-if="section('finances')"
           size="sm"
-          variant="tonal"
+          variant="text"
+          icon="mdi:chart-donut"
           @click="router.push({ query: { section: 'finances' } })"
         >
           Итоги расходов
@@ -145,6 +156,31 @@ function openDay(day: string, view = 'plan') {
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-m);
   overflow-wrap: anywhere;
+}
+.trip-focus.is-finished {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 0;
+  margin-bottom: 0;
+  background: none;
+  border: none;
+
+  .summary-label {
+    color: var(--fg-primary-color);
+    font-weight: 600;
+
+    .iconify {
+      color: var(--fg-accent-color);
+      font-size: 1.25rem;
+    }
+  }
+
+  .actions {
+    gap: 4px;
+  }
 }
 .summary-label,
 .actions {
@@ -181,6 +217,21 @@ small {
   justify-self: start;
 }
 @include media-down(sm) {
+  .trip-focus.is-finished {
+    flex-direction: column;
+    align-items: stretch;
+
+    .actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .actions :deep(.kit-btn) {
+      justify-content: flex-start;
+    }
+  }
+
   .actions :deep(.kit-btn) {
     min-height: 44px;
   }

@@ -12,6 +12,7 @@ import {
 export interface Props<T extends string | number | symbol | object> {
   items?: KitDropdownItem<T>[]
   modelValue?: T | null
+  side?: 'top' | 'bottom'
   sideOffset?: number
   align?: 'start' | 'center' | 'end'
   size?: 'sm' | 'md' | 'lg'
@@ -63,6 +64,7 @@ function handleSelect(item: KitDropdownItem<T>) {
       <DropdownMenuContent
         class="kit-dropdown-content"
         :class="props.contentClass"
+        :side="props.side"
         :side-offset="props.sideOffset"
         :align="props.align"
         @close-auto-focus.prevent

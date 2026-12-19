@@ -4,7 +4,7 @@ import TripCardSkeleton from '../trip-card/card-skeleton.vue'
 
 const { getCount } = useLastCounts()
 
-const count = computed(() => getCount('trip-list', 3))
+const count = computed(() => Math.min(getCount('trip-list', 4), 8))
 </script>
 
 <template>

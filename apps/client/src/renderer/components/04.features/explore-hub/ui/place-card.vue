@@ -11,7 +11,7 @@ defineProps<Props>()
 <template>
   <div class="place-card">
     <div class="card-cover">
-      <KitImage :src="place.photoUrl" :alt="place.name" />
+      <KitImage :src="place.photoUrl" :alt="place.name" smooth-loading />
     </div>
     <div class="card-content">
       <div v-if="place.rating" class="rating-badge">

@@ -3,6 +3,7 @@ import type { MediaGroup, TimelineMedia } from '../../../lib/media-timeline'
 import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { PostMedia, TimelineStage } from '~/shared/types/models/post'
 import { Icon } from '@iconify/vue'
+import { parseDate } from '@internationalized/date'
 import { v4 as uuid } from 'uuid'
 import { computed, ref } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
@@ -10,6 +11,7 @@ import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitInput } from '~/components/01.kit/kit-input'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { useRequest } from '~/plugins/request'
 import { useToast } from '~/shared/composables/use-toast'
 import { createAnalysisFrame, groupTimelineMedia, prepareGroupAnalysisFrame, readStoredTimelineMedia } from '../../../lib/media-timeline'
@@ -484,12 +486,22 @@ async function apply() {
             </div>
           </div>
           <div class="group-datetime">
-            <KitInput
-              v-model="group.date"
-              label="Дата"
-              type="date"
+            <CalendarPopover
+              :model-value="group.date ? parseDate(group.date) : null"
               :disabled="busy"
-            />
+              @update:model-value="group.date = $event?.toString() ?? ''"
+            >
+              <template #trigger>
+                <KitBtn
+                  type="button"
+                  icon="mdi:calendar-month-outline"
+                  variant="subtle"
+                  :disabled="busy"
+                >
+                  {{ group.date ? group.date.split('-').reverse().join('.') : 'Выбрать дату' }}
+                </KitBtn>
+              </template>
+            </CalendarPopover>
             <KitInput
               v-model="group.time"
               label="Время"
@@ -840,6 +852,7 @@ async function apply() {
 
 .group-datetime {
   display: grid;
+  align-items: end;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }

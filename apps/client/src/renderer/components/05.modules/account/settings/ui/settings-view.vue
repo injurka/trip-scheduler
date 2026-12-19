@@ -8,10 +8,12 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitCheckbox } from '~/components/01.kit/kit-checkbox'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitInput } from '~/components/01.kit/kit-input'
+import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { KitTabs } from '~/components/01.kit/kit-tabs'
 import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
 import { NavigationBack } from '~/components/02.shared/navigation-back/index'
 import { resolveApiUrl } from '~/shared/lib/url'
+import { usePrivateOsrm } from '~/shared/services/geo/routing-provider'
 import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 import { useProfileSettings } from '../composables/use-profile-settings'
 import 'vue-advanced-cropper/dist/style.css'
@@ -328,15 +330,15 @@ function applyCrop() {
             </div>
           </div>
 
-          <!-- Картография и источники тайлов -->
+          <!-- Карты и маршруты -->
           <div class="settings-card" style="margin-top: 24px;">
             <div class="card-header">
               <div class="card-title-group">
                 <h2 class="card-title">
-                  Картография и источники тайлов
+                  Карты и маршруты
                 </h2>
                 <p class="card-subtitle">
-                  Персональный API-ключ MapTiler и собственные растровые / векторные тайлы
+                  Сервер построения маршрутов, ключ MapTiler и источники тайлов
                 </p>
               </div>
               <KitBtn
@@ -352,6 +354,21 @@ function applyCrop() {
 
             <div class="card-body">
               <div class="integrations-grid">
+                <label class="integration-tile" :class="{ 'is-active': usePrivateOsrm }">
+                  <span class="tile-leading">
+                    <span class="provider-icon-wrapper">
+                      <Icon icon="mdi:directions" />
+                    </span>
+                    <span class="tile-meta">
+                      <span class="provider-title">Свой сервер OSRM</span>
+                      <span class="provider-status-badge">
+                        {{ usePrivateOsrm ? 'Сервер Trip Scheduler' : 'Публичный · routing.openstreetmap.de' }}
+                      </span>
+                    </span>
+                  </span>
+                  <KitSwitch v-model="usePrivateOsrm" aria-label="Свой сервер OSRM" />
+                </label>
+
                 <!-- MapTiler Key -->
                 <div class="integration-tile" :class="{ 'is-active': !!appSettingsStore.customMapTilerKey }">
                   <div class="tile-leading">

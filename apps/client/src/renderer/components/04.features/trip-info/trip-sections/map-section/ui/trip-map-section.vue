@@ -44,7 +44,7 @@ const mapSectionWrapperRef = ref<HTMLElement | null>(null)
 const { isFullscreen: isNativeFullscreen, isSupported: isFullscreenSupported, toggle: toggleNativeFullscreen } = useFullscreen(mapSectionWrapperRef)
 
 const isCustomFullscreen = ref(false)
-const mapController = ref<ReturnType<typeof useGeolocationMap>>()
+const mapController = shallowRef<ReturnType<typeof useGeolocationMap>>()
 
 const { routeTo, isLocating, navigationRoute, clearNavigation } = useCurrentLocationRoute(mapController)
 
@@ -53,7 +53,7 @@ const selectedItemId = ref<string | null>(null)
 const isSidebarVisible = ref(!isSmallScreen.value)
 const sidebarWidth = ref(320)
 const isSidebarResizing = ref(false)
-const detailsPanelSize = ref(isLargeScreen ? 600 : 300)
+const detailsPanelSize = ref(isLargeScreen.value ? 600 : 300)
 const isDetailsResizing = ref(false)
 
 const isFullscreen = computed(() => isNativeFullscreen.value || isCustomFullscreen.value)
@@ -87,6 +87,8 @@ const filteredRoutes = computed(() => selectedDayId.value === 'all' ? allRoutes.
 const {
   displayRoutes: geolocationMapRoutes,
   isRouting,
+  completed,
+  total,
   hasResolvedRoutes,
   hasUnresolvedRoutes,
   isOnline,
@@ -176,10 +178,10 @@ const geolocationMapPoints = computed<MapPoint[]>(() => {
 const selectedPoint = computed(() => geolocationMapPoints.value.find(point => point.id === selectedItemId.value))
 const routingStatus = computed(() => {
   if (isRouting.value)
-    return 'Строим маршруты…'
+    return 'Строим маршруты'
 
   if (hasUnresolvedRoutes.value)
-    return isOnline.value ? 'Для линий пунктиром доступны только точки' : 'Маршруты по дорогам загрузятся при подключении'
+    return isOnline.value ? 'Пунктиром показан путь по прямой' : 'Ждём подключения к сети'
 
   return ''
 })
@@ -280,19 +282,16 @@ function onMapReady(controller: ReturnType<typeof useGeolocationMap>) {
   mapController.value = controller
 }
 function handleMapClick(coords: [number, number]) {
-  if (mapController.value?.mapInstance.value) {
-    const map = mapController.value.mapInstance.value
-    const point = map.project(coords)
-    const features = map.queryRenderedFeatures([point.x, point.y])
-    const routeFeature = features.find(f => f.properties?.id)
+  const controller = mapController.value
+  const map = controller?.mapInstance.value
 
-    if (routeFeature?.properties?.id) {
-      selectedItemId.value = routeFeature.properties.id
-    }
-    else {
-      selectedItemId.value = mapController.value.activePointId.value ?? null
-    }
-  }
+  if (!map || !controller)
+    return
+
+  selectedItemId.value = controller.getStaticItemId(map.project(coords))
+
+  if (selectedItemId.value && isSmallScreen.value)
+    isSidebarVisible.value = false
 }
 function focusOnItem(item: MapPoint | MapRoute) {
   selectedItemId.value = item.id
@@ -300,7 +299,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
   if ('coordinates' in item) { // MapPoint
     mapController.value?.flyToLocation(item.coordinates[0], item.coordinates[1], 14)
   }
-  else if ('geometry' in item) { // MapRoute
+  else { // MapRoute
     const start = item.geometry?.[0] || item.points[0]?.coordinates
 
     if (start)
@@ -356,12 +355,16 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 <KitSwitch v-model="useRoadRoutes" size="sm" />
               </label>
               <div v-if="routingStatus" class="routing-note" role="status">
-                {{ routingStatus }}
+                <span>{{ routingStatus }}</span>
+                <span v-if="isRouting" class="routing-count">{{ completed }} / {{ total }}</span>
               </div>
-              <div v-if="hasResolvedRoutes" class="routing-note">
-                © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
-                · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Исправить карту</a>
-              </div>
+              <progress
+                v-if="isRouting"
+                class="routing-progress"
+                aria-label="Построение маршрутов"
+                :value="completed"
+                :max="total"
+              />
             </div>
             <div class="sidebar-content">
               <div v-if="timelineActivities.length > 0" class="timeline-list">
@@ -390,6 +393,10 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 <p>Нет данных для отображения.</p>
               </div>
             </div>
+            <div v-if="hasResolvedRoutes" class="map-credits">
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+              <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Исправить карту</a>
+            </div>
           </aside>
         </Transition>
 
@@ -411,7 +418,6 @@ function focusOnItem(item: MapPoint | MapRoute) {
           :routes="geolocationMapRoutes"
           use-static-renderer
           :readonly="true"
-          :interactive-on-click="true"
           :center="mapCenter"
           height="100%"
           mode="pan"
@@ -443,7 +449,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
                   :disabled="isLocating"
                   @click="selectedPoint && routeTo(selectedPoint.coordinates)"
                 >
-                  {{ isLocating ? 'Определяем GPS…' : 'Пешком отсюда' }}
+                  {{ isLocating ? 'Определяем GPS…' : 'Пешком сюда' }}
                 </KitBtn>
                 <KitBtn
                   icon="mdi:close"
@@ -555,8 +561,9 @@ function focusOnItem(item: MapPoint | MapRoute) {
 }
 
 .sidebar-header {
-  padding: 8px;
-  border-bottom: 1px solid var(--border-secondary-color);
+  padding: 10px 10px 0;
+  background: var(--bg-secondary-color);
+  border-radius: var(--r-m) var(--r-m) 0 0;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -629,13 +636,16 @@ function focusOnItem(item: MapPoint | MapRoute) {
 }
 
 .sidebar-routing {
-  padding: 8px 12px;
+  background: var(--bg-secondary-color);
+  padding: 2px 14px 6px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--border-secondary-color);
 }
 
 .road-route-switch {
   display: flex;
+  min-height: 40px;
+  font-weight: 500;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -643,10 +653,66 @@ function focusOnItem(item: MapPoint | MapRoute) {
   font-size: 0.875rem;
 }
 
-.routing-note {
-  margin-top: 4px;
+.routing-note,
+.map-credits {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   color: var(--fg-secondary-color);
   font-size: 0.75rem;
+}
+
+.routing-note {
+  padding-bottom: 5px;
+}
+
+.routing-count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.routing-progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-bottom: 6px;
+  border: none;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  appearance: none;
+  background: var(--bg-tertiary-color);
+
+  &::-webkit-progress-bar {
+    background: var(--bg-tertiary-color);
+  }
+  &::-webkit-progress-value {
+    background: var(--fg-accent-color);
+  }
+  &::-moz-progress-bar {
+    background: var(--fg-accent-color);
+  }
+}
+
+.map-credits {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 5px 8px;
+  background: var(--bg-secondary-color);
+  border-top: 1px solid var(--border-secondary-color);
+  border-radius: 0 0 var(--r-m) var(--r-m);
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    line-height: 24px;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
 }
 
 .timeline-list {

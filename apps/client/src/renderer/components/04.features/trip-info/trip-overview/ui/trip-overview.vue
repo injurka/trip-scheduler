@@ -487,6 +487,7 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
         v-if="trip.imageUrl"
         :src="trip.imageUrl"
         :alt="trip.title"
+        smooth-loading
         class="banner-image"
       />
       <div v-else class="cover-placeholder">
@@ -738,7 +739,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
             v-ripple
             class="list-item day-item"
             :class="{ 'is-today': isToday(day) }"
-            :style="{ animationDelay: `${index * 50}ms` }"
             @click="navigateToDay(day.id)"
           >
             <div class="item-main-info">
@@ -766,7 +766,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
               :key="day.id"
               v-ripple
               class="list-item day-item day-item--draft"
-              :style="{ animationDelay: `${index * 50}ms` }"
               @click="navigateToDay(day.id)"
             >
               <div class="item-main-info">
@@ -791,10 +790,9 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
         </h2>
         <ul v-if="sections.length" class="items-list">
           <li
-            v-for="(section, index) in sections"
+            v-for="section in sections"
             :key="section.id"
             class="list-item section-item"
-            :style="{ animationDelay: `${index * 50}ms` }"
             @click="navigateToSection(section.id)"
           >
             <div class="item-main-info">
@@ -890,14 +888,10 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
   padding: 1rem;
 }
 
-@keyframes fadeInUp {
+@keyframes overview-enter {
   from {
     opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(14px);
   }
 }
 
@@ -908,30 +902,39 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
   gap: 1.5rem;
 }
 
-.overview-banner,
-.trip-description-summary,
-.info-widgets,
-.overview-grid,
-.trip-map-widget,
-.countdown {
-  animation: fadeInUp 0.5s 0.1s ease-out forwards;
-  opacity: 0;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .trip-focus,
+  .overview-banner,
+  .banner-body > *,
+  .trip-description-summary,
+  .info-widgets,
+  .overview-grid,
+  .trip-map-widget,
+  .countdown,
+  .trip-statistics {
+    animation: overview-enter 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
 
-.trip-description-summary {
-  animation-delay: 0.2s;
-}
-.info-widgets {
-  animation-delay: 0.3s;
-}
-.overview-grid {
-  animation-delay: 0.4s;
-}
-.trip-map-widget {
-  animation-delay: 0.45s;
-}
-.countdown {
-  animation-delay: 0.5s;
+  .banner-body > .trip-title {
+    animation-delay: 70ms;
+  }
+
+  .banner-body > .trip-meta-row,
+  .trip-description-summary {
+    animation-delay: 120ms;
+  }
+
+  .banner-body > .banner-bottom-row,
+  .info-widgets {
+    animation-delay: 160ms;
+  }
+
+  .overview-grid,
+  .trip-map-widget,
+  .countdown,
+  .trip-statistics {
+    animation-delay: 200ms;
+  }
 }
 
 .overview-banner {
@@ -952,12 +955,8 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
     height: 100%;
   }
 
-  .banner-image :deep(.image) {
-    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  @include hover {
-    & .banner-image :deep(.image) {
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    &:hover .banner-image :deep(.image) {
       transform: scale(1.04);
     }
   }
@@ -1065,11 +1064,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
     flex-direction: column;
     gap: 12px;
     padding: 1.5rem 1.75rem 1.5rem;
-
-    & > * {
-      animation: fadeInUp 0.5s 0.15s ease-out forwards;
-      opacity: 0;
-    }
   }
 
   /* Status badges line */
@@ -1210,7 +1204,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
 
   /* Meta Row: Dates, Duration, Cities, Budget */
   .trip-meta-row {
-    animation-delay: 0.25s;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1297,7 +1290,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
 
   /* Bottom Row: Statuses, Tags and Participants */
   .banner-bottom-row {
-    animation-delay: 0.35s;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1475,7 +1467,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
 }
 
 .trip-description-summary {
-  animation-delay: 0.2s;
   padding: 1rem;
   background-color: var(--bg-secondary-color);
   border-radius: var(--r-m);
@@ -1632,8 +1623,6 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
   cursor: pointer;
   transition: all 0.2s ease-in-out;
   border: 1px solid transparent;
-  animation: fadeInUp 0.4s ease-out forwards;
-  opacity: 0;
 
   @include hover {
     & {

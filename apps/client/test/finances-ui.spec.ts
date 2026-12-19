@@ -1,8 +1,10 @@
 import type { FinancesSectionContent, Transaction } from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/models/types'
 import { FinanceTransactionSchema } from '@injurka/finance-contract'
+import { parseDate } from '@internationalized/date'
 import { mount, shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { KitCalendar } from '../src/renderer/components/01.kit/kit-calendar'
 import { normalizeTransactionPhotos, useFinancesSection } from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/composables/use-finances-section'
 import Dashboard from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/finances-dashboard.vue'
 import FinancesDateFilter from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/finances-date-filter.vue'
@@ -349,7 +351,7 @@ describe('finance filters and reactive charts', () => {
           AiFinancesCreator: true,
           CategoryManagerDialog: { name: 'CategoryManagerDialog', props: ['visible'], render: () => null },
           BudgetSettingsDialog: { name: 'BudgetSettingsDialog', props: ['visible'], render: () => null },
-          KitCalendarRange: true,
+          KitCalendar: true,
         },
       },
     })
@@ -407,7 +409,7 @@ describe('finance filters and reactive charts', () => {
           AiFinancesCreator: true,
           CategoryManagerDialog: { name: 'CategoryManagerDialog', props: ['visible'], render: () => null },
           BudgetSettingsDialog: { name: 'BudgetSettingsDialog', props: ['visible'], render: () => null },
-          KitCalendarRange: true,
+          KitCalendar: true,
         },
       },
     })
@@ -438,8 +440,8 @@ describe('finance filters and reactive charts', () => {
       },
       global: {
         stubs: {
-          KitCalendarRange: {
-            name: 'KitCalendarRange',
+          KitCalendar: {
+            name: 'KitCalendar',
             props: ['modelValue', 'fullWidth'],
             template: '<div class="stub-calendar-range" :class="{ \'is-full-width\': fullWidth }"></div>',
           },
@@ -528,4 +530,24 @@ describe('finance filters and reactive charts', () => {
     expect(btn.attributes('aria-haspopup')).toBe('dialog')
     expect(wrapper.find('.stub-bottom-sheet').exists()).toBe(false)
   })
+})
+
+it('selects both bounds of the finance period in the shared calendar', async () => {
+  const wrapper = mount(KitCalendar, {
+    props: { mode: 'range', modelValue: null, initialFocusDate: parseDate('2026-12-01') },
+  })
+
+  try {
+    await wrapper.get('[data-value="2026-12-07"]').trigger('click')
+    await wrapper.setProps({ modelValue: { start: parseDate('2026-12-07'), end: null } })
+    await wrapper.get('[data-value="2026-12-12"]').trigger('mouseenter')
+    await wrapper.get('[data-value="2026-12-12"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{
+      start: parseDate('2026-12-07'),
+      end: parseDate('2026-12-12'),
+    }])
+  }
+  finally {
+    wrapper.unmount()
+  }
 })

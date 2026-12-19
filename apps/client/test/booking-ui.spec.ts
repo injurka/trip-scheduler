@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import BookingSection from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'
+import BookingDateTimeField from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/shared/booking-date-time-field.vue'
 import { TripsHubKey } from '../src/renderer/components/05.modules/trips-hub/composables'
 import TripCard from '../src/renderer/components/05.modules/trips-hub/ui/list-trip/trip-card/card-item.vue'
 
@@ -223,4 +224,24 @@ describe('trip visibility and ongoing badge', () => {
     expect(wrapper.find('.card-visibility').element.closest('.active-trip-badge')).toBeNull()
     expect(wrapper.find('button[aria-label="Еще действия"]').exists()).toBe(true)
   })
+})
+
+it('preserves the booking time when selecting another calendar day', async () => {
+  const wrapper = mount(BookingDateTimeField, {
+    props: { label: 'Выезд', type: 'datetime', readonly: false, modelValue: '2026-12-19T13:45:00' },
+    attachTo: document.body,
+  })
+
+  try {
+    await wrapper.get('button[aria-label="Выбрать дату: Выезд"]').trigger('click')
+    await flushPromises()
+    const day = document.querySelector<HTMLElement>('.date-picker-content [data-value="2026-12-23"]')
+    expect(day).toBeTruthy()
+    day!.click()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-12-23T13:45:00'])
+  }
+  finally {
+    wrapper.unmount()
+  }
 })

@@ -69,12 +69,6 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isLoading: () => useRequestStatus(Object.values(EAuthRequestKeys)).value,
     isAuthenticated: state => !!state.user,
-    canCreateTrip(state): boolean {
-      if (!state.user || !state.user.plan)
-        return false
-
-      return state.user.currentTripsCount < state.user.plan.maxTrips
-    },
     remainingStorageBytes(state): number {
       if (!state.user || !state.user.plan)
         return 0

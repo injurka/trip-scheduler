@@ -41,6 +41,10 @@ const STATIC_ROUTES_SOURCE_ID = 'static-map-routes'
 const STATIC_ROUTE_CASING_LAYER_ID = 'static-map-routes-casing'
 const STATIC_ROUTE_LINE_LAYER_ID = 'static-map-routes-line'
 const STATIC_ROUTE_HIT_LAYER_ID = 'static-map-routes-hit'
+const ACTIVE_ROUTE_CASING = 'static-active-route-casing'
+const ACTIVE_ROUTE_LINE = 'static-active-route-line'
+const ACTIVE_POINT_LAYER = 'static-active-point'
+const ACTIVE_COLOR = '#be185d'
 const STATIC_POINTS_LAYER_ID = 'static-map-points-layer'
 
 function includeCoordinate(bounds: CoordinateBounds, coordinate?: Coordinate | null) {
@@ -252,9 +256,22 @@ export function useGeolocationMap() {
     ))
   }
 
+  function selectionFilter(): maplibregl.FilterSpecification {
+    return activePointId.value === null ? ['any'] : ['==', ['get', 'id'], activePointId.value]
+  }
+
   const setActivePointId = (id: string | null) => {
     if (activePointId.value !== id) {
       activePointId.value = id
+      const map = baseMap.mapInstance.value
+
+      if (staticData && map) {
+        for (const layer of [ACTIVE_ROUTE_CASING, ACTIVE_ROUTE_LINE, ACTIVE_POINT_LAYER]) {
+          if (map.getLayer(layer))
+            map.setFilter(layer, selectionFilter())
+        }
+      }
+
       updateOverlayVisibilities()
     }
   }
@@ -343,6 +360,26 @@ export function useGeolocationMap() {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#000000', 'line-width': 18, 'line-opacity': 0 },
       })
+      map.addLayer({
+        id: ACTIVE_ROUTE_CASING,
+        type: 'line',
+        source: STATIC_ROUTES_SOURCE_ID,
+        filter: selectionFilter(),
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 11 },
+      })
+      map.addLayer({
+        id: ACTIVE_ROUTE_LINE,
+        type: 'line',
+        source: STATIC_ROUTES_SOURCE_ID,
+        filter: selectionFilter(),
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ACTIVE_COLOR,
+          'line-width': 7,
+          'line-dasharray': ['case', ['get', 'isDirect'], ['literal', [2, 2]], ['literal', [1, 0]]],
+        },
+      })
     }
 
     if (pointSource) {
@@ -361,7 +398,35 @@ export function useGeolocationMap() {
           'circle-stroke-width': 2,
         },
       })
+      map.addLayer({
+        id: ACTIVE_POINT_LAYER,
+        type: 'circle',
+        source: STATIC_POINTS_SOURCE_ID,
+        filter: selectionFilter(),
+        paint: {
+          'circle-color': ACTIVE_COLOR,
+          'circle-radius': 11,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 4,
+        },
+      })
     }
+  }
+
+  function getStaticItemId(point: { x: number, y: number }): string | null {
+    const map = baseMap.mapInstance.value
+
+    if (!map?.getLayer(STATIC_POINTS_LAYER_ID) || !map.getLayer(STATIC_ROUTE_HIT_LAYER_ID))
+      return null
+
+    const { x, y } = point
+    const hits = map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]], {
+      layers: [ACTIVE_POINT_LAYER, STATIC_POINTS_LAYER_ID, ACTIVE_ROUTE_LINE, STATIC_ROUTE_HIT_LAYER_ID],
+    })
+    const hit = hits.find(feature => feature.layer.id === ACTIVE_POINT_LAYER || feature.layer.id === STATIC_POINTS_LAYER_ID)
+      ?? hits[0]
+
+    return hit?.properties?.id ?? null
   }
 
   const setStaticMapData = (points: MapPoint[], routes: MapRoute[]) => {
@@ -965,6 +1030,10 @@ export function useGeolocationMap() {
 
     if (map) {
       map.on('zoom', updateOverlayVisibilities)
+      map.on('mousemove', (event) => {
+        if (staticData)
+          map.getCanvas().style.cursor = getStaticItemId(event.point) ? 'pointer' : ''
+      })
 
       // При смене стиля восстанавливаем 3D рельеф, маршруты и маркеры
       baseMap.onStyleLoad((m) => {
@@ -1104,6 +1173,7 @@ export function useGeolocationMap() {
     removeRoute,
     clearRoutes,
     setStaticMapData,
+    getStaticItemId,
     activePointId: readonly(activePointId),
     hoveredPointId: readonly(hoveredPointId),
     currentZoom: baseMap.currentZoom,

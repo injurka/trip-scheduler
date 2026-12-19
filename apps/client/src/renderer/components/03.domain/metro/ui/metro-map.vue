@@ -81,6 +81,7 @@ watch(() => [props.active, props.system], () => {
 <template>
   <div class="metro-map">
     <div class="toolbar">
+      <slot name="toolbar-start" />
       <KitViewSwitcher
         v-if="rides.length"
         v-model="scope"

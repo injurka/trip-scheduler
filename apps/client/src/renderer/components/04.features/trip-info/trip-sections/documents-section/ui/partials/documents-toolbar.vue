@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DocumentCategory } from '../../models/types'
 import { Icon } from '@iconify/vue'
+import { useResizeObserver } from '@vueuse/core'
+import { ref, useTemplateRef } from 'vue'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { DOCUMENT_CATEGORIES } from '../../constants'
@@ -20,6 +22,26 @@ const emit = defineEmits<{
   (e: 'update:selectedCategory', val: DocumentCategory): void
   (e: 'update:onlyFavorites', val: boolean): void
 }>()
+
+const categories = useTemplateRef<HTMLDivElement>('categories')
+const canScrollLeft = ref(false)
+const canScrollRight = ref(false)
+
+function updateScrollEdges() {
+  const el = categories.value
+
+  if (!el)
+    return
+
+  canScrollLeft.value = el.scrollLeft > 1
+  canScrollRight.value = el.scrollWidth - el.clientWidth - el.scrollLeft > 1
+}
+
+useResizeObserver(() => {
+  const el = categories.value
+
+  return el ? [el, ...Array.from(el.querySelectorAll('button'))] : []
+}, updateScrollEdges)
 </script>
 
 <template>
@@ -45,7 +67,12 @@ const emit = defineEmits<{
     </div>
 
     <!-- Фильтр по категориям -->
-    <div class="categories-filter">
+    <div
+      ref="categories"
+      class="categories-filter"
+      :class="{ 'fade-left': canScrollLeft, 'fade-right': canScrollRight }"
+      @scroll.passive="updateScrollEdges"
+    >
       <button
         class="category-chip"
         :class="{ 'is-active': selectedCategory === 'all' }"
@@ -140,6 +167,22 @@ const emit = defineEmits<{
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-left, 0px),
+    black calc(100% - var(--fade-right, 0px)),
+    transparent
+  );
+
+  &.fade-left {
+    --fade-left: min(32px, 15%);
+  }
+
+  &.fade-right {
+    --fade-right: min(32px, 15%);
+  }
+
   padding-bottom: 2px;
 
   &::-webkit-scrollbar {

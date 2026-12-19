@@ -73,30 +73,28 @@ onMounted(() => {
       <h2 class="title">
         {{ isOwnProfile ? 'Открытые путешествия' : 'Путешествия' }}
       </h2>
-    </div>
+      <div class="hub-controls">
+        <KitInput
+          v-model="filters.search"
+          icon="mdi:magnify"
+          placeholder="Поиск по названию..."
+          class="search-input"
+          aria-label="Поиск по названию"
+        />
 
-    <!-- Основные элементы управления -->
-    <div class="hub-controls">
-      <KitInput
-        v-model="filters.search"
-        icon="mdi:magnify"
-        placeholder="Поиск по названию..."
-        class="search-input"
-        aria-label="Поиск по названию"
-      />
-
-      <div style="flex-grow: 1" />
-
-      <KitBtn
-        icon="mdi:filter-multiple-outline"
-        variant="outlined"
-        color="secondary"
-        class="search-filter-btn"
-        :class="{ 'is-active': isFiltersOpen }"
-        @click="isFiltersOpen = !isFiltersOpen"
-      >
-        <span class="desktop-only">Фильтры</span>
-      </KitBtn>
+        <KitBtn
+          icon="mdi:filter-multiple-outline"
+          variant="outlined"
+          color="secondary"
+          aria-label="Фильтры"
+          :aria-expanded="isFiltersOpen"
+          class="search-filter-btn"
+          :class="{ 'is-active': isFiltersOpen }"
+          @click="isFiltersOpen = !isFiltersOpen"
+        >
+          <span class="desktop-only">Фильтры</span>
+        </KitBtn>
+      </div>
     </div>
 
     <!-- Продвинутые фильтры -->
@@ -189,7 +187,8 @@ onMounted(() => {
 .toolbar {
   display: flex;
   align-items: center;
-  min-height: 38px;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 16px;
 
   .title {
@@ -203,12 +202,18 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  flex: 1 1 340px;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .search-input {
+  flex: 1;
+  min-width: 0;
   max-width: 320px;
-  width: 100%;
+  @include media-down(sm) {
+    max-width: none;
+  }
 
   :deep(input) {
     border: 1px solid var(--border-secondary-color);
@@ -267,7 +272,7 @@ onMounted(() => {
 
 .trips-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 16px;
   align-items: stretch;
 }

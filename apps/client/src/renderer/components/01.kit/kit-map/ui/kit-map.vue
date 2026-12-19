@@ -3,9 +3,12 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { KitMapRoute, MapLayerOption, MapMarker } from '../models/types'
 import type { TileSourceId } from '~/shared/lib/map-styles-sources'
 import { useResizeObserver } from '@vueuse/core'
-import { nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDropdown } from '~/components/01.kit/kit-dropdown'
+import { mapProviders } from '~/shared/lib/map-providers'
 import { checkMapTilerAvailability, getMapStyle, TILE_SOURCES } from '~/shared/lib/map-styles-sources'
+import { openExternalUrl } from '~/shared/lib/opener'
 import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 import { useKitMap } from '../composables/use-kit-map'
 import KitMapControls from './kit-map-controls.vue'
@@ -72,6 +75,15 @@ const popupRef = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
 const activeLayerId = ref<string>('maptilerStreets')
 const availableLayers = shallowRef<MapLayerOption[]>([])
+const externalMaps = mapProviders.map(provider => ({
+  label: provider.name,
+  icon: provider.icon,
+  value: provider.name,
+}))
+
+const externalMapLabel = computed(() => props.markers.length === 1
+  ? 'Открыть метку в другой карте'
+  : 'Открыть центр карты в другом сервисе')
 
 watch(activeLayerId, (newId) => {
   applyTileLayer(newId)
@@ -94,6 +106,20 @@ watch(() => props.routes, (newRoutes) => {
   }
 })
 
+function openExternalMap(name: string) {
+  const provider = mapProviders.find(item => item.name === name)
+  const map = mapInstance.value
+
+  if (!provider || !map)
+    return
+
+  const { lat, lon } = props.markers.length === 1
+    ? props.markers[0].coords
+    : { lat: map.getCenter().lat, lon: map.getCenter().wrap().lng }
+
+  if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180)
+    void openExternalUrl(provider.getExternalUrl(lat, lon))
+}
 async function toggleFullscreen() {
   if (!mapWrapperRef.value)
     return
@@ -292,13 +318,41 @@ onUnmounted(() => {
       @tile-settings-applied="applyTileLayer($event)"
     />
 
+    <div
+      v-if="isMapReady"
+      class="external-map-control"
+      @click.stop
+      @pointerdown.stop
+      @mousedown.stop
+      @touchstart.stop
+    >
+      <KitDropdown
+        :items="externalMaps"
+        side="top"
+        :portal-target="isFullscreen ? mapWrapperRef ?? undefined : undefined"
+        align="end"
+        @update:model-value="openExternalMap"
+      >
+        <template #trigger>
+          <KitBtn
+            class="corner-btn"
+            icon="mdi:open-in-new"
+            size="sm"
+            color="secondary"
+            :aria-label="externalMapLabel"
+            :title="externalMapLabel"
+          />
+        </template>
+      </KitDropdown>
+    </div>
+
     <div class="fullscreen-control">
       <KitBtn
         variant="solid"
         color="secondary"
         :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'"
         size="sm"
-        class="fs-btn"
+        class="corner-btn"
         aria-label="Во весь экран"
         @click="toggleFullscreen"
       />
@@ -336,6 +390,13 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
+.external-map-control {
+  position: absolute;
+  right: 12px;
+  bottom: max(12px, var(--safe-area-inset-bottom, 0px));
+  z-index: 21;
+}
+
 .fullscreen-control {
   position: absolute;
   top: 12px;
@@ -343,7 +404,7 @@ onUnmounted(() => {
   z-index: 10;
 }
 
-:deep(.fs-btn) {
+:deep(.corner-btn) {
   width: 36px;
   height: 36px;
   padding: 0;

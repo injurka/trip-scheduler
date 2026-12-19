@@ -2,16 +2,15 @@
 import type { CalendarDateTime } from '@internationalized/date'
 import { Icon } from '@iconify/vue'
 import { parseDate, parseDateTime } from '@internationalized/date'
-import { DateFieldInput, DateFieldRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
-import { computed, ref, useId } from 'vue'
+import { DateFieldInput, DateFieldRoot } from 'reka-ui'
+import { computed, useId } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendar } from '~/components/01.kit/kit-calendar'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 
 interface Props { label: string, disabled?: boolean }
 defineProps<Props>()
 const model = defineModel<string | number | null>({ required: true })
 const id = useId()
-const open = ref(false)
 const value = computed<CalendarDateTime | undefined>({
   get() {
     const match = String(model.value).match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2}):(\d{2})$/)
@@ -40,7 +39,6 @@ const day = computed({
   set(date) {
     if (date && value.value) {
       value.value = value.value.set({ year: date.year, month: date.month, day: date.day })
-      open.value = false
     }
   },
 })
@@ -50,8 +48,8 @@ const day = computed({
   <div class="track-date-field">
     <label :id="id">{{ label }}</label>
     <div class="date-control">
-      <PopoverRoot v-model:open="open">
-        <PopoverTrigger as-child>
+      <CalendarPopover v-model="day" :disabled="disabled" :clearable="false">
+        <template #trigger>
           <KitBtn
             type="button"
             variant="text"
@@ -62,13 +60,8 @@ const day = computed({
           >
             <Icon icon="mdi:calendar-outline" />
           </KitBtn>
-        </PopoverTrigger>
-        <PopoverPortal>
-          <PopoverContent class="track-calendar-popup" :side-offset="6" align="start">
-            <KitCalendar v-model="day" />
-          </PopoverContent>
-        </PopoverPortal>
-      </PopoverRoot>
+        </template>
+      </CalendarPopover>
       <DateFieldRoot
         v-slot="{ segments }"
         v-model="value"
@@ -135,16 +128,5 @@ const day = computed({
 .date-segments :deep([role='spinbutton']:focus) {
   outline: 2px solid var(--fg-accent-color);
   border-radius: 3px;
-}
-</style>
-
-<style lang="scss">
-.track-calendar-popup {
-  z-index: 2000;
-  max-width: calc(100vw - 24px);
-  background: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  box-shadow: var(--s-l);
 }
 </style>

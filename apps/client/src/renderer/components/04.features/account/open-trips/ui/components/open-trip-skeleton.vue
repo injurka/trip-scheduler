@@ -6,39 +6,15 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
   <div class="travel-card-wrapper">
     <div class="travel-card">
       <div class="card-image-container">
-        <KitSkeleton width="60%" height="28px" class="card-title-skeleton" />
+        <KitSkeleton width="110px" height="32px" border-radius="16px" />
+        <KitSkeleton width="70%" height="26px" />
+        <KitSkeleton width="50%" height="16px" />
       </div>
 
       <div class="card-content">
-        <div class="card-meta">
-          <div class="meta-item-skeleton">
-            <KitSkeleton
-              width="24px"
-              height="24px"
-              border-radius="50%"
-              color="var(--bg-tertiary-color)"
-            />
-            <KitSkeleton width="40%" height="20px" color="var(--bg-tertiary-color)" />
-          </div>
-          <div class="meta-item-skeleton">
-            <KitSkeleton
-              width="24px"
-              height="24px"
-              border-radius="50%"
-              color="var(--bg-tertiary-color)"
-            />
-            <KitSkeleton width="60%" height="20px" color="var(--bg-tertiary-color)" />
-          </div>
-          <div class="meta-item-skeleton">
-            <KitSkeleton
-              width="24px"
-              height="24px"
-              border-radius="50%"
-              color="var(--bg-tertiary-color)"
-            />
-            <KitSkeleton width="70%" height="20px" color="var(--bg-tertiary-color)" />
-          </div>
-        </div>
+        <KitSkeleton width="75%" height="20px" />
+        <KitSkeleton width="100%" height="16px" />
+        <KitSkeleton width="65%" height="16px" />
 
         <div class="card-footer">
           <div class="card-participants-skeleton">
@@ -77,7 +53,7 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
   flex-grow: 1;
   background-color: var(--bg-secondary-color);
   border-radius: var(--r-l);
-  box-shadow: var(--s-m);
+  box-shadow: var(--s-xs);
   overflow: hidden;
   border: 1px solid var(--border-secondary-color);
 }
@@ -89,40 +65,28 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
   padding: 12px 14px;
   box-sizing: border-box;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 8px;
   background-color: var(--bg-tertiary-color);
-}
 
-.card-title-skeleton {
-  z-index: 2;
+  > :first-child {
+    margin-bottom: auto;
+  }
 }
 
 .card-content {
-  padding: 16px;
+  padding: 14px 16px 10px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
   flex-grow: 1;
-}
-
-.card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-}
-
-.meta-item-skeleton {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .card-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 12px;
+  padding-top: 9px;
   border-top: 1px solid var(--border-secondary-color);
 }
 

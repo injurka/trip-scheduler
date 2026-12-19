@@ -15,7 +15,7 @@ import {
 } from 'reka-ui'
 import { KitBottomSheet } from '~/components/01.kit/kit-bottom-sheet'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendarRange } from '~/components/01.kit/kit-calendar-range'
+import { KitCalendar } from '~/components/01.kit/kit-calendar'
 import { useDisplay } from '~/shared/composables/use-display'
 import { formatDate } from '~/shared/lib/date-time'
 
@@ -235,8 +235,9 @@ function handleReset() {
 
           <!-- Календарь на всю ширину экрана -->
           <div class="calendar-container">
-            <KitCalendarRange
+            <KitCalendar
               v-model="draftCalendarModel"
+              mode="range"
               :full-width="true"
               :min-value="props.minValue"
               :max-value="props.maxValue"
@@ -324,8 +325,9 @@ function handleReset() {
               </div>
 
               <!-- Календарь -->
-              <KitCalendarRange
+              <KitCalendar
                 v-model="draftCalendarModel"
+                mode="range"
                 :min-value="props.minValue"
                 :max-value="props.maxValue"
                 :initial-focus-date="focusDate"
@@ -433,17 +435,9 @@ function handleReset() {
 
 // Presets
 .presets-row {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 2px;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 .preset-pill {
@@ -460,7 +454,7 @@ function handleReset() {
   border: 1px solid var(--border-secondary-color);
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
+  min-width: 0;
   transition: all 0.18s ease;
 
   &:hover {
@@ -507,29 +501,25 @@ function handleReset() {
 }
 
 // Desktop Popover
-.date-filter-popover {
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  padding: 1rem;
+:global(.date-filter-popover) {
   z-index: 2005;
-  box-shadow: var(--shadow-l);
-  animation-duration: 0.2s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-
-  &[data-side='top'] {
-    animation-name: slideUpFade;
-  }
-  &[data-side='bottom'] {
-    animation-name: slideDownFade;
-  }
 }
 
 .popover-inner {
-  display: flex;
-  flex-direction: column;
+  box-sizing: border-box;
+  width: min(354px, calc(100vw - 24px));
+  max-height: var(--reka-popover-content-available-height, calc(100dvh - 24px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px 0;
+  background-color: var(--bg-primary-color);
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-m);
+  box-shadow: var(--shadow-xl, 0 8px 28px rgba(0, 0, 0, 0.18));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  width: 320px;
+  animation: popoverFade 0.16s ease-out;
 }
 
 .popover-header {
@@ -548,29 +538,17 @@ function handleReset() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 8px;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background-color: var(--bg-primary-color);
+  padding: 12px 0;
   border-top: 1px solid var(--border-secondary-color);
 }
 
-@keyframes slideDownFade {
+@keyframes popoverFade {
   from {
     opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideUpFade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 

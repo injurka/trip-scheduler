@@ -18,6 +18,7 @@ import DaysControls from './controls/days-controls.vue'
 import DayHeader from './day-header.vue'
 import TripInfoEmpty from './states/trip-info-empty.vue'
 import TripInfoSkeleton from './states/trip-info-skeleton.vue'
+import TripOverviewSkeleton from './states/trip-overview-skeleton.vue'
 
 const {
   tripId,
@@ -34,7 +35,7 @@ const { width: windowWidth, height: windowHeight } = useWindowSize()
 const TripMemoriesView = lazyComponent(() => import('~/components/04.features/trip-info/trip-memories/ui/trip-memories-view.vue'), { showLoader: true })
 const TripEditInfoDialog = lazyComponent(() => import('~/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue'), { showLoader: true })
 const DayRouteMap = lazyComponent(() => import('./content/day-route-map.vue'))
-const TripOverviewContent = lazyComponent(() => import('./content/trip-overview.vue'))
+const TripOverviewContent = lazyComponent(() => import('./content/trip-overview.vue'), { loadingComponent: TripOverviewSkeleton, delay: 0 })
 const {
   days,
   isLoading,
@@ -94,7 +95,7 @@ onUnmounted(() => {
       class="trip-info-async-wrapper"
     >
       <template #loading>
-        <TripInfoSkeleton />
+        <TripInfoSkeleton :day-id="dayId" :section-query="sectionQuery" :readonly="isViewMode" />
       </template>
 
       <template #error="{ retry }">

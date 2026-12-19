@@ -127,7 +127,7 @@ useDialogHistory(dialogId, visible, {
             <button
               v-if="fullscreenable"
               type="button"
-              class="header-button fullscreen-button"
+              class="dialog-control"
               :class="{ 'is-active': isFullscreen }"
               :aria-label="isFullscreen ? 'Свернуть из полноэкранного режима' : 'На весь экран'"
               :title="isFullscreen ? 'Свернуть из полноэкранного режима' : 'На весь экран'"
@@ -136,7 +136,7 @@ useDialogHistory(dialogId, visible, {
               <Icon :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'" />
             </button>
             <DialogClose as-child>
-              <button class="header-button close-button" :aria-label="`Закрыть диалог ${title ?? ''}`">
+              <button type="button" class="dialog-control" :aria-label="`Закрыть диалог ${title ?? ''}`">
                 <Icon icon="mdi:close" />
               </button>
             </DialogClose>
@@ -323,10 +323,7 @@ useDialogHistory(dialogId, visible, {
   white-space: nowrap;
 }
 
-.dialog-actions.has-header-actions .header-button,
-.dialog-actions.has-header-actions .close-button,
-.dialog-actions.has-header-actions .fullscreen-button {
-  position: static;
+.dialog-actions.has-header-actions .dialog-control {
   width: 38px;
   height: 38px;
   flex: 0 0 38px;
@@ -360,9 +357,10 @@ useDialogHistory(dialogId, visible, {
   margin-top: -8px;
 }
 
-.header-button,
-.close-button,
-.fullscreen-button {
+.dialog-control {
+  position: static;
+  flex: 0 0 30px;
+  box-sizing: border-box;
   background: transparent;
   border: none;
   padding: 4px;

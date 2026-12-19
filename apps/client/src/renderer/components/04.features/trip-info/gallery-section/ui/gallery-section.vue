@@ -240,7 +240,7 @@ onMounted(() => {
     >
       <template #loading>
         <div class="gallery-container gallery-skeleton" :class="galleryClass">
-          <div v-for="i in 3" :key="i" class="skeleton-wrapper">
+          <div v-for="i in visibleImages.length + (remainingImagesCount > 0 ? 1 : 0)" :key="i" class="skeleton-wrapper">
             <KitSkeleton width="100%" height="100%" border-radius="8px" />
           </div>
         </div>
@@ -255,6 +255,7 @@ onMounted(() => {
             @click="openViewer(index)"
           >
             <KitImage
+              smooth-loading
               class="image-item"
               :src="image.variants?.small || image.variants?.medium || image.url"
               :variants="image.variants?.medium ? { medium: image.variants.medium, large: image.variants.medium } : undefined"
@@ -280,6 +281,7 @@ onMounted(() => {
             @click="openViewer(maxVisibleImages)"
           >
             <KitImage
+              smooth-loading
               class="image-item"
               :src="moreImageSrc"
               :variants="moreImageVariants"
@@ -410,6 +412,7 @@ onMounted(() => {
   display: grid;
   gap: 8px;
   height: 250px;
+  grid-auto-rows: minmax(0, 1fr);
   align-self: center;
   width: 100%;
 
@@ -435,8 +438,7 @@ onMounted(() => {
     height: 200px;
 
     &.gallery-medium,
-    &.gallery-large,
-    &.gallery-skeleton {
+    &.gallery-large {
       grid-template-columns: repeat(2, 1fr);
     }
   }

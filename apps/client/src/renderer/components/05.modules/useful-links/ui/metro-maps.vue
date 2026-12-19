@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import type { MetroSystemDetails } from '~/components/03.domain/metro'
 import { Icon } from '@iconify/vue'
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { metroService } from '~/shared/services/database/metro.service'
 
 const MetroMap = defineAsyncComponent(() => import('~/components/03.domain/metro/ui/metro-map.vue'))
 const query = ref('')
-const expanded = ref(false)
+const vFocusOnMount = {
+  mounted(button: HTMLButtonElement) {
+    button.focus()
+  },
+}
+let lastCity: HTMLElement | null = null
 const systems = ref<{ id: string, city: string }[]>([])
 const loading = ref(true)
 const error = ref('')
@@ -16,7 +21,13 @@ const openingId = ref<string | null>(null)
 const activeSystem = ref<MetroSystemDetails | null>(null)
 const normalize = (value: string) => value.toLowerCase().replaceAll('ё', 'е').replaceAll('-', ' ')
 const maps = computed(() => systems.value.filter(map => normalize(map.city).includes(normalize(query.value.trim()))))
-const visibleMaps = computed(() => expanded.value || query.value.trim() ? maps.value : maps.value.slice(0, 6))
+
+async function showCities() {
+  activeSystem.value = null
+  await nextTick()
+  lastCity?.focus()
+}
+
 async function loadSystems() {
   loading.value = true
   error.value = ''
@@ -31,10 +42,11 @@ async function loadSystems() {
     loading.value = false
   }
 }
-async function openMap(id: string) {
+async function openMap(id: string, event?: Event) {
   if (openingId.value)
     return
 
+  lastCity = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
   openingId.value = id
   error.value = ''
 
@@ -57,50 +69,69 @@ onMounted(loadSystems)
 </script>
 
 <template>
-  <section class="metro" aria-labelledby="metro-title">
-    <div class="metro-header">
-      <div class="metro-intro">
-        <div class="metro-symbol" aria-hidden="true">
-          <Icon icon="mdi:subway-variant" />
-        </div>
-        <div>
-          <h2 id="metro-title">
-            Метро по городам
+  <section v-if="activeSystem" aria-labelledby="active-metro-title">
+    <MetroMap :system="activeSystem" :rides="[]">
+      <template #toolbar-start>
+        <div class="city-nav">
+          <KitBtn
+            v-focus-on-mount
+            size="sm"
+            variant="text"
+            color="secondary"
+            icon="mdi:arrow-left"
+            aria-label="Вернуться к списку городов"
+            @click="showCities"
+          >
+            Все города
+          </KitBtn>
+          <h2 id="active-metro-title">
+            {{ activeSystem.city }}
           </h2>
-          <p>Ваш каталог <span aria-hidden="true">·</span> Линии, станции и пересадки</p>
         </div>
-      </div>
-      <div class="metro-search">
+      </template>
+    </MetroMap>
+  </section>
+  <section v-show="!activeSystem" aria-labelledby="metro-title">
+    <div class="toolbar">
+      <h2 id="metro-title">
+        Города
+        <span v-if="!loading" aria-live="polite">{{ maps.length }}</span>
+      </h2>
+      <div class="search">
         <KitInput
           v-model="query"
           size="sm"
           icon="mdi:magnify"
-          placeholder="Найти город…"
-          aria-label="Поиск города на карте метро"
+          placeholder="Найти город"
+          aria-label="Найти город"
+          @keydown.esc="query = ''"
+          @keydown.enter.prevent="maps.length === 1 && openMap(maps[0]!.id, $event)"
         />
+        <KitBtn
+          v-if="query"
+          size="sm"
+          variant="text"
+          aria-label="Очистить поиск"
+          @click="query = ''"
+        >
+          <Icon icon="mdi:close" />
+        </KitBtn>
       </div>
     </div>
-
     <p v-if="loading" role="status">
       Загружаем города…
     </p>
-    <ul v-else-if="maps.length" class="metro-cities">
-      <li v-for="map in visibleMaps" :key="map.id">
+    <ul v-else-if="maps.length" class="cities">
+      <li v-for="map in maps" :key="map.id">
         <button
           type="button"
-          :class="{ selected: activeSystem?.id === map.id }"
-          :aria-pressed="activeSystem?.id === map.id"
-          :disabled="openingId !== null"
+          :aria-disabled="openingId !== null"
           :aria-busy="openingId === map.id"
           :aria-label="`${map.city}: открыть карту метро`"
-          @click="openMap(map.id)"
+          @click="openMap(map.id, $event)"
         >
-          <span class="station" aria-hidden="true" />
-          <span class="city-label">
-            <strong>{{ map.city }}</strong>
-            <span>{{ openingId === map.id ? 'Загружаем…' : activeSystem?.id === map.id ? 'Карта показана ниже' : 'Открыть карту' }}</span>
-          </span>
-          <Icon icon="mdi:arrow-right" aria-hidden="true" />
+          {{ map.city }}
+          <Icon :icon="openingId === map.id ? 'svg-spinners:180-ring' : 'mdi:chevron-right'" aria-hidden="true" />
         </button>
       </li>
     </ul>
@@ -128,195 +159,117 @@ onMounted(loadSystems)
         Повторить
       </KitBtn>
     </div>
-    <div class="metro-footer">
-      <span>Интерактивные карты из вашего каталога</span>
-      <KitBtn
-        v-if="maps.length > 6 && !query.trim()"
-        size="sm"
-        variant="text"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? 'Свернуть' : `Все города · ${maps.length}` }}
-        <Icon :icon="expanded ? 'mdi:chevron-up' : 'mdi:chevron-down'" />
-      </KitBtn>
-    </div>
-    <section
-      v-if="activeSystem"
-      class="inline-map"
-      aria-labelledby="active-metro-title"
-      :aria-busy="openingId !== null"
-    >
-      <h3 id="active-metro-title">
-        Метро · {{ activeSystem.city }}
-      </h3>
-      <MetroMap :system="activeSystem" :rides="[]" />
-    </section>
   </section>
 </template>
 
 <style scoped lang="scss">
-.metro {
-  padding: 1.25rem;
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-l);
-  background: linear-gradient(120deg, rgba(var(--bg-accent-overlay-color-rgb), 0.12), var(--bg-secondary-color) 65%);
-}
-.inline-map {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-secondary-color);
-
-  h3 {
-    margin: 0 0 0.75rem;
-    color: var(--fg-primary-color);
-    font-size: 1.05rem;
-  }
-}
-.metro-header,
-.metro-intro,
-.metro-footer {
+.city-nav {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.75rem;
+
+  button {
+    flex-shrink: 0;
+  }
+  h2 {
+    padding-left: 1rem;
+    border-left: 1px solid var(--border-secondary-color);
+    overflow-wrap: anywhere;
+  }
 }
-.metro-header,
-.metro-footer {
+.toolbar,
+.search,
+h2,
+.cities button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.toolbar {
   justify-content: space-between;
-}
-.metro-intro {
-  min-width: 0;
-}
-.metro-symbol {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: var(--r-m);
-  background: rgba(var(--bg-accent-overlay-color-rgb), 0.25);
-  color: var(--fg-accent-color);
-  font-size: 1.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
 }
 h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   color: var(--fg-primary-color);
-}
-p {
-  margin: 0.3rem 0 0;
-  color: var(--fg-secondary-color);
-  font-size: 0.825rem;
-  line-height: 1.5;
-}
-.metro-search {
-  width: 240px;
-  flex-shrink: 0;
-}
-.metro-cities {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0;
-  button {
-    width: 100%;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-    &:disabled {
-      cursor: progress;
-      opacity: 0.65;
-    }
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    height: 100%;
-    padding: 0.8rem;
-    border: 1px solid var(--border-secondary-color);
-    border-radius: var(--r-m);
-    background: var(--bg-primary-color);
+
+  span {
+    padding: 0.15rem 0.55rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
     color: var(--fg-secondary-color);
-    text-decoration: none;
-    transition:
-      border-color 0.2s,
-      background-color 0.2s;
-    &:hover {
-      border-color: var(--border-accent-color);
-      background: var(--bg-hover-color);
-    }
-    &.selected {
-      border-color: var(--border-accent-color);
-      background: rgba(var(--bg-accent-overlay-color-rgb), 0.15);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--fg-accent-color);
-      outline-offset: 3px;
-    }
-    > .iconify {
-      margin-left: auto;
-      flex-shrink: 0;
-      color: var(--fg-accent-color);
-    }
+    background: var(--bg-secondary-color);
   }
 }
-.station {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border: 3px solid var(--fg-accent-color);
-  border-radius: 50%;
-}
-.city-label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 0.2rem;
-  strong {
-    font-size: 0.9rem;
-    color: var(--fg-primary-color);
-    overflow-wrap: anywhere;
+.search {
+  width: min(100%, 20rem);
+  position: relative;
+
+  > :first-child {
+    width: 100%;
   }
-  > span {
-    font-size: 0.7rem;
-    color: var(--fg-tertiary-color);
+  :deep(input) {
+    padding-right: 3rem;
+  }
+  > :last-child:not(:first-child) {
+    position: absolute;
+    right: 0.25rem;
   }
 }
-.metro-footer {
-  min-height: 30px;
-  font-size: 0.75rem;
-  color: var(--fg-tertiary-color);
-  flex-wrap: wrap;
+.cities {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.625rem;
+}
+.cities button {
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-m);
+  border: 1px solid var(--border-secondary-color);
+  background: var(--bg-secondary-color);
+  color: var(--fg-primary-color);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 3px solid var(--fg-accent-color);
+    border-radius: 50%;
+  }
+  svg {
+    margin-left: auto;
+    font-size: 1.25rem;
+    color: var(--fg-secondary-color);
+  }
+  &:hover,
+  &:focus-visible,
+  &[aria-busy='true'] {
+    border-color: var(--fg-accent-color);
+    background: rgba(var(--bg-accent-overlay-color-rgb), 0.09);
+  }
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
 }
 .metro-empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 1.25rem 0;
+  padding: 2rem 1rem;
+  text-align: center;
   color: var(--fg-secondary-color);
-  p {
-    margin: 0;
-  }
 }
-@include media-down(md) {
-  .metro-header {
-    flex-wrap: wrap;
-  }
-  .metro-search {
+@media (max-width: 600px) {
+  .search {
     width: 100%;
-  }
-  .metro-cities {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@include media-down(sm) {
-  .metro {
-    padding: 1rem;
-  }
-  .metro-cities {
-    grid-template-columns: 1fr;
   }
 }
 </style>

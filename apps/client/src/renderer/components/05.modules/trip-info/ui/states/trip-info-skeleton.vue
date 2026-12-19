@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import TripDocumentsSkeleton from './trip-documents-skeleton.vue'
 import TripGenericSectionSkeleton from './trip-generic-section-skeleton.vue'
@@ -7,15 +6,19 @@ import TripMapSkeleton from './trip-map-skeleton.vue'
 import TripNotesSkeleton from './trip-notes-skeleton.vue'
 import TripOverviewSkeleton from './trip-overview-skeleton.vue'
 
-const route = useRoute()
-const { smAndDown: isMobile } = useDisplay()
+interface Props {
+  dayId?: string
+  sectionQuery?: string
+  readonly: boolean
+}
 
-const dayQuery = computed(() => route.query.day)
-const sectionQuery = computed(() => route.query.section as string)
+defineProps<Props>()
+
+const { smAndDown: isMobile } = useDisplay()
 </script>
 
 <template>
-  <div v-if="dayQuery" class="trip-info-day-skeleton">
+  <div v-if="dayId" class="trip-info-day-skeleton">
     <div class="controls-skeleton">
       <div class="left-controls-skeleton">
         <KitSkeleton
@@ -112,7 +115,7 @@ const sectionQuery = computed(() => route.query.section as string)
               type="wave"
             />
           </div>
-          <div class="add-block-skeleton-wrapper">
+          <div v-if="!readonly" class="add-block-skeleton-wrapper">
             <KitSkeleton
               width="120px"
               height="17px"
@@ -124,7 +127,7 @@ const sectionQuery = computed(() => route.query.section as string)
       </div>
     </div>
 
-    <div class="add-activity-skeleton">
+    <div v-if="!readonly" class="add-activity-skeleton">
       <KitSkeleton
         width="180px"
         height="20px"
@@ -136,8 +139,8 @@ const sectionQuery = computed(() => route.query.section as string)
 
   <TripNotesSkeleton v-else-if="sectionQuery === 'notes'" />
   <TripMapSkeleton v-else-if="sectionQuery === 'map'" />
-  <TripDocumentsSkeleton v-else-if="sectionQuery === 'documents'" />
-  <TripGenericSectionSkeleton v-else-if="sectionQuery && sectionQuery !== 'overview'" />
+  <TripDocumentsSkeleton v-else-if="sectionQuery === 'documents'" :readonly="readonly" />
+  <TripGenericSectionSkeleton v-else-if="sectionQuery" />
 
   <TripOverviewSkeleton v-else />
 </template>

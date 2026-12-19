@@ -77,7 +77,9 @@ const hasContent = computed(() => {
       background-color: var(--border-secondary-color);
       background-image: linear-gradient(to right, var(--bg-accent-overlay-color), var(--bg-accent-overlay-color));
       background-repeat: no-repeat;
-      animation: wave-left 2.5s infinite ease-in-out;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: wave-left 2.5s infinite ease-in-out;
+      }
     }
 
     &.has-content::after {
@@ -86,7 +88,9 @@ const hasContent = computed(() => {
       background-color: var(--border-secondary-color);
       background-image: linear-gradient(to right, var(--bg-accent-overlay-color), var(--bg-accent-overlay-color));
       background-repeat: no-repeat;
-      animation: wave-right 2.5s infinite ease-in-out;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: wave-right 2.5s infinite ease-in-out;
+      }
     }
   }
 }

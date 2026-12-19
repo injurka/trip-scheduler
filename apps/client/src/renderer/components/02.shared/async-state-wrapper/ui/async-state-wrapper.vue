@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T">
 import type { Ref } from 'vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
 
 export type AsyncState = 'loading' | 'error' | 'success' | 'empty'
@@ -16,6 +17,7 @@ const emit = defineEmits<{
   (e: 'retry'): void
 }>()
 
+const reducedMotion = usePreferredReducedMotion()
 const previousState = ref<AsyncState | null>(null)
 
 const currentState = computed<AsyncState>(() => {
@@ -31,8 +33,11 @@ const currentState = computed<AsyncState>(() => {
   return 'empty'
 })
 const transitionName = computed(() => {
-  if (previousState.value === 'loading' && currentState.value === 'success')
-    return 'no-transition'
+  if (reducedMotion.value === 'reduce')
+    return 'async-static'
+
+  if (previousState.value === 'loading')
+    return 'async-ready'
 
   return props.transition ?? 'faded'
 })
@@ -51,7 +56,7 @@ function handleRetry() {
 </script>
 
 <template>
-  <div class="async-state-wrapper">
+  <div class="async-state-wrapper" :aria-busy="currentState === 'loading'">
     <Transition :name="transitionName" mode="out-in" appear>
       <div
         v-if="currentState === 'loading'"
@@ -125,8 +130,11 @@ function handleRetry() {
   opacity: 0;
 }
 
-.no-transition-enter-active,
-.no-transition-leave-active {
-  transition: none;
+.async-ready-enter-active {
+  transition: opacity 180ms ease-out;
+}
+
+.async-ready-enter-from {
+  opacity: 0;
 }
 </style>

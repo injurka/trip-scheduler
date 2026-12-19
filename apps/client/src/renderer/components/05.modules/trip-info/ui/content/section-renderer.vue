@@ -8,6 +8,9 @@ import DocumentsSkeleton from '~/components/04.features/trip-info/trip-sections/
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { TripSectionType } from '~/shared/types/models/trip'
+import TripGenericSectionSkeleton from '../states/trip-generic-section-skeleton.vue'
+import TripMapSkeleton from '../states/trip-map-skeleton.vue'
+import TripNotesSkeleton from '../states/trip-notes-skeleton.vue'
 
 interface Props {
   sectionId: string
@@ -19,14 +22,15 @@ const props = defineProps<Props>()
 const { sections: sectionsStore, ui: uiStore } = useModuleStore(['sections', 'ui'])
 const { isOnline } = useConnectivity()
 
-const TripMapSection = lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/map-section/ui/trip-map-section.vue'), { showLoader: true })
+const sectionLoading = { loadingComponent: TripGenericSectionSkeleton, delay: 0 }
+const TripMapSection = lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/map-section/ui/trip-map-section.vue'), { loadingComponent: TripMapSkeleton, delay: 0 })
 const componentsMap: Partial<Record<TripSectionType, Component>> = {
-  [TripSectionType.CHECKLIST]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/checklist-section/ui/checklist-section.vue'), { showLoader: true }),
-  [TripSectionType.BOOKINGS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'), { showLoader: true }),
-  [TripSectionType.FINANCES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/finances-section/ui/finances-section.vue'), { showLoader: true }),
+  [TripSectionType.CHECKLIST]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/checklist-section/ui/checklist-section.vue'), sectionLoading),
+  [TripSectionType.BOOKINGS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'), sectionLoading),
+  [TripSectionType.FINANCES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/finances-section/ui/finances-section.vue'), sectionLoading),
   [TripSectionType.DOCUMENTS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/documents-section/ui/documents-section.vue'), { loadingComponent: DocumentsSkeleton, delay: 0 }),
-  [TripSectionType.MEMORIES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/memories-section/ui/memories-section.vue'), { showLoader: true }),
-  [TripSectionType.NOTES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/notes-section/ui/notes-section.vue'), { showLoader: true }),
+  [TripSectionType.MEMORIES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/memories-section/ui/memories-section.vue'), sectionLoading),
+  [TripSectionType.NOTES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/notes-section/ui/notes-section.vue'), { loadingComponent: TripNotesSkeleton, delay: 0 }),
 }
 
 const section = computed(() => sectionsStore.sections.find(s => s.id === props.sectionId))

@@ -56,14 +56,15 @@ function clearDate() {
         :align="props.align"
         class="date-picker-content"
         :avoid-collisions="true"
-        :collision-padding="4"
+        :collision-padding="12"
+        :side-offset="6"
       >
         <KitCalendar
           :model-value="model"
           :max-value="props.maxValue"
           :min-value="props.minValue"
           :is-date-disabled="props.isDateDisabled"
-          @update:model-value="handleUpdateValue"
+          @update:model-value="value => handleUpdateValue(value && 'calendar' in value ? value : null)"
         >
           <template #footer>
             <div v-if="props.clearable || $slots.footer" class="calendar-footer">
@@ -85,20 +86,16 @@ function clearDate() {
 </template>
 
 <style scoped lang="scss">
-:deep(.date-picker-content) {
-  border-radius: var(--r-s);
-  animation-duration: 0.6s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  margin-top: 8px;
-  z-index: 2002;
-
-  &[data-side='top'] {
-    animation-name: slideUp;
-  }
-  &[data-side='bottom'] {
-    animation-name: slideDown;
-  }
+:global(.date-picker-content) {
+  z-index: 2005;
+  max-height: var(--reka-popover-content-available-height, calc(100dvh - 24px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-m);
+  box-shadow: var(--s-l);
+  outline: none;
 }
+
 .date-picker-trigger {
   cursor: pointer;
 }
@@ -110,29 +107,5 @@ function clearDate() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-</style>
-
-<style>
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 </style>

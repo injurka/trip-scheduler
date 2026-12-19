@@ -4,7 +4,7 @@ import type { HighlightDateRange, HighlightImageQuality } from '../composables/u
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendarRange } from '~/components/01.kit/kit-calendar-range'
+import { KitCalendar } from '~/components/01.kit/kit-calendar'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { GeoPlacePicker } from '~/components/03.domain/geo-place-picker'
 
@@ -86,7 +86,7 @@ function formatCalendarDate(date: CalendarDate | null | undefined): string {
             </KitBtn>
           </template>
           <div class="calendar-dropdown-content">
-            <KitCalendarRange v-model="localDateRange" />
+            <KitCalendar v-model="localDateRange" mode="range" />
             <div v-if="localDateRange?.start || localDateRange?.end" class="calendar-actions">
               <KitBtn size="sm" variant="subtle" @click="localDateRange = null">
                 Сбросить

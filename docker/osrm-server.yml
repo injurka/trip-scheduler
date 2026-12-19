@@ -1,0 +1,11 @@
+services:
+  server:
+    environment:
+      OSRM_NETWORK: docker
+    networks:
+      - trip-osrm
+
+networks:
+  trip-osrm:
+    external: true
+    name: trip-osrm

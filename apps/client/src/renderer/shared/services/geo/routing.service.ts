@@ -1,5 +1,6 @@
 import Polyline from '@mapbox/polyline'
 import { onlineFetch } from '~/shared/lib/connectivity'
+import { usePrivateOsrm } from './routing-provider'
 
 export type RoutingTransportMode = 'foot' | 'bike' | 'car' | 'walk' | 'transit'
 
@@ -106,6 +107,15 @@ class RoutingService {
     return await response.json() as OsrmRouteResponse
   }
 
+  private async fetchPrivateRoute(coordinates: [number, number][], mode: RoutingTransportMode, signal?: AbortSignal): Promise<OsrmRouteResponse> {
+    const { trpc } = await import('../trpc/trpc.service')
+
+    return trpc.geo.roadRoute.mutate({
+      mode: mode === 'bike' || mode === 'car' ? mode : 'foot',
+      coordinates,
+    }, { signal })
+  }
+
   private createCalculatedRoute(route: NonNullable<OsrmRouteResponse['routes']>[number]): CalculatedRoute {
     const decodedGeometry = Polyline.decode(route.geometry).map(([lat, lon]) => [lon, lat]) as [number, number][]
 
@@ -118,14 +128,16 @@ class RoutingService {
   }
 
   private async fetchAndCacheRoute(
-    url: string,
+    privateOsrm: boolean,
     coords: [number, number][],
     mode: RoutingTransportMode,
     cacheKey: string,
     signal: AbortSignal | undefined,
   ): Promise<CalculatedRoute> {
     try {
-      const data = await this.fetchRoute(url, signal)
+      const data = privateOsrm
+        ? await this.fetchPrivateRoute(coords, mode, signal)
+        : await this.fetchRoute(this.getRouteUrl(coords, mode), signal)
       signal?.throwIfAborted()
       const route = data.routes?.[0]
 
@@ -177,7 +189,8 @@ class RoutingService {
     if (mode === 'transit')
       return { geometry: coords, distance: 0, duration: 0, isDirect: true }
 
-    const cacheKey = this.getCacheKey(coords, mode)
+    const privateOsrm = usePrivateOsrm.value
+    const cacheKey = (privateOsrm ? 'private:' : 'public:') + this.getCacheKey(coords, mode)
     const cached = this.routeCache.get(cacheKey)
 
     if (cached) {
@@ -188,11 +201,10 @@ class RoutingService {
     }
 
     const signal = externalSignal ?? this.createRouteSignal(routeId)
-    const url = this.getRouteUrl(coords, mode)
 
     try {
       return await this.fetchAndCacheRoute(
-        url,
+        privateOsrm,
         coords,
         mode,
         cacheKey,

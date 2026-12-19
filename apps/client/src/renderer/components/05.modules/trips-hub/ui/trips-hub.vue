@@ -116,7 +116,6 @@ onMounted(() => {
     <div class="hub-header">
       <div class="header-info">
         <h1>Путешествия</h1>
-        <p>Ваши планы и приключения в одном месте.</p>
       </div>
       <KitDropdown
         :items="createOptions"
@@ -126,7 +125,7 @@ onMounted(() => {
         <template #trigger>
           <KitBtn
             icon="mdi:plus"
-            variant="tonal"
+            aria-label="Создать путешествие"
             size="sm"
           >
             <template v-if="mdAndUp">
@@ -237,11 +236,31 @@ onMounted(() => {
 </template>
 
 <style lang="scss" scoped>
+@keyframes hub-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hub-header,
+  .hub-controls-wrapper {
+    animation: hub-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .hub-controls-wrapper {
+    animation-delay: 50ms;
+  }
+}
+
 .current-trip-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: slide-in 0.4s ease-out;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: slide-in 0.4s ease-out;
+  }
 }
 
 .current-trip-label {
@@ -291,28 +310,20 @@ onMounted(() => {
 .hub-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
   padding: 0 8px;
 
   h1 {
     font-size: 2rem;
     font-weight: 700;
-    margin: 0 0 8px;
-    color: var(--fg-primary-color);
-  }
-  p {
-    font-size: 1rem;
     margin: 0;
-    color: var(--fg-secondary-color);
+    color: var(--fg-primary-color);
   }
 
   @include media-down(sm) {
     h1 {
       font-size: 1.8rem;
-    }
-    p {
-      font-size: 0.9rem;
     }
   }
 }
@@ -411,25 +422,20 @@ onMounted(() => {
 }
 
 .hub-content {
-  margin-top: 8px;
+  container-type: inline-size;
 
   &.display-mode--column :deep(.async-state-wrapper-content) {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 410px), 1fr));
 
+    > :not(.travel-card-wrapper) {
+      grid-column: 1 / -1;
+    }
     .travel-card-wrapper {
-      flex-basis: 460px;
-      flex-grow: 1;
-
-      .travel-card {
-        height: 100%;
-
-        .card-description {
-          flex-grow: 1;
-        }
-      }
+      min-width: 0;
+    }
+    .travel-card {
+      height: 100%;
     }
   }
 
@@ -437,6 +443,17 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
     gap: 0;
+
+    @container (min-width: 680px) {
+      .travel-card {
+        flex-direction: row;
+      }
+      .card-image-container {
+        width: 40%;
+        min-height: 170px;
+        border-radius: var(--r-l) 0 0 var(--r-l);
+      }
+    }
   }
 }
 </style>

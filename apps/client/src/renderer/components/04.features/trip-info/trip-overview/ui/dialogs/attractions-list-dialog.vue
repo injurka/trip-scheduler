@@ -2,7 +2,7 @@
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDialogWithClose, waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
 import { EActivityTag } from '~/shared/types/models/activity'
 
 interface Props {
@@ -27,14 +27,16 @@ const attractionsByDay = computed(() => {
     .filter(day => day.attractions.length > 0)
 })
 
-function handleNavigate(dayId: string) {
-  emit('navigate', dayId)
+async function handleNavigate(dayId: string) {
   emit('update:visible', false)
+  await waitForDialogHistory()
+  emit('navigate', dayId)
 }
 
-function showOnMap() {
+async function showOnMap() {
   emit('update:visible', false)
-  router.push({ query: { ...route.query, section: 'map' } })
+  await waitForDialogHistory()
+  await router.push({ query: { ...route.query, section: 'map' } })
 }
 </script>
 

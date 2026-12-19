@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import { Icon } from '@iconify/vue'
-import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDialogWithClose, waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
 import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
 
 interface Props {
@@ -25,9 +25,10 @@ const draftDays = computed(() =>
   props.days.filter(d => !d.date))
 
 const isToday = (day: IDay) => day.id === today.value?.id
-function handleNavigate(dayId: string) {
-  emit('navigate', dayId)
+async function handleNavigate(dayId: string) {
   emit('update:visible', false)
+  await waitForDialogHistory()
+  emit('navigate', dayId)
 }
 </script>
 

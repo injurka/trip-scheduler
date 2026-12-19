@@ -17,16 +17,20 @@ const props = defineProps<Props>()
 
 const router = useRouter()
 
+const route = computed(() => [...(props.trip.cityRefs ?? [])]
+  .sort((a, b) => a.position - b.position)
+  .map(place => place.name)
+  .join(' → '))
 const formattedDates = computed(() => {
   const start = new Date(props.trip.startDate)
   const end = new Date(props.trip.endDate)
   const formatter = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' })
 
   if (start.getFullYear() === end.getFullYear()) {
-    return `${formatter.format(start)} - ${formatter.format(end)} ${start.getFullYear()}`
+    return `${formatter.format(start)} – ${formatter.format(end)} ${start.getFullYear()}`
   }
 
-  return `${formatter.format(start)} ${start.getFullYear()} - ${formatter.format(end)} ${end.getFullYear()}`
+  return `${formatter.format(start)} ${start.getFullYear()} – ${formatter.format(end)} ${end.getFullYear()}`
 })
 const statusInfo = computed(() => {
   switch (props.trip.status) {
@@ -65,41 +69,36 @@ function navigateToProfile(userId: string) {
           v-if="trip.imageUrl"
           :src="trip.imageUrl"
           :alt="trip.title"
+          smooth-loading
           class="card-image"
         />
         <div v-else class="card-no-image">
           <Icon icon="mdi:map-legend" />
         </div>
         <div class="image-overlay" />
-        <h3 class="card-title">
-          {{ trip.title }}
-        </h3>
+        <div class="trip-status" :class="statusInfo.class">
+          <Icon :icon="statusInfo.icon" />
+          {{ statusInfo.text }}
+        </div>
+        <div class="cover-caption">
+          <h3 class="card-title">
+            {{ trip.title }}
+          </h3>
+          <div class="trip-dates">
+            <Icon icon="mdi:calendar-month-outline" />
+            {{ formattedDates }}
+          </div>
+        </div>
       </div>
 
       <div class="card-content">
-        <div v-if="trip.descriptionShort" class="card-description">
+        <div v-if="route" class="trip-route" :title="route">
+          <Icon icon="mdi:map-marker-path" />
+          <span>{{ route }}</span>
+        </div>
+        <div v-if="trip.descriptionShort" class="card-description" :title="trip.descriptionShort">
           {{ trip.descriptionShort }}
         </div>
-
-        <div class="card-meta">
-          <div class="meta-item meta-item--status" :class="statusInfo.class">
-            <Icon :icon="statusInfo.icon" />
-            <span>{{ statusInfo.text }}</span>
-          </div>
-          <div class="meta-item">
-            <Icon icon="mdi:calendar-month-outline" />
-            <span>{{ formattedDates }}</span>
-          </div>
-          <div v-if="trip.cityRefs?.length" class="meta-item">
-            <Icon icon="mdi:map-marker-outline" />
-            <span>{{ trip.cityRefs.map(place => place.name).join(', ') }}</span>
-          </div>
-          <div v-if="formattedBudget" class="meta-item">
-            <Icon icon="mdi:wallet-outline" />
-            <span>{{ formattedBudget }}</span>
-          </div>
-        </div>
-
         <div class="card-footer">
           <div class="card-participants">
             <div v-if="trip.participants?.length" class="participants-list">
@@ -123,6 +122,10 @@ function navigateToProfile(userId: string) {
               <span>Нет участников</span>
             </div>
           </div>
+          <span v-if="formattedBudget" class="trip-budget">
+            <Icon icon="mdi:wallet-outline" />
+            {{ formattedBudget }}
+          </span>
         </div>
       </div>
     </div>
@@ -131,7 +134,7 @@ function navigateToProfile(userId: string) {
 
 <style scoped lang="scss">
 .travel-card-wrapper {
-  padding: 0;
+  min-width: 0;
   border-radius: var(--r-xl);
   transition: all 0.3s ease-in-out;
   height: 100%;
@@ -145,16 +148,16 @@ function navigateToProfile(userId: string) {
   flex-grow: 1;
   background-color: var(--bg-secondary-color);
   border-radius: var(--r-l);
-  box-shadow: var(--s-m);
+  box-shadow: var(--s-xs);
   cursor: pointer;
   transition:
     transform 0.3s ease,
     box-shadow 0.3s ease;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-secondary-color);
 
   @include hover {
     & {
-      box-shadow: var(--s-xl);
+      box-shadow: var(--s-m);
       border-color: var(--border-primary-color);
       transform: translateY(-4px);
     }
@@ -163,14 +166,15 @@ function navigateToProfile(userId: string) {
 
 .card-image-container {
   position: relative;
-  height: 200px;
+  min-height: 200px;
+  gap: 20px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 12px 14px;
   box-sizing: border-box;
-  border-radius: var(--r-l);
+  border-radius: var(--r-l) var(--r-l) 0 0;
   overflow: hidden;
 
   .card-image {
@@ -179,13 +183,28 @@ function navigateToProfile(userId: string) {
     width: 100%;
     height: 100%;
   }
+}
 
-  .card-image :deep(.image) {
-    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (prefers-reduced-motion: no-preference) {
+  .travel-card {
+    animation: card-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) 200ms backwards;
+  }
+
+  @for $i from 1 through 5 {
+    .travel-card-wrapper:nth-child(#{$i}) .travel-card {
+      animation-delay: ($i - 1) * 40ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .travel-card-wrapper:hover .card-image :deep(.image) {
     transform: scale(1.06);
   }
@@ -196,23 +215,85 @@ function navigateToProfile(userId: string) {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  padding-right: 8%;
   background: radial-gradient(circle at 50% 40%, var(--bg-secondary-color) 0%, var(--bg-tertiary-color) 100%);
   color: var(--fg-secondary-color);
   font-size: 56px;
-  opacity: 0.6;
+  opacity: 0.25;
 }
 
 .image-overlay {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.06) 35%, transparent 55%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.12) 75%, transparent 100%);
+  background: linear-gradient(0deg, #090e19eb, #090e1999 32%, transparent 80%);
   pointer-events: none;
   z-index: 1;
 }
 
+.trip-status {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-full);
+  background: #101520bf;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 500;
+  svg {
+    font-size: 1rem;
+  }
+  &.completed svg {
+    color: #80edbc;
+  }
+  &.planned svg {
+    color: #ffda84;
+  }
+}
+.cover-caption {
+  position: relative;
+  z-index: 2;
+  color: white;
+  padding: 0 2px 3px;
+  text-shadow: 0 1px 5px #0009;
+}
+.trip-dates,
+.trip-route,
+.trip-budget {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  svg {
+    flex-shrink: 0;
+    font-size: 1.05rem;
+  }
+}
+.trip-dates {
+  margin-top: 5px;
+}
+.trip-route {
+  font-weight: 550;
+  svg {
+    color: var(--fg-accent-color);
+  }
+  span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.trip-budget {
+  font-weight: 600;
+  svg {
+    color: var(--fg-secondary-color);
+  }
+}
 .card-title {
   position: relative;
   font-family: var(--font-accent);
@@ -228,70 +309,34 @@ function navigateToProfile(userId: string) {
 }
 
 .card-content {
-  padding: 16px;
+  min-width: 0;
+  padding: 14px 16px 10px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  flex-grow: 1;
-  position: relative;
+  gap: 8px;
+  flex: 1;
 }
 
 .card-description {
   color: var(--fg-secondary-color);
-  padding-bottom: 4px;
   font-size: 0.9rem;
-}
-
-.card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-
-  .meta-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--fg-secondary-color);
-    font-size: 0.9rem;
-
-    .iconify {
-      flex-shrink: 0;
-      font-size: 1.25rem;
-      color: var(--fg-tertiary-color);
-    }
-
-    &--status {
-      font-weight: 500;
-
-      &.completed {
-        color: var(--fg-success-color);
-        .iconify {
-          color: var(--fg-success-color);
-        }
-      }
-      &.planned {
-        color: var(--fg-warning-color);
-        .iconify {
-          color: var(--fg-warning-color);
-        }
-      }
-      &.draft {
-        color: var(--fg-tertiary-color);
-        .iconify {
-          color: var(--fg-tertiary-color);
-        }
-      }
-    }
-  }
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .card-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: space-between;
   align-items: center;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-secondary-color);
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border-secondary-color);
 }
 
 .card-participants {
@@ -299,6 +344,7 @@ function navigateToProfile(userId: string) {
   align-items: center;
 
   .participants-list {
+    flex-wrap: wrap;
     display: flex;
     padding-left: 8px;
   }

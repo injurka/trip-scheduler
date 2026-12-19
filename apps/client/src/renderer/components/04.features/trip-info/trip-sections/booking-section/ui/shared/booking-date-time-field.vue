@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { CalendarDate } from '@internationalized/date'
 import { vMaska } from 'maska/vue'
 import { KitInput } from '~/components/01.kit/kit-input'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 
 interface Props {
   label: string
@@ -19,6 +21,31 @@ const props = withDefaults(defineProps<Props>(), {
   showYear: false,
 })
 const modelValue = defineModel<string | undefined>()
+
+const calendarDate = computed({
+  get() {
+    if (!modelValue.value || props.type === 'time')
+      return null
+
+    const date = parseModelDate(modelValue.value, props.type)
+
+    if (!date)
+      return null
+
+    return new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  },
+  set(day) {
+    if (!day) {
+      modelValue.value = undefined
+
+      return
+    }
+
+    const current = modelValue.value && props.type === 'datetime' ? parseModelDate(modelValue.value, 'datetime') : null
+    const time = current ? formatDateToDisplay(current, 'datetime').slice(-5) : '00:00'
+    modelValue.value = props.type === 'datetime' ? `${day}T${time}:00` : day.toString()
+  },
+})
 
 const mask = computed(() => {
   if (props.type === 'datetime')
@@ -242,7 +269,17 @@ function createValidDate(
       :placeholder="effectivePlaceholder"
       :disabled="readonly"
       size="sm"
-    />
+    >
+      <template v-if="props.type !== 'time'" #append>
+        <CalendarPopover v-model="calendarDate" align="end">
+          <template #trigger>
+            <button type="button" class="icon-btn" :aria-label="`Выбрать дату: ${label}`">
+              <Icon icon="mdi:calendar-month-outline" />
+            </button>
+          </template>
+        </CalendarPopover>
+      </template>
+    </KitInput>
   </div>
 </template>
 

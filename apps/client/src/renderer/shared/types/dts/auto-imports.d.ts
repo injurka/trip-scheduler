@@ -128,6 +128,7 @@ declare global {
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const mapActions: typeof import('pinia').mapActions
   const mapGetters: typeof import('pinia').mapGetters
+  const mapProviders: typeof import('../../lib/map-providers').mapProviders
   const mapState: typeof import('pinia').mapState
   const mapStores: typeof import('pinia').mapStores
   const mapTileCacheManager: typeof import('../../lib/map-tile-cache').mapTileCacheManager
@@ -429,6 +430,9 @@ declare global {
   export type { KeyboardMode, ViewportSnapshot, KeyboardGeometryOptions, KeyboardGeometry, VerticalRange, ScrollState, EditableDescriptor } from '../../lib/keyboard-aware'
   import('../../lib/keyboard-aware')
   // @ts-ignore
+  export type { MapProvider } from '../../lib/map-providers'
+  import('../../lib/map-providers')
+  // @ts-ignore
   export type { TileSourceId, MapSourceMeta, MapSourceConfig } from '../../lib/map-styles-sources'
   import('../../lib/map-styles-sources')
   // @ts-ignore
@@ -585,6 +589,7 @@ declare module 'vue' {
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly mapActions: UnwrapRef<typeof import('pinia')['mapActions']>
     readonly mapGetters: UnwrapRef<typeof import('pinia')['mapGetters']>
+    readonly mapProviders: UnwrapRef<typeof import('../../lib/map-providers')['mapProviders']>
     readonly mapState: UnwrapRef<typeof import('pinia')['mapState']>
     readonly mapStores: UnwrapRef<typeof import('pinia')['mapStores']>
     readonly mapTileCacheManager: UnwrapRef<typeof import('../../lib/map-tile-cache')['mapTileCacheManager']>

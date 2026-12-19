@@ -84,7 +84,9 @@
 
 /* Общая анимация пульсации для всех скелет-элементов */
 .skeleton-pulse {
-  animation: pulse 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pulse 1.5s ease-in-out infinite;
+  }
 }
 
 @keyframes pulse {

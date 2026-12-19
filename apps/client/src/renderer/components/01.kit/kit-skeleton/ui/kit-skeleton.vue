@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<Props>(), {
   width: '100%',
   height: '1.2em',
   borderRadius: '4px',
-  color: 'var(--bg-secondary-color)',
+  color: 'color-mix(in srgb, var(--fg-primary-color) 10%, transparent)',
 })
 
 const style = computed(() => ({
@@ -25,12 +25,11 @@ const style = computed(() => ({
 
 <template>
   <div
+    aria-hidden="true"
     class="kit-skeleton"
     :class="{ 'kit-skeleton--wave': type === 'wave' }"
     :style="style"
-  >
-    ‌
-  </div>
+  />
 </template>
 
 <style lang="scss">
@@ -40,34 +39,31 @@ const style = computed(() => ({
   user-select: none;
 }
 
-.kit-skeleton * {
-  visibility: hidden;
-}
-
-.kit-skeleton--wave {
-  position: relative;
-  overflow: hidden;
-}
-
-.kit-skeleton--wave::after {
-  animation: wave 1.5s linear 0s infinite;
-  background: linear-gradient(90deg, transparent, var(--bg-overlay-primary-color), transparent);
-  content: '';
-  position: absolute;
-  transform: translate3d(-100%, 0, 0);
-  will-change: transform;
-  inset: 0;
-}
-
-@keyframes wave {
-  0% {
-    transform: translate3d(-100%, 0, 0);
+@media (prefers-reduced-motion: no-preference) {
+  .kit-skeleton--wave {
+    position: relative;
+    overflow: hidden;
   }
-  60% {
-    transform: translate3d(100%, 0, 0);
+
+  .kit-skeleton--wave::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, var(--fg-primary-color) 7%, transparent),
+      transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: kit-skeleton-wave 1.65s ease-in-out 160ms infinite;
   }
+}
+
+@keyframes kit-skeleton-wave {
+  75%,
   100% {
-    transform: translate3d(100%, 0, 0);
+    transform: translateX(100%);
   }
 }
 </style>

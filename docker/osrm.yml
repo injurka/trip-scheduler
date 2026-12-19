@@ -1,0 +1,47 @@
+x-osrm: &osrm
+  image: ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+  volumes:
+    - maps:/data:ro
+  restart: unless-stopped
+
+services:
+  prepare:
+    <<: *osrm
+    profiles: [import]
+    restart: "no"
+    volumes:
+      - maps:/data
+    command:
+      - sh
+      - -ec
+      - |
+        test ! -e /data/region.osm.pbf || { echo "Use a fresh OSRM_REGION for each import"; exit 1; }
+        cat > /data/region.osm.pbf
+        test -s /data/region.osm.pbf
+        for profile in car foot bicycle; do
+          mkdir -p /data/$$profile
+          cd /data/$$profile
+          ln ../region.osm.pbf region.osm.pbf
+          osrm-extract -t 3 -p /opt/$$profile.lua region.osm.pbf
+          osrm-partition -t 3 region.osrm
+          osrm-customize -t 3 region.osrm
+        done
+  osrm-car:
+    <<: *osrm
+    command: osrm-routed --algorithm mld --threads 2 /data/car/region.osrm
+    ports: ["127.0.0.1:5101:5000"]
+  osrm-foot:
+    <<: *osrm
+    command: osrm-routed --algorithm mld --threads 2 /data/foot/region.osrm
+    ports: ["127.0.0.1:5102:5000"]
+  osrm-bike:
+    <<: *osrm
+    command: osrm-routed --algorithm mld --threads 2 /data/bicycle/region.osrm
+    ports: ["127.0.0.1:5103:5000"]
+
+volumes:
+  maps:
+    name: trip-osrm-maps-${OSRM_REGION:-malaysia-singapore-brunei}
+networks:
+  default:
+    name: trip-osrm

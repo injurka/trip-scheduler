@@ -4,7 +4,7 @@ import type { DateRange } from '../../models/types'
 import { getLocalTimeZone } from '@internationalized/date'
 import { onClickOutside, useDateFormat } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendarRange } from '~/components/01.kit/kit-calendar-range'
+import { KitCalendar } from '~/components/01.kit/kit-calendar'
 
 interface IProps {
   transparent?: boolean
@@ -54,7 +54,7 @@ onClickOutside(filterWrapperRef, () => {
 
     <Transition name="fade">
       <div v-if="isDateFilterOpen" class="filter-popover">
-        <KitCalendarRange v-model="dateRange" />
+        <KitCalendar v-model="dateRange" mode="range" />
         <div class="popover-footer">
           <KitBtn variant="text" size="sm" @click="resetDateFilter">
             Сбросить

@@ -7,7 +7,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDialogWithClose, waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { useModuleStore, useTripPermissions } from '~/components/04.features/trip-info/composables'
@@ -53,9 +53,10 @@ const performSearch = useDebounceFn(() => {
   })
 }, 500)
 
-function goToProfile(participantId: string) {
-  router.push(AppRoutePaths.User.Profile(participantId))
+async function goToProfile(participantId: string) {
   emit('update:visible', false)
+  await waitForDialogHistory()
+  await router.push(AppRoutePaths.User.Profile(participantId))
 }
 function isAlreadyAdded(userId: string) {
   return props.participants.some(p => p.id === userId)

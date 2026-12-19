@@ -452,7 +452,6 @@ button {
   min-width: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .tree-root,
 .tree-row {

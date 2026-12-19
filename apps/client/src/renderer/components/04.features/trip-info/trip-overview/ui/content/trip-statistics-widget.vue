@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { RouterOutput } from '~/shared/types/trpc'
 import { Icon } from '@iconify/vue'
-import { isRecordedTrackActivity } from '@limiteddissolve/track-processing'
 import { computed, ref, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { trpc } from '~/shared/services/trpc/trpc.service'
@@ -35,8 +34,14 @@ const modes = [
 ] as const
 
 const visibleModes = computed(() => modes
-  .filter(({ key }) => isRecordedTrackActivity(key) || (data.value?.distanceM[key] ?? 0) > 0)
-  .map(mode => ({ ...mode, speed: mode.key === 'unknown' ? undefined : data.value?.speedByActivity?.[mode.key] })))
+  .map(mode => ({
+    ...mode,
+    distance: data.value?.distanceM[mode.key] ?? 0,
+    speed: mode.key === 'unknown' ? undefined : data.value?.speedByActivity?.[mode.key],
+  }))
+  .filter(mode => mode.distance > 0)
+  .sort((a, b) => b.distance - a.distance))
+const hasSpeed = computed(() => visibleModes.value.some(mode => mode.speed))
 const totalM = computed(() => Object.values(data.value?.distanceM ?? {}).reduce((a, b) => a + b, 0))
 const details = computed(() => data.value
   ? [
@@ -104,20 +109,36 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
 </script>
 
 <template>
-  <section class="trip-statistics" :aria-busy="loading || refreshing" aria-label="Путешествие в цифрах">
+  <section class="trip-statistics" :aria-busy="loading || refreshing" aria-label="Паспорт путешествия">
     <header>
-      <div><span class="eyebrow">Коллекция впечатлений</span><h2>Путешествие в цифрах</h2></div>
-      <KitBtn
-        v-if="canEdit"
-        variant="outlined"
-        size="sm"
-        icon="mdi:refresh"
-        :disabled="loading || refreshing"
-        @click="refresh"
-      >
-        {{ refreshing ? 'Считаем…' : 'Обновить данные' }}
-      </KitBtn>
+      <div>
+        <span class="eyebrow">Путешествие в цифрах</span>
+        <h2>Паспорт путешествия</h2>
+        <div v-if="startDate && endDate" class="dates">
+          <time :datetime="startDate">{{ date(startDate.slice(0, 10)) }} {{ startDate.slice(0, 4) }}</time>
+          <template v-if="startDate !== endDate">
+            <Icon icon="mdi:arrow-right-thin" />
+            <time :datetime="endDate">{{ date(endDate.slice(0, 10)) }} {{ endDate.slice(0, 4) }}</time>
+          </template>
+        </div>
+      </div>
+      <div class="seal" aria-hidden="true">
+        <span>★ TRAVEL ★</span>
+        <Icon icon="mdi:earth" />
+        <span>{{ startDate.slice(0, 4) }}</span>
+      </div>
     </header>
+    <KitBtn
+      v-if="canEdit"
+      class="refresh"
+      variant="text"
+      size="sm"
+      icon="mdi:refresh"
+      :disabled="loading || refreshing"
+      @click="refresh"
+    >
+      {{ refreshing ? 'Считаем…' : 'Обновить данные' }}
+    </KitBtn>
     <p v-if="error" class="error" role="alert">
       {{ error }}
     </p>
@@ -126,44 +147,43 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
     </p>
     <template v-else-if="data">
       <div class="highlights">
-        <div><Icon icon="mdi:camera-outline" /><strong>{{ number(data.photos) }}</strong><span>фотографий в воспоминаниях</span></div>
-        <div><Icon icon="mdi:map-marker-path" /><strong>{{ km(totalM) }} <small>км</small></strong><span>по записанным трекам</span></div>
-        <div><Icon icon="mdi:movie-outline" /><strong>{{ number(data.videos) }}</strong><span>видеоисторий</span></div>
+        <div><span><Icon icon="mdi:map-marker-path" /> По трекам</span><strong>{{ km(totalM) }} <small>км</small></strong></div>
+        <div><span><Icon icon="mdi:camera-outline" /> Фотографии</span><strong>{{ number(data.photos) }}</strong></div>
+        <div><span><Icon icon="mdi:movie-outline" /> Видеоистории</span><strong>{{ number(data.videos) }}</strong></div>
       </div>
-      <div class="route-heading">
-        <h3>Движение в поездке</h3>
-        <span>Доля от общего расстояния</span>
-      </div>
-      <div class="route-stats">
-        <div
-          v-for="mode in visibleModes"
-          :key="mode.key"
-          class="mode"
-          :style="{ '--mode-color': mode.color }"
-        >
-          <div class="mode-label">
-            <span class="mode-icon"><Icon :icon="mode.icon" /></span><span>{{ mode.label }}</span>
-          </div>
-          <strong>{{ km(data.distanceM[mode.key] ?? 0) }} <small>км</small></strong>
-          <span class="mode-share">{{ share(data.distanceM[mode.key] ?? 0) }}% пути</span>
-          <div class="bar" aria-hidden="true">
-            <i :style="{ width: `${totalM ? (data.distanceM[mode.key] ?? 0) / totalM * 100 : 0}%`, background: mode.color }" />
-          </div>
-          <div v-if="mode.speed" class="mode-speed">
-            <span>Типичная скорость</span>
-            <b>{{ formatSpeed(mode.speed.medianKmh) }} км/ч</b>
-            <span>Диапазон {{ formatSpeed(mode.speed.p25Kmh) }}–{{ formatSpeed(mode.speed.p75Kmh) }} км/ч</span>
-          </div>
-          <div
-            v-else-if="data.speedByActivity && mode.key !== 'unknown' && data.distanceM[mode.key] > 0"
-            class="mode-speed"
+      <div v-if="visibleModes.length" class="route-stats">
+        <h3>В пути <Icon icon="mdi:map-marker-path" /></h3>
+        <div class="modes">
+          <article
+            v-for="(mode, index) in visibleModes"
+            :key="mode.key"
+            class="mode"
+            :style="{ '--mode-color': mode.color }"
           >
-            <span>Недостаточно замеров для скорости</span>
-          </div>
+            <div class="stub" aria-hidden="true">
+              <Icon :icon="mode.icon" />
+              <span>№ {{ String(index + 1).padStart(2, '0') }}</span>
+            </div>
+            <div class="mode-label">
+              {{ mode.label }}
+            </div>
+            <div class="distance">
+              <strong>{{ km(mode.distance) }} <small>км</small></strong>
+              <span>{{ share(mode.distance) }}%</span>
+            </div>
+            <div v-if="mode.speed" class="mode-speed">
+              <b>{{ formatSpeed(mode.speed.medianKmh) }} км/ч</b>
+              <span>{{ formatSpeed(mode.speed.p25Kmh) }}–{{ formatSpeed(mode.speed.p75Kmh) }} км/ч</span>
+            </div>
+            <span v-else-if="hasSpeed && mode.key !== 'unknown'" class="mode-speed">Мало замеров</span>
+          </article>
         </div>
       </div>
-      <p v-if="visibleModes.some(mode => mode.speed)" class="note">
-        Диапазон охватывает центральные 50% скоростей по времени движения. Учитываются участки с точными GPS-замерами.
+      <p v-if="hasSpeed" class="note">
+        На билетах указаны типичная скорость (медиана) и диапазон для центральных 50% времени движения по точным GPS-замерам.
+      </p>
+      <p v-else-if="visibleModes.length && data.speedByActivity" class="note">
+        Недостаточно замеров для расчёта скорости.
       </p>
       <p v-else-if="canEdit && data.trackedDays && !data.speedByActivity" class="note">
         Обновите данные, чтобы рассчитать скорость по записанным трекам.
@@ -173,8 +193,9 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
       </p>
       <div v-if="data.longestDay" class="achievement">
         <Icon icon="mdi:flag-checkered" />
-        <div><span>Самый длинный маршрут дня</span><strong>{{ date(data.longestDay.date) }} · {{ km(data.longestDay.distanceM) }} км</strong></div>
+        <div><span>Рекорд дня</span><strong>{{ date(data.longestDay.date) }} · {{ km(data.longestDay.distanceM) }} км</strong></div>
       </div>
+      <h3>Из дневника <Icon icon="mdi:book-open-page-variant-outline" /></h3>
       <dl class="details">
         <div v-for="item in details" :key="item.label">
           <dt><Icon :icon="item.icon" />{{ item.label }}</dt><dd>{{ number(item.value) }}</dd>
@@ -199,10 +220,14 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
 
 <style scoped lang="scss">
 .trip-statistics {
-  padding: clamp(18px, 4vw, 32px);
+  container-type: inline-size;
+  padding: clamp(16px, 3vw, 28px);
   border: 1px solid var(--border-color, #8883);
   border-radius: 24px;
-  background: var(--bg-secondary-color, #8881);
+  background:
+    radial-gradient(color-mix(in srgb, var(--border-secondary-color) 45%, transparent) 0.7px, transparent 0.9px) 0 0 /
+      14px 14px,
+    var(--bg-secondary-color);
   min-width: 0;
 }
 header,
@@ -213,38 +238,92 @@ footer {
   flex-wrap: wrap;
   align-items: center;
 }
-h2 {
-  margin: 5px 0 0;
-  font-size: clamp(1.2rem, 3vw, 1.6rem);
-}
-.eyebrow {
-  font-size: 0.75rem;
+.eyebrow,
+.seal,
+.stub span {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
+  color: var(--fg-accent-color);
+}
+header {
+  flex-wrap: nowrap;
+}
+h2,
+h3 {
+  margin: 0;
+}
+h2 {
+  margin: 6px 0;
+  font-size: clamp(1.55rem, 5cqi, 2.5rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.dates {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  font-size: 0.85rem;
   color: var(--fg-secondary-color);
+}
+.seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 96px;
+  aspect-ratio: 1;
+  padding: 9px 0;
+  box-sizing: border-box;
+  border: 4px double;
+  border-radius: 50%;
+  transform: rotate(12deg);
+  opacity: 0.8;
+  font-weight: bold;
+  font-size: 10px;
+  svg {
+    font-size: 34px;
+  }
+}
+.refresh {
+  margin-top: 8px;
 }
 .highlights {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 28px 0;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  margin: 20px 0 26px;
+  padding: 18px 0;
+  border-block: 1px solid var(--border-secondary-color);
 }
 .highlights > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
   gap: 8px;
-  padding: 18px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #df744917, #df744905);
+  min-width: 0;
+  & + div {
+    border-left: 1px solid var(--border-secondary-color);
+    padding-left: 4cqi;
+  }
+}
+.highlights span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.highlights svg {
+  color: var(--fg-accent-color);
+  font-size: 1rem;
 }
 .highlights strong {
-  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  font-size: clamp(1.45rem, 4cqi, 2.25rem);
   line-height: 1.1;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
-.highlights small {
+small {
   font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--fg-secondary-color);
 }
 .highlights span,
 .note,
@@ -254,126 +333,90 @@ footer,
   line-height: 1.6;
   color: var(--fg-secondary-color);
 }
-.route-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 12px;
-}
-.route-heading h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-.route-heading > span {
-  font-size: 0.75rem;
-  color: var(--fg-secondary-color);
-}
-.route-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.mode {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 16px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--mode-color) 14%, var(--bg-secondary-color));
-  border: 1px solid color-mix(in srgb, var(--mode-color) 24%, transparent);
-}
-.mode-label {
+h3 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 0.8rem;
-  line-height: 1.3;
+  gap: 12px;
+  margin: 24px 0 14px;
+  font-size: 1.4rem;
+  &::before {
+    content: '';
+    order: 1;
+    flex: 1;
+    border-top: 1px dashed var(--fg-secondary-color);
+    opacity: 0.5;
+  }
+  svg {
+    order: 2;
+    color: var(--fg-accent-color);
+  }
 }
-.mode-icon {
-  width: 30px;
+.modes {
   display: grid;
-  place-items: center;
-  flex: 0 0 30px;
-  height: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 14px;
+}
+.mode {
+  --stub: 4rem;
+  display: grid;
+  grid-template-columns: var(--stub) minmax(0, 1fr);
+  column-gap: 16px;
+  grid-template-rows: auto 1fr auto;
+  padding-right: 14px;
+  background: var(--bg-primary-color);
   border-radius: 10px;
-  color: var(--mode-color);
-  background: color-mix(in srgb, var(--mode-color) 14%, transparent);
+  mask-image:
+    radial-gradient(circle at var(--stub) 0, transparent 6px, black 7px),
+    radial-gradient(circle at var(--stub) 100%, transparent 6px, black 7px);
+  mask-composite: intersect;
 }
-.mode-label > span:last-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.stub {
+  grid-row: 1 / 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: color-mix(in srgb, var(--mode-color) 75%, var(--fg-primary-color));
+  background: color-mix(in srgb, var(--mode-color) 18%, transparent);
+  border-right: 1px dashed var(--mode-color);
+  border-left: 4px solid var(--mode-color);
+  font-size: 1.85rem;
+  span {
+    color: inherit;
+    font-weight: 600;
+    font-size: 0.65rem;
+  }
 }
-.mode-icon svg {
-  font-size: 18px;
+.mode-label {
+  padding-top: 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
-.mode strong {
-  margin-top: 2px;
-  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.mode strong small {
+.distance,
+.mode-speed {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--fg-secondary-color);
   font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--fg-secondary-color);
 }
-.mode-share {
-  font-size: 0.7rem;
-  color: var(--fg-secondary-color);
-}
-.bar {
-  background: color-mix(in srgb, var(--mode-color) 15%, transparent);
-  height: 4px;
-  border-radius: 8px;
-  overflow: hidden;
-  margin-top: auto;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+.distance {
+  justify-content: space-between;
+  padding: 5px 0 12px;
+  strong {
+    color: var(--fg-primary-color);
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+  }
 }
 .mode-speed {
-  display: grid;
-  gap: 3px;
+  padding-bottom: 12px;
   font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--fg-secondary-color);
-}
-.mode-speed b {
-  color: var(--fg-primary-color);
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-}
-.mode:last-child {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  .mode-label {
-    grid-row: 1 / 3;
-    flex-direction: row;
-    align-items: center;
-  }
-  strong {
-    font-size: 1.1rem;
-    margin: 0;
-  }
-  .mode-share {
-    text-align: right;
-  }
-  .bar {
-    grid-column: 1 / -1;
-    margin-top: 6px;
+  b {
+    color: var(--fg-primary-color);
   }
 }
-
 .achievement {
   display: flex;
   align-items: center;
@@ -400,7 +443,7 @@ footer,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 24px;
-  margin-top: 24px;
+  margin-top: 0;
 }
 .details > div {
   display: flex;
@@ -433,42 +476,52 @@ footer {
   color: var(--fg-error-color, #c45148);
   font-size: 0.85rem;
 }
-@media (max-width: 900px) {
-  .route-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 480px) {
-  .highlights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .highlights > div:first-child {
-    grid-column: 1 / -1;
-  }
-  .highlights > div {
-    padding: 14px;
-  }
-  .route-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mode {
-    padding: 12px;
-    gap: 8px;
-  }
-  .mode-label {
-    font-size: 0.8rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .mode-icon {
-    width: 26px;
-    flex-basis: 26px;
-    height: 26px;
-    border-radius: 8px;
-  }
+@container (max-width: 42rem) {
   .details {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 32rem) {
+  .highlights {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 0;
+    > div:first-child {
+      grid-column: 1 / -1;
+      strong {
+        font-size: 2rem;
+      }
+    }
+    > div:nth-child(2) {
+      padding: 0;
+      border: none;
+    }
+  }
+}
+@container (max-width: 30rem) {
+  header {
+    position: relative;
+    padding-top: 8px;
+  }
+  header > div:first-child {
+    width: 100%;
+  }
+  h2 {
+    padding-right: 80px;
+  }
+  .seal {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: scale(0.72) rotate(12deg);
+    transform-origin: top right;
+  }
+  .dates {
+    margin-top: 12px;
+    font-size: 0.76rem;
+  }
+  .mode {
+    --stub: 3.25rem;
+    column-gap: 12px;
   }
 }
 </style>

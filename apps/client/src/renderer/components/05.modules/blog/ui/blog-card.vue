@@ -15,6 +15,7 @@ defineProps<Props>()
     <div class="image-wrapper">
       <KitImage
         v-if="post.coverImage"
+        smooth-loading
         :src="post.coverImage"
         :alt="post.title"
         object-fit="cover"

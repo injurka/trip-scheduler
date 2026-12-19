@@ -1,4 +1,4 @@
-import { publicProcedure } from '~/lib/trpc'
+import { protectedProcedure, publicProcedure } from '~/lib/trpc'
 import {
   GeoCatalogStatusSchema,
   GeoPlaceGetByIdsInputSchema,
@@ -10,7 +10,13 @@ import {
 } from './geo.schemas'
 import { geoService } from './geo.service'
 
+import { calculateRoadRoute, roadRouteInput } from './osrm'
+
 export const geoProcedures = {
+  roadRoute: protectedProcedure
+    .input(roadRouteInput)
+    .mutation(({ input, signal }) => calculateRoadRoute(input, signal)),
+
   catalogStatus: publicProcedure
     .meta({
       openapi: {

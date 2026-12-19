@@ -72,11 +72,11 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 
 .grid-skeleton {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 
   .card-skeleton {
-    background-color: var(--bg-secondary-color);
+    background-color: var(--bg-primary-color);
     border: 1px solid var(--border-secondary-color);
     border-radius: var(--r-m);
     padding: 16px;

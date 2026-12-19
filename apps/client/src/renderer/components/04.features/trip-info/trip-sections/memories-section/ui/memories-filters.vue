@@ -331,21 +331,25 @@ function toggleFullscreen() {
   background-color: var(--bg-primary-color);
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-s);
-  padding: 2px;
+  padding: 3px;
   gap: 2px;
-  height: 34px;
+
+  :deep(.kit-tooltip-wrapper) {
+    flex: none;
+  }
 
   .size-toggle-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--r-xs);
+    width: 26px;
+    height: 26px;
+    border-radius: calc(var(--r-s) - 4px);
     border: none;
     background: transparent;
     color: var(--fg-tertiary-color);
     cursor: pointer;
+    padding: 0;
     font-size: 1.15rem;
     transition: all 0.2s;
 
@@ -357,7 +361,6 @@ function toggleFullscreen() {
     &.is-active {
       background-color: var(--bg-secondary-color);
       color: var(--fg-accent-color);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
   }
 }
@@ -426,11 +429,10 @@ function toggleFullscreen() {
   }
 
   .grid-size-toggle {
-    height: 36px;
+    padding: 4px;
 
     .size-toggle-btn {
-      width: 26px;
-      height: 28px;
+      border-radius: calc(var(--r-s) - 5px);
       font-size: 1.05rem;
     }
   }

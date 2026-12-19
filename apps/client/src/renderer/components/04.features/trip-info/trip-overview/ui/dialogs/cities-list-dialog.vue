@@ -149,7 +149,6 @@ function showMapForCity(city: (typeof cityEntries.value)[number]) {
   flex-direction: column;
   border-radius: var(--r-m);
   overflow: hidden;
-  margin-top: 1rem;
 }
 
 @keyframes spin {

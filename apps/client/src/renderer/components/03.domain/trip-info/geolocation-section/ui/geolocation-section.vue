@@ -411,7 +411,7 @@ onUnmounted(() => {
       <div v-if="isMapFullscreen" class="fullscreen-panel-header">
         <div class="fullscreen-panel-title">
           <Icon
-            :icon="activeView === 'points' ? 'mdi:map-marker-multiple-outline' : 'mdi:directions'"
+            :icon="activeView === 'points' ? 'mdi:map-marker-multiple-outline' : 'mdi:walk'"
             class="panel-title-icon"
           />
           <span>{{ activeView === 'points' ? 'Точки на карте' : 'Маршруты' }}</span>
@@ -476,8 +476,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- ПОСТОЯННАЯ КАРТОЧКА ТОЧКИ: Фиксированная высота, без скачков контента -->
-      <div v-if="!readonly || selectedLocation" class="selected-point-card" :class="{ 'is-active': !!selectedLocation }">
+      <div v-if="!readonly || selectedLocation" class="selected-point-card" :class="{ 'is-readonly': readonly }">
         <!-- Верхняя строка: Координаты + адрес / текст-подсказка -->
         <div class="point-info-row">
           <div class="info-content">
@@ -500,7 +499,7 @@ onUnmounted(() => {
             v-if="selectedLocation"
             type="button"
             class="clear-selection-btn"
-            title="Снять выбор"
+            aria-label="Снять выбор"
             @click="selectedLocation = null"
           >
             <Icon icon="mdi:close" />
@@ -515,8 +514,8 @@ onUnmounted(() => {
             :disabled="!selectedLocation || isLocating"
             @click="selectedLocation && routeTo(selectedLocation.coords)"
           >
-            <Icon :icon="isLocating ? 'mdi:loading' : 'mdi:directions'" :class="{ spin: isLocating }" />
-            <span>{{ isLocating ? 'Определяем GPS…' : 'Пешком отсюда' }}</span>
+            <Icon :icon="isLocating ? 'mdi:loading' : 'mdi:walk'" :class="{ spin: isLocating }" />
+            <span>{{ isLocating ? 'Определяем GPS…' : 'Пешком сюда' }}</span>
           </button>
           <template v-if="!readonly">
             <button
@@ -993,14 +992,57 @@ onUnmounted(() => {
   background: var(--bg-tertiary-color);
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-s);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
   box-sizing: border-box;
 
-  &.is-active {
-    border-color: var(--fg-accent-color);
-    box-shadow: var(--s-xs);
+  &.is-readonly {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    min-height: 0;
+    background: var(--bg-secondary-color);
+
+    .point-info-row {
+      display: contents;
+
+      .coord-badge {
+        padding: 0;
+        border: none;
+        background: transparent;
+      }
+
+      .clear-selection-btn {
+        grid-column: 3;
+        grid-row: 1;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--r-xs);
+
+        &:hover {
+          background: var(--bg-hover-color);
+        }
+      }
+    }
+
+    .point-actions-row {
+      grid-column: 2;
+      grid-row: 1;
+      height: auto;
+      overflow: visible;
+
+      .action-chip {
+        justify-content: center;
+        width: 100%;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 0.875rem;
+      }
+
+      @container (max-width: 26rem) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+    }
   }
 
   .point-info-row {
@@ -1129,7 +1171,8 @@ onUnmounted(() => {
         }
 
         &:hover:not(:disabled) {
-          opacity: 0.9;
+          background-color: var(--fg-accent-color);
+          filter: brightness(0.92);
         }
       }
 
