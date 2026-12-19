@@ -211,30 +211,6 @@ if (typeof document !== 'undefined') {
 
 // ── Fullscreen diagram viewer with zoom/pan ──────────────────────
 
-interface ZoomPanState {
-  scale: number
-  translateX: number
-  translateY: number
-  isDragging: boolean
-  dragStartX: number
-  dragStartY: number
-  origTranslateX: number
-  origTranslateY: number
-}
-
-function createZoomPanState(): ZoomPanState {
-  return {
-    scale: 1,
-    translateX: 0,
-    translateY: 0,
-    isDragging: false,
-    dragStartX: 0,
-    dragStartY: 0,
-    origTranslateX: 0,
-    origTranslateY: 0,
-  }
-}
-
 function getSvgDimension(viewBoxDimension: number | undefined, attributeDimension: number | undefined, fallback: number): number {
   if (viewBoxDimension && viewBoxDimension > 0)
     return viewBoxDimension
@@ -263,23 +239,25 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
   `
   overlay.appendChild(viewer)
 
-  const state = createZoomPanState()
-
   // Clone the SVG so we don't mess with the original
   const svgView = svgClone.cloneNode(true) as SVGSVGElement
   // Get natural SVG dimensions
   const vb = svgView.viewBox?.baseVal
-  const svgW = getSvgDimension(vb?.width, svgView.width?.baseVal?.value, 800)
-  const svgH = getSvgDimension(vb?.height, svgView.height?.baseVal?.value, 600)
+  const svgW = getSvgDimension(vb?.width, svgClone.width?.baseVal?.value, 800)
+  const svgH = getSvgDimension(vb?.height, svgClone.height?.baseVal?.value, 600)
 
   // Calculate initial fit: fill available space while preserving aspect ratio
   const winW = window.innerWidth * 0.85
   const winH = window.innerHeight * 0.85
   const fitScale = Math.min(winW / svgW, winH / svgH, 1.5)
-  state.scale = fitScale
-  state.translateX = (window.innerWidth - svgW * fitScale) / 2
-  state.translateY = (window.innerHeight - svgH * fitScale) / 2
+  const state = {
+    scale: fitScale,
+    translateX: (window.innerWidth - svgW * fitScale) / 2,
+    translateY: (window.innerHeight - svgH * fitScale) / 2,
+  }
 
+  svgView.setAttribute('width', String(svgW))
+  svgView.setAttribute('height', String(svgH))
   svgView.style.cssText = `
     position: absolute;
     top: 0;
@@ -299,28 +277,47 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
   applyTransform()
 
   function zoomAt(cx: number, cy: number, factor: number) {
-    const newScale = Math.max(0.1, Math.min(10, state.scale * factor))
+    const newScale = Math.max(Math.min(0.1, fitScale), Math.min(10, state.scale * factor))
     state.translateX = cx - (cx - state.translateX) * (newScale / state.scale)
     state.translateY = cy - (cy - state.translateY) * (newScale / state.scale)
     state.scale = newScale
     applyTransform()
   }
 
-  // ── Cleanup & Close handler ──
+  const pointers = new Map<number, PointerEvent>()
+
   const onPointerMove = (e: PointerEvent) => {
-    if (!state.isDragging)
+    const previous = pointers.get(e.pointerId)
+
+    if (!previous)
       return
 
-    state.translateX = state.origTranslateX + (e.clientX - state.dragStartX)
-    state.translateY = state.origTranslateY + (e.clientY - state.dragStartY)
-    applyTransform()
+    pointers.set(e.pointerId, e)
+    const other = Array.from(pointers.values()).find(pointer => pointer.pointerId !== e.pointerId)
+    const dx = e.clientX - previous.clientX
+    const dy = e.clientY - previous.clientY
+
+    if (!other) {
+      state.translateX += dx
+      state.translateY += dy
+      applyTransform()
+
+      return
+    }
+
+    // Move the old midpoint to the new one before scaling around it.
+    state.translateX += dx / 2
+    state.translateY += dy / 2
+    const before = Math.hypot(previous.clientX - other.clientX, previous.clientY - other.clientY)
+    const after = Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY)
+    zoomAt((e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2, before && after ? after / before : 1)
   }
 
-  const onPointerUp = () => {
-    if (state.isDragging) {
-      state.isDragging = false
+  const onPointerUp = (e: PointerEvent) => {
+    pointers.delete(e.pointerId)
+
+    if (!pointers.size)
       overlay.style.cursor = 'grab'
-    }
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -445,14 +442,10 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
     if ((e.target as HTMLElement).closest('button'))
       return
 
-    if (!e.isPrimary)
+    if (pointers.size >= 2)
       return
 
-    state.isDragging = true
-    state.dragStartX = e.clientX
-    state.dragStartY = e.clientY
-    state.origTranslateX = state.translateX
-    state.origTranslateY = state.translateY
+    pointers.set(e.pointerId, e)
     overlay.style.cursor = 'grabbing'
     overlay.setPointerCapture(e.pointerId)
   })
