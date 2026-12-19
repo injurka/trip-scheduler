@@ -12,6 +12,7 @@ import {
   nominatimService,
   routingService,
 } from '~/shared/services/geo'
+import { getRouteColor } from '../constant/route-color'
 
 const POINT_TYPE_COLORS: Record<string, string> = {
   poi: '#3498db',
@@ -277,7 +278,7 @@ export function useGeolocationMap() {
         type: 'Feature' as const,
         properties: {
           id: route.id,
-          color: route.color || '#4363D8',
+          color: getRouteColor(route),
           isDirect: Boolean(route.isDirect) || !route.geometry?.length,
         },
         geometry: { type: 'LineString' as const, coordinates: geometry },
@@ -385,7 +386,7 @@ export function useGeolocationMap() {
       type: 'Feature',
       properties: {
         id: route.id,
-        color: route.color || '#4363D8',
+        color: getRouteColor(route),
         isDirect: Boolean(route.isDirect),
       },
       geometry: {
@@ -400,7 +401,7 @@ export function useGeolocationMap() {
       existingSource.setData(geojson)
 
       if (map.getLayer(lineLayerId)) {
-        map.setPaintProperty(lineLayerId, 'line-color', route.color || '#4363D8')
+        map.setPaintProperty(lineLayerId, 'line-color', getRouteColor(route))
         map.setPaintProperty(lineLayerId, 'line-dasharray', route.isDirect ? [2, 2] : undefined)
       }
 
@@ -476,7 +477,7 @@ export function useGeolocationMap() {
         'line-join': 'round',
       },
       paint: {
-        'line-color': route.color || '#4363D8',
+        'line-color': getRouteColor(route),
         'line-width': [
           'interpolate',
           ['linear'],

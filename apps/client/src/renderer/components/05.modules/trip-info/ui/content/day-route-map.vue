@@ -4,6 +4,7 @@ import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/t
 import { Icon } from '@iconify/vue'
 import { useFullscreen, useStorage } from '@vueuse/core'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
+import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivitySectionType } from '~/shared/types/models/activity'
 
@@ -28,7 +29,7 @@ const standalonePoints = computed<MapPoint[]>(() => geoSections.value.flatMap(se
 const routePoints = computed<MapPoint[]>(() => routes.value.flatMap(route =>
   route.points.map(point => ({
     ...point,
-    style: { ...point.style, color: route.color },
+    style: { ...point.style, color: getRouteColor(route) },
   }))))
 const points = computed(() => [...standalonePoints.value, ...routePoints.value])
 const center = computed<Coordinate>(() => {

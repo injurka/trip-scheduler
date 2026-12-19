@@ -6,6 +6,7 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { exportRouteToGpx } from '~/shared/lib/geo-export'
+import { getRouteColor } from '../constant/route-color'
 import GeolocationPoiList from './geolocation-poi-list.vue'
 
 interface Props {
@@ -109,7 +110,7 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
       type,
       style: {
         ...p.style,
-        color: route.color,
+        color: getRouteColor(route),
       },
     }
   })
@@ -125,12 +126,12 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
         class="route-card"
         :class="{ 'is-active': activeRouteId === route.id }"
       >
-        <div class="route-color-stripe" :style="{ backgroundColor: route.color || 'var(--fg-accent-color)' }" />
+        <div class="route-color-stripe" :style="{ backgroundColor: getRouteColor(route) }" />
 
         <div class="route-main">
           <div class="route-header" @click="toggleRoute(route.id)">
             <div class="route-title-block">
-              <Icon :icon="getTransportIcon(route.transportMode)" class="route-mode-icon" :style="{ color: route.color }" />
+              <Icon :icon="getTransportIcon(route.transportMode)" class="route-mode-icon" :style="{ color: getRouteColor(route) }" />
               <KitInlineMdEditorWrapper
                 v-if="!readonly"
                 :model-value="route.title"

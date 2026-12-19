@@ -7,6 +7,7 @@ import { useFullscreen, useMediaQuery } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { useCurrentLocationRoute } from '~/components/03.domain/trip-info/geolocation-section/composables/use-current-location-route'
+import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { timeToMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType } from '~/shared/types/models/activity'
@@ -90,8 +91,8 @@ const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap
       const items = geoSections.flatMap((section): TimelineItem[] => [
         ...section.points.map(point => ({ item: point, type: 'point' as const })),
         ...section.routes.flatMap(route => [
-          { item: route, type: 'route' as const },
-          ...route.points.map(point => ({ item: point, type: 'point' as const })),
+          { item: { ...route, color: getRouteColor(route) }, type: 'route' as const },
+          ...route.points.map(point => ({ item: withRouteColor(point, route), type: 'point' as const })),
         ]),
       ])
 
@@ -156,16 +157,16 @@ const mapCenter = computed((): [number, number] => {
 })
 const geolocationMapPoints = computed<MapPoint[]>(() => {
   const routePoints = filteredRoutes.value.flatMap(route =>
-    route.points.map(point => ({
-      ...point,
-      style: { ...point.style, color: route.color },
-    })))
+    route.points.map(point => withRouteColor(point, route)))
 
   return [...filteredPoints.value, ...routePoints]
 })
 const selectedPoint = computed(() => geolocationMapPoints.value.find(point => point.id === selectedItemId.value))
 const geolocationMapRoutes = computed<MapRoute[]>(() => filteredRoutes.value)
 
+function withRouteColor(point: MapPoint, route: MapRoute): MapPoint {
+  return { ...point, style: { ...point.style, color: getRouteColor(route) } }
+}
 async function handleToggleFullscreen() {
   if (isFullscreenSupported.value) {
     try {

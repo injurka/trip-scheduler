@@ -10,6 +10,7 @@ import { useCurrentLocationRoute } from '../composables/use-current-location-rou
 import { useGeolocationPoints } from '../composables/use-geolocation-points'
 import { useGeolocationRoutes } from '../composables/use-geolocation-routes'
 import { POI_COLORS } from '../constant'
+import { getRouteColor } from '../constant/route-color'
 import GeolocationPoiList from './geolocation-poi-list.vue'
 import GeolocationRouteList from './geolocation-route-list.vue'
 
@@ -132,7 +133,7 @@ const allMapPoints = computed(() => {
       type,
       style: {
         ...p.style,
-        color: r.color,
+        color: getRouteColor(r),
       },
     }
   }))
