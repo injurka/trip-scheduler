@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { stableId } from '../lib/stable-id'
 import { classifyTransportText } from '../lib/transport-classifier'
+import { extractGalleryBlocks } from './gallery'
 import { extractCoordinatesFromUrl } from './location'
 
 /**
@@ -270,6 +271,12 @@ export function extractPhotosFromText(text: string): string[] {
       if (!photos.includes(clean))
         photos.push(clean)
     }
+  }
+
+  // 0. Блоки ```gallery (единый формат для дневных заметок и карточек отелей)
+  for (const gallery of extractGalleryBlocks(text).galleries) {
+    for (const image of gallery.images)
+      addPhoto(image)
   }
 
   // 1. Коллауты картинок: > [!INFO]- Картинки / > [!INFO]- Фото / > [!INFO]- 📸 Фото отеля

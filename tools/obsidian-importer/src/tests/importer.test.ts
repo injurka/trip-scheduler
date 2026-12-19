@@ -401,6 +401,30 @@ describe('Hotel Booking Parser', () => {
     expect(bookings[0].data.photos).toContain('table_photo.jpg')
   })
 
+  it('extracts hotel photos from gallery blocks', () => {
+    const markdown = `
+| Ночи | Локация | Отель №1 | Ночей | Цена / ночь | Итого |
+|:---:|:---|:---|:---:|:---:|:---:|
+| 10–11 | Куала-Лумпур (10 янв – 12 янв) | [Residence KL City Centre - 2mins MRT](https://trip.com) | 2 | 4 970 ₽ | 9 940 ₽ |
+
+### Куала-Лумпур · 10–12 января · 2 н. (оплачено)
+* **✅ Забронировано и оплачено:** [Residence KL City Centre - 2mins MRT](https://trip.com)
+  * *Особенности:* Бассейн, сауна.
+  * *Документы:* Ваучер.
+  \`\`\`gallery
+  title: "Residence KL City Centre"
+  images: [
+  "residence_bedroom.jpg",
+  "residence_living.jpg"
+  ]
+  \`\`\`
+`
+    const bookings = parseHotelsMarkdown(markdown, '2027-01-10')
+    expect(bookings).toHaveLength(1)
+    expect(bookings[0].data.photos).toEqual(['residence_bedroom.jpg', 'residence_living.jpg'])
+    expect(bookings[0].data.imageUrls).toEqual(['residence_bedroom.jpg', 'residence_living.jpg'])
+  })
+
   it('extracts hotel photos in fallback catalog parsing without table', () => {
     const markdown = `
 ### 🏙️ Тайбэй (01–04 ноя)
