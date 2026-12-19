@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useIntersectionObserver, usePreferredReducedMotion, useSwipe, useTransition } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitLogo } from '~/components/01.kit/kit-logo'
+import { FlightGlobe, ReliefMap } from '~/components/02.shared/travel-scene'
 import { useOnboarding } from '~/shared/composables/use-onboarding'
 import { AppRoutePaths } from '~/shared/constants/routes'
+import JourneyRail from './journey-rail.vue'
 
 interface Props {
   standalone?: boolean
@@ -16,38 +18,43 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { completeOnboarding } = useOnboarding()
+const motion = usePreferredReducedMotion()
 
 const router = props.standalone ? undefined : useRouter()
 const sections = [
   {
     id: 'plan',
-    number: '01',
     title: 'План и карта',
-    badgeText: 'ПЛАН',
-    icon: 'mdi:map-marker-path',
-    badgeColor: 'orange',
+    stage: 'До поездки',
+    heading: 'Собери маршрут по дням',
+    text: 'Отметь места на карте, задай время и добавь заметки. Так сразу видно, успеешь ли ты на вершину к рассвету и где остановиться на завтрак.',
+    tag: 'Сочи · 14 сентября',
   },
   {
     id: 'org',
-    number: '02',
-    title: 'Брони, документы и бюджет',
-    badgeText: 'БРОНИ',
-    icon: 'mdi:wallet-travel',
-    badgeColor: 'emerald',
+    title: 'Брони и бюджет',
+    stage: 'В пути',
+    heading: 'Всё под рукой',
+    text: 'Проверь время вылета, найди ваучер отеля и посмотри, сколько осталось на экскурсии. Открой чек-лист и отметь последний пункт.',
+    tag: 'SVO → AER',
   },
   {
     id: 'memories',
-    number: '03',
-    title: 'Коллаж воспоминаний',
-    badgeText: 'ПАМЯТЬ',
-    icon: 'mdi:image-album',
-    badgeColor: 'purple',
+    title: 'Воспоминания',
+    stage: 'После поездки',
+    heading: 'Вернись в тот самый день',
+    text: 'Добавь к фотографиям пару строк о том, что запомнилось. В коллаже останутся и утренний туман, и маленькая кофейня по дороге к морю.',
+    tag: 'День 03 · Сочи',
   },
 ]
-const activeSectionId = ref('plan')
+const progress = ref(-1)
+const visuals = ref<HTMLElement[]>([])
+const org = ref<HTMLElement[]>([])
+const tabs = ['booking', 'finances', 'checklist'] as const
+const seen = ref(new Set<string>())
 // Интерактивный демонстрационный чек-лист
 const demoChecklist = ref([
-  { id: 1, text: 'Билеты и ваучер отеля сохранены оффлайн', checked: true },
+  { id: 1, text: 'Билеты и ваучер отеля сохранены офлайн', checked: true },
   { id: 2, text: 'Пауэрбанк и трекинговая обувь', checked: true },
   { id: 3, text: 'Аптечка и страховка', checked: true },
   { id: 4, text: 'Снять наличные в местной валюте', checked: false },
@@ -55,14 +62,37 @@ const demoChecklist = ref([
 // Переключатель в блоке 02 (Бронирования / Финансы / Документы)
 const activeOrgTab = ref<'booking' | 'finances' | 'checklist'>('booking')
 
+const fraction = useTransition(computed(() => activeOrgTab.value === 'finances' ? 1 : 0), {
+  duration: 650,
+  disabled: computed(() => motion.value === 'reduce'),
+})
+
+const budget = 148500
+const costs = [
+  { name: 'Жильё и отели', category: 'hotel', amount: 58000 },
+  { name: 'Транспорт и билеты', category: 'transport', amount: 44500 },
+  { name: 'Еда и рестораны', category: 'food', amount: 21700 },
+  { name: 'Экскурсии и сувениры', category: 'fun', amount: 12000 },
+]
+const spent = costs.reduce((total, cost) => total + cost.amount, 0)
+const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })
+
 const checkedCount = computed(() => demoChecklist.value.filter(item => item.checked).length)
 
+function tilt(event: PointerEvent) {
+  if (motion.value === 'reduce' || event.pointerType !== 'mouse')
+    return
+
+  const el = event.currentTarget as HTMLElement
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--pitch', `${(0.5 - (event.clientY - rect.top) / rect.height) * 9}deg`)
+  el.style.setProperty('--yaw', `${((event.clientX - rect.left) / rect.width - 0.5) * 9}deg`)
+}
 function scrollToSection(id: string) {
-  activeSectionId.value = id
   const el = document.getElementById(`section-${id}`)
 
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el.scrollIntoView({ behavior: motion.value === 'reduce' ? 'instant' : 'smooth', block: 'start' })
   }
 }
 function handleStartPlanning() {
@@ -91,6 +121,22 @@ function handleClose() {
     router?.replace(target)
   }
 }
+
+useIntersectionObserver(visuals, (entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting)
+      seen.value.add(entry.target.id)
+  }
+}, { threshold: 0.18 })
+useSwipe(computed(() => org.value[0]), {
+  onSwipeEnd(_, direction) {
+    if (direction !== 'left' && direction !== 'right')
+      return
+
+    const next = tabs.indexOf(activeOrgTab.value) + (direction === 'left' ? 1 : -1)
+    activeOrgTab.value = tabs[(next + tabs.length) % tabs.length]
+  },
+})
 </script>
 
 <template>
@@ -107,1561 +153,1438 @@ function handleClose() {
       <Icon :ssr="true" icon="mdi:close" class="close-icon" />
     </button>
 
-    <!-- Верхний блок Hero -->
     <header class="hero-section">
-      <div class="logo-area">
-        <KitLogo text="TripScheduler" size="lg" />
+      <ReliefMap />
+      <div class="hero-inner">
+        <div class="wordmark">
+          <Icon ssr icon="mdi:map-marker-path" /> Trip Scheduler
+        </div>
+        <div class="hero-copy">
+          <h1>От первой идеи<br>до тёплых <em>воспоминаний</em></h1>
+          <p>Спланируй маршрут, собери брони и сохрани любимые моменты поездки в одном месте.</p>
+          <KitBtn class="launch" size="lg" @click="scrollToSection('plan')">
+            Начать путешествие <Icon ssr icon="mdi:arrow-down" />
+          </KitBtn>
+        </div>
+        <div class="planet">
+          <FlightGlobe />
+          <span class="flyby" aria-hidden="true"><Icon ssr icon="mdi:airplane" /></span>
+        </div>
       </div>
-
-      <div class="hero-badge">
-        <Icon :ssr="true" icon="mdi:compass-outline" class="badge-sparkle" />
-        <span>Твой личный центр планирования поездок</span>
-      </div>
-
-      <h1 class="hero-title">
-        Распланируй каждый шаг. <br class="title-break">
-        Собери всё важное. <br class="title-break">
-        Сохрани тёплые воспоминания.
-      </h1>
-
-      <p class="hero-description">
-        Без каши из 10 таблиц в Excel, без потерянных в чатах броней и без забытых эмоций.
-        Весь путь твоего путешествия — от первой идеи на карте до фотоколлажа с заметками после возвращения.
-      </p>
-
-      <!-- Навигация по стадиям (быстрые якоря) -->
-      <nav class="stages-nav" aria-label="Шаги путешествия">
-        <button
-          v-for="s in sections"
-          :key="s.id"
-          class="stage-chip"
-          :class="{ 'is-active': activeSectionId === s.id }"
-          type="button"
-          @click="scrollToSection(s.id)"
-        >
-          <span class="stage-num">{{ s.number }}</span>
-          <Icon :ssr="true" :icon="s.icon" class="stage-icon" />
-          <span class="stage-text">{{ s.title }}</span>
-        </button>
-      </nav>
     </header>
 
-    <!-- Основное полотно шагов -->
+    <nav class="stages-nav" aria-label="Этапы путешествия">
+      <button
+        v-for="(step, i) in sections"
+        :key="step.id"
+        type="button"
+        :aria-current="progress === i ? 'step' : undefined"
+        :class="{ passed: progress >= i }"
+        @click="scrollToSection(step.id)"
+      >
+        <span>0{{ i + 1 }}</span>{{ step.title }}
+      </button>
+    </nav>
     <main class="timeline-stream">
-      <!-- ======================================================== -->
-      <!-- ШАГ 1: План по дням, хайкинг и точки на карте            -->
-      <!-- ======================================================== -->
-      <section :id="`section-${sections[0].id}`" class="step-card" :class="`step--${sections[0].badgeColor}`">
-        <div class="step-meta">
-          <div class="step-badge">
-            <span class="badge-num">01</span>
-            <span class="badge-tag">{{ sections[0].badgeText }}</span>
+      <JourneyRail @progress="progress = $event" />
+      <section
+        v-for="(step, index) in sections"
+        :id="`section-${step.id}`"
+        :key="step.id"
+        class="step-card"
+        :class="{ visited: seen.has(step.id), current: progress === index }"
+      >
+        <div class="step-content">
+          <div class="step-kicker">
+            <span aria-hidden="true">0{{ index + 1 }}</span>{{ step.stage }}
           </div>
-          <div class="step-connector" />
+          <h2>{{ step.heading }}</h2>
+          <p>{{ step.text }}</p>
         </div>
+        <div
+          :id="step.id"
+          ref="visuals"
+          class="step-visual"
+          @pointermove="tilt"
+        >
+          <span class="luggage-tag" aria-hidden="true">{{ step.tag }}</span>
 
-        <div class="step-body">
-          <div class="step-content">
-            <div class="step-kicker">
-              Шаг 01 • До поездки
+          <div v-if="step.id === 'plan'" class="ui-mockup plan-mockup">
+            <div class="mockup-header">
+              <div class="mockup-day-badge">
+                День 2 из 7
+              </div>
+              <div class="mockup-day-title">
+                Старый город, хайкинг и закат
+              </div>
+              <div class="mockup-day-meta">
+                <Icon :ssr="true" icon="mdi:map-marker-path" /> 3 локации • 6.2 км маршрута
+              </div>
             </div>
-            <h2 class="step-title">
-              Выгрузи всё из головы: план по дням, хайкинг и точки на карте
-            </h2>
 
-            <p class="step-narrative">
-              Знакомо чувство, когда в голове крутится миллион мест — «хочу в ту секретную кофейню у моста»,
-              «надо подняться на скалу», «а во вторник музей закрыт»? Обычно всё оседает в разрозненных
-              заметках, скриншотах и ссылках из мессенджеров.
-            </p>
-
-            <p class="step-narrative">
-              В <strong>TripScheduler</strong> ты просто раскладываешь поездку по полочкам: создавай план
-              по дням, расставляй точки прямо на интерактивной карте, прокладывай пешие хайкинг-маршруты и оставляй
-              полезные заметки.
-            </p>
-
-            <ul class="features-list">
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:calendar-multiselect" class="feature-icon" />
+            <div class="mockup-events-timeline">
+              <!-- Точка 1 -->
+              <div class="mockup-event-item">
+                <div class="event-time">
+                  09:30
                 </div>
-                <div class="feature-info">
-                  <strong>Последовательный план по дням и часам:</strong>
-                  <span>Четкая картина поездки без суеты. Ты видишь, куда успеваешь, а где оставить свободное время на отдых.</span>
-                </div>
-              </li>
-
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:map-marker-radius" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Точки и маршруты прямо на карте:</strong>
-                  <span>Ставь маркеры локаций, строй пешие тропы, связывай точки в логичный трек и открывай навигацию в один клик.</span>
-                </div>
-              </li>
-
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:notebook-edit-outline" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Заметки и лайфхаки к точкам:</strong>
-                  <span>Пароли от Wi-Fi, часы работы, советы друзей: «здесь брать только фисташковый круассан» или «билеты на маяк брать заранее онлайн».</span>
-                </div>
-              </li>
-            </ul>
-          </div>
-
-          <!-- UI-иллюстрация: Карточка дня + хайкинг с подблоком псевдокарты -->
-          <div class="step-visual">
-            <div class="ui-mockup plan-mockup">
-              <div class="mockup-header">
-                <div class="mockup-day-badge">
-                  День 2 из 7
-                </div>
-                <div class="mockup-day-title">
-                  Старый город, хайкинг и закат
-                </div>
-                <div class="mockup-day-meta">
-                  <Icon :ssr="true" icon="mdi:map-marker-path" /> 3 локации • 6.2 км маршрута
+                <div class="event-dot" />
+                <div class="event-card">
+                  <div class="event-card-header">
+                    <span class="event-name">Кофейня у Башни</span>
+                    <span class="event-tag">Завтрак</span>
+                  </div>
+                  <p class="event-note">
+                    Совет: балкон на втором этаже с видом на залив
+                  </p>
                 </div>
               </div>
 
-              <div class="mockup-events-timeline">
-                <!-- Точка 1 -->
-                <div class="mockup-event-item">
-                  <div class="event-time">
-                    09:30
+              <!-- Точка 2: Хайкинг с подблоком псевдокарты -->
+              <div class="mockup-event-item is-hiking-item">
+                <div class="event-time">
+                  13:00
+                </div>
+                <div class="event-dot is-hiking-dot" />
+                <div class="event-card hiking-card">
+                  <div class="event-card-header">
+                    <div class="hiking-title-group">
+                      <Icon :ssr="true" icon="mdi:hiking" class="hiking-icon" />
+                      <span class="event-name">Смотровая площадка на скале</span>
+                    </div>
+                    <span class="event-tag is-hiking-tag">Хайкинг</span>
                   </div>
-                  <div class="event-dot" />
-                  <div class="event-card">
-                    <div class="event-card-header">
-                      <span class="event-name">Кофейня у Башни</span>
-                      <span class="event-tag">Завтрак</span>
-                    </div>
-                    <p class="event-note">
-                      Совет: балкон на втором этаже с видом на залив
-                    </p>
-                  </div>
-                </div>
+                  <p class="event-note">
+                    Подъем 45 мин, перепад высоты +340 м, чистый горный воздух
+                  </p>
 
-                <!-- Точка 2: Хайкинг с подблоком псевдокарты -->
-                <div class="mockup-event-item is-hiking-item">
-                  <div class="event-time">
-                    13:00
-                  </div>
-                  <div class="event-dot is-hiking-dot" />
-                  <div class="event-card hiking-card">
-                    <div class="event-card-header">
-                      <div class="hiking-title-group">
-                        <Icon :ssr="true" icon="mdi:hiking" class="hiking-icon" />
-                        <span class="event-name">Смотровая площадка на скале</span>
-                      </div>
-                      <span class="event-tag is-hiking-tag">Хайкинг</span>
-                    </div>
-                    <p class="event-note">
-                      Подъем 45 мин, перепад высоты +340 м, чистый горный воздух
-                    </p>
-
-                    <!-- Подблок псевдокарты с точками и треком -->
-                    <div class="pseudo-map-preview">
-                      <div class="pseudo-map-topo-bg">
-                        <!-- Векторные изолинии рельефа карты -->
-                        <svg viewBox="0 0 360 120" class="topo-svg" preserveAspectRatio="none">
-                          <path
-                            d="M 0,90 Q 90,40 180,60 T 360,30"
-                            stroke="currentColor"
-                            fill="none"
-                            stroke-width="1.2"
-                            opacity="0.25"
-                          />
-                          <path
-                            d="M 0,60 Q 80,10 190,40 T 360,10"
-                            stroke="currentColor"
-                            fill="none"
-                            stroke-width="1.2"
-                            opacity="0.3"
-                          />
-                          <path
-                            d="M 0,30 Q 110,5 220,20 T 360,5"
-                            stroke="currentColor"
-                            fill="none"
-                            stroke-width="1"
-                            opacity="0.2"
-                          />
-                          <!-- Пунктирный трек хайкинга -->
-                          <path
-                            d="M 35,95 C 80,85 120,45 180,55 C 230,65 270,30 315,28"
-                            stroke="#ff8856"
-                            fill="none"
-                            stroke-width="2.5"
-                            stroke-dasharray="5 4"
-                          />
-                        </svg>
-                      </div>
-
-                      <!-- Точка старта на карте -->
-                      <div class="map-pin pin-start" title="Старт тропы">
-                        <Icon :ssr="true" icon="mdi:flag-checkered" />
-                        <span class="pin-label">Старт</span>
-                      </div>
-
-                      <!-- Точка вершины с маркером -->
-                      <div class="map-pin pin-peak" title="Смотровая площадка">
-                        <div class="pin-radar" />
-                        <Icon :ssr="true" icon="mdi:map-marker" class="peak-icon" />
-                        <span class="pin-label">Пик 1250 м</span>
-                      </div>
-
-                      <!-- Плашка статуса карты -->
-                      <div class="pseudo-map-bar">
-                        <span class="map-badge">
-                          <Icon :ssr="true" icon="mdi:crosshairs-gps" /> Точка на карте привязана
-                        </span>
-                        <span class="map-trail-info">Тропа орлов • 4.2 км</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Точка 3 -->
-                <div class="mockup-event-item">
-                  <div class="event-time">
-                    19:30
-                  </div>
-                  <div class="event-dot is-accent" />
-                  <div class="event-card is-accent">
-                    <div class="event-card-header">
-                      <span class="event-name">Закат на маяке</span>
-                      <span class="event-tag is-accent">Must-see</span>
-                    </div>
-                    <p class="event-note">
-                      Взять теплый свитер и термос с чаем
-                    </p>
-
-                    <!-- Подблок с 3 фотографиями к активности -->
-                    <div class="activity-photos-strip">
-                      <div class="activity-photo-card photo-sunset-1" title="Маяк на закате">
-                        <div class="photo-bg-wrap">
-                          <Icon :ssr="true" icon="mdi:lighthouse" class="photo-subject-icon" />
-                        </div>
-                        <span class="photo-mini-label">Маяк</span>
-                      </div>
-
-                      <div class="activity-photo-card photo-sunset-2" title="Золотые волны">
-                        <div class="photo-bg-wrap">
-                          <Icon :ssr="true" icon="mdi:waves" class="photo-subject-icon" />
-                        </div>
-                        <span class="photo-mini-label">Залив</span>
-                      </div>
-
-                      <div class="activity-photo-card photo-sunset-3" title="Вечернее солнце">
-                        <div class="photo-bg-wrap">
-                          <Icon :ssr="true" icon="mdi:weather-sunset-up" class="photo-subject-icon" />
-                        </div>
-                        <span class="photo-mini-label photo-more-chip">+3 фото</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ======================================================== -->
-      <!-- ШАГ 2: Бронирования, документы и финансы                 -->
-      <!-- ======================================================== -->
-      <section :id="`section-${sections[1].id}`" class="step-card" :class="`step--${sections[1].badgeColor}`">
-        <div class="step-meta">
-          <div class="step-badge">
-            <span class="badge-num">02</span>
-            <span class="badge-tag">{{ sections[1].badgeText }}</span>
-          </div>
-          <div class="step-connector" />
-        </div>
-
-        <div class="step-body">
-          <div class="step-content">
-            <div class="step-kicker">
-              Шаг 02 • Организация и контроль
-            </div>
-            <h2 class="step-title">
-              Всё под рукой: бронирования, документы и финансы
-            </h2>
-
-            <p class="step-narrative">
-              Самое неприятное в путешествии — судорожно искать подтверждение брони отеля на стойке регистрации,
-              переживать за потерянный билет на поезд или не понимать, сколько денег уже потрачено и сколько осталось.
-            </p>
-
-            <p class="step-narrative">
-              В <strong>TripScheduler</strong> все организационные вопросы собраны в единый центр:
-              храни брони отелей и транспорта, прикрепляй важные документы (страховки, билеты, ваучеры),
-              веди прозрачный учет финансов и собирай вещи по удобным чеклистам. Всё доступно оффлайн даже без связи.
-            </p>
-
-            <ul class="features-list">
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:bed-king-outline" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Бронирования отелей и транспорта:</strong>
-                  <span>Даты заезда, адреса, номера рейсов, терминалы и контакты всегда под рукой в пару касаний.</span>
-                </div>
-              </li>
-
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:wallet-outline" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Финансы и смета бюджета:</strong>
-                  <span>Учитывай расходы по категориям (жилье, транспорт, еда, развлечения) в любой валюте и держи бюджет под контролем.</span>
-                </div>
-              </li>
-
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:file-document-check-outline" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Документы и чек-листы сборов:</strong>
-                  <span>Билеты, страховки и списки вещей в рюкзак. Работает оффлайн в горах, в поезде или в роуминге.</span>
-                </div>
-              </li>
-            </ul>
-          </div>
-
-          <!-- UI-иллюстрация: Бронирования + Бюджет + Чек-лист с табами -->
-          <div class="step-visual">
-            <div class="ui-mockup org-mockup">
-              <!-- Табы демо-панели -->
-              <div class="org-tabs-header">
-                <button
-                  type="button"
-                  class="org-tab-btn"
-                  :class="{ 'is-active': activeOrgTab === 'booking' }"
-                  @click="activeOrgTab = 'booking'"
-                >
-                  <Icon :ssr="true" icon="mdi:bed-king-outline" />
-                  <span>Бронирования</span>
-                </button>
-                <button
-                  type="button"
-                  class="org-tab-btn"
-                  :class="{ 'is-active': activeOrgTab === 'finances' }"
-                  @click="activeOrgTab = 'finances'"
-                >
-                  <Icon :ssr="true" icon="mdi:chart-pie" />
-                  <span>Финансы</span>
-                </button>
-                <button
-                  type="button"
-                  class="org-tab-btn"
-                  :class="{ 'is-active': activeOrgTab === 'checklist' }"
-                  @click="activeOrgTab = 'checklist'"
-                >
-                  <Icon :ssr="true" icon="mdi:format-list-checks" />
-                  <span>Чек-лист</span>
-                </button>
-              </div>
-
-              <!-- Стабильный контейнер для предотвращения прыжков высоты -->
-              <div class="org-tabs-viewport">
-                <!-- Контент таба: БРОНИРОВАНИЯ И ДОКУМЕНТЫ -->
-                <div v-show="activeOrgTab === 'booking'" class="org-tab-content">
-                  <!-- Карточка отеля -->
-                  <div class="booking-item-card">
-                    <div class="booking-card-top">
-                      <div class="booking-hotel-info">
-                        <span class="booking-type-badge">Отель • 4 ночи</span>
-                        <h4 class="booking-hotel-name">
-                          Villa Panorama & Spa
-                        </h4>
-                        <p class="booking-hotel-addr">
-                          ул. Набережная, 18 • Заезд с 14:00
-                        </p>
-                      </div>
-                      <span class="booking-status-tag">Подтверждено</span>
-                    </div>
-                    <div class="booking-card-bottom">
-                      <span class="booking-dates">
-                        <Icon :ssr="true" icon="mdi:calendar-range" /> 12 сент — 16 сент
-                      </span>
-                      <span class="booking-doc-link">
-                        <Icon :ssr="true" icon="mdi:paperclip" /> Ваучер в кэше
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Карточка авиа / ж/д рейса -->
-                  <div class="transport-item-card">
-                    <div class="transport-route">
-                      <div class="t-point">
-                        <span class="t-code">SVO</span>
-                        <span class="t-city">Москва</span>
-                      </div>
-
-                      <div class="t-flight-track">
-                        <div class="flight-track-meta">
-                          <span class="flight-no">SU-1142</span>
-                          <span class="flight-dot">•</span>
-                          <span class="flight-dur">3ч 20м</span>
-                        </div>
-                        <div class="flight-track-line">
-                          <span class="track-node is-start" />
-                          <div class="track-bar">
-                            <div class="track-plane-icon">
-                              <Icon :ssr="true" icon="mdi:airplane" />
-                            </div>
-                          </div>
-                          <span class="track-node is-end" />
-                        </div>
-                        <div class="flight-track-sub">
-                          Прямой рейс
-                        </div>
-                      </div>
-
-                      <div class="t-point align-right">
-                        <span class="t-code">AER</span>
-                        <span class="t-city">Сочи</span>
-                      </div>
-                    </div>
-                    <div class="transport-meta-row">
-                      <span>Вылет: 10:45 • Терминал B</span>
-                      <span class="t-seat">Место 12A</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Контент таба: ФИНАНСЫ И БЮДЖЕТ -->
-                <div v-show="activeOrgTab === 'finances'" class="org-tab-content">
-                  <div class="finance-summary-box">
-                    <div class="finance-top-stat">
-                      <div class="stat-group">
-                        <span class="stat-title">Бюджет поездки</span>
-                        <span class="stat-val">148 500 ₽</span>
-                      </div>
-                      <div class="stat-group align-right">
-                        <span class="stat-title">Остаток</span>
-                        <span class="stat-val is-remain">42 300 ₽</span>
-                      </div>
-                    </div>
-
-                    <!-- Полоса распределения расходов -->
-                    <div class="finance-progress-bar">
-                      <div class="bar-seg is-hotel" style="width: 45%" title="Жилье 45%" />
-                      <div class="bar-seg is-transport" style="width: 30%" title="Транспорт 30%" />
-                      <div class="bar-seg is-food" style="width: 15%" title="Еда 15%" />
-                      <div class="bar-seg is-fun" style="width: 10%" title="Активности 10%" />
-                    </div>
-
-                    <!-- Список категорий -->
-                    <div class="finance-categories-list">
-                      <div class="finance-row">
-                        <span class="cat-dot is-hotel" />
-                        <span class="cat-name">Жилье и отели</span>
-                        <span class="cat-sum">58 000 ₽</span>
-                      </div>
-                      <div class="finance-row">
-                        <span class="cat-dot is-transport" />
-                        <span class="cat-name">Транспорт и билеты</span>
-                        <span class="cat-sum">44 500 ₽</span>
-                      </div>
-                      <div class="finance-row">
-                        <span class="cat-dot is-food" />
-                        <span class="cat-name">Еда и рестораны</span>
-                        <span class="cat-sum">21 700 ₽</span>
-                      </div>
-                      <div class="finance-row">
-                        <span class="cat-dot is-fun" />
-                        <span class="cat-name">Экскурсии и сувениры</span>
-                        <span class="cat-sum">12 000 ₽</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Контент таба: ЧЕК-ЛИСТ СБОРОВ -->
-                <div v-show="activeOrgTab === 'checklist'" class="org-tab-content">
-                  <div class="mockup-checklist">
-                    <div class="checklist-header">
-                      <span class="checklist-title">Чек-лист перед вылетом</span>
-                      <span class="checklist-counter">{{ checkedCount }} из {{ demoChecklist.length }} собрано</span>
-                    </div>
-
-                    <div class="checklist-items">
-                      <label
-                        v-for="item in demoChecklist"
-                        :key="item.id"
-                        class="check-row"
-                        :class="{ 'is-checked': item.checked }"
-                      >
-                        <input
-                          v-model="item.checked"
-                          type="checkbox"
-                          class="check-input"
-                        >
-                        <span class="check-box-custom">
-                          <Icon v-if="item.checked" ssr icon="mdi:check" />
-                        </span>
-                        <span class="check-text">{{ item.text }}</span>
-                      </label>
-                    </div>
-
-                    <div class="checklist-footer-note">
-                      <Icon :ssr="true" icon="mdi:cloud-check-outline" />
-                      <span>Сохранено для оффлайн-доступа</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ======================================================== -->
-      <!-- ШАГ 3: Воспоминания: коллаж из фото и текстовые пометки  -->
-      <!-- ======================================================== -->
-      <section :id="`section-${sections[2].id}`" class="step-card" :class="`step--${sections[2].badgeColor}`">
-        <div class="step-meta">
-          <div class="step-badge">
-            <span class="badge-num">03</span>
-            <span class="badge-tag">{{ sections[2].badgeText }}</span>
-          </div>
-          <div class="step-connector" />
-        </div>
-
-        <div class="step-body">
-          <div class="step-content">
-            <div class="step-kicker">
-              Шаг 03 • После поездки
-            </div>
-            <h2 class="step-title">
-              Поездка закончилась, а эмоции остались: коллаж воспоминаний и заметки
-            </h2>
-
-            <p class="step-narrative">
-              Обычно после возвращения сотни фотографий оседают мертвым грузом в галерее телефона,
-              перемешиваясь со случайными скриншотами, чеками и рабочими документами. Со временем стираются
-              названия посещенных мест, маршрут забывается, а эмоции тускнеют.
-            </p>
-
-            <p class="step-narrative">
-              В <strong>TripScheduler</strong> твой завершенный план получает вторую жизнь: он превращается
-              в живой фотоколлаж с личными текстовыми пометками. Загружай фотографии и видео прямо к тем дням
-              и точкам, где они были сделаны, собирай общую карту воспоминаний и пересматривай галерею путешествия
-              спустя годы.
-            </p>
-
-            <ul class="features-list">
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:image-album" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Коллаж из фото по дням и местам:</strong>
-                  <span>Кадры аккуратно сгруппированы по дням маршрута. Никакого визуального мусора — только яркие моменты приключения.</span>
-                </div>
-              </li>
-
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:comment-quote-outline" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Текстовые пометки и впечатления:</strong>
-                  <span>Записывай живые эмоции, смешные фразы из поездки, рецепты понравившихся блюд и памятные мысли прямо к фотографиям.</span>
-                </div>
-              </li>
-
-              <li class="feature-item">
-                <div class="feature-icon-wrapper">
-                  <Icon :ssr="true" icon="mdi:map-legend" class="feature-icon" />
-                </div>
-                <div class="feature-info">
-                  <strong>Общая интерактивная карта воспоминаний:</strong>
-                  <span>Смотри на карте мира все покоренные вершины, уютные города и пляжи, в которых ты побывал.</span>
-                </div>
-              </li>
-            </ul>
-          </div>
-
-          <!-- UI-иллюстрация: Настоящий фотоколлаж с текстовыми заметками -->
-          <div class="step-visual">
-            <div class="ui-mockup memories-mockup">
-              <!-- Заголовок дня воспоминаний -->
-              <div class="memories-group-header">
-                <div class="memories-day-chip">
-                  <Icon :ssr="true" icon="mdi:calendar-check" />
-                  <span>День 3 • 14 сентября</span>
-                </div>
-                <div class="memories-stats-tag">
-                  <Icon :ssr="true" icon="mdi:camera" /> 18 фото • 2 заметки
-                </div>
-              </div>
-
-              <!-- Сетка-коллаж из фото разного формата с художественными очерками сцен -->
-              <div class="photo-collage-grid">
-                <!-- Главное фото 1: Пик Орлов на рассвете -->
-                <div class="collage-item collage-hero">
-                  <div class="photo-surface photo-bg-mountain">
-                    <!-- Художественный очерк/скетч рассвета в горах -->
-                    <div class="photo-sketch is-mountain">
-                      <svg
-                        class="photo-sketch-svg"
-                        viewBox="0 0 200 188"
-                        preserveAspectRatio="xMidYMid slice"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <defs>
-                          <radialGradient
-                            id="onboarding-sun-glow"
-                            cx="50%"
-                            cy="50%"
-                            r="50%"
-                          >
-                            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95" />
-                            <stop offset="35%" stop-color="#f59e0b" stop-opacity="0.5" />
-                            <stop offset="70%" stop-color="#ea580c" stop-opacity="0.2" />
-                            <stop offset="100%" stop-color="#ea580c" stop-opacity="0" />
-                          </radialGradient>
-                          <linearGradient
-                            id="onboarding-mount-far"
-                            x1="0%"
-                            y1="0%"
-                            x2="0%"
-                            y2="100%"
-                          >
-                            <stop offset="0%" stop-color="#4338ca" stop-opacity="0.55" />
-                            <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.8" />
-                          </linearGradient>
-                          <linearGradient
-                            id="onboarding-mount-near"
-                            x1="0%"
-                            y1="0%"
-                            x2="0%"
-                            y2="100%"
-                          >
-                            <stop offset="0%" stop-color="#312e81" stop-opacity="0.85" />
-                            <stop offset="100%" stop-color="#0f0c29" stop-opacity="0.95" />
-                          </linearGradient>
-                        </defs>
-
-                        <!-- Восходящее солнце -->
-                        <circle
-                          cx="130"
-                          cy="78"
-                          r="32"
-                          fill="url(#onboarding-sun-glow)"
-                        />
-                        <circle
-                          cx="130"
-                          cy="78"
-                          r="11"
-                          fill="#fffbeb"
-                          opacity="0.95"
-                        />
-
-                        <!-- Парящие орлы в утреннем небе -->
+                  <!-- Подблок псевдокарты с точками и треком -->
+                  <div class="pseudo-map-preview">
+                    <div class="pseudo-map-topo-bg">
+                      <!-- Векторные изолинии рельефа карты -->
+                      <svg viewBox="0 0 360 120" class="topo-svg" preserveAspectRatio="none">
                         <path
-                          d="M48,46 Q54,41 61,45 Q68,41 74,46 Q68,44 61,48 Q54,44 48,46 Z"
-                          fill="rgba(255, 255, 255, 0.75)"
-                        />
-                        <path
-                          d="M78,35 Q82,31 87,34 Q92,31 96,35 Q92,33 87,36 Q82,33 78,35 Z"
-                          fill="rgba(255, 255, 255, 0.55)"
-                        />
-
-                        <!-- Дальний горный хребет -->
-                        <polygon
-                          points="0,126 36,98 75,122 120,84 165,116 200,92 200,188 0,188"
-                          fill="url(#onboarding-mount-far)"
-                        />
-
-                        <!-- Средний горный хребет -->
-                        <polygon
-                          points="0,146 32,125 72,94 114,136 156,106 200,142 200,188 0,188"
-                          fill="url(#onboarding-mount-near)"
-                        />
-
-                        <!-- Главный пик Орлов на переднем плане -->
-                        <polygon
-                          points="20,188 82,72 144,188"
-                          fill="#0f0c29"
-                        />
-                        <!-- Теневая сторона пика -->
-                        <polygon
-                          points="82,72 96,188 144,188"
-                          fill="rgba(0, 0, 0, 0.4)"
-                        />
-                        <!-- Очертание гребня вершины -->
-                        <path
-                          d="M82,72 L96,188"
-                          stroke="rgba(255, 255, 255, 0.3)"
-                          stroke-width="1.5"
-                          stroke-linecap="round"
-                        />
-                        <!-- Снежная шапка на вершине -->
-                        <polygon
-                          points="82,72 73,92 80,88 85,93 92,87 82,72"
-                          fill="rgba(255, 255, 255, 0.85)"
-                        />
-
-                        <!-- Утренний туман и облака в долине -->
-                        <path
-                          d="M-10,142 Q35,130 80,140 T170,134 T210,142 L210,188 L-10,188 Z"
-                          fill="rgba(255, 255, 255, 0.12)"
-                        />
-                        <path
-                          d="M-10,158 Q45,148 100,156 T195,150 T210,158 L210,188 L-10,188 Z"
-                          fill="rgba(255, 255, 255, 0.18)"
-                        />
-                      </svg>
-                    </div>
-
-                    <div class="photo-tag-top">
-                      <span class="rating-pill">
-                        <Icon :ssr="true" icon="mdi:star" class="star-icon" /> 5.0
-                      </span>
-                    </div>
-                    <div class="photo-caption-bar">
-                      <Icon :ssr="true" icon="mdi:map-marker" />
-                      <span>Пик Орлов • Рассвет в облаках</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Фото 2: Старая кофейня -->
-                <div class="collage-item collage-square">
-                  <div class="photo-surface photo-bg-cafe">
-                    <!-- Художественный очерк/скетч кофейни -->
-                    <div class="photo-sketch is-cafe">
-                      <svg
-                        class="photo-sketch-svg"
-                        viewBox="0 0 140 90"
-                        preserveAspectRatio="xMidYMid slice"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <defs>
-                          <radialGradient
-                            id="onboarding-cafe-lamp"
-                            cx="50%"
-                            cy="50%"
-                            r="50%"
-                          >
-                            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.85" />
-                            <stop offset="50%" stop-color="#ea580c" stop-opacity="0.3" />
-                            <stop offset="100%" stop-color="#ea580c" stop-opacity="0" />
-                          </radialGradient>
-                          <radialGradient
-                            id="onboarding-cup-steam"
-                            cx="50%"
-                            cy="50%"
-                            r="50%"
-                          >
-                            <stop offset="0%" stop-color="#f97316" stop-opacity="0.4" />
-                            <stop offset="100%" stop-color="#7c2d12" stop-opacity="0" />
-                          </radialGradient>
-                        </defs>
-
-                        <!-- Декоративные маркизы кофейни сверху -->
-                        <path
-                          d="M6,0 Q18,14 30,0 Q42,14 54,0 Q66,14 78,0 Q90,14 102,0 Q114,14 126,0 Q138,14 144,0"
+                          d="M 0,90 Q 90,40 180,60 T 360,30"
+                          stroke="currentColor"
                           fill="none"
-                          stroke="rgba(255, 255, 255, 0.18)"
                           stroke-width="1.2"
+                          opacity="0.25"
                         />
-
-                        <!-- Винтажный фонарь кофейни слева -->
-                        <line
-                          x1="22"
-                          y1="0"
-                          x2="22"
-                          y2="24"
-                          stroke="rgba(255, 255, 255, 0.3)"
+                        <path
+                          d="M 0,60 Q 80,10 190,40 T 360,10"
+                          stroke="currentColor"
+                          fill="none"
+                          stroke-width="1.2"
+                          opacity="0.3"
+                        />
+                        <path
+                          d="M 0,30 Q 110,5 220,20 T 360,5"
+                          stroke="currentColor"
+                          fill="none"
                           stroke-width="1"
+                          opacity="0.2"
                         />
-                        <polygon points="14,28 30,28 26,24 18,24" fill="rgba(251, 191, 36, 0.6)" />
-                        <circle
-                          cx="22"
-                          cy="32"
-                          r="16"
-                          fill="url(#onboarding-cafe-lamp)"
-                        />
-
-                        <!-- Теплое свечение вокруг чашки -->
-                        <circle
-                          cx="92"
-                          cy="46"
-                          r="28"
-                          fill="url(#onboarding-cup-steam)"
-                        />
-
-                        <!-- Блюдце -->
-                        <ellipse
-                          cx="92"
-                          cy="62"
-                          rx="28"
-                          ry="6.5"
-                          fill="rgba(255, 255, 255, 0.15)"
-                          stroke="rgba(255, 255, 255, 0.4)"
-                          stroke-width="1"
-                        />
-
-                        <!-- Чашка кофе -->
+                        <!-- Пунктирный трек хайкинга -->
                         <path
-                          d="M74,42 L78,57 C79,61 84,62 92,62 C100,62 105,61 106,57 L110,42 Z"
-                          fill="rgba(255, 255, 255, 0.28)"
-                          stroke="rgba(255, 255, 255, 0.55)"
-                          stroke-width="1"
-                        />
-                        <!-- Ручка чашки -->
-                        <path
-                          d="M109,44 C116,45 116,54 107,55"
+                          d="M 35,95 C 80,85 120,45 180,55 C 230,65 270,30 315,28"
+                          stroke="#ff8856"
                           fill="none"
-                          stroke="rgba(255, 255, 255, 0.55)"
-                          stroke-width="1.4"
-                          stroke-linecap="round"
-                        />
-                        <!-- Поверхность эспрессо/кофе -->
-                        <ellipse
-                          cx="92"
-                          cy="42"
-                          rx="17"
-                          ry="4"
-                          fill="#3e1a12"
-                          stroke="rgba(251, 191, 36, 0.6)"
-                          stroke-width="0.8"
-                        />
-
-                        <!-- Завитки ароматного пара -->
-                        <path
-                          d="M86,35 Q82,26 87,20 T84,8"
-                          fill="none"
-                          stroke="rgba(255, 255, 255, 0.5)"
-                          stroke-width="1.3"
-                          stroke-linecap="round"
-                        />
-                        <path
-                          d="M93,34 Q97,25 93,17 T96,6"
-                          fill="none"
-                          stroke="rgba(255, 255, 255, 0.65)"
-                          stroke-width="1.3"
-                          stroke-linecap="round"
-                        />
-                        <path
-                          d="M100,36 Q103,28 98,22 T101,11"
-                          fill="none"
-                          stroke="rgba(255, 255, 255, 0.4)"
-                          stroke-width="1.3"
-                          stroke-linecap="round"
+                          stroke-width="2.5"
+                          class="hike-track"
+                          pathLength="1"
                         />
                       </svg>
                     </div>
 
-                    <div class="photo-tag-top">
-                      <span class="photo-time-pill">10:45</span>
-                    </div>
-                    <div class="photo-caption-bar">
-                      <Icon :ssr="true" icon="mdi:map-marker" />
-                      <span>Старая кофейня</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Фото 3: Бухта маяка -->
-                <div class="collage-item collage-square">
-                  <div class="photo-surface photo-bg-bay">
-                    <!-- Художественный очерк/скетч бухты и маяка -->
-                    <div class="photo-sketch is-bay">
-                      <svg
-                        class="photo-sketch-svg"
-                        viewBox="0 0 140 90"
-                        preserveAspectRatio="xMidYMid slice"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <defs>
-                          <linearGradient
-                            id="onboarding-lighthouse-beam"
-                            x1="100%"
-                            y1="0%"
-                            x2="0%"
-                            y2="80%"
-                          >
-                            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.85" />
-                            <stop offset="35%" stop-color="#38bdf8" stop-opacity="0.35" />
-                            <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
-                          </linearGradient>
-                        </defs>
-
-                        <!-- Ночное небо: полумесяц и звезды -->
-                        <path
-                          d="M20,12 A6,6 0 0 0 24,22 A8,8 0 0 1 20,12 Z"
-                          fill="#e0f2fe"
-                          opacity="0.75"
-                        />
-                        <circle
-                          cx="44"
-                          cy="14"
-                          r="1.2"
-                          fill="#fff"
-                          opacity="0.65"
-                        />
-                        <circle
-                          cx="68"
-                          cy="18"
-                          r="0.9"
-                          fill="#fff"
-                          opacity="0.5"
-                        />
-                        <circle
-                          cx="56"
-                          cy="28"
-                          r="0.8"
-                          fill="#fff"
-                          opacity="0.4"
-                        />
-
-                        <!-- Световой луч маяка -->
-                        <polygon
-                          points="114,24 0,34 0,66 114,27"
-                          fill="url(#onboarding-lighthouse-beam)"
-                        />
-
-                        <!-- Скалистый утес справа -->
-                        <polygon
-                          points="100,90 95,58 105,50 118,53 140,48 140,90"
-                          fill="#042f2e"
-                          opacity="0.92"
-                        />
-                        <path
-                          d="M95,58 L105,50 L118,53 L140,48"
-                          fill="none"
-                          stroke="rgba(45, 212, 191, 0.4)"
-                          stroke-width="1"
-                        />
-
-                        <!-- Башня маяка на утесе -->
-                        <rect
-                          x="110"
-                          y="46"
-                          width="13"
-                          height="4"
-                          rx="0.5"
-                          fill="#134e4a"
-                        />
-                        <polygon points="112,46 114,28 119,28 121,46" fill="#f0fdfa" opacity="0.9" />
-                        <polygon points="112.7,40 113.3,34 119.7,34 120.3,40" fill="#0f766e" opacity="0.95" />
-                        <rect
-                          x="111"
-                          y="26"
-                          width="11"
-                          height="2"
-                          fill="#042f2e"
-                        />
-                        <rect
-                          x="113"
-                          y="20"
-                          width="7"
-                          height="6"
-                          fill="#fef08a"
-                          opacity="0.95"
-                        />
-                        <path d="M112,20 Q116.5,14 121,20 Z" fill="#042f2e" />
-                        <line
-                          x1="116.5"
-                          y1="14"
-                          x2="116.5"
-                          y2="11"
-                          stroke="#042f2e"
-                          stroke-width="1"
-                        />
-
-                        <!-- Морские волны бухты -->
-                        <path
-                          d="M6,66 Q20,62 34,66 T62,66 T90,66"
-                          fill="none"
-                          stroke="rgba(56, 189, 248, 0.5)"
-                          stroke-width="1.3"
-                          stroke-linecap="round"
-                        />
-                        <path
-                          d="M16,74 Q30,70 44,74 T72,74 T98,74"
-                          fill="none"
-                          stroke="rgba(45, 212, 191, 0.4)"
-                          stroke-width="1.3"
-                          stroke-linecap="round"
-                        />
-                        <path
-                          d="M8,82 Q24,78 40,82 T72,82 T104,82"
-                          fill="none"
-                          stroke="rgba(56, 189, 248, 0.3)"
-                          stroke-width="1.3"
-                          stroke-linecap="round"
-                        />
-                      </svg>
+                    <!-- Точка старта на карте -->
+                    <div class="map-pin pin-start" title="Старт тропы">
+                      <Icon :ssr="true" icon="mdi:flag-checkered" />
+                      <span class="pin-label">Старт</span>
                     </div>
 
-                    <div class="photo-tag-top">
-                      <span class="photo-time-pill">19:20</span>
+                    <!-- Точка вершины с маркером -->
+                    <div class="map-pin pin-peak" title="Смотровая площадка">
+                      <div class="pin-radar" />
+                      <Icon :ssr="true" icon="mdi:map-marker" class="peak-icon" />
+                      <span class="pin-label">Пик 1250 м</span>
                     </div>
-                    <div class="photo-caption-bar">
-                      <Icon :ssr="true" icon="mdi:map-marker" />
-                      <span>Бухта маяка</span>
+
+                    <!-- Плашка статуса карты -->
+                    <div class="pseudo-map-bar">
+                      <span class="map-badge">
+                        <Icon :ssr="true" icon="mdi:crosshairs-gps" /> Точка на карте привязана
+                      </span>
+                      <span class="map-trail-info">Тропа орлов • 4.2 км</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Текстовые пометки и впечатления дня -->
-              <div class="memories-notes-stream">
-                <div class="memory-note-bubble">
-                  <div class="note-quote-icon">
-                    <Icon :ssr="true" icon="mdi:format-quote-open" />
+              <!-- Точка 3 -->
+              <div class="mockup-event-item">
+                <div class="event-time">
+                  19:30
+                </div>
+                <div class="event-dot is-accent" />
+                <div class="event-card is-accent">
+                  <div class="event-card-header">
+                    <span class="event-name">Закат на маяке</span>
+                    <span class="event-tag is-accent">Must-see</span>
                   </div>
-                  <div class="note-body">
-                    <p class="note-text">
-                      «Проснулись в 5 утра, чтобы успеть на скалу к рассвету. Ветер сдувал термос,
-                      но когда туман внизу начал светиться розовым — это было абсолютное счастье.»
-                    </p>
-                    <span class="note-meta">Заметка к точке «Пик Орлов» • 06:45</span>
+                  <p class="event-note">
+                    Взять теплый свитер и термос с чаем
+                  </p>
+
+                  <!-- Подблок с 3 фотографиями к активности -->
+                  <div class="activity-photos-strip">
+                    <div class="activity-photo-card photo-sunset-1" title="Маяк на закате">
+                      <div class="photo-bg-wrap">
+                        <Icon :ssr="true" icon="mdi:lighthouse" class="photo-subject-icon" />
+                      </div>
+                      <span class="photo-mini-label">Маяк</span>
+                    </div>
+
+                    <div class="activity-photo-card photo-sunset-2" title="Золотые волны">
+                      <div class="photo-bg-wrap">
+                        <Icon :ssr="true" icon="mdi:waves" class="photo-subject-icon" />
+                      </div>
+                      <span class="photo-mini-label">Залив</span>
+                    </div>
+
+                    <div class="activity-photo-card photo-sunset-3" title="Вечернее солнце">
+                      <div class="photo-bg-wrap">
+                        <Icon :ssr="true" icon="mdi:weather-sunset-up" class="photo-subject-icon" />
+                      </div>
+                      <span class="photo-mini-label photo-more-chip">+3 фото</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-else-if="step.id === 'org'" ref="org" class="ui-mockup org-mockup">
+            <!-- Табы демо-панели -->
+            <div class="org-tabs-header">
+              <button
+                type="button"
+                class="org-tab-btn"
+                :class="{ 'is-active': activeOrgTab === 'booking' }"
+                @click="activeOrgTab = 'booking'"
+              >
+                <Icon :ssr="true" icon="mdi:bed-king-outline" />
+                <span>Брони</span>
+              </button>
+              <button
+                type="button"
+                class="org-tab-btn"
+                :class="{ 'is-active': activeOrgTab === 'finances' }"
+                @click="activeOrgTab = 'finances'"
+              >
+                <Icon :ssr="true" icon="mdi:chart-pie" />
+                <span>Финансы</span>
+              </button>
+              <button
+                type="button"
+                class="org-tab-btn"
+                :class="{ 'is-active': activeOrgTab === 'checklist' }"
+                @click="activeOrgTab = 'checklist'"
+              >
+                <Icon :ssr="true" icon="mdi:format-list-checks" />
+                <span>Чек-лист</span>
+              </button>
+            </div>
+
+            <!-- Стабильный контейнер для предотвращения прыжков высоты -->
+            <div class="org-tabs-viewport">
+              <!-- Контент таба: БРОНИРОВАНИЯ И ДОКУМЕНТЫ -->
+              <div v-show="activeOrgTab === 'booking'" class="org-tab-content">
+                <!-- Карточка отеля -->
+                <div class="booking-item-card">
+                  <div class="booking-card-top">
+                    <div class="booking-hotel-info">
+                      <span class="booking-type-badge">Отель • 4 ночи</span>
+                      <h4 class="booking-hotel-name">
+                        Villa Panorama & Spa
+                      </h4>
+                      <p class="booking-hotel-addr">
+                        ул. Набережная, 18 • Заезд с 14:00
+                      </p>
+                    </div>
+                    <span class="booking-status-tag">Подтверждено</span>
+                  </div>
+                  <div class="booking-card-bottom">
+                    <span class="booking-dates">
+                      <Icon :ssr="true" icon="mdi:calendar-range" /> 12 сент — 16 сент
+                    </span>
+                    <span class="booking-doc-link">
+                      <Icon :ssr="true" icon="mdi:paperclip" /> Ваучер офлайн
+                    </span>
                   </div>
                 </div>
 
-                <div class="memory-note-bubble is-small">
-                  <div class="note-quote-icon">
-                    <Icon :ssr="true" icon="mdi:message-text-outline" />
+                <!-- Карточка авиа / ж/д рейса -->
+                <div class="transport-item-card">
+                  <div class="transport-route">
+                    <div class="t-point">
+                      <span class="t-code">SVO</span>
+                      <span class="t-city">Москва</span>
+                    </div>
+
+                    <div class="t-flight-track">
+                      <div class="flight-track-meta">
+                        <span class="flight-no">SU-1142</span>
+                        <span class="flight-dot">•</span>
+                        <span class="flight-dur">3ч 20м</span>
+                      </div>
+                      <div class="flight-track-line">
+                        <span class="track-node is-start" />
+                        <div class="track-bar">
+                          <div class="track-plane-icon">
+                            <Icon :ssr="true" icon="mdi:airplane" />
+                          </div>
+                        </div>
+                        <span class="track-node is-end" />
+                      </div>
+                      <div class="flight-track-sub">
+                        Прямой рейс
+                      </div>
+                    </div>
+
+                    <div class="t-point align-right">
+                      <span class="t-code">AER</span>
+                      <span class="t-city">Сочи</span>
+                    </div>
                   </div>
-                  <div class="note-body">
-                    <p class="note-text">
-                      «Обязательно вернуться сюда в октябре, когда деревья станут золотыми!»
-                    </p>
+                  <div class="transport-meta-row">
+                    <span>Вылет: 10:45 • Терминал B</span>
+                    <span class="t-seat">Место 12A</span>
                   </div>
+                </div>
+              </div>
+
+              <!-- Контент таба: ФИНАНСЫ И БЮДЖЕТ -->
+              <div v-show="activeOrgTab === 'finances'" class="org-tab-content">
+                <div class="finance-summary-box">
+                  <div class="finance-top-stat">
+                    <div class="stat-group">
+                      <span class="stat-title">Бюджет поездки</span>
+                      <span class="stat-val">{{ rubles.format(budget * fraction) }}</span>
+                    </div>
+                    <div class="stat-group align-right">
+                      <span class="stat-title">Остаток</span>
+                      <span class="stat-val is-remain">{{ rubles.format((budget - spent) * fraction) }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Полоса распределения расходов -->
+                  <div class="finance-progress-bar">
+                    <div
+                      v-for="cost in costs"
+                      :key="cost.category"
+                      class="bar-seg"
+                      :class="`is-${cost.category}`"
+                      :style="{ flex: cost.amount }"
+                    />
+                  </div>
+                  <div class="finance-categories-list">
+                    <div v-for="cost in costs" :key="cost.category" class="finance-row">
+                      <span class="cat-dot" :class="`is-${cost.category}`" />
+                      <span class="cat-name">{{ cost.name }}</span>
+                      <span class="cat-sum">{{ rubles.format(cost.amount) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Контент таба: ЧЕК-ЛИСТ СБОРОВ -->
+              <div v-show="activeOrgTab === 'checklist'" class="org-tab-content">
+                <div class="mockup-checklist">
+                  <div class="checklist-header">
+                    <span class="checklist-title">Чек-лист перед вылетом</span>
+                    <span class="checklist-counter">{{ checkedCount }} из {{ demoChecklist.length }} собрано</span>
+                  </div>
+
+                  <progress :value="checkedCount" :max="demoChecklist.length" aria-label="Готовность к вылету" />
+                  <div class="checklist-items">
+                    <label
+                      v-for="item in demoChecklist"
+                      :key="item.id"
+                      class="check-row"
+                      :class="{ 'is-checked': item.checked }"
+                    >
+                      <input
+                        v-model="item.checked"
+                        type="checkbox"
+                        class="check-input"
+                      >
+                      <span class="check-box-custom">
+                        <Icon v-if="item.checked" ssr icon="mdi:check" />
+                      </span>
+                      <span class="check-text">{{ item.text }}</span>
+                    </label>
+                  </div>
+
+                  <div class="checklist-footer-note">
+                    <Icon :ssr="true" icon="mdi:cloud-check-outline" />
+                    <span>Сохранено для офлайн-доступа</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="ui-mockup memories-mockup">
+            <!-- Заголовок дня воспоминаний -->
+            <div class="memories-group-header">
+              <div class="memories-day-chip">
+                <Icon :ssr="true" icon="mdi:calendar-check" />
+                <span>День 3 • 14 сентября</span>
+              </div>
+              <div class="memories-stats-tag">
+                <Icon :ssr="true" icon="mdi:camera" /> 18 фото • 2 заметки
+              </div>
+            </div>
+
+            <!-- Сетка-коллаж из фото разного формата с художественными очерками сцен -->
+            <div class="photo-collage-grid">
+              <!-- Главное фото 1: Пик Орлов на рассвете -->
+              <div class="collage-item collage-hero">
+                <div class="photo-surface photo-bg-mountain">
+                  <!-- Художественный очерк/скетч рассвета в горах -->
+                  <div class="photo-sketch is-mountain">
+                    <svg
+                      class="photo-sketch-svg"
+                      viewBox="0 0 200 188"
+                      preserveAspectRatio="xMidYMid slice"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <defs>
+                        <radialGradient
+                          id="onboarding-sun-glow"
+                          cx="50%"
+                          cy="50%"
+                          r="50%"
+                        >
+                          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95" />
+                          <stop offset="35%" stop-color="#f59e0b" stop-opacity="0.5" />
+                          <stop offset="70%" stop-color="#ea580c" stop-opacity="0.2" />
+                          <stop offset="100%" stop-color="#ea580c" stop-opacity="0" />
+                        </radialGradient>
+                        <linearGradient
+                          id="onboarding-mount-far"
+                          x1="0%"
+                          y1="0%"
+                          x2="0%"
+                          y2="100%"
+                        >
+                          <stop offset="0%" stop-color="#4338ca" stop-opacity="0.55" />
+                          <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.8" />
+                        </linearGradient>
+                        <linearGradient
+                          id="onboarding-mount-near"
+                          x1="0%"
+                          y1="0%"
+                          x2="0%"
+                          y2="100%"
+                        >
+                          <stop offset="0%" stop-color="#312e81" stop-opacity="0.85" />
+                          <stop offset="100%" stop-color="#0f0c29" stop-opacity="0.95" />
+                        </linearGradient>
+                      </defs>
+
+                      <!-- Восходящее солнце -->
+                      <circle
+                        cx="130"
+                        cy="78"
+                        r="32"
+                        fill="url(#onboarding-sun-glow)"
+                      />
+                      <circle
+                        cx="130"
+                        cy="78"
+                        r="11"
+                        fill="#fffbeb"
+                        opacity="0.95"
+                      />
+
+                      <!-- Парящие орлы в утреннем небе -->
+                      <path
+                        d="M48,46 Q54,41 61,45 Q68,41 74,46 Q68,44 61,48 Q54,44 48,46 Z"
+                        fill="rgba(255, 255, 255, 0.75)"
+                      />
+                      <path
+                        d="M78,35 Q82,31 87,34 Q92,31 96,35 Q92,33 87,36 Q82,33 78,35 Z"
+                        fill="rgba(255, 255, 255, 0.55)"
+                      />
+
+                      <!-- Дальний горный хребет -->
+                      <polygon
+                        points="0,126 36,98 75,122 120,84 165,116 200,92 200,188 0,188"
+                        fill="url(#onboarding-mount-far)"
+                      />
+
+                      <!-- Средний горный хребет -->
+                      <polygon
+                        points="0,146 32,125 72,94 114,136 156,106 200,142 200,188 0,188"
+                        fill="url(#onboarding-mount-near)"
+                      />
+
+                      <!-- Главный пик Орлов на переднем плане -->
+                      <polygon
+                        points="20,188 82,72 144,188"
+                        fill="#0f0c29"
+                      />
+                      <!-- Теневая сторона пика -->
+                      <polygon
+                        points="82,72 96,188 144,188"
+                        fill="rgba(0, 0, 0, 0.4)"
+                      />
+                      <!-- Очертание гребня вершины -->
+                      <path
+                        d="M82,72 L96,188"
+                        stroke="rgba(255, 255, 255, 0.3)"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                      />
+                      <!-- Снежная шапка на вершине -->
+                      <polygon
+                        points="82,72 73,92 80,88 85,93 92,87 82,72"
+                        fill="rgba(255, 255, 255, 0.85)"
+                      />
+
+                      <!-- Утренний туман и облака в долине -->
+                      <path
+                        d="M-10,142 Q35,130 80,140 T170,134 T210,142 L210,188 L-10,188 Z"
+                        fill="rgba(255, 255, 255, 0.12)"
+                      />
+                      <path
+                        d="M-10,158 Q45,148 100,156 T195,150 T210,158 L210,188 L-10,188 Z"
+                        fill="rgba(255, 255, 255, 0.18)"
+                      />
+                    </svg>
+                  </div>
+
+                  <div class="photo-tag-top">
+                    <span class="rating-pill">
+                      <Icon :ssr="true" icon="mdi:star" class="star-icon" /> 5.0
+                    </span>
+                  </div>
+                  <div class="photo-caption-bar">
+                    <Icon :ssr="true" icon="mdi:map-marker" />
+                    <span>Пик Орлов • Рассвет в облаках</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Фото 2: Старая кофейня -->
+              <div class="collage-item collage-square">
+                <div class="photo-surface photo-bg-cafe">
+                  <!-- Художественный очерк/скетч кофейни -->
+                  <div class="photo-sketch is-cafe">
+                    <svg
+                      class="photo-sketch-svg"
+                      viewBox="0 0 140 90"
+                      preserveAspectRatio="xMidYMid slice"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <defs>
+                        <radialGradient
+                          id="onboarding-cafe-lamp"
+                          cx="50%"
+                          cy="50%"
+                          r="50%"
+                        >
+                          <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.85" />
+                          <stop offset="50%" stop-color="#ea580c" stop-opacity="0.3" />
+                          <stop offset="100%" stop-color="#ea580c" stop-opacity="0" />
+                        </radialGradient>
+                        <radialGradient
+                          id="onboarding-cup-steam"
+                          cx="50%"
+                          cy="50%"
+                          r="50%"
+                        >
+                          <stop offset="0%" stop-color="#f97316" stop-opacity="0.4" />
+                          <stop offset="100%" stop-color="#7c2d12" stop-opacity="0" />
+                        </radialGradient>
+                      </defs>
+
+                      <!-- Декоративные маркизы кофейни сверху -->
+                      <path
+                        d="M6,0 Q18,14 30,0 Q42,14 54,0 Q66,14 78,0 Q90,14 102,0 Q114,14 126,0 Q138,14 144,0"
+                        fill="none"
+                        stroke="rgba(255, 255, 255, 0.18)"
+                        stroke-width="1.2"
+                      />
+
+                      <!-- Винтажный фонарь кофейни слева -->
+                      <line
+                        x1="22"
+                        y1="0"
+                        x2="22"
+                        y2="24"
+                        stroke="rgba(255, 255, 255, 0.3)"
+                        stroke-width="1"
+                      />
+                      <polygon points="14,28 30,28 26,24 18,24" fill="rgba(251, 191, 36, 0.6)" />
+                      <circle
+                        cx="22"
+                        cy="32"
+                        r="16"
+                        fill="url(#onboarding-cafe-lamp)"
+                      />
+
+                      <!-- Теплое свечение вокруг чашки -->
+                      <circle
+                        cx="92"
+                        cy="46"
+                        r="28"
+                        fill="url(#onboarding-cup-steam)"
+                      />
+
+                      <!-- Блюдце -->
+                      <ellipse
+                        cx="92"
+                        cy="62"
+                        rx="28"
+                        ry="6.5"
+                        fill="rgba(255, 255, 255, 0.15)"
+                        stroke="rgba(255, 255, 255, 0.4)"
+                        stroke-width="1"
+                      />
+
+                      <!-- Чашка кофе -->
+                      <path
+                        d="M74,42 L78,57 C79,61 84,62 92,62 C100,62 105,61 106,57 L110,42 Z"
+                        fill="rgba(255, 255, 255, 0.28)"
+                        stroke="rgba(255, 255, 255, 0.55)"
+                        stroke-width="1"
+                      />
+                      <!-- Ручка чашки -->
+                      <path
+                        d="M109,44 C116,45 116,54 107,55"
+                        fill="none"
+                        stroke="rgba(255, 255, 255, 0.55)"
+                        stroke-width="1.4"
+                        stroke-linecap="round"
+                      />
+                      <!-- Поверхность эспрессо/кофе -->
+                      <ellipse
+                        cx="92"
+                        cy="42"
+                        rx="17"
+                        ry="4"
+                        fill="#3e1a12"
+                        stroke="rgba(251, 191, 36, 0.6)"
+                        stroke-width="0.8"
+                      />
+
+                      <!-- Завитки ароматного пара -->
+                      <path
+                        d="M86,35 Q82,26 87,20 T84,8"
+                        fill="none"
+                        stroke="rgba(255, 255, 255, 0.5)"
+                        stroke-width="1.3"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M93,34 Q97,25 93,17 T96,6"
+                        fill="none"
+                        stroke="rgba(255, 255, 255, 0.65)"
+                        stroke-width="1.3"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M100,36 Q103,28 98,22 T101,11"
+                        fill="none"
+                        stroke="rgba(255, 255, 255, 0.4)"
+                        stroke-width="1.3"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <div class="photo-tag-top">
+                    <span class="photo-time-pill">10:45</span>
+                  </div>
+                  <div class="photo-caption-bar">
+                    <Icon :ssr="true" icon="mdi:map-marker" />
+                    <span>Старая кофейня</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Фото 3: Бухта маяка -->
+              <div class="collage-item collage-square">
+                <div class="photo-surface photo-bg-bay">
+                  <!-- Художественный очерк/скетч бухты и маяка -->
+                  <div class="photo-sketch is-bay">
+                    <svg
+                      class="photo-sketch-svg"
+                      viewBox="0 0 140 90"
+                      preserveAspectRatio="xMidYMid slice"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="onboarding-lighthouse-beam"
+                          x1="100%"
+                          y1="0%"
+                          x2="0%"
+                          y2="80%"
+                        >
+                          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.85" />
+                          <stop offset="35%" stop-color="#38bdf8" stop-opacity="0.35" />
+                          <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+                        </linearGradient>
+                      </defs>
+
+                      <!-- Ночное небо: полумесяц и звезды -->
+                      <path
+                        d="M20,12 A6,6 0 0 0 24,22 A8,8 0 0 1 20,12 Z"
+                        fill="#e0f2fe"
+                        opacity="0.75"
+                      />
+                      <circle
+                        cx="44"
+                        cy="14"
+                        r="1.2"
+                        fill="#fff"
+                        opacity="0.65"
+                      />
+                      <circle
+                        cx="68"
+                        cy="18"
+                        r="0.9"
+                        fill="#fff"
+                        opacity="0.5"
+                      />
+                      <circle
+                        cx="56"
+                        cy="28"
+                        r="0.8"
+                        fill="#fff"
+                        opacity="0.4"
+                      />
+
+                      <!-- Световой луч маяка -->
+                      <polygon
+                        points="114,24 0,34 0,66 114,27"
+                        fill="url(#onboarding-lighthouse-beam)"
+                      />
+
+                      <!-- Скалистый утес справа -->
+                      <polygon
+                        points="100,90 95,58 105,50 118,53 140,48 140,90"
+                        fill="#042f2e"
+                        opacity="0.92"
+                      />
+                      <path
+                        d="M95,58 L105,50 L118,53 L140,48"
+                        fill="none"
+                        stroke="rgba(45, 212, 191, 0.4)"
+                        stroke-width="1"
+                      />
+
+                      <!-- Башня маяка на утесе -->
+                      <rect
+                        x="110"
+                        y="46"
+                        width="13"
+                        height="4"
+                        rx="0.5"
+                        fill="#134e4a"
+                      />
+                      <polygon points="112,46 114,28 119,28 121,46" fill="#f0fdfa" opacity="0.9" />
+                      <polygon points="112.7,40 113.3,34 119.7,34 120.3,40" fill="#0f766e" opacity="0.95" />
+                      <rect
+                        x="111"
+                        y="26"
+                        width="11"
+                        height="2"
+                        fill="#042f2e"
+                      />
+                      <rect
+                        x="113"
+                        y="20"
+                        width="7"
+                        height="6"
+                        fill="#fef08a"
+                        opacity="0.95"
+                      />
+                      <path d="M112,20 Q116.5,14 121,20 Z" fill="#042f2e" />
+                      <line
+                        x1="116.5"
+                        y1="14"
+                        x2="116.5"
+                        y2="11"
+                        stroke="#042f2e"
+                        stroke-width="1"
+                      />
+
+                      <!-- Морские волны бухты -->
+                      <path
+                        d="M6,66 Q20,62 34,66 T62,66 T90,66"
+                        fill="none"
+                        stroke="rgba(56, 189, 248, 0.5)"
+                        stroke-width="1.3"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M16,74 Q30,70 44,74 T72,74 T98,74"
+                        fill="none"
+                        stroke="rgba(45, 212, 191, 0.4)"
+                        stroke-width="1.3"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M8,82 Q24,78 40,82 T72,82 T104,82"
+                        fill="none"
+                        stroke="rgba(56, 189, 248, 0.3)"
+                        stroke-width="1.3"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <div class="photo-tag-top">
+                    <span class="photo-time-pill">19:20</span>
+                  </div>
+                  <div class="photo-caption-bar">
+                    <Icon :ssr="true" icon="mdi:map-marker" />
+                    <span>Бухта маяка</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Текстовые пометки и впечатления дня -->
+            <div class="memories-notes-stream">
+              <div class="memory-note-bubble">
+                <div class="note-quote-icon">
+                  <Icon :ssr="true" icon="mdi:format-quote-open" />
+                </div>
+                <div class="note-body">
+                  <p class="note-text">
+                    «Проснулись в 5 утра, чтобы успеть на скалу к рассвету. Ветер сдувал термос,
+                    но когда туман внизу начал светиться розовым — это было абсолютное счастье.»
+                  </p>
+                  <span class="note-meta">Заметка к точке «Пик Орлов» • 06:45</span>
+                </div>
+              </div>
+
+              <div class="memory-note-bubble is-small">
+                <div class="note-quote-icon">
+                  <Icon :ssr="true" icon="mdi:message-text-outline" />
+                </div>
+                <div class="note-body">
+                  <p class="note-text">
+                    «Обязательно вернуться сюда в октябре, когда деревья станут золотыми!»
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </section>
-    </main>
+      <!-- Финальный блок Call to Action -->
+      <footer class="onboarding-cta" :class="{ arrived: progress === 3 }">
+        <div class="cta-inner">
+          <div class="cta-glow" />
+          <div class="cta-icon-wrapper">
+            <Icon :ssr="true" icon="mdi:map-marker-check" class="cta-compass" />
+          </div>
 
-    <!-- Финальный блок Call to Action -->
-    <footer class="onboarding-cta">
-      <div class="cta-inner">
-        <div class="cta-glow" />
-        <div class="cta-icon-wrapper">
-          <Icon :ssr="true" icon="mdi:compass-rose" class="cta-compass" />
-        </div>
+          <h2 class="cta-title">
+            Куда отправимся?
+          </h2>
 
-        <h2 class="cta-title">
-          Готов превратить мысли в настоящее приключение?
-        </h2>
+          <p class="cta-subtitle">
+            Создай поездку с нуля или импортируй готовые заметки.
+          </p>
 
-        <p class="cta-subtitle">
-          Будь то спонтанная вылазка на выходные в соседний город или долгожданное большое путешествие мечты.
-          Начни с чистого листа или импортируй готовые заметки.
-        </p>
-
-        <div class="cta-actions">
-          <a
-            v-if="props.standalone"
-            :href="AppRoutePaths.Trip.List"
-            class="kit-btn kit-btn--solid kit-btn--color-primary kit-btn--size-lg cta-primary-btn"
-            @click="completeOnboarding"
-          >
-            <span class="kit-btn-content">
+          <div class="cta-actions">
+            <a
+              v-if="props.standalone"
+              :href="AppRoutePaths.Trip.List"
+              class="kit-btn kit-btn--solid kit-btn--color-primary kit-btn--size-lg cta-primary-btn"
+              @click="completeOnboarding"
+            >
+              <span class="kit-btn-content">
+                <Icon :ssr="true" icon="mdi:plus-circle-outline" />
+                <span>Начать планировать</span>
+              </span>
+            </a>
+            <KitBtn
+              v-else
+              variant="solid"
+              color="primary"
+              size="lg"
+              class="cta-primary-btn"
+              @click="handleStartPlanning"
+            >
               <Icon :ssr="true" icon="mdi:plus-circle-outline" />
               <span>Начать планировать</span>
-            </span>
-          </a>
-          <KitBtn
-            v-else
-            variant="solid"
-            color="primary"
-            size="lg"
-            class="cta-primary-btn"
-            @click="handleStartPlanning"
-          >
-            <Icon :ssr="true" icon="mdi:plus-circle-outline" />
-            <span>Начать планировать</span>
-          </KitBtn>
+            </KitBtn>
 
-          <a
-            v-if="props.standalone"
-            :href="AppRoutePaths.About"
-            class="kit-btn kit-btn--outlined kit-btn--color-secondary kit-btn--size-lg cta-secondary-btn"
-            @click="completeOnboarding"
-          >
-            <span class="kit-btn-content">
+            <a
+              v-if="props.standalone"
+              :href="AppRoutePaths.About"
+              class="kit-btn kit-btn--outlined kit-btn--color-secondary kit-btn--size-lg cta-secondary-btn"
+              @click="completeOnboarding"
+            >
+              <span class="kit-btn-content">
+                <Icon :ssr="true" icon="mdi:information-outline" />
+                <span>О проекте TripScheduler</span>
+              </span>
+            </a>
+            <KitBtn
+              v-else
+              variant="outlined"
+              color="secondary"
+              size="lg"
+              class="cta-secondary-btn"
+              @click="handleGoToAbout"
+            >
               <Icon :ssr="true" icon="mdi:information-outline" />
               <span>О проекте TripScheduler</span>
-            </span>
-          </a>
-          <KitBtn
-            v-else
-            variant="outlined"
-            color="secondary"
-            size="lg"
-            class="cta-secondary-btn"
-            @click="handleGoToAbout"
-          >
-            <Icon :ssr="true" icon="mdi:information-outline" />
-            <span>О проекте TripScheduler</span>
-          </KitBtn>
-        </div>
+            </KitBtn>
+          </div>
 
-        <button
-          class="cta-skip-link"
-          type="button"
-          @click="handleClose"
-        >
-          Понятно, перейти к приложению
-        </button>
-      </div>
-    </footer>
+          <button
+            class="cta-skip-link"
+            type="button"
+            @click="handleClose"
+          >
+            Понятно, перейти к приложению
+          </button>
+        </div>
+      </footer>
+    </main>
   </div>
 </template>
 
 <style scoped lang="scss">
 .onboarding-container {
-  position: relative;
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: calc(60px + var(--safe-area-inset-top, 0px)) 24px calc(80px + var(--safe-area-inset-bottom, 0px));
-  color: var(--fg-primary-color);
-  font-family: inherit;
+  --ink: var(--fg-primary-color);
+  --accent: var(--fg-accent-color);
+  --wash: color-mix(in srgb, var(--accent) 15%, transparent);
+  background: var(--bg-primary-color);
+  color: var(--ink);
+  overflow: clip;
+  padding-bottom: calc(80px + var(--safe-area-inset-bottom, 0px));
 
-  @media (max-width: 768px) {
-    padding: calc(56px + var(--safe-area-inset-top, 0px)) 16px calc(60px + var(--safe-area-inset-bottom, 0px));
+  h1,
+  h2,
+  p {
+    margin: 0;
   }
-
-  @media (max-width: 480px) {
-    padding: calc(52px + var(--safe-area-inset-top, 0px)) 12px calc(48px + var(--safe-area-inset-bottom, 0px));
+  button {
+    cursor: pointer;
   }
 }
 
 .skip-btn {
   position: fixed;
-  top: calc(24px + var(--safe-area-inset-top, 0px));
-  right: calc(24px + var(--safe-area-inset-right, 0px));
-  z-index: 100;
+  top: calc(22px + var(--safe-area-inset-top, 0px));
+  right: 4%;
+  z-index: 15;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  background-color: rgba(var(--bg-primary-color-rgb), 0.85);
+  padding: 10px 16px;
+  border-radius: 30px;
   border: 1px solid var(--border-primary-color);
-  border-radius: 9999px;
+  background: var(--bg-primary-color);
   color: var(--fg-secondary-color);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all 0.2s ease;
-
   &:hover {
-    color: var(--fg-primary-color);
-    border-color: var(--fg-accent-color);
-    background-color: rgba(var(--bg-secondary-color-rgb), 0.95);
-    transform: translateY(-1px);
-  }
-
-  .close-icon {
-    font-size: 1.1rem;
-  }
-
-  @media (max-width: 600px) {
-    top: calc(16px + var(--safe-area-inset-top, 0px));
-    right: calc(16px + var(--safe-area-inset-right, 0px));
-    padding: 6px 12px;
+    color: var(--accent);
   }
 }
 
-// Hero section
 .hero-section {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  background: radial-gradient(ellipse at 75% 48%, var(--wash), transparent 56%);
+  overflow: hidden;
+}
+
+.hero-inner,
+.timeline-stream {
+  position: relative;
+  width: min(89%, 1240px);
+  margin: auto;
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: 53% 47%;
   align-items: center;
-  text-align: center;
-  padding: 20px 0 60px;
+  min-height: clamp(620px, 85svh, 960px);
+  padding-block: 96px 54px;
 }
 
-.logo-area {
+.wordmark {
+  position: absolute;
+  top: calc(24px + var(--safe-area-inset-top, 0px));
   display: flex;
-  justify-content: center;
-  width: 100%;
-  margin-bottom: 24px;
-}
-
-.hero-badge {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  background-color: rgba(255, 136, 86, 0.12);
-  border: 1px solid rgba(255, 136, 86, 0.3);
-  border-radius: 9999px;
-  color: var(--fg-accent-color);
-  font-size: 0.875rem;
-  font-weight: 600;
-  margin-bottom: 20px;
-
-  .badge-sparkle {
-    font-size: 1rem;
-  }
-}
-
-.hero-title {
-  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  gap: 9px;
+  font-size: 22px;
+  letter-spacing: -0.04em;
   font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  color: var(--fg-primary-color);
-  margin-bottom: 20px;
-  max-width: 900px;
+  svg {
+    font-size: 36px;
+    color: var(--accent);
+  }
 }
 
-.hero-description {
-  font-size: clamp(1rem, 1.8vw, 1.2rem);
-  line-height: 1.65;
+.hero-copy {
+  position: relative;
+  z-index: 1;
+
+  h1 {
+    font-size: clamp(42px, 5vw, 68px);
+    line-height: 1.07;
+    letter-spacing: -0.055em;
+    font-weight: 800;
+  }
+  em {
+    display: block;
+    color: var(--accent);
+    font-style: normal;
+  }
+  p {
+    max-width: 430px;
+    margin: 26px 0 32px;
+  }
+  .launch {
+    border-radius: 40px;
+    padding: 0 26px;
+    min-height: 54px;
+  }
+}
+
+.hero-copy p,
+.step-content p {
   color: var(--fg-secondary-color);
-  max-width: 760px;
-  margin-bottom: 36px;
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.6;
 }
 
-// Навигационные чипы этапов
+.planet {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+
+  .globe {
+    width: 120%;
+    left: 50%;
+    top: 50%;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 4% -5%;
+    border: 1px dashed color-mix(in srgb, var(--accent) 32%, transparent);
+    border-radius: 50%;
+  }
+  .flyby {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    offset-path: ellipse(55% 46% at center);
+    offset-rotate: auto 45deg;
+    color: var(--accent);
+    font-size: 32px;
+    filter: drop-shadow(0 3px 6px var(--wash));
+  }
+}
+
 .stages-nav {
+  position: sticky;
+  top: var(--safe-area-inset-top, 0px);
+  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  max-width: 880px;
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    max-width: 360px;
-    margin: 0 auto;
-    gap: 8px;
-  }
-}
-
-.stage-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
-  background-color: rgba(var(--bg-secondary-color-rgb), 0.6);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: 9999px;
-  color: var(--fg-secondary-color);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  .stage-num {
-    font-family: var(--font-mono, monospace);
-    font-weight: 700;
-    font-size: 0.75rem;
-    opacity: 0.7;
-  }
-
-  .stage-icon {
-    font-size: 1.1rem;
-    flex-shrink: 0;
-  }
-
-  .stage-text {
-    white-space: nowrap;
-  }
-
-  &:hover {
-    color: var(--fg-primary-color);
-    border-color: var(--fg-accent-color);
-    background-color: rgba(var(--bg-secondary-color-rgb), 0.9);
-  }
-
-  &.is-active {
-    color: var(--fg-accent-color);
-    border-color: var(--fg-accent-color);
-    background-color: rgba(255, 136, 86, 0.1);
-  }
-
-  @media (max-width: 600px) {
-    width: 100%;
-    box-sizing: border-box;
-    justify-content: flex-start;
-    padding: 10px 16px;
-    font-size: 0.85rem;
-
-    .stage-text {
-      flex: 1;
-      text-align: left;
+  gap: 3vw;
+  border-block: 1px solid var(--border-secondary-color);
+  background: rgba(var(--bg-primary-color-rgb), 0.9);
+  backdrop-filter: blur(20px);
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg-secondary-color);
+    min-height: 80px;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    &:hover,
+    &[aria-current] {
+      color: var(--accent);
+      border-color: currentColor;
     }
   }
-}
-
-// Стрим шагов
-.timeline-stream {
-  display: flex;
-  flex-direction: column;
-  gap: 64px;
-  margin-top: 20px;
-
-  @media (max-width: 768px) {
-    gap: 48px;
-    margin-top: 16px;
+  span {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font: 600 13px monospace;
+    background: var(--bg-secondary-color);
+  }
+  .passed span {
+    color: var(--fg-inverted-color);
+    background: var(--accent);
   }
 }
 
+.timeline-stream {
+  padding: 0 0 0 100px;
+}
 .step-card {
   position: relative;
-  display: flex;
-  gap: 32px;
-  scroll-margin-top: 100px;
-
-  @media (max-width: 900px) {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  @media (max-width: 768px) {
-    gap: 20px;
-    padding-bottom: 48px;
-    border-bottom: 1px solid var(--border-secondary-color);
-
-    &:last-child {
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-  }
-}
-
-.step-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  width: 84px;
-
-  @media (max-width: 900px) {
-    flex-direction: row;
-    width: 100%;
-    align-items: center;
-    gap: 12px;
-  }
-}
-
-// Исправление переполнения текста на бейджиках
-.step-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 76px;
-  width: fit-content;
-  padding: 10px 14px;
-  border-radius: 18px;
-  background-color: rgba(var(--bg-secondary-color-rgb), 0.85);
-  border: 1px solid var(--border-primary-color);
-  box-shadow: var(--s-md);
-  text-align: center;
-  z-index: 2;
-
-  .badge-num {
-    font-size: 1.35rem;
-    font-weight: 800;
-    line-height: 1;
-    font-family: var(--font-mono, monospace);
-  }
-
-  .badge-tag {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.8;
-    margin-top: 4px;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 900px) {
-    flex-direction: row;
-    gap: 8px;
-    padding: 6px 14px;
-    border-radius: 9999px;
-
-    .badge-num {
-      font-size: 0.95rem;
-    }
-
-    .badge-tag {
-      margin-top: 0;
-    }
-  }
-}
-
-.step-connector {
-  flex: 1;
-  width: 2px;
-  margin-top: 16px;
-  background: linear-gradient(180deg, var(--border-primary-color) 0%, transparent 100%);
-
-  @media (max-width: 900px) {
-    display: none;
-  }
-}
-
-.step--orange .badge-num {
-  color: #ff8856;
-}
-.step--emerald .badge-num {
-  color: #27ae60;
-}
-.step--purple .badge-num {
-  color: #e879f9;
-}
-
-.step-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 36px;
-  flex: 1;
-  padding: 32px;
-  background-color: rgba(var(--bg-primary-color-rgb), 0.5);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-l, 20px);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--s-lg);
-  transition: border-color 0.3s ease;
-
-  &:hover {
-    border-color: rgba(var(--border-primary-color-rgb), 0.6);
-  }
-
-  @media (max-width: 1024px) {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    padding: 24px;
-  }
-
-  @media (max-width: 768px) {
-    padding: 0;
-    gap: 24px;
-    background: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-
-    &:hover {
-      border-color: transparent;
-    }
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: 6%;
+  padding: clamp(72px, 10vh, 128px) 0;
+  min-height: 78svh;
+  scroll-margin-top: 74px;
+  border-bottom: 1px solid var(--border-secondary-color);
+  > * {
+    min-width: 0;
   }
 }
 
 .step-content {
-  display: flex;
-  flex-direction: column;
+  h2 {
+    font-size: clamp(36px, 3.8vw, 56px);
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+    margin: 20px 0;
+  }
 }
 
 .step-kicker {
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--fg-accent-color);
-  margin-bottom: 8px;
-}
-
-.step-title {
-  font-size: clamp(1.4rem, 2.5vw, 1.85rem);
-  font-weight: 700;
-  line-height: 1.25;
-  margin-bottom: 16px;
-  color: var(--fg-primary-color);
-}
-
-.step-narrative {
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--fg-secondary-color);
-  margin-bottom: 14px;
-
-  strong {
-    color: var(--fg-primary-color);
-  }
-}
-
-.features-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 16px;
-  list-style: none;
-  padding: 0;
-}
-
-.feature-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.feature-icon-wrapper {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background-color: rgba(var(--bg-secondary-color-rgb), 0.8);
-  border: 1px solid var(--border-primary-color);
-  flex-shrink: 0;
-  color: var(--fg-accent-color);
-}
-
-.feature-icon {
-  font-size: 1.25rem;
-}
-
-.feature-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.925rem;
-  line-height: 1.5;
-
-  strong {
-    color: var(--fg-primary-color);
-    font-weight: 600;
-  }
-
+  gap: 18px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 13px;
+  font-weight: 700;
   span {
+    font-size: 92px;
+    line-height: 1;
+    letter-spacing: -0.08em;
+    opacity: 0.24;
+  }
+}
+
+.step-visual {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  perspective: 1100px;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    background: radial-gradient(ellipse, var(--wash) 32%, transparent 70%);
+  }
+  .ui-mockup {
+    position: relative;
+    border-radius: 24px;
+    background: rgba(var(--bg-primary-color-rgb), 0.92);
+    box-shadow:
+      0 22px 65px var(--wash),
+      var(--s-m);
+  }
+}
+
+.luggage-tag {
+  position: absolute;
+  top: -34px;
+  right: 14px;
+  transform: rotate(5deg);
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--fg-inverted-color);
+  padding: 8px 18px 16px;
+  font: bold 13px monospace;
+  text-transform: uppercase;
+  &::before {
+    content: '○  ';
+  }
+}
+
+.transport-item-card {
+  &::after {
+    content: '';
+    height: 24px;
+    width: 100%;
+    opacity: 0.55;
+    background: repeating-linear-gradient(
+      90deg,
+      currentColor 0 1px,
+      transparent 1px 3px,
+      currentColor 3px 6px,
+      transparent 6px 8px,
+      currentColor 8px 10px,
+      transparent 10px 15px
+    );
+  }
+  .track-plane-icon svg {
+    transform: rotate(45deg);
+  }
+  .transport-meta-row {
+    border-top: 1px dashed var(--border-primary-color);
+  }
+}
+
+.mockup-checklist progress {
+  accent-color: var(--accent);
+  width: 100%;
+  height: 8px;
+}
+.check-row:focus-within {
+  outline: 2px solid var(--accent);
+}
+.org-mockup {
+  touch-action: pan-y;
+}
+.onboarding-container .onboarding-cta {
+  border-radius: 44px 16px;
+  background: radial-gradient(ellipse at top, var(--wash), transparent 85%);
+  .cta-title {
+    margin: 12px 0;
+    font-size: clamp(32px, 5vw, 62px);
+    letter-spacing: -0.05em;
+  }
+  .cta-subtitle {
+    margin-bottom: 28px;
+  }
+  .cta-icon-wrapper {
+    border-radius: 50%;
+    border: 2px dashed var(--accent);
+  }
+  .cta-skip-link {
     color: var(--fg-secondary-color);
   }
 }
 
-// Визуальные макеты UI (интерактивные карточки)
-.step-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+@media (min-width: 801px) {
+  #section-org {
+    grid-template-columns: 1.1fr 1fr;
+    .step-visual {
+      order: -1;
+    }
+  }
 }
 
+@media (min-width: 801px) and (max-width: 1100px) {
+  .stages-nav {
+    justify-content: flex-start;
+    padding-left: 4%;
+  }
+  .org-tab-btn svg {
+    display: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .hero-inner {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: center;
+    text-align: center;
+    padding: calc(74px + var(--safe-area-inset-top, 0px)) 0 32px;
+    min-height: 0;
+  }
+  .wordmark {
+    left: 0;
+    top: calc(18px + var(--safe-area-inset-top, 0px));
+    font-size: 17px;
+    gap: 4px;
+    svg {
+      font-size: 28px;
+    }
+  }
+  .skip-btn {
+    top: calc(14px + var(--safe-area-inset-top, 0px));
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .planet {
+    width: min(75vw, 37svh);
+    margin-bottom: 18px;
+  }
+  .hero-copy {
+    h1 {
+      font-size: clamp(33px, 9.6vw, 51px);
+    }
+    p {
+      margin: 16px auto 22px;
+      font-size: 16px;
+    }
+  }
+  .stages-nav {
+    justify-content: flex-start;
+    padding-left: 4%;
+    gap: 3vw;
+    button {
+      font-size: 0;
+      gap: 0;
+      min-height: 55px;
+    }
+    span {
+      width: 34px;
+    }
+  }
+  .timeline-stream {
+    width: 97%;
+    padding: 0 12px 0 38px;
+  }
+  .step-card {
+    display: flex;
+    flex-direction: column;
+    gap: 70px;
+    padding: 42px 0;
+    min-height: 0;
+  }
+  .step-kicker span {
+    font-size: 54px;
+  }
+  .step-content h2 {
+    font-size: 30px;
+    margin: 12px 0;
+  }
+  .step-content p {
+    font-size: 16px;
+  }
+  .org-tab-btn svg {
+    display: none;
+  }
+  .org-mockup .org-tab-btn {
+    min-height: 38px;
+  }
+  .onboarding-container .onboarding-cta {
+    padding: 24px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > * {
+    animation: rise 0.75s both;
+  }
+  .hero-copy p {
+    animation-delay: 0.14s;
+  }
+  .hero-copy .launch {
+    animation-delay: 0.26s;
+  }
+  .flyby {
+    animation: orbit 26s linear -15s infinite;
+  }
+  .step-visual .ui-mockup {
+    transition: transform 0.45s ease-out;
+  }
+  .step-visual:hover .ui-mockup {
+    transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+  }
+  .current .step-kicker span {
+    animation: pulse 1.6s ease-out;
+  }
+  .visited {
+    .mockup-event-item,
+    .map-pin,
+    .transport-item-card,
+    .collage-item {
+      animation: rise 0.65s backwards;
+    }
+    .mockup-event-item:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .mockup-event-item:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+    .pin-peak {
+      animation-delay: 1.15s;
+    }
+    .hike-track {
+      animation: draw 1s 0.25s backwards;
+      stroke-dasharray: 1;
+    }
+    .collage-item {
+      animation-name: collect;
+    }
+    .collage-item:nth-child(2) {
+      animation-delay: 0.12s;
+    }
+    .collage-item:nth-child(3) {
+      animation-delay: 0.24s;
+    }
+  }
+  .finance-progress-bar {
+    transform-origin: left;
+    animation: fill-bar 0.65s;
+  }
+  .arrived .cta-icon-wrapper {
+    animation: stamp 0.55s both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+@keyframes orbit {
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.8;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes collect {
+  from {
+    opacity: 0;
+    translate: 25% -15%;
+    rotate: 12deg;
+  }
+}
+@keyframes fill-bar {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.65;
+    rotate: -30deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visited .map-pin .pin-radar {
+    animation: none;
+  }
+}
 .ui-mockup {
   width: 100%;
   max-width: 480px;
@@ -1693,7 +1616,7 @@ function handleClose() {
     display: inline-block;
     padding: 3px 10px;
     border-radius: 9999px;
-    background-color: rgba(255, 136, 86, 0.15);
+    background-color: rgba(var(--fg-accent-color-rgb), 0.15);
     color: #ff8856;
     font-size: 0.75rem;
     font-weight: 700;
@@ -1769,8 +1692,8 @@ function handleClose() {
     padding: 10px 12px;
 
     &.is-accent {
-      border-color: rgba(255, 136, 86, 0.4);
-      background-color: rgba(255, 136, 86, 0.08);
+      border-color: rgba(var(--fg-accent-color-rgb), 0.4);
+      background-color: rgba(var(--fg-accent-color-rgb), 0.08);
     }
   }
 
@@ -1975,7 +1898,7 @@ function handleClose() {
 
     .peak-icon {
       font-size: 1.25rem;
-      filter: drop-shadow(0 2px 6px rgba(255, 136, 86, 0.6));
+      filter: drop-shadow(0 2px 6px rgba(var(--fg-accent-color-rgb), 0.6));
     }
 
     .pin-radar {
@@ -1985,7 +1908,7 @@ function handleClose() {
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background-color: rgba(255, 136, 86, 0.35);
+      background-color: rgba(var(--fg-accent-color-rgb), 0.35);
       animation: pinRadar 2s infinite ease-out;
     }
   }
@@ -2081,7 +2004,7 @@ function handleClose() {
 
   &.is-active {
     background-color: rgba(var(--bg-secondary-color-rgb), 0.95);
-    color: #27ae60;
+    color: var(--fg-accent-color);
     box-shadow: var(--s-sm);
   }
 
@@ -2137,7 +2060,7 @@ function handleClose() {
   .booking-type-badge {
     font-size: 0.65rem;
     font-weight: 700;
-    color: #27ae60;
+    color: var(--fg-accent-color);
     text-transform: uppercase;
   }
 
@@ -2160,7 +2083,7 @@ function handleClose() {
     padding: 2px 8px;
     border-radius: 9999px;
     background-color: rgba(39, 174, 96, 0.15);
-    color: #27ae60;
+    color: var(--fg-accent-color);
   }
 }
 
@@ -2181,7 +2104,7 @@ function handleClose() {
   }
 
   .booking-doc-link {
-    color: #27ae60;
+    color: var(--fg-accent-color);
   }
 }
 
@@ -2413,7 +2336,7 @@ function handleClose() {
       color: var(--fg-primary-color);
 
       &.is-remain {
-        color: #27ae60;
+        color: var(--fg-accent-color);
       }
     }
   }
@@ -2437,10 +2360,10 @@ function handleClose() {
       background-color: #ff8856;
     }
     &.is-food {
-      background-color: #27ae60;
+      background-color: var(--fg-accent-color);
     }
     &.is-fun {
-      background-color: #e879f9;
+      background-color: var(--fg-accent-color);
     }
   }
 }
@@ -2469,10 +2392,10 @@ function handleClose() {
       background-color: #ff8856;
     }
     &.is-food {
-      background-color: #27ae60;
+      background-color: var(--fg-accent-color);
     }
     &.is-fun {
-      background-color: #e879f9;
+      background-color: var(--fg-accent-color);
     }
   }
 
@@ -2511,7 +2434,7 @@ function handleClose() {
 
   .checklist-counter {
     font-size: 0.7rem;
-    color: #27ae60;
+    color: var(--fg-accent-color);
     font-family: var(--font-mono, monospace);
   }
 }
@@ -2557,8 +2480,8 @@ function handleClose() {
     text-decoration: line-through;
 
     .check-box-custom {
-      background-color: #27ae60;
-      border-color: #27ae60;
+      background-color: var(--fg-accent-color);
+      border-color: var(--fg-accent-color);
     }
   }
 
@@ -2572,7 +2495,7 @@ function handleClose() {
   align-items: center;
   gap: 6px;
   font-size: 0.68rem;
-  color: #27ae60;
+  color: var(--fg-accent-color);
   border-top: 1px dashed var(--border-secondary-color);
   padding-top: 6px;
   margin-top: 4px;
@@ -2611,7 +2534,7 @@ function handleClose() {
     align-items: center;
     gap: 4px;
     font-size: 0.75rem;
-    color: #e879f9;
+    color: var(--fg-accent-color);
     font-weight: 600;
     white-space: nowrap;
     flex-shrink: 0;
@@ -2773,7 +2696,7 @@ function handleClose() {
   align-items: flex-start;
   gap: 10px;
   background-color: rgba(var(--bg-primary-color-rgb), 0.75);
-  border: 1px solid rgba(232, 121, 249, 0.25);
+  border: 1px solid rgba(var(--fg-accent-color-rgb), 0.25);
   border-radius: 10px;
   padding: 10px 12px;
 
@@ -2793,7 +2716,7 @@ function handleClose() {
   }
 
   .note-quote-icon {
-    color: #e879f9;
+    color: var(--fg-accent-color);
     font-size: 1.1rem;
     flex-shrink: 0;
     margin-top: 2px;
@@ -2825,7 +2748,7 @@ function handleClose() {
   position: relative;
   margin-top: 80px;
   border-radius: 24px;
-  border: 1px solid rgba(255, 136, 86, 0.35);
+  border: 1px solid rgba(var(--fg-accent-color-rgb), 0.35);
   background: linear-gradient(
     180deg,
     rgba(var(--bg-secondary-color-rgb), 0.85) 0%,
@@ -2859,7 +2782,7 @@ function handleClose() {
   transform: translateX(-50%);
   width: 400px;
   height: 200px;
-  background: radial-gradient(circle, rgba(255, 136, 86, 0.25) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--fg-accent-color-rgb), 0.25) 0%, transparent 70%);
   pointer-events: none;
   z-index: 1;
 }
@@ -2871,8 +2794,8 @@ function handleClose() {
   width: 64px;
   height: 64px;
   border-radius: 20px;
-  background-color: rgba(255, 136, 86, 0.15);
-  border: 1px solid rgba(255, 136, 86, 0.4);
+  background-color: rgba(var(--fg-accent-color-rgb), 0.15);
+  border: 1px solid rgba(var(--fg-accent-color-rgb), 0.4);
   color: var(--fg-accent-color);
   font-size: 2rem;
   margin-bottom: 20px;

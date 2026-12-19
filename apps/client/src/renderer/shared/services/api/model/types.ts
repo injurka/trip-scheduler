@@ -312,6 +312,7 @@ export interface IAiTripRepository {
 export interface ITripRepository {
   getAll: (filters?: TripListFilters) => Promise<Trip[]>
   getById: (id: string) => Promise<Trip | null>
+  sectionSummary: (tripId: string) => Promise<RouterOutput['trip']['sectionSummary']>
   getByIdWithDays: (id: string) => Promise<TripWithDays | null>
   getOrCreateShareSlug: (tripId: string) => Promise<string>
   isShareSlugAvailable: (tripId: string, slug: string) => Promise<boolean>

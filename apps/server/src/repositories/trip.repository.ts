@@ -3,12 +3,12 @@ import type { users } from '../../db/schema'
 import type { GeoPlaceRef, TripCityRef } from '~/modules/geo/geo.schemas'
 import type { CreateTripInputSchema, ListTripsInputSchema, UpdateTripInputSchema } from '~/modules/trip/trip.schemas'
 import { randomBytes } from 'node:crypto'
-import { and, asc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { geoRepository } from '~/repositories/geo.repository'
 import { db } from '../../db'
-import { activities, days, tripGeoPlaces, tripParticipants, trips, tripSections } from '../../db/schema'
+import { activities, days, memories, tripGeoPlaces, tripImages, tripNotes, tripParticipants, trips, tripSections } from '../../db/schema'
 
 const RU_TO_EN_MAP: Record<string, string> = {
   а: 'a',
@@ -133,6 +133,23 @@ async function hydrateTripCities<T extends { id: string }>(items: T[]) {
 }
 
 export const tripRepository = {
+  async sectionSummary(tripId: string) {
+    return measureDbQuery('trips', 'select', async () => {
+      const media = and(eq(memories.tripId, tripId), isNotNull(memories.imageId))
+      const notes = and(eq(tripNotes.tripId, tripId), ne(tripNotes.type, 'folder'))
+      const [[mediaRow], previews, [noteRow], [latest]] = await Promise.all([
+        db.select({ total: count() }).from(memories).where(media),
+        db.select({ src: sql<string>`${tripImages.variants}->>'small'` }).from(memories).innerJoin(tripImages, eq(memories.imageId, tripImages.id)).where(and(media, eq(tripImages.tripId, tripId), eq(tripImages.mediaType, 'image'), sql`${tripImages.variants}->>'small' is not null`)).orderBy(desc(memories.createdAt)).limit(4),
+        db.select({ total: count() }).from(tripNotes).where(notes),
+        db.select({ title: tripNotes.title }).from(tripNotes).where(notes).orderBy(desc(tripNotes.updatedAt)).limit(1),
+      ])
+      return {
+        memories: { value: mediaRow?.total ?? 0, photos: previews.map(item => item.src), detail: mediaRow?.total ? 'Фото и видео' : 'Пока нет медиа' },
+        notes: { value: noteRow?.total ?? 0, detail: latest?.title || 'Пока нет заметок' },
+      }
+    })
+  },
+
   /**
    * Проверяет, имеет ли пользователь полный доступ к путешествию
    * (является ли он создателем или добавленным участником).

@@ -1,36 +1,62 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { useMouse } from '@vueuse/core'
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { BackgroundParallaxEffects } from '~/components/02.shared/background-parallax-effects'
+import { ReliefMap } from '~/components/02.shared/travel-scene'
 
 const router = useRouter()
-const { x, y } = useMouse({ touch: false })
+const motion = usePreferredReducedMotion()
+const leaving = ref(false)
 
-const cardRef = ref<HTMLElement | null>(null)
-const transformStyle = ref('')
-const isHovering = ref(false)
-const isMobile = ref(false)
+function followPointer(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || motion.value === 'reduce')
+    return
 
-const cardEventListeners = computed(() => {
-  if (isMobile.value) {
-    return {}
-  }
+  const card = event.currentTarget as HTMLElement
+  const rect = card.getBoundingClientRect()
+  const x = (event.clientX - rect.left) / rect.width
+  const y = (event.clientY - rect.top) / rect.height
 
-  return {
-    mouseenter: onMouseEnter,
-    mousemove: onMouseMove,
-    mouseleave: onMouseLeave,
-  }
-})
-
-function detectMobile() {
-  if (typeof window !== 'undefined') {
-    isMobile.value = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0)
-  }
+  card.style.setProperty('--shadow-x', `${(0.5 - x) * 36}px`)
+  card.style.setProperty('--shadow-y', `${(1 - y) * 36}px`)
+  card.style.setProperty('--light-x', `${x * 100}%`)
+  card.style.setProperty('--light-y', `${y * 100}%`)
+  card.style.setProperty('--tilt-x', `${(0.5 - y) * 12}deg`)
+  card.style.setProperty('--tilt-y', `${(x - 0.5) * 12}deg`)
 }
-function goToTrips() {
-  router.push(AppRoutePaths.Trip.List)
+
+function parallax(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || motion.value === 'reduce')
+    return
+
+  const page = event.currentTarget as HTMLElement
+  page.style.setProperty('--dx', `${(event.clientX / window.innerWidth - 0.5) * 38}px`)
+  page.style.setProperty('--dy', `${(event.clientY / window.innerHeight - 0.5) * 38}px`)
+}
+
+async function goToTrips(event: MouseEvent) {
+  if (leaving.value)
+    return
+
+  leaving.value = true
+  const card = event.currentTarget as HTMLElement
+  let departure: Animation | undefined
+
+  try {
+    if (motion.value !== 'reduce') {
+      departure = card.animate([
+        { opacity: 1, scale: 1 },
+        { opacity: 0, scale: 1.1 },
+      ], { duration: 230, easing: 'ease-in', fill: 'forwards' })
+      await departure.finished
+    }
+
+    await router.push(AppRoutePaths.Trip.List)
+  }
+  finally {
+    leaving.value = false
+    departure?.cancel()
+  }
 }
 function goToOnboarding() {
   router.push(AppRoutePaths.Onboarding)
@@ -38,62 +64,27 @@ function goToOnboarding() {
 function goToUsefulLinks() {
   router.push(AppRoutePaths.UsefulLinks)
 }
-function onMouseMove() {
-  if (!cardRef.value || isMobile.value)
-    return
-
-  const rect = cardRef.value.getBoundingClientRect()
-  const mouseX = x.value - rect.left
-  const mouseY = y.value - rect.top
-  const xPercent = mouseX / rect.width
-  const yPercent = mouseY / rect.height
-  const rotateXFactor = (yPercent - 0.5) * 2
-  const rotateYFactor = (xPercent - 0.5) * 2
-
-  const maxRotate = 8
-  const perspective = 1000
-  const rotateX = rotateXFactor * maxRotate * -1
-  const rotateY = rotateYFactor * maxRotate
-
-  transformStyle.value = `perspective(${perspective}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`
-}
-function onMouseEnter() {
-  if (isMobile.value)
-    return
-
-  isHovering.value = true
-}
-function onMouseLeave() {
-  if (isMobile.value)
-    return
-
-  isHovering.value = false
-  transformStyle.value = ''
-}
-
-onMounted(() => {
-  detectMobile()
-})
 </script>
 
 <template>
-  <div class="welcome-page">
-    <BackgroundParallaxEffects
-      v-if="!isMobile"
-      class="particles-background"
-      :quantity="60"
-      :ease="100"
-      :staticity="30"
-    />
+  <div class="welcome-page" @pointermove="parallax">
+    <ReliefMap />
+    <div class="sparkles" aria-hidden="true" />
+    <div class="routes" aria-hidden="true">
+      <div
+        v-for="route in 2"
+        :key="route"
+        class="orbit"
+        :class="{ return: route === 2 }"
+      >
+        <span class="flight"><Icon icon="mdi:airplane" /></span>
+        <i v-for="index in 22" :key="index" class="trail" />
+        <i class="destination" />
+      </div>
+    </div>
 
-    <div
-      ref="cardRef"
-      class="welcome-card"
-      :class="{ 'is-transitioning': !isHovering }"
-      :style="{ transform: transformStyle }"
-      v-on="cardEventListeners"
-      @click="goToTrips"
-    >
+    <div class="welcome-card" @pointermove="followPointer" @click="goToTrips">
+      <div class="card-glint" aria-hidden="true" />
       <div class="card-content">
         <div class="logo-accent">
           <Icon icon="mdi:map-marker-path" />
@@ -157,7 +148,21 @@ onMounted(() => {
   // (.corner-actions), и кнопки уезжали вместе с контентом за нижний край экрана
   animation: fadeInOpacity 0.8s ease-out forwards;
   overflow: hidden;
-  background: linear-gradient(160deg, var(--bg-primary-color) 0%, var(--bg-tertiary-color) 50%);
+  background: var(--bg-primary-color);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -15%;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 32% 32%, color-mix(in srgb, var(--fg-accent-color) 20%, transparent), transparent 43%),
+      radial-gradient(
+        ellipse at 70% 75%,
+        color-mix(in srgb, var(--fg-highlight-color) 16%, transparent),
+        transparent 42%
+      );
+  }
 
   @media (min-width: 1024px) {
     flex-direction: row;
@@ -166,7 +171,13 @@ onMounted(() => {
   }
 }
 
-.particles-background {
+.sparkles {
+  pointer-events: none;
+  color: var(--fg-highlight-color);
+  background:
+    radial-gradient(circle at 20% 30%, currentColor 1.5px, transparent 3px) 0 0 / 317px 237px,
+    radial-gradient(circle at 80% 70%, var(--fg-accent-color) 1px, transparent 2px) 0 0 / 223px 311px;
+  opacity: 0.4;
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -231,7 +242,7 @@ onMounted(() => {
   margin-top: 14px;
   background: none;
   border: none;
-  color: var(--fg-tertiary-color);
+  color: var(--fg-secondary-color);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
@@ -243,37 +254,284 @@ onMounted(() => {
   }
 }
 
-.welcome-card {
-  background-color: rgba(var(--bg-secondary-color-rgb), 0.5);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  z-index: 1;
+@property --route-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 25deg;
 }
 
-@media (hover: none) and (pointer: coarse) {
-  .welcome-card {
-    transform: none !important;
+.routes {
+  position: absolute;
+  width: min(91vw, 1340px);
+  height: min(76vh, 820px);
+  pointer-events: none;
+  color: var(--fg-accent-color);
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--fg-accent-color) 40%, transparent);
+  transform: rotate(-13deg);
+
+  &.return {
+    inset: 2% 3%;
+    transform: rotate(15deg);
+    border-style: dashed;
+    color: var(--fg-highlight-color);
+    border-color: color-mix(in srgb, var(--fg-highlight-color) 34%, transparent);
+
+    --start: -7s;
+    .destination {
+      offset-distance: 68%;
+    }
+  }
+}
+
+.flight,
+.trail,
+.destination {
+  position: absolute;
+  offset-path: ellipse(50% 50% at center);
+}
+
+.destination {
+  offset-distance: 18%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.flight {
+  display: flex;
+  font-size: 30px;
+  filter: drop-shadow(0 0 7px currentColor);
+  // mdi:airplane points diagonally up-right in its viewBox.
+  offset-rotate: auto 45deg;
+}
+
+.trail {
+  width: 7px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 50%;
+
+  @for $i from 1 through 22 {
+    &:nth-child(#{$i + 1}) {
+      --lag: #{0.08s + $i * 0.035s};
+      opacity: #{(23 - $i) * 0.034};
+    }
   }
 }
 
 .welcome-card {
   position: relative;
-  overflow: hidden;
-  border-radius: var(--r-xl);
-  border: 1px solid var(--border-secondary-color);
-  box-shadow: var(--s-xl);
+  flex: none;
+  z-index: 1;
+  background: linear-gradient(125deg, rgba(var(--bg-primary-color-rgb), 0.96), rgba(var(--bg-primary-color-rgb), 0.76));
+  backdrop-filter: blur(20px);
+  border-radius: 56px 20px;
+  box-shadow:
+    inset 0 0 0 6px color-mix(in srgb, var(--bg-primary-color) 14%, transparent),
+    0 24px 70px color-mix(in srgb, var(--fg-accent-color) 15%, transparent),
+    0 4px 12px color-mix(in srgb, var(--fg-primary-color) 7%, transparent);
   max-width: 600px;
   width: 100%;
-  will-change: transform;
-  order: -1;
+  cursor: pointer;
 
-  @media (min-width: 1024px) {
-    order: initial;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 2px;
+    background: conic-gradient(
+      from var(--route-angle),
+      var(--fg-accent-color),
+      color-mix(in srgb, var(--bg-primary-color) 60%, transparent) 6%,
+      color-mix(in srgb, var(--fg-accent-color) 15%, transparent) 30%,
+      var(--fg-highlight-color) 49%,
+      var(--bg-primary-color) 52%,
+      color-mix(in srgb, var(--fg-accent-color) 14%, transparent) 75%,
+      var(--fg-accent-color)
+    );
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+  }
+
+  &::after {
+    inset: -8px;
+    border-radius: 64px 28px;
+    padding: 1px;
+    opacity: 0.65;
+    transition: opacity 0.3s;
+  }
+
+  &:hover::after {
+    opacity: 1;
+    background: radial-gradient(
+      circle at var(--light-x, 50%) var(--light-y, 50%),
+      var(--fg-accent-color),
+      transparent 55%
+    );
   }
 }
 
-.welcome-card.is-transitioning {
-  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+.card-glint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 52% 62% at var(--light-x, 50%) var(--light-y, 50%),
+    color-mix(in srgb, var(--fg-highlight-color) 25%, transparent),
+    color-mix(in srgb, var(--fg-accent-color) 12%, transparent) 42%,
+    transparent
+  );
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .welcome-card {
+    transition:
+      transform 0.42s ease-out,
+      box-shadow 0.3s ease-out;
+
+    .card-glint {
+      transition: opacity 0.3s;
+    }
+
+    &:hover {
+      transition-duration: 0.14s;
+      box-shadow: var(--shadow-x, 0px) var(--shadow-y, 20px) 58px
+        color-mix(in srgb, var(--fg-accent-color) 24%, transparent);
+      transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.025);
+
+      .card-glint {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+@media (max-width: 720px) {
+  .routes {
+    width: 94vw;
+    height: min(91vh, 760px);
+  }
+  .orbit {
+    transform: rotate(-6deg);
+  }
+  .orbit.return {
+    transform: rotate(6deg);
+    inset: 2% 0;
+    --start: -8s;
+  }
+  .flight {
+    font-size: 22px;
+  }
+  .welcome-card {
+    width: calc(100% - 32px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sparkles {
+    transform: translate(var(--dx, 0), var(--dy, 0));
+    transition: transform 0.65s ease-out;
+  }
+  .welcome-page::before {
+    animation: ambient 14s ease-in-out infinite alternate;
+  }
+  .routes {
+    animation: reveal 1.4s ease-out;
+  }
+  .destination {
+    animation: pulse 2.8s ease-in-out infinite alternate;
+  }
+  .flight,
+  .trail {
+    animation: fly 24s linear infinite;
+    animation-delay: calc(var(--start, -1s) + var(--lag, 0s));
+  }
+  .btn :deep(svg) {
+    transition: transform 0.65s ease;
+  }
+  .btn:hover :deep(svg) {
+    transform: rotate(135deg);
+  }
+  .welcome-card::before {
+    animation: trace 9s linear infinite;
+  }
+  .welcome-card::after {
+    animation: trace 13s linear infinite reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail {
+    display: none;
+  }
+  .return .flight {
+    offset-distance: 50%;
+  }
+  .welcome-page,
+  .welcome-card .logo-accent {
+    animation: none;
+  }
+}
+
+@keyframes fly {
+  from {
+    offset-distance: 0%;
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.13);
+  }
+  75% {
+    transform: scale(0.76);
+    filter: opacity(0.65);
+  }
+  to {
+    offset-distance: 100%;
+    transform: scale(1);
+  }
+}
+
+@keyframes ambient {
+  to {
+    transform: translate(8%, -7%) scale(1.1);
+  }
+}
+
+@keyframes reveal {
+  from {
+    clip-path: circle(0%);
+  }
+  to {
+    clip-path: circle(80%);
+  }
+}
+
+@keyframes pulse {
+  to {
+    transform: scale(1.5);
+    opacity: 0.55;
+  }
+}
+
+@keyframes trace {
+  to {
+    --route-angle: 385deg;
+  }
 }
 
 .card-content {
@@ -297,7 +555,7 @@ onMounted(() => {
     margin: 0 0 16px 0;
     line-height: 48px;
     letter-spacing: -1px;
-    background: linear-gradient(90deg, var(--fg-accent-color), #5e72e4);
+    background: linear-gradient(90deg, var(--fg-accent-color), var(--fg-primary-color));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;

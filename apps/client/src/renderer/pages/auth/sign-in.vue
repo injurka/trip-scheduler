@@ -95,12 +95,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <AuthSignLayout :is-loading="isLoading">
-    <template v-if="true" #form>
+  <AuthSignLayout scenic :is-loading="isLoading">
+    <template #form>
       <form class="form" @submit.prevent="submitSignIn">
         <KitInput
           v-model="email"
-          label="Почтовый адрес"
+          label="Электронная почта"
           type="email"
           name="email"
           icon="mdi-email-outline"
@@ -121,6 +121,7 @@ onMounted(() => {
             <button
               type="button"
               class="icon-btn"
+              :aria-label="isPasswordVisible ? 'Скрыть пароль' : 'Показать пароль'"
               @click="isPasswordVisible = !isPasswordVisible"
             >
               <Icon :icon="passwordToggleIcon" />
@@ -136,15 +137,15 @@ onMounted(() => {
           и
           <router-link :to="{ name: AppRouteNames.Privacy }" target="_blank" class="auth-link">
             Политику конфиденциальности
-          </router-link>.
+          </router-link>
         </KitCheckbox>
 
         <KitBtn
           type="submit"
           :disabled="isLoading || !terms"
-          style="width: 100%;"
         >
-          Авторизоваться
+          Войти
+          <Icon icon="mdi:arrow-right" />
         </KitBtn>
       </form>
     </template>
@@ -165,7 +166,13 @@ onMounted(() => {
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+
+  :deep(input) {
+    border-radius: 12px;
+    min-height: 48px;
+    font-size: 16px;
+  }
 
   :deep(.kit-checkbox-wrapper) {
     .kit-checkbox-label {

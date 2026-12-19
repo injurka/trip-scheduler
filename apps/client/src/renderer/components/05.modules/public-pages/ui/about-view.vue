@@ -1,204 +1,351 @@
 <script setup lang="ts">
-import { KitBtn } from '~/components/01.kit/kit-btn'
-import { InteractiveGridPattern } from '~/components/02.shared/interactive-grid-pattern'
+import { Icon } from '@iconify/vue'
+import { RouterLink } from 'vue-router'
+import { FlightGlobe, ReliefMap } from '~/components/02.shared/travel-scene'
 import { AppRoutePaths } from '~/shared/constants/routes'
 
-interface Props {
-  standalone?: boolean
-}
+interface Props { standalone?: boolean }
 
-const props = withDefaults(defineProps<Props>(), { standalone: false })
-const router = props.standalone ? undefined : useRouter()
+defineProps<Props>()
 </script>
 
 <template>
-  <section class="wrapper">
-    <div class="content">
-      <div class="content-info">
-        <h1>О проекте Trip Scheduler</h1>
-        <p>
-          Добро пожаловать! Меня зовут Иван, и этот проект родился из увлечения путешествиями и веб-разработкой. Мне хотелось создать удобный и визуально приятный инструмент для планирования поездок, где все детали — от маршрута до бюджета — были бы собраны в одном месте.
-          <br><br>
-          TripScheduler — это моё видение того, как технологии могут упростить организацию путешествий, сделав этот процесс более творческим и менее рутинным. Проект служит для меня площадкой для экспериментов с новыми технологиями и оттачивания навыков.
-          <br><br>
-          Если вы хотите узнать о технической реализации проекта, предложить улучшения или внести свой вклад, исходный код доступен на
-          <span class="source">
-            <a href="https://github.com/injurka/trip-scheduler" target="_blank" rel="noopener noreferrer">GitHub</a>
-          </span>
-        </p>
+  <main class="about">
+    <ReliefMap />
+    <div class="page">
+      <a v-if="standalone" :href="AppRoutePaths.Root" class="back">
+        <Icon ssr icon="mdi:arrow-left" /> На главную
+      </a>
+      <RouterLink v-else :to="AppRoutePaths.Root" class="back">
+        <Icon ssr icon="mdi:arrow-left" /> На главную
+      </RouterLink>
 
-        <div class="section">
-          <h2>Важно знать</h2>
-          <ul>
-            <li>Проект создан для личного использования и в качестве портфолио.</li>
-            <li>Это не коммерческий продукт, и некоторые функции могут находиться в разработке.</li>
-            <li>Проект постоянно развивается, и я всегда открыт для обратной связи и предложений.</li>
-          </ul>
+      <article class="postcard">
+        <header class="cover">
+          <div class="label">
+            <Icon ssr icon="mdi:map-marker-path" /> О проекте
+          </div>
+          <h1>Trip <span>Scheduler</span></h1>
+          <div class="world" aria-hidden="true">
+            <FlightGlobe />
+            <div class="route">
+              <span><Icon ssr icon="mdi:airplane" /></span>
+            </div>
+          </div>
+        </header>
+
+        <div class="letter">
+          <div class="heading">
+            <h2>Привет, я Иван!</h2>
+            <div class="stamp" aria-hidden="true">
+              <Icon ssr icon="mdi:compass-rose" />
+            </div>
+          </div>
+          <p>
+            Я люблю путешествовать и создавать сайты. Мне хотелось собрать всё для поездки
+            в одном месте, чтобы больше времени оставалось на выбор интересных мест.
+          </p>
+          <p>
+            Так появился Trip Scheduler. Здесь есть карта, план по дням,
+            бронирования и бюджет. А после поездки здесь можно сохранить фотографии и заметки.
+          </p>
+          <hr>
+          <h3>Как развивается проект</h3>
+          <p>
+            Это мой личный некоммерческий проект и часть портфолио.
+            Здесь я пробую новые технологии, поэтому некоторые функции ещё в работе.
+          </p>
+          <p>Код открыт. Буду рад идеям, отзывам и вашим правкам на GitHub.</p>
+          <a
+            class="source"
+            href="https://github.com/injurka/trip-scheduler"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon ssr icon="mdi:github" />
+            Открыть на GitHub
+            <Icon ssr icon="mdi:arrow-top-right" />
+          </a>
         </div>
-      </div>
-
-      <InteractiveGridPattern
-        :squares="[25, 25]"
-        :width="35"
-        :height="35"
-        class="grid-pattern"
-      />
+      </article>
     </div>
-
-    <a v-if="props.standalone" :href="AppRoutePaths.Root" class="back static-back">Вернуться на главную</a>
-    <KitBtn
-      v-else
-      variant="outlined"
-      color="secondary"
-      class="back"
-      @click="router?.push(AppRoutePaths.Root)"
-    >
-      Вернуться на главную
-    </KitBtn>
-  </section>
+  </main>
 </template>
 
 <style scoped lang="scss">
-.grid-pattern {
-  opacity: 0.4;
-  position: absolute;
-  top: 0;
-  left: 0;
+.about {
+  --accent: var(--fg-accent-color);
+  --paper: var(--bg-primary-color);
+  --tint: color-mix(in srgb, var(--accent) 15%, transparent);
+  position: relative;
   width: 100%;
-  height: 100%;
-  z-index: 9;
-
-  transform: skewY(-4deg);
-  mask-image: radial-gradient(circle 500px at center, white, transparent);
-  -webkit-mask-image: radial-gradient(circle 500px at center, white, transparent);
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  color: var(--fg-primary-color);
+  padding: calc(32px + var(--safe-area-inset-top, 0px)) 5% calc(64px + var(--safe-area-inset-bottom, 0px));
+  background: radial-gradient(ellipse at 24% 62%, var(--tint), transparent 60%), var(--paper);
 }
 
-.wrapper {
-  min-height: 100vh;
-  width: 100%;
-  display: flex;
-  justify-content: center;
+.page {
+  position: relative;
+  width: min(100%, 1120px);
+  min-width: 0;
+}
+
+.back,
+.source {
+  display: inline-flex;
   align-items: center;
-  flex-direction: column;
-  padding: 1rem;
-
-  .content {
-    position: relative;
-    max-width: 800px;
-    width: 100%;
-    padding: 2rem;
-    color: var(--fg-primary-color);
-    line-height: 1.7;
-    background-color: rgba(var(--bg-primary-color-rgb), 0.5);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-radius: var(--r-l);
-    border: 1px solid var(--border-secondary-color);
-    box-shadow: var(--s-xl);
-    overflow: hidden;
-
-    &-info {
-      z-index: 10;
-      position: relative;
-    }
-
-    h1 {
-      font-size: 2rem;
-      color: var(--fg-accent-color);
-      margin-bottom: 1rem;
-      border-bottom: 1px solid var(--border-accent-color);
-      padding-bottom: 0.5rem;
-    }
-
-    h2 {
-      font-size: 1.5rem;
-      color: var(--fg-action-color);
-      margin: 1.5rem 0 1rem 0;
-    }
-
-    p {
-      margin: 0.5rem 0;
-      color: var(--fg-secondary-color);
-    }
-
-    ul {
-      padding-left: 1rem;
-      li {
-        margin: 0.5rem 0;
-        font-size: 0.9rem;
-        color: var(--fg-tertiary-color);
-        &::marker {
-          color: var(--border-accent-color);
-        }
-      }
-    }
-
-    .source {
-      white-space: nowrap;
-      display: inline-flex;
-      padding: 2px 8px;
-      align-items: center;
-      gap: 4px;
-      color: var(--fg-secondary-color);
-      background-color: rgba(var(--bg-tertiary-color-rgb), 0.5);
-      border: 1px solid var(--border-secondary-color);
-      border-radius: var(--r-s);
-      transition: all 0.2s ease;
-
-      a {
-        color: var(--fg-secondary-color);
-        text-decoration: none;
-      }
-
-      @include hover {
-        & {
-          color: var(--fg-accent-color);
-          border-color: var(--border-accent-color);
-          box-shadow: 0 0 0 1px var(--border-accent-color);
-        }
-
-        a {
-          color: var(--fg-accent-color);
-        }
-      }
-    }
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 600;
+  svg {
+    font-size: 21px;
   }
-
-  .section {
-    margin-top: 2rem;
-    padding: 1rem 1.5rem;
-    background-color: rgba(var(--bg-tertiary-color-rgb), 0.5);
-    border-left: 3px solid var(--border-accent-color);
-    border-radius: var(--r-m);
-
-    > h2,
-    ul {
-      margin: 0;
-    }
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 5px;
   }
-}
-
-.static-back {
-  color: var(--fg-secondary-color);
-  text-decoration: underline;
 }
 
 .back {
-  z-index: 10;
-  margin-top: 1.5rem;
+  margin-bottom: 16px;
+  color: var(--fg-secondary-color);
+  &:hover {
+    color: var(--accent);
+  }
 }
 
-@include media-down(sm) {
-  .content {
-    padding: 1.5rem;
+.postcard {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  border-radius: 36px;
+  overflow: hidden;
+  border: 1px solid var(--border-secondary-color);
+  background: var(--paper);
+  box-shadow:
+    var(--s-xl),
+    0 25px 95px var(--tint);
+}
 
-    h1 {
-      font-size: 1.75rem;
-    }
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(32px, 4vw, 58px);
+  background: linear-gradient(155deg, var(--tint), transparent 55%), var(--bg-secondary-color);
+  border-right: 1px dashed var(--border-primary-color);
+}
 
-    h2 {
-      font-size: 1.25rem;
-    }
+.label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  svg {
+    font-size: 30px;
+    color: var(--accent);
+  }
+}
+
+h1 {
+  margin: 32px 0 0;
+  font-size: clamp(44px, 5.85vw, 74px);
+  letter-spacing: -0.012em;
+  line-height: 1.08;
+  font-weight: 700;
+  span {
+    display: block;
+    color: var(--accent);
+  }
+}
+
+.world {
+  position: absolute;
+  z-index: -1;
+  width: 116%;
+  aspect-ratio: 1;
+  bottom: -19%;
+  left: -9%;
+  .globe {
+    width: 126%;
+    left: 50%;
+    top: 50%;
+  }
+}
+
+.route {
+  position: absolute;
+  inset: 5% 2%;
+  rotate: -25deg;
+  border: 1px dashed color-mix(in srgb, var(--accent) 48%, transparent);
+  border-radius: 50%;
+  span {
+    display: flex;
+    position: absolute;
+    color: var(--accent);
+    offset-path: ellipse(50% 50% at center);
+    offset-rotate: auto 45deg;
+    offset-distance: 77%;
+    font-size: 32px;
+  }
+}
+
+.letter {
+  padding: clamp(32px, 4vw, 58px);
+  align-self: center;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h2,
+h3 {
+  margin: 0;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+h2 {
+  font-size: clamp(30px, 3.2vw, 46px);
+}
+h3 {
+  font-size: 23px;
+}
+
+.stamp {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  border: 1px dashed;
+  outline: 1px solid;
+  outline-offset: 4px;
+  border-radius: 50%;
+  width: 58px;
+  aspect-ratio: 1;
+  rotate: 18deg;
+  font-size: 40px;
+  flex: none;
+}
+
+p {
+  margin: 16px 0 0;
+  color: var(--fg-secondary-color);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+hr {
+  margin: 26px 0;
+  border: 0;
+  border-top: 1px dashed var(--border-primary-color);
+}
+
+.source {
+  margin-top: 26px;
+  padding: 14px 22px;
+  border-radius: 32px;
+  color: var(--fg-inverted-color);
+  background: var(--accent);
+  box-shadow: 0 8px 26px var(--tint);
+  svg:last-child {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 800px) {
+  .about {
+    padding: calc(10px + var(--safe-area-inset-top, 0px)) 4% calc(32px + var(--safe-area-inset-bottom, 0px));
+  }
+  .back {
+    margin-bottom: 6px;
+  }
+  .postcard {
+    grid-template-columns: 100%;
+    border-radius: 24px;
+  }
+  .cover {
+    padding: 24px;
+    min-height: 218px;
+    border-right: none;
+    border-bottom: 1px dashed var(--border-primary-color);
+  }
+  h1 {
+    font-size: clamp(28px, 9vw, 60px);
+    margin-top: 18px;
+  }
+  .world {
+    width: min(56%, 315px);
+    left: auto;
+    right: -19%;
+    top: 26%;
+  }
+  .letter {
+    padding: 26px 22px;
+  }
+  .stamp {
+    width: 39px;
+    font-size: 26px;
+  }
+  h2 {
+    font-size: clamp(22px, 6.5vw, 32px);
+  }
+  h3 {
+    font-size: 20px;
+  }
+  p {
+    font-size: 16px;
+  }
+  .source {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .postcard {
+    animation: arrive 0.65s ease-out;
+  }
+  .route span {
+    animation: fly 22s linear -16s infinite;
+  }
+  .stamp,
+  .source,
+  .back svg {
+    transition: transform 0.4s ease;
+  }
+  .postcard:hover .stamp {
+    transform: rotate(-35deg);
+  }
+  .source:hover {
+    transform: translateY(-3px);
+  }
+  .back:hover svg {
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes fly {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
   }
 }
 </style>

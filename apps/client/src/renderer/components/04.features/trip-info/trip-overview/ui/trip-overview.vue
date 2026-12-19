@@ -5,6 +5,7 @@ import type { ActivitySectionGeolocation, MapPoint } from '~/components/03.domai
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import type { OfflineDownloadOptions } from '~/shared/store/offline.store'
 import type { Trip, TripSection, TripWeatherPayload } from '~/shared/types/models/trip'
+import type { RouterOutput } from '~/shared/types/trpc'
 import { Icon } from '@iconify/vue'
 import { getErrorMessage } from '@injurka/type-utils'
 import { DropdownMenuItem } from 'reka-ui'
@@ -23,6 +24,7 @@ import { ETripPlanKeys } from '~/components/04.features/trip-info/trip-plan/stor
 import { useRequest, useRequestStatusByPrefix } from '~/plugins/request'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { vRipple } from '~/shared/directives/ripple'
+import { isAppOnline } from '~/shared/lib/connectivity'
 import { isMobileApp } from '~/shared/lib/env'
 import { calculateTripBoundingBox } from '~/shared/lib/tile-calc'
 import { useOfflineStore } from '~/shared/store/offline.store'
@@ -31,6 +33,7 @@ import { TripStatus } from '~/shared/types/models/trip'
 import { exportToMapsMe } from '../lib/mapsme-export'
 import CountdownWidget from './content/countdown-widget.vue'
 import TripMapWidget from './content/map-widget.vue'
+import SectionCard from './content/section-card.vue'
 import StatsWidget from './content/stats-widget.vue'
 import TripFocus from './content/trip-focus.vue'
 import TripStatisticsWidget from './content/trip-statistics-widget.vue'
@@ -49,6 +52,7 @@ interface Props {
   sections: TripSection[]
   days: IDay[]
 }
+type SectionSummary = RouterOutput['trip']['sectionSummary']
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
@@ -91,6 +95,8 @@ const menuActionHandlers: Record<string, () => void | Promise<void>> = {
   update_offline: showOfflineDownloadDialog,
   downloading: openOfflineProgressDialog,
 }
+const sectionSummary = shallowRef<Partial<SectionSummary>>({})
+const loadingSummary = ref(false)
 
 const isEditable = computed(() => canEdit.value && !isViewMode.value)
 const hasExpandableDescription = computed(() => !!props.trip?.descriptionShort && !!props.trip?.description)
@@ -348,6 +354,35 @@ watch([() => props.trip?.id, () => appStore.auth.user?.id], ([tripId, userId]) =
   if (tripId && userId)
     void appStore.notif.checkTripSubscription(tripId)
 }, { immediate: true })
+watch(() => props.sections.find(section => hasSummary(section.type))?.tripId, async (tripId, _, onCleanup) => {
+  let active = true
+  onCleanup(() => {
+    active = false
+  })
+  sectionSummary.value = {}
+  loadingSummary.value = false
+
+  if (!tripId)
+    return
+
+  loadingSummary.value = true
+  const result = isAppOnline()
+    ? await useRequest({
+        key: `overview:sections:${tripId}`,
+        fn: db => db.trips.sectionSummary(tripId),
+      })
+    : null
+
+  if (!active)
+    return
+
+  if (result)
+    sectionSummary.value = result
+  else if (offlineStore.isTripCached(tripId))
+    sectionSummary.value = { notes: loadNotes(tripId), documents: loadDocuments(tripId), memories: loadMemories(tripId) }
+
+  loadingSummary.value = false
+}, { immediate: true })
 
 const isToday = (day: IDay) => day.id === today.value?.id
 function formatTag(tag: string): string {
@@ -364,6 +399,37 @@ function getRussianPlural(count: number, titles: [string, string, string]): stri
 }
 function navigateToDay(dayId: string) {
   router.push({ query: { day: dayId } })
+}
+function loadNotes(tripId: string) {
+  const data = offlineStore.getSavedTripNotes(tripId)
+
+  if (data) {
+    const notes = data.filter(note => note.type !== 'folder').sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+
+    return { value: notes.length, detail: notes[0]?.title || 'Пока нет заметок' }
+  }
+}
+function loadDocuments(tripId: string) {
+  const docs = offlineStore.getSavedTripDocuments(tripId)
+
+  if (docs) {
+    const tickets = docs.filter(doc => doc.metadata.category === 'tickets').length
+
+    return { value: docs.length, detail: tickets ? `Билеты · ${tickets}` : docs[0]?.metadata.title || docs[0]?.originalName || 'Пока нет документов' }
+  }
+}
+function loadMemories(tripId: string) {
+  const data = offlineStore.getSavedTripMemories(tripId)
+
+  if (data) {
+    const media = data.filter(m => m.imageId).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    const photos = media.flatMap(({ image }) => image?.variants?.small && image.mediaType !== 'video' ? [image.variants?.small] : []).slice(0, 4)
+
+    return { value: media.length, photos, detail: media.length ? 'Фото и видео' : 'Пока нет медиа' }
+  }
+}
+function hasSummary(type: string): type is keyof SectionSummary {
+  return type === 'notes' || type === 'documents' || type === 'memories'
 }
 function navigateToSection(sectionId: string) {
   router.push({ query: { section: sectionId } })
@@ -788,20 +854,16 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
           <Icon icon="mdi:file-document-multiple-outline" />
           <span>Разделы</span>
         </h2>
-        <ul v-if="sections.length" class="items-list">
-          <li
+        <div v-if="sections.length" class="section-grid">
+          <SectionCard
             v-for="section in sections"
             :key="section.id"
-            class="list-item section-item"
+            :section="section"
+            :remote="hasSummary(section.type) ? sectionSummary[section.type] : undefined"
+            :loading="hasSummary(section.type) && loadingSummary"
             @click="navigateToSection(section.id)"
-          >
-            <div class="item-main-info">
-              <Icon :icon="section.icon || 'mdi:file-outline'" class="section-icon" />
-              <span class="item-title">{{ section.title }}</span>
-            </div>
-            <Icon icon="mdi:chevron-right" class="chevron-icon" />
-          </li>
-        </ul>
+          />
+        </div>
         <div v-else class="empty-list-placeholder">
           <p>Дополнительные разделы еще не созданы.</p>
         </div>
@@ -1694,9 +1756,23 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
   flex-shrink: 0;
 }
 
-.section-icon {
-  font-size: 1.25rem;
-  color: var(--fg-secondary-color);
+.overview-section {
+  container-type: inline-size;
+}
+
+.section-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  @container (width < 790px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @container (width < 520px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }
 
 .chevron-icon {

@@ -1,6 +1,8 @@
 import type { Context } from 'hono'
 import z from 'zod'
 import { protectedProcedure, publicProcedure } from '~/lib/trpc'
+import { tripRepository } from '~/repositories/trip.repository'
+import { imageService } from '../image/image.service'
 import { editableTripTrack, tripTrackAccess } from '../tracking/trip-track-access'
 import { TripStatisticsSchema } from './trip-statistics.schema'
 import { tripStatisticsService } from './trip-statistics.service'
@@ -40,6 +42,21 @@ function extractShareSlug(inputShareSlug?: string, c?: Context): string | undefi
 }
 
 export const tripProcedures = {
+  sectionSummary: publicProcedure
+    .input(z.object({ tripId: z.string().uuid(), shareSlug: z.string().optional() }))
+    .query(async ({ input, ctx }) => {
+      const { tripId } = input
+      await tripService.getById(tripId, ctx.user, extractShareSlug(input.shareSlug, ctx.c))
+      const [summary, docs] = await Promise.all([
+        tripRepository.sectionSummary(tripId),
+        imageService.listDocuments(tripId, ctx.user?.id, ctx.user?.role),
+      ])
+      const tickets = docs.filter(doc => doc.metadata.category === 'tickets').length
+      return {
+        ...summary,
+        documents: { value: docs.length, detail: tickets ? `Билеты · ${tickets}` : docs[0]?.metadata.title || docs[0]?.originalName || 'Пока нет документов' },
+      }
+    }),
   getStatistics: publicProcedure
     .input(z.object({ tripId: z.string().uuid(), shareSlug: z.string().optional() }))
     .output(TripStatisticsSchema.nullable())

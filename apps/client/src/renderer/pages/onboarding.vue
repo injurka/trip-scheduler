@@ -3,7 +3,7 @@ import { OnboardingView } from '~/components/05.modules/onboarding'
 </script>
 
 <template>
-  <div class="content-wrapper onboarding-page-wrapper">
+  <div class="onboarding-page-wrapper">
     <OnboardingView />
   </div>
 </template>

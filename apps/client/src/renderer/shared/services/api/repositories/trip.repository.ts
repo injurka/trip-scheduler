@@ -7,6 +7,10 @@ import { normalizeTrip, normalizeTripWithDays } from '../lib/normalize-models'
 const UUID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
 
 class TripRepository implements ITripRepository {
+  sectionSummary(tripId: string) {
+    return trpc.trip.sectionSummary.query({ tripId })
+  }
+
   @throttle(500)
   async getAll(filters?: TripListFilters): Promise<Trip[]> {
     return (await trpc.trip.list.query(filters)).map(normalizeTrip)
