@@ -160,6 +160,14 @@ describe('Singapore catalog', () => {
     ])
   })
 
+  test('resolves a planned Singapore loop only when direction and stops agree', async () => {
+    const resolve = createMetroActivityResolver(catalog)
+    const ride = { lineNumber: 'CC', startStation: 'CC5', endStation: 'CC29', direction: 'Clockwise Loop', stops: 7 }
+    expect(metro(await resolve(activity(ride), 'Сингапур')).rides[0]).toMatchObject({ lineId: 'sg-singapore-line-cc', stops: 7 })
+    expect(metro(await resolve(activity({ ...ride, direction: 'Anticlockwise Loop' }), 'Сингапур')).mode).toBe('free')
+    expect(metro(await resolve(activity({ ...ride, stops: 8 }), 'Сингапур')).mode).toBe('free')
+  })
+
   test('closes the Circle Line between Bayfront and Promenade', async () => {
     const original = activity({ lineNumber: 'CC', startStation: 'CC34', endStation: 'CC4', direction: '' })
     const result = metro(await createMetroActivityResolver(catalog)(original, 'Сингапур'))

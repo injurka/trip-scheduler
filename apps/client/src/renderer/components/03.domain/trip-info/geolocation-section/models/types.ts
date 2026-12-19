@@ -17,6 +17,7 @@ export interface MapPoint {
   id: string
   coordinates: Coordinate
   type: PointType
+  stationRole?: 'stop' | 'terminal' | 'transfer'
   isDraggable?: boolean
   draggable?: boolean
   style?: MarkerStyle
@@ -38,6 +39,7 @@ export interface MapRoute {
   geometry?: Coordinate[]
   isVisible: boolean
   isFetching?: boolean
+  isMetro?: boolean
   isDirect?: boolean
 }
 

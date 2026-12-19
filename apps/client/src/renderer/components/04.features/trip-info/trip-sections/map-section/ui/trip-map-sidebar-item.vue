@@ -26,6 +26,9 @@ const itemIcon = computed(() => {
     }
   }
 
+  if ('isMetro' in props.item && props.item.isMetro)
+    return 'mdi:subway-variant'
+
   if ('isDirect' in props.item && props.item.isDirect)
     return 'mdi:vector-line'
 
@@ -51,6 +54,9 @@ const itemSubtitle = computed(() => {
 
     return null
   }
+
+  if ('isMetro' in props.item && props.item.isMetro)
+    return 'Метро'
 
   if ('points' in props.item && props.item.points)
     return `${props.item.points.length} тчк.`

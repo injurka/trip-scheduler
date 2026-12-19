@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 describe('route mode changes', () => {
-  it('converts saved transit routes to Auto and recalculates their geometry', async () => {
+  it('keeps saved transit geometry without requesting an auto route', async () => {
     const urls: string[] = []
     const fetchReplacement = mock(async (url) => {
       urls.push(String(url))
@@ -33,8 +33,9 @@ describe('route mode changes', () => {
       geometry: [[121, 25], [122, 26]],
       isVisible: true,
     }])
-    expect(state.routes.value[0]).toMatchObject({ transportMode: 'car', duration: 600 })
-    expect(urls[0]).toContain('routed-car')
+    expect(state.routes.value[0]?.transportMode).toBe('transit')
+    expect(state.routes.value[0]?.geometry).toEqual([[121, 25], [122, 26]])
+    expect(urls).toHaveLength(0)
   })
 
   it('switches foot → car immediately and keeps the mode on reload', async () => {

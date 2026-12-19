@@ -296,6 +296,7 @@ export function useGeolocationMap() {
         properties: {
           id: route.id,
           color: getRouteColor(route),
+          isMetro: Boolean(route.isMetro),
           isDirect: Boolean(route.isDirect) || !route.geometry?.length,
         },
         geometry: { type: 'LineString' as const, coordinates: geometry },
@@ -314,6 +315,7 @@ export function useGeolocationMap() {
         properties: {
           id: point.id,
           color: point.style?.color || POINT_TYPE_COLORS[point.type] || '#3498db',
+          station: point.stationRole ?? '',
           type: point.type,
         },
         geometry: { type: 'Point' as const, coordinates: point.coordinates },
@@ -340,7 +342,7 @@ export function useGeolocationMap() {
         type: 'line',
         source: STATIC_ROUTES_SOURCE_ID,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 12, 6, 16, 8.5], 'line-opacity': 0.95 },
+        paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['get', 'isMetro'], 5, 3.5], 12, ['case', ['get', 'isMetro'], 8, 6], 16, ['case', ['get', 'isMetro'], 11, 8.5]], 'line-opacity': 0.95 },
       })
       map.addLayer({
         id: STATIC_ROUTE_LINE_LAYER_ID,
@@ -349,7 +351,7 @@ export function useGeolocationMap() {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': ['get', 'color'],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2, 12, 3.8, 16, 5.5],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['get', 'isMetro'], 3, 2], 12, ['case', ['get', 'isMetro'], 5.5, 3.8], 16, ['case', ['get', 'isMetro'], 8, 5.5]],
           'line-dasharray': ['case', ['get', 'isDirect'], ['literal', [2, 2]], ['literal', [1, 0]]],
         },
       })
@@ -375,8 +377,8 @@ export function useGeolocationMap() {
         filter: selectionFilter(),
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': ACTIVE_COLOR,
-          'line-width': 7,
+          'line-color': ['case', ['get', 'isMetro'], ['get', 'color'], ACTIVE_COLOR],
+          'line-width': ['case', ['get', 'isMetro'], 9, 7],
           'line-dasharray': ['case', ['get', 'isDirect'], ['literal', [2, 2]], ['literal', [1, 0]]],
         },
       })
@@ -392,11 +394,18 @@ export function useGeolocationMap() {
         type: 'circle',
         source: STATIC_POINTS_SOURCE_ID,
         paint: {
-          'circle-color': ['get', 'color'],
-          'circle-radius': ['case', ['==', ['get', 'type'], 'connect'], 4, 7],
-          'circle-stroke-color': '#ffffff',
+          'circle-color': ['case', ['==', ['get', 'station'], ''], ['get', 'color'], '#ffffff'],
+          'circle-radius': ['match', ['get', 'station'], 'stop', 3, 'terminal', 5, 'transfer', 7, ['case', ['==', ['get', 'type'], 'connect'], 4, 7]],
+          'circle-stroke-color': ['case', ['==', ['get', 'station'], ''], '#ffffff', ['get', 'color']],
           'circle-stroke-width': 2,
         },
+      })
+      map.addLayer({
+        id: 'static-metro-transfer',
+        type: 'circle',
+        source: STATIC_POINTS_SOURCE_ID,
+        filter: ['==', ['get', 'station'], 'transfer'],
+        paint: { 'circle-radius': 3, 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 1.5 },
       })
       map.addLayer({
         id: ACTIVE_POINT_LAYER,

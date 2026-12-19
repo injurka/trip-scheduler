@@ -20,6 +20,7 @@ import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { activityTagIcons, activityTagLabels, getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
+import { compactMetroSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import AddSectionMenu from '~/components/04.features/trip-info/trip-plan/ui/add-section-menu.vue'
 import { useConfirm } from '~/shared/composables/use-confirm'
@@ -123,7 +124,7 @@ const activityDiff = computed(() => {
 const isDraftMode = computed(() => !!props.draft)
 const sectionGroups = computed((): SectionGroup[] => {
   const groups: SectionGroup[] = []
-  const sections = (props.activity.sections || []) as CustomActivitySection[]
+  const sections = isReadOnly.value ? compactMetroSections(props.activity.sections) : props.activity.sections || []
   let i = 0
 
   while (i < sections.length) {

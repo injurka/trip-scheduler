@@ -73,6 +73,7 @@ interface ActivitySectionMetro extends ActivitySectionBase {
   type: 'metro'
   mode: 'free' | 'city'
   systemId: string | null
+  showMap?: boolean
   rides: MetroRide[]
 }
 

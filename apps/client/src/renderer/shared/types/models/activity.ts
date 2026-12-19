@@ -56,6 +56,7 @@ export interface ActivitySectionMetro extends ActivitySection {
   type: typeof EActivitySectionType.METRO
   mode: 'free' | 'city'
   systemId: string | null
+  showMap?: boolean
   rides: MetroRide[]
 }
 

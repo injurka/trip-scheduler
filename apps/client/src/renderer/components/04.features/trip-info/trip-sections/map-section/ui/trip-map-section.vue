@@ -10,9 +10,11 @@ import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { useCurrentLocationRoute } from '~/components/03.domain/trip-info/geolocation-section/composables/use-current-location-route'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
+import { visibleTravelSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
 import { timeToMinutes } from '~/shared/lib/date-time'
 import { EActivitySectionType } from '~/shared/types/models/activity'
 import { useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
+import { useTripMetro } from '../composables/use-trip-metro'
 import { TripMapDetailsItem } from './details'
 import TripMapSidebarItem from './trip-map-sidebar-item.vue'
 
@@ -38,6 +40,15 @@ const props = defineProps<Props>()
 const isSmallScreen = useMediaQuery('(max-width: 1200px)')
 const isLargeScreen = useMediaQuery('(min-width: 1920px)')
 const useRoadRoutes = useStorage('trip-map:road-routes', true)
+const showMetro = useStorage('trip-map:metro', true)
+const {
+  rides,
+  hasMetro,
+  hasError,
+  incomplete,
+  pending,
+  reload,
+} = useTripMetro(() => props.days, () => showMetro.value)
 
 const mapSectionWrapperRef = ref<HTMLElement | null>(null)
 
@@ -69,7 +80,7 @@ const allGeoSections = computed(() => {
   const sections: { section: ActivitySectionGeolocation, dayId: string, activityId: string, activityTitle: string }[] = []
   props.days.forEach((day) => {
     day.activities.forEach((activity) => {
-      activity.sections?.forEach((section) => {
+      visibleTravelSections(activity.sections).forEach((section) => {
         if (section.type === EActivitySectionType.GEOLOCATION) {
           sections.push({ section, dayId: day.id, activityId: activity.id, activityTitle: activity.title })
         }
@@ -85,7 +96,7 @@ const filteredPoints = computed(() => selectedDayId.value === 'all' ? allPoints.
 const filteredRoutes = computed(() => selectedDayId.value === 'all' ? allRoutes.value : allRoutes.value.filter(r => r.dayId === selectedDayId.value))
 
 const {
-  displayRoutes: geolocationMapRoutes,
+  displayRoutes: roadRoutes,
   isRouting,
   completed,
   total,
@@ -94,6 +105,9 @@ const {
   isOnline,
 } = useTripMapRoadRoutes(filteredRoutes, useRoadRoutes)
 
+const visibleRides = computed(() => rides.value.filter(ride => selectedDayId.value === 'all' || ride.dayId === selectedDayId.value))
+const selectedRide = computed(() => visibleRides.value.find(ride => ride.route.id === selectedItemId.value))
+const geolocationMapRoutes = computed(() => [...roadRoutes.value, ...visibleRides.value.map(ride => ride.route)])
 const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap((day, dayIndex) => {
   if (selectedDayId.value !== 'all' && day.id !== selectedDayId.value)
     return []
@@ -101,7 +115,7 @@ const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap
   return [...day.activities]
     .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime))
     .map((activity) => {
-      const geoSections = activity.sections?.filter((section): section is ActivitySectionGeolocation => section.type === EActivitySectionType.GEOLOCATION) ?? []
+      const geoSections = visibleTravelSections(activity.sections).filter(section => section.type === EActivitySectionType.GEOLOCATION)
       const items = geoSections.flatMap((section): TimelineItem[] => [
         ...section.points.map(point => ({ item: point, type: 'point' as const })),
         ...section.routes.flatMap(route => [
@@ -109,6 +123,11 @@ const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap
           ...route.points.map(point => ({ item: withRouteColor(point, route), type: 'point' as const })),
         ]),
       ])
+
+      for (const ride of visibleRides.value) {
+        if (ride.activity.id === activity.id)
+          items.push({ item: ride.route, type: 'route' })
+      }
 
       return {
         id: activity.id,
@@ -125,6 +144,9 @@ const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap
 const selectedActivity = computed(() => {
   if (!selectedItemId.value)
     return null
+
+  if (selectedRide.value)
+    return selectedRide.value.activity
 
   const geoSection = allGeoSections.value.find(s =>
     s.section.points.some(p => p.id === selectedItemId.value)
@@ -159,7 +181,7 @@ const mapCenter = computed((): [number, number] => {
   if (allPoints.value.length > 0)
     return allPoints.value[0].coordinates
 
-  const firstRoute = allRoutes.value[0]
+  const firstRoute = allRoutes.value[0] ?? visibleRides.value[0]?.route
 
   if (firstRoute?.geometry?.length)
     return firstRoute.geometry[0]
@@ -173,7 +195,9 @@ const geolocationMapPoints = computed<MapPoint[]>(() => {
   const routePoints = filteredRoutes.value.flatMap(route =>
     route.points.map(point => withRouteColor(point, route)))
 
-  return [...filteredPoints.value, ...routePoints]
+  const stations = visibleRides.value.flatMap(ride => ride.route.points)
+
+  return [...filteredPoints.value, ...routePoints, ...stations]
 })
 const selectedPoint = computed(() => geolocationMapPoints.value.find(point => point.id === selectedItemId.value))
 const routingStatus = computed(() => {
@@ -185,6 +209,22 @@ const routingStatus = computed(() => {
 
   return ''
 })
+
+watch([selectedDayId, showMetro], () => {
+  selectedItemId.value = null
+  clearNavigation()
+})
+// The catalog and the map load independently. Fit after both are ready,
+// including on days with no standalone geolocation sections.
+watch([mapController, selectedDayId, () => visibleRides.value.length, () => pending.size], ([controller, , count, loading]) => {
+  if (controller && count && !loading && !selectedItemId.value) {
+    controller.fitToContent(geolocationMapPoints.value, geolocationMapRoutes.value, {
+      padding: 60,
+      maxZoom: 15,
+      duration: 0,
+    })
+  }
+}, { flush: 'post' })
 
 function withRouteColor(point: MapPoint, route: MapRoute): MapPoint {
   return { ...point, style: { ...point.style, color: getRouteColor(route) } }
@@ -288,10 +328,25 @@ function handleMapClick(coords: [number, number]) {
   if (!map || !controller)
     return
 
-  selectedItemId.value = controller.getStaticItemId(map.project(coords))
+  const id = controller.getStaticItemId(map.project(coords))
+  const ride = visibleRides.value.find(ride => ride.route.points.some(point => point.id === id))
+
+  selectedItemId.value = ride?.route.id ?? id
 
   if (selectedItemId.value && isSmallScreen.value)
     isSidebarVisible.value = false
+}
+function focusRoute(item: MapRoute) {
+  if (item.isMetro) {
+    mapController.value?.fitToContent([], [item], { padding: 72, maxZoom: 15 })
+
+    return
+  }
+
+  const start = item.geometry?.[0] || item.points[0]?.coordinates
+
+  if (start)
+    mapController.value?.flyToLocation(start[0], start[1], 13)
 }
 function focusOnItem(item: MapPoint | MapRoute) {
   selectedItemId.value = item.id
@@ -299,11 +354,8 @@ function focusOnItem(item: MapPoint | MapRoute) {
   if ('coordinates' in item) { // MapPoint
     mapController.value?.flyToLocation(item.coordinates[0], item.coordinates[1], 14)
   }
-  else { // MapRoute
-    const start = item.geometry?.[0] || item.points[0]?.coordinates
-
-    if (start)
-      mapController.value?.flyToLocation(start[0], start[1], 13)
+  else {
+    focusRoute(item)
   }
 
   if (isSmallScreen.value) {
@@ -354,6 +406,27 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 <span>По дорогам и тропам</span>
                 <KitSwitch v-model="useRoadRoutes" size="sm" />
               </label>
+              <label v-if="hasMetro" class="road-route-switch">
+                <span>Метро</span>
+                <KitSwitch v-model="showMetro" size="sm" />
+              </label>
+              <div v-if="showMetro && hasMetro" role="status">
+                <div v-if="pending.size" class="routing-note">
+                  Загружаем станции…
+                </div>
+                <div v-else-if="hasError" class="routing-note">
+                  Не все линии загружены
+                  <KitBtn size="sm" variant="text" @click="reload">
+                    Повторить
+                  </KitBtn>
+                </div>
+                <div v-else-if="incomplete" class="routing-note">
+                  Для части поездок нет координат станций
+                </div>
+                <div v-else class="routing-note">
+                  Линии метро показаны схематично
+                </div>
+              </div>
               <div v-if="routingStatus" class="routing-note" role="status">
                 <span>{{ routingStatus }}</span>
                 <span v-if="isRouting" class="routing-count">{{ completed }} / {{ total }}</span>
@@ -465,6 +538,14 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 <KitBtn variant="text" size="sm" @click="clearNavigation">
                   Убрать маршрут
                 </KitBtn>
+              </div>
+              <div v-if="selectedRide" class="metro-details">
+                <strong>
+                  <Icon icon="mdi:subway-variant" :color="selectedRide.route.color" />
+                  {{ selectedRide.line }} · ~{{ selectedRide.minutes }} мин
+                </strong>
+                <span>{{ selectedRide.direction }}</span>
+                <span>{{ selectedRide.route.points.map(point => point.address).join(' → ') }}</span>
               </div>
               <TripMapDetailsItem :activity="selectedActivity" />
             </div>
@@ -633,6 +714,15 @@ function focusOnItem(item: MapPoint | MapRoute) {
     background-color: var(--border-primary-color);
     border-radius: 4px;
   }
+}
+
+.metro-details {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border-secondary-color);
 }
 
 .sidebar-routing {

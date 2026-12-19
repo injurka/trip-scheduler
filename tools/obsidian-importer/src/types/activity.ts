@@ -84,6 +84,7 @@ export interface ActivitySectionMetro {
   color?: string | null
   mode: 'free' | 'city'
   systemId: string | null
+  showMap?: boolean
   rides: MetroRide[]
 }
 

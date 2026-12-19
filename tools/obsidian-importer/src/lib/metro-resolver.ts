@@ -82,9 +82,6 @@ function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | nu
     ? normalize(line.lineNumber || '') === lineCode
     : normalizeLine(line.name) === normalizeLine(ride.lineName))
   const candidates = lines.flatMap((line) => {
-    // Preserve an explicitly planned circular direction instead of replacing it with the shortest arc.
-    if (line.isCircular && ride.direction.trim())
-      return []
     const starts = endpointIndices(ride.startStation, line)
     const ends = endpointIndices(ride.endStation, line)
     if (starts.length !== 1 || ends.length !== 1 || starts[0] === ends[0])
@@ -99,6 +96,13 @@ function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | nu
       const forward = (end - start + line.stations.length) % line.stations.length
       const backward = line.stations.length - forward
       const step = forward <= backward ? 1 : -1
+      // Only accept an explicit loop when the catalog order and stop count
+      // agree with the planned direction. Other rings may use a different order.
+      if (ride.direction.trim()) {
+        const direction = step === 1 ? 'anticlockwise loop' : 'clockwise loop'
+        if (line.id !== 'sg-singapore-line-cc' || normalize(ride.direction) !== direction || ride.stops !== Math.min(forward, backward))
+          return []
+      }
       pathStations = Array.from({ length: Math.min(forward, backward) + 1 }, (_, index) => line.stations[(start + step * index + line.stations.length) % line.stations.length]!)
     }
     const path = pathStations.map(s => s.id).join('|')

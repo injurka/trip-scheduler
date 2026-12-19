@@ -11,14 +11,15 @@ interface Props {
   system: MetroSystemDetails | null
   rides: MetroRide[]
   active?: boolean
+  inline?: boolean
 }
 
 const props = defineProps<Props>()
 const scope = ref<'network' | 'rides'>('network')
 const showStationNames = ref(false)
 const mappedLines = computed(() => (props.system?.lines || []).flatMap((line) => {
-  if (scope.value === 'network') {
-    const geometry = getMetroGeometry(line.isCircular ? [...line.stations, line.stations[0]!] : line.stations)
+  if (!props.inline && scope.value === 'network') {
+    const geometry = getMetroGeometry(line.isCircular && line.stations.length ? [...line.stations, line.stations[0]!] : line.stations)
 
     return geometry
       ? [{
@@ -69,7 +70,7 @@ const legend = computed(() => [...new Map(mappedLines.value.map((mapped) => {
 
   return [groupKey, { key: groupKey, number: mapped.lineNumber, name: base?.name || mapped.title.split(' · ')[0], color: mapped.color }]
 })).values()])
-const incomplete = computed(() => scope.value === 'rides' && mappedLines.value.length !== props.rides.length)
+const incomplete = computed(() => (props.inline || scope.value === 'rides') && mappedLines.value.length !== props.rides.length)
 watch(() => [props.active, props.system], () => {
   if (props.active !== false) {
     scope.value = props.rides.some(ride => getMetroRidePath(props.system?.lines.find(line => line.id === ride.lineId), ride.startStationId, ride.endStationId)) ? 'rides' : 'network'
@@ -83,7 +84,7 @@ watch(() => [props.active, props.system], () => {
     <div class="toolbar">
       <slot name="toolbar-start" />
       <KitViewSwitcher
-        v-if="rides.length"
+        v-if="!inline && rides.length"
         v-model="scope"
         class="scope-switcher"
         :items="[
@@ -105,7 +106,7 @@ watch(() => [props.active, props.system], () => {
       </KitBtn>
     </div>
     <p v-if="incomplete" class="map-notice" role="status">
-      <Icon icon="mdi:information-outline" /> Выберите линию и станции для всех отрезков маршрута.
+      <Icon icon="mdi:information-outline" /> Для части маршрута не выбраны станции или нет координат.
     </p>
     <div class="map-canvas">
       <KitMap
@@ -114,7 +115,7 @@ watch(() => [props.active, props.system], () => {
         :center="mapCenter"
         :markers="markers"
         :routes="mappedLines"
-        height="min(56dvh, 580px)"
+        :height="inline ? 'min(42dvh, 360px)' : 'min(56dvh, 580px)'"
       />
       <div v-else class="empty-state">
         <Icon icon="mdi:map-marker-path" />

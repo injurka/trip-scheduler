@@ -79,6 +79,7 @@ const ActivitySectionMetroSchema = ActivitySectionBaseSchema.extend({
   type: z.literal('metro'),
   mode: z.enum(['free', 'city']).default('free'),
   systemId: z.string().nullable().default(null),
+  showMap: z.boolean().optional(),
   rides: z.array(MetroRideSchema),
 })
 

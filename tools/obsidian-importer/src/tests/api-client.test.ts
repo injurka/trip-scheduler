@@ -37,7 +37,7 @@ const transitActivity: Parameters<ApiClient['createActivity']>[0] & { sections: 
 }
 
 describe('ApiClient activity validation', () => {
-  it('retries transit routes as car when an older API rejects the mode', async () => {
+  it('never converts transit routes to car when an older API rejects the mode', async () => {
     const bodies: Array<typeof transitActivity> = []
     const warnings: string[] = []
 
@@ -58,12 +58,9 @@ describe('ApiClient activity validation', () => {
     }) as typeof fetch
 
     const client = new ApiClient('http://api.test', { onWarning: message => warnings.push(message) })
-    const result = await client.createActivity(transitActivity)
-
-    expect(result).toEqual({ id: 'activity-1' })
-    expect(bodies).toHaveLength(2)
+    await expect(client.createActivity(transitActivity)).rejects.toBeInstanceOf(ApiHttpError)
+    expect(bodies).toHaveLength(1)
     expect(bodies[0].sections[0].routes[0].transportMode).toBe('transit')
-    expect(bodies[1].sections[0].routes[0].transportMode).toBe('car')
     expect(warnings).toHaveLength(1)
   })
 

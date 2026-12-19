@@ -83,3 +83,63 @@ export function getMetroGeometry(stations: MetroStation[]): [number, number][] |
 
   return stations.map(s => [s.longitude!, s.latitude!])
 }
+
+function getDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const R = 6371
+  const dLat = (lat2 - lat1) * (Math.PI / 180)
+  const dLon = (lon2 - lon1) * (Math.PI / 180)
+  const a
+    = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+      + Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180))
+      * Math.sin(dLon / 2) * Math.sin(dLon / 2)
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+
+  return R * c
+}
+export function getMetroDurationMinutes(path: ReturnType<typeof getMetroRidePath>, stops: number): number | null {
+  if (!stops || stops <= 0)
+    return null
+
+  const distanceKm = getCompleteMetroPathDistance(path)
+
+  if (distanceKm !== null)
+    return Math.max(stops, Math.round((distanceKm / 33) * 60))
+
+  // Heuristic: ~2.2 minutes per hop (average worldwide for urban rapid transit)
+  return Math.max(1, Math.round(stops * 2.2))
+}
+
+function getCompleteMetroPathDistance(path: ReturnType<typeof getMetroRidePath>): number | null {
+  if (!path || path.stations.length < 2)
+    return null
+
+  let totalDistanceKm = 0
+  let measuredSegments = 0
+
+  for (let index = 0; index < path.stations.length - 1; index++) {
+    const current = path.stations[index]
+    const next = path.stations[index + 1]
+
+    if (!hasStationCoordinates(current) || !hasStationCoordinates(next))
+      continue
+
+    totalDistanceKm += getDistanceKm(
+      current.latitude!,
+      current.longitude!,
+      next.latitude!,
+      next.longitude!,
+    )
+    measuredSegments++
+  }
+
+  return measuredSegments === path.stations.length - 1 && totalDistanceKm > 0 ? totalDistanceKm : null
+}
+
+function hasStationCoordinates(station: { latitude?: number | null, longitude?: number | null }): boolean {
+  return station.latitude != null && station.longitude != null
+}

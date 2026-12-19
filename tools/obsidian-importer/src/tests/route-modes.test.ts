@@ -9,11 +9,11 @@ describe('Google directions transport modes', () => {
     ['!3e0', 'car'],
     ['!3e1', 'bike'],
     ['!3e2', 'foot'],
-    ['!3e3!5i2', 'car'],
+    ['!3e3!5i2', 'transit'],
     ['?travelmode=driving', 'car'],
     ['?travelmode=walking', 'foot'],
     ['?travelmode=bicycling', 'bike'],
-    ['?travelmode=transit', 'car'],
+    ['?travelmode=transit', 'transit'],
   ])('imports %s as %s without leaving an empty path label', async (suffix, mode) => {
     const url = `https://www.google.com/maps/dir/25.151367,121.545997/25.0842798,121.5249762/data=${suffix}`
     const activity = parseActivitiesFromMarkdown(`* **14:25 - 15:15** — Возвращение автобусом:
@@ -77,7 +77,32 @@ it('не привязывает старое пешее бронирование
 
 it('prioritizes explicit route labels and scopes them to each link', () => {
   const text = '_Маршрут на карте (автобус)_: [BRT](https://example.com/bus)\n_Маршрут на карте (пешком)_: [Walk](https://example.com/walk)'
-  expect(extractLabeledRouteMode(text, 'https://example.com/bus')).toBe('car')
+  expect(extractLabeledRouteMode(text, 'https://example.com/bus')).toBe('transit')
   expect(extractLabeledRouteMode(text, 'https://example.com/walk')).toBe('foot')
   expect(extractLabeledRouteMode(text, 'https://example.com/other')).toBeUndefined()
+})
+
+it('removes only the transit route duplicated by a metro block', async () => {
+  const activity = parseActivitiesFromMarkdown([
+    '* **11:00 - 11:30** — MRT Bugis → Downtown:',
+    '    * _Маршрут на карте (пешком)_: [Google Maps: Hotel → Bugis](https://www.google.com/maps/dir/1.30,103.84/1.31,103.85/data=!3e2)',
+    '    * _Маршрут на карте (общественный транспорт)_: [Google Maps: Bugis → Downtown](https://www.google.com/maps/dir/1.31,103.85/1.32,103.86/data=!3e3)',
+    '    * _Маршрут на карте (автобус)_: [Google Maps: Downtown → Hotel](https://www.google.com/maps/dir/1.32,103.86/1.30,103.84/data=!3e3)',
+    '',
+    '```transport',
+    'type: metro',
+    'routes:',
+    '  - from: "Bugis (DT14)"',
+    '    to: "Downtown (DT17)"',
+    '    line: "Downtown Line"',
+    '    code: "DT"',
+    '```',
+  ].join('\n'))[0]
+  const result = await enrichActivityWithMediaAndLocation(activity, new Map(), null, null, new Map(), new Map(), { geocode: false, uploadImages: false })
+  const geo = result.sections?.find(section => section.type === 'geolocation')
+  assert(geo)
+  expect(geo.points).toHaveLength(0)
+  expect(geo.routes.map(route => route.title)).toEqual(['Hotel → Bugis', 'Downtown → Hotel'])
+  expect(geo.routes.map(route => route.transportMode)).toEqual(['foot', 'transit'])
+  expect(result.sections?.some(section => section.type === 'metro')).toBe(true)
 })

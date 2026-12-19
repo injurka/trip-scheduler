@@ -25,12 +25,6 @@ export class ApiHttpError extends Error {
   }
 }
 
-/**
- * Сервер собирает ActivitySectionSchema из своего кода. Старые версии API
- * (до поддержки `transportMode: "transit"`) отвергают такие маршруты целиком.
- * Импортёр — отдельный пакет, поэтому умеет откатиться на поддерживаемый режим,
- * не теряя саму точку/маршрут.
- */
 function isTransitModeRejected(error: unknown): boolean {
   if (!(error instanceof ApiHttpError) || error.status !== 400)
     return false
@@ -45,21 +39,6 @@ function hasTransitRoute(sections: ActivityPayload['sections']): boolean {
     section.type === 'geolocation'
     && section.routes.some(route => route?.transportMode === 'transit'),
   )
-}
-
-function downgradeTransitToCar<T extends { sections?: ActivityPayload['sections'] }>(payload: T): T {
-  if (!payload.sections)
-    return payload
-  return {
-    ...payload,
-    sections: payload.sections.map(section => section.type === 'geolocation'
-      ? {
-          ...section,
-          routes: section.routes.map(route =>
-            route?.transportMode === 'transit' ? { ...route, transportMode: 'car' } : route),
-        }
-      : section),
-  }
 }
 
 function formatIssues(issues: ValidationIssue[]): string {
@@ -429,11 +408,8 @@ export class ApiClient {
       if (!isTransitModeRejected(error) || !hasTransitRoute(payload.sections))
         throw error
 
-      this.onWarning?.('⚠ API не поддерживает transportMode «transit» (устаревшая версия сервера). Маршрут импортируется как «car».')
-      return await this.request(path, {
-        method,
-        body: JSON.stringify(downgradeTransitToCar(payload)),
-      })
+      this.onWarning?.('API не поддерживает общественный транспорт. Для импорта маршрута обновите сервер.')
+      throw error
     }
   }
 

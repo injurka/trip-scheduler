@@ -5,6 +5,7 @@ import { Icon } from '@iconify/vue'
 import { useFullscreen, useStorage } from '@vueuse/core'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
+import { visibleTravelSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivitySectionType } from '~/shared/types/models/activity'
 
@@ -23,7 +24,7 @@ const wrapperRef = ref<HTMLElement | null>(null)
 const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(wrapperRef)
 
 const geoSections = computed(() => props.day.activities.flatMap(activity =>
-  activity.sections?.filter(section => section.type === EActivitySectionType.GEOLOCATION) ?? []))
+  visibleTravelSections(activity.sections).filter(section => section.type === EActivitySectionType.GEOLOCATION)))
 const routes = computed<MapRoute[]>(() => geoSections.value.flatMap(section => section.routes))
 const standalonePoints = computed<MapPoint[]>(() => geoSections.value.flatMap(section => section.points))
 const routePoints = computed<MapPoint[]>(() => routes.value.flatMap(route =>

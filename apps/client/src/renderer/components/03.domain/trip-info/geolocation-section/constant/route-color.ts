@@ -7,7 +7,10 @@ const transportColors: Record<TransportMode, string> = {
   transit: '#7C3AED',
 }
 
-export function getRouteColor(route: Pick<MapRoute, 'transportMode' | 'color'>): string {
+export function getRouteColor(route: Pick<MapRoute, 'transportMode' | 'color' | 'isMetro'>): string {
+  if (route.isMetro && route.color)
+    return route.color
+
   const color = route.transportMode && transportColors[route.transportMode]
 
   return color || route.color || '#4363D8'

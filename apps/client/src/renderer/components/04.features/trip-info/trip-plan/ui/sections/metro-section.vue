@@ -8,10 +8,11 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
+import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
-import { MetroMapDialog } from '~/components/03.domain/metro'
+import { MetroMap, MetroMapDialog } from '~/components/03.domain/metro'
 import { metroService } from '~/shared/services/database/metro.service'
-import { getMetroGeometry, getMetroRidePath } from '../../lib/metro-route'
+import { getMetroDurationMinutes, getMetroGeometry, getMetroRidePath } from '../../lib/metro-route'
 
 interface Props {
   section: ActivitySectionMetro
@@ -52,8 +53,12 @@ const systemOptions = computed((): KitDropdownItem<string>[] =>
 const lineOptions = computed((): KitDropdownItem<string>[] =>
   activeSystemDetails.value?.lines.map(l => ({ value: l.id, label: `${l.lineNumber ? `${l.lineNumber} ` : ''}${l.name}` })) || [])
 
-watch(() => [sectionData.value.systemId, sectionData.value.mode] as const, ([id]) => {
+watch([() => sectionData.value.systemId, () => sectionData.value.mode], ([id]) => {
   fetchSystemDetails(id)
+}, { immediate: true })
+watch(() => props.readonly, (readonly) => {
+  if (!readonly && !metroSystems.value.length)
+    fetchMetroSystems()
 }, { immediate: true })
 
 function ridePath(ride: MetroRide) {
@@ -64,67 +69,6 @@ function intermediateStations(ride: MetroRide) {
 }
 function getStops(ride: MetroRide) {
   return sectionData.value.mode === 'city' ? (ridePath(ride)?.stops ?? ride.stops) : ride.stops
-}
-function getDistanceKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const R = 6371
-  const dLat = (lat2 - lat1) * (Math.PI / 180)
-  const dLon = (lon2 - lon1) * (Math.PI / 180)
-  const a
-    = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-      + Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180))
-      * Math.sin(dLon / 2) * Math.sin(dLon / 2)
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-
-  return R * c
-}
-function getRideDurationMinutes(ride: MetroRide): number | null {
-  const stops = getStops(ride)
-
-  if (!stops || stops <= 0)
-    return null
-
-  const distanceKm = getCompleteMetroPathDistance(ridePath(ride))
-
-  if (distanceKm !== null)
-    return Math.max(stops, Math.round((distanceKm / 33) * 60))
-
-  // Heuristic: ~2.2 minutes per hop (average worldwide for urban rapid transit)
-  return Math.max(1, Math.round(stops * 2.2))
-}
-
-function getCompleteMetroPathDistance(path: ReturnType<typeof ridePath>): number | null {
-  if (!path || path.stations.length < 2)
-    return null
-
-  let totalDistanceKm = 0
-  let measuredSegments = 0
-
-  for (let index = 0; index < path.stations.length - 1; index++) {
-    const current = path.stations[index]
-    const next = path.stations[index + 1]
-
-    if (!hasStationCoordinates(current) || !hasStationCoordinates(next))
-      continue
-
-    totalDistanceKm += getDistanceKm(
-      current.latitude!,
-      current.longitude!,
-      next.latitude!,
-      next.longitude!,
-    )
-    measuredSegments++
-  }
-
-  return measuredSegments === path.stations.length - 1 && totalDistanceKm > 0 ? totalDistanceKm : null
-}
-
-function hasStationCoordinates(station: { latitude?: number | null, longitude?: number | null }): boolean {
-  return station.latitude != null && station.longitude != null
 }
 function formatStationsCount(count: number): string {
   const abs = Math.abs(count)
@@ -149,7 +93,7 @@ function formatStationsSummary(ride: MetroRide): string {
     return ''
 
   const stationsText = formatStationsCount(stops)
-  const duration = getRideDurationMinutes(ride)
+  const duration = getMetroDurationMinutes(ridePath(ride), stops)
 
   return duration ? `${stationsText} · ~${duration} мин` : stationsText
 }
@@ -178,7 +122,6 @@ function getDirectionText(ride: MetroRide): string {
 
   return getCityDirectionText(ride)
 }
-
 function getCityDirectionText(ride: MetroRide): string {
   const path = ridePath(ride)
 
@@ -190,7 +133,6 @@ function getCityDirectionText(ride: MetroRide): string {
 
   return getUnavailableDirectionText(ride)
 }
-
 function getUnavailableDirectionText(ride: MetroRide): string {
   if (props.readonly)
     return ride.direction || 'Маршрут недоступен'
@@ -338,8 +280,6 @@ function removeRide(rideId: string) {
   const updatedRides = sectionData.value.rides.filter(ride => ride.id !== rideId)
   updateSection({ rides: updatedRides })
 }
-
-onMounted(fetchMetroSystems)
 </script>
 
 <template>
@@ -361,6 +301,14 @@ onMounted(fetchMetroSystems)
       />
     </div>
 
+    <label v-if="!readonly && sectionData.mode === 'city'" class="map-switch">
+      Показывать карту под маршрутом
+      <KitSwitch
+        :model-value="sectionData.showMap ?? false"
+        size="sm"
+        @update:model-value="updateSection({ showMap: $event })"
+      />
+    </label>
     <p v-if="loadError" role="alert">
       {{ loadError }} <KitBtn size="sm" variant="text" @click="fetchMetroSystems(); fetchSystemDetails(sectionData.systemId)">
         Повторить
@@ -531,9 +479,27 @@ onMounted(fetchMetroSystems)
       </KitBtn>
     </div>
   </div>
+  <MetroMap
+    v-if="sectionData.mode === 'city' && sectionData.showMap && activeSystemDetails"
+    class="inline-map"
+    inline
+    :system="activeSystemDetails"
+    :rides="sectionData.rides"
+  />
 </template>
 
 <style scoped lang="scss">
+.inline-map {
+  margin-top: 12px;
+}
+.map-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
 .map-button {
   position: absolute;
   right: 12px;

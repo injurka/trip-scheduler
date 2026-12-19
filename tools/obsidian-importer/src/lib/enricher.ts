@@ -252,6 +252,10 @@ interface GeolocationSectionParams {
   notify: (message: string) => void
 }
 
+function normalizeStation(value: string) {
+  return value.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/\b(?:mrt|metro|station)\b/g, '').replace(/\s+/g, ' ').trim()
+}
+
 function isGenericLocationName(name: string): boolean {
   const trimmed = name.trim()
   if (!trimmed)
@@ -641,7 +645,26 @@ export async function enrichActivityWithMediaAndLocation(
   }
 
   // 1. Extract location iframes & map links (support Yandex, Google, 2GIS, OSM, direct coords)
-  const extractedLocations = extractLocationsFromText(text)
+  const metroRides = inputSections.flatMap(section => section.type === 'metro' ? section.rides : [])
+  const extractedLocations = extractLocationsFromText(text).filter((location) => {
+    if (!metroRides.length || !location.externalUrl || !location.routeName)
+      return true
+
+    const mode = extractLabeledRouteMode(text, location.externalUrl) ?? extractRouteTransportMode(location.externalUrl)
+
+    if (mode !== 'transit')
+      return true
+
+    // A mixed activity can also contain bus links and walks. Match both endpoints.
+    const endpoints = location.routeName.split(/\s*(?:→|->|➔|—|–)\s*/).map(normalizeStation)
+    const from = endpoints[0]
+    const to = endpoints.at(-1)
+
+    return !from || !to || endpoints.length < 2 || !inputSections.some(section =>
+      section.type === 'metro' && section.rides.some((ride, index) =>
+        normalizeStation(ride.startStation) === from
+        && section.rides.slice(index).some(last => normalizeStation(last.endStation) === to)))
+  })
 
   // 2. Extract structured galleries, image callouts & wikilinks
   const parsedGalleries = extractGalleryBlocks(text)
