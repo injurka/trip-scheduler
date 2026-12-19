@@ -1,195 +1,189 @@
 import type { DaySummary } from '../models/types'
 import { useEventListener } from '@vueuse/core'
-import { computed, onMounted, ref } from 'vue'
-import { formatActivityDay, formatActivityDistance, formatActivityDuration, formatActivityTime } from '~/components/03.domain/activity-day-summary/format'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
+import { formatActivityDay, formatActivityDistance, formatActivityDuration, formatActivityTime, movingTime } from '~/components/03.domain/activity-day-summary/format'
 import { useCalendarDay } from '~/shared/composables/use-calendar-day'
+import { useConnectivity } from '~/shared/lib/connectivity'
+import { trackingService } from '~/shared/services/database/tracking.service'
+import { summaryRevision } from '~/shared/services/tracking/summary-events'
 import { trackingOwner, trackingStorageKey } from '~/shared/services/tracking/tracking-owner'
-import { trpc } from '~/shared/services/trpc/trpc.service'
 
-const SUMMARIES_CACHE_PREFIX = 'tripscheduler_activity_summaries'
-const memorySummariesCache = new Map<string, DaySummary[]>()
+interface Snapshot {
+  day: string
+  savedAt: number
+  revision: string
+  latestDay?: string | null
+  items: DaySummary[]
+}
 
-function readCachedSummaries(owner: string | null, days: number, timeZone: string): DaySummary[] | null {
-  if (!owner)
-    return null
-
-  const key = `${trackingStorageKey(SUMMARIES_CACHE_PREFIX, owner)}:${timeZone}:${days}`
-  const inMemory = memorySummariesCache.get(key)
-
-  if (inMemory)
-    return inMemory
-
+function readSnapshot(key: string, day: string): Snapshot | null {
   try {
-    const raw = localStorage.getItem(key)
+    const saved: Snapshot | null = JSON.parse(localStorage.getItem(key) ?? 'null')
 
-    if (!raw)
-      return null
-
-    const parsed = JSON.parse(raw)
-
-    if (Array.isArray(parsed)) {
-      memorySummariesCache.set(key, parsed)
-
-      return parsed as DaySummary[]
+    if (saved?.day === day && Number.isFinite(saved.savedAt) && Array.isArray(saved.items)
+      && saved.items.every(item => item && Array.isArray(item.byActivity) && Number.isFinite(item.totalDistanceM))) {
+      return saved
     }
   }
   catch {
-    // ignore storage errors
+    // Invalid or unavailable storage must not block a live request.
   }
 
   return null
 }
 
-function writeCachedSummaries(
-  owner: string | null,
-  days: number,
-  timeZone: string,
-  items: DaySummary[],
-) {
-  if (!owner)
-    return
-
-  const key = `${trackingStorageKey(SUMMARIES_CACHE_PREFIX, owner)}:${timeZone}:${days}`
-  memorySummariesCache.set(key, items)
-
-  try {
-    localStorage.setItem(key, JSON.stringify(items))
-  }
-  catch {
-    // ignore quota errors
-  }
-}
+const deviceZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export function useActivityTracking() {
-  const selectedDays = ref<number>(14)
-  const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone
+  const { isOnline } = useConnectivity()
+  const selectedDays = ref(14)
+  const timeZone = ref(deviceZone())
   const todayUtc = useCalendarDay(timeZone)
-
-  const initialCached = readCachedSummaries(trackingOwner(), selectedDays.value, timeZone)
-  const isLoading = ref<boolean>(initialCached === null)
-  const isRefreshing = ref<boolean>(false)
+  const owner = ref(trackingOwner())
+  const cacheKey = computed(() => `${trackingStorageKey('gps-overview-v3', owner.value)}:${timeZone.value}:${selectedDays.value}`)
+  const period = computed(() => `${cacheKey.value}:${todayUtc.value}`)
+  const snapshot = ref<Snapshot | null>(null)
+  const isRefreshing = ref(false)
   const loadError = ref<string | null>(null)
-  const summaries = ref<DaySummary[]>(initialCached ?? [])
+  const summaries = computed(() => snapshot.value?.items ?? [])
+  const isLoading = computed(() => !snapshot.value && !loadError.value)
+  const updatedAt = computed(() => snapshot.value?.savedAt
+    ? new Date(snapshot.value.savedAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: timeZone.value })
+    : '')
+  const overallDistanceM = computed(() => summaries.value.reduce((sum, s) => sum + s.totalDistanceM, 0))
+  const overallDurationMs = computed(() => summaries.value.reduce((sum, s) => sum + movingTime(s), 0))
+  const restDurationMs = computed(() => summaries.value.reduce((sum, s) => sum + (s.byActivity.find(a => a.activity === 'still')?.durationMs ?? 0), 0))
+  const activeDaysCount = computed(() => summaries.value.filter(s => s.hasData && movingTime(s) > 0).length)
+  const recordedDays = computed(() => summaries.value.filter(s => s.hasData))
+  const hasAnyData = computed(() => recordedDays.value.length > 0)
+  const isPlayerOpen = ref(false)
+  const playerDayUtc = ref(todayUtc.value)
+  let request: AbortController | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
 
-  const overallDistanceM = computed(() =>
-    summaries.value.reduce((sum, s) => sum + s.totalDistanceM, 0))
+  function preserveSnapshot(key: string, data: Snapshot) {
+    snapshot.value = data
 
-  const overallDurationMs = computed(() =>
-    summaries.value.reduce((sum, s) => sum + s.totalDurationMs, 0))
-
-  const activeDaysCount = computed(() =>
-    summaries.value.filter(s => s.hasData && s.totalDistanceM > 0).length)
-
-  const recordedDays = computed(() =>
-    summaries.value.filter(s => s.hasData))
-
-  const hasAnyData = computed(() =>
-    recordedDays.value.length > 0)
-
-  let activeRequestId = 0
-
-  async function loadSummaries(options: { isSilent?: boolean } = {}) {
-    // Скелетон показываем только при первичном получении данных,
-    // чтобы переключение фильтра дней не ломало верстку и не дергало скролл
-    if (!options.isSilent && summaries.value.length === 0) {
-      isLoading.value = true
-    }
-    else {
-      isRefreshing.value = true
-    }
-
-    loadError.value = null
-    const reqId = ++activeRequestId
-    const owner = trackingOwner()
-    const requestedDays = selectedDays.value
-
-    try {
-      const res = await (trpc).tracking.getSummaries.query({ days: requestedDays, timeZone })
-
-      if (reqId !== activeRequestId || owner !== trackingOwner())
-        return
-
-      summaries.value = res.summaries
-      writeCachedSummaries(
-        owner,
-        requestedDays,
-        timeZone,
-        res.summaries,
-      )
-    }
-    catch (e) {
-      if (reqId !== activeRequestId)
-        return
-
-      loadError.value = e instanceof Error ? e.message : String(e)
-    }
-    finally {
-      if (reqId === activeRequestId) {
-        isLoading.value = false
-        isRefreshing.value = false
-      }
-    }
-  }
-
-  async function refresh() {
-    await loadSummaries({ isSilent: false })
-  }
-
-  async function setDaysRange(days: number) {
-    if (selectedDays.value === days)
+    if (!owner.value)
       return
 
-    selectedDays.value = days
-    const cached = readCachedSummaries(trackingOwner(), days, timeZone)
-
-    if (cached)
-      summaries.value = cached
-
-    await loadSummaries({ isSilent: summaries.value.length > 0 })
+    try {
+      localStorage.setItem(key, JSON.stringify(data))
+    }
+    catch {
+      // Keep the fresh snapshot in memory.
+    }
   }
 
-  function isToday(dayUtc: string): boolean {
+  async function loadSummaries() {
+    clearTimeout(timer)
+    request?.abort()
+    const current = new AbortController()
+    request = current
+    const id = owner.value
+    const key = cacheKey.value
+    const day = todayUtc.value
+    const revision = summaryRevision(id)
+    const stale = () => current.signal.aborted || id !== trackingOwner() || day !== todayUtc.value
+    isRefreshing.value = true
+    loadError.value = null
+
+    try {
+      if (!isOnline.value) {
+        loadError.value = 'Нет подключения к серверу'
+
+        return
+      }
+
+      const { summaries: items, latestDay } = await trackingService.getSummaries(selectedDays.value, timeZone.value, current.signal)
+
+      if (stale())
+        return
+
+      preserveSnapshot(key, {
+        savedAt: Date.now(),
+        day,
+        revision,
+        items,
+        latestDay,
+      })
+    }
+    catch {
+      if (!stale()) {
+        snapshot.value ??= id ? readSnapshot(key, day) : null
+        loadError.value = 'Не удалось обновить историю'
+      }
+    }
+    finally {
+      if (request === current)
+        isRefreshing.value = false
+    }
+  }
+
+  function restore() {
+    const cached = owner.value && readSnapshot(cacheKey.value, todayUtc.value)
+    snapshot.value = cached && (!isOnline.value || cached.revision === summaryRevision(owner.value)) ? cached : null
+    void loadSummaries()
+  }
+  function scheduleRefresh() {
+    clearTimeout(timer)
+    timer = setTimeout(loadSummaries, 300)
+  }
+  function resume() {
+    if (document.visibilityState === 'hidden')
+      return
+
+    timeZone.value = deviceZone()
+    scheduleRefresh()
+  }
+  function setDaysRange(days: number) {
+    selectedDays.value = days
+  }
+  function isToday(dayUtc: string) {
     return dayUtc === todayUtc.value
   }
-
-  const isPlayerOpen = ref(false)
-  const playerDayUtc = ref<string>(todayUtc.value)
-
   function openDayOnMap(dayUtc: string) {
     playerDayUtc.value = dayUtc
     isPlayerOpen.value = true
   }
-
-  /** Вход в просмотрщик «Воспоминания дня» без привязки к конкретному дню */
-  function openMemories() {
-    playerDayUtc.value = todayUtc.value
-    isPlayerOpen.value = true
+  function openMemories(preferToday = false) {
+    openDayOnMap(preferToday ? todayUtc.value : recordedDays.value[0]?.dayUtc ?? snapshot.value?.latestDay ?? todayUtc.value)
   }
-
   function closePlayer() {
     isPlayerOpen.value = false
   }
 
+  watch(period, restore, { flush: 'sync' })
+  watch(isOnline, loadSummaries)
   useEventListener(window, 'tracking-owner-changed', () => {
-    const cached = readCachedSummaries(trackingOwner(), selectedDays.value, timeZone)
-    summaries.value = cached ?? []
-    isLoading.value = cached === null
-    void loadSummaries()
+    isPlayerOpen.value = false
+    owner.value = trackingOwner()
   })
-
-  onMounted(() => {
-    void loadSummaries({ isSilent: summaries.value.length > 0 })
+  useEventListener(window, 'tracking-summaries-changed', scheduleRefresh)
+  useEventListener(window, 'storage', (event) => {
+    if (event.key === trackingStorageKey('gps-summary-revision', owner.value))
+      scheduleRefresh()
+  })
+  useEventListener(window, 'focus', resume)
+  useEventListener(document, 'visibilitychange', resume)
+  onMounted(restore)
+  onScopeDispose(() => {
+    clearTimeout(timer)
+    request?.abort()
   })
 
   return {
+    period,
     timeZone,
     selectedDays,
     isLoading,
     isRefreshing,
     loadError,
+    updatedAt,
     summaries,
     overallDistanceM,
     overallDurationMs,
+    restDurationMs,
     activeDaysCount,
     recordedDays,
     hasAnyData,
@@ -197,13 +191,14 @@ export function useActivityTracking() {
     isPlayerOpen,
     playerDayUtc,
     loadSummaries,
-    refresh,
+    refresh: loadSummaries,
+    scheduleRefresh,
     setDaysRange,
     isToday,
     formatDay: (dayUtc: string) => formatActivityDay(dayUtc, isToday(dayUtc)),
     formatDistance: formatActivityDistance,
     formatDuration: formatActivityDuration,
-    formatTime: (ts: number | null) => formatActivityTime(ts, timeZone),
+    formatTime: (ts: number | null) => formatActivityTime(ts, timeZone.value),
     openDayOnMap,
     openMemories,
     closePlayer,

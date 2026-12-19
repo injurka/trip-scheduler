@@ -62,10 +62,20 @@ const ActivitySummarySchema = z.object({
   segmentCount: z.number().int(),
 })
 
+const ReceiptSchema = z.object({
+  accepted: z.array(z.string()),
+  dropped: z.array(z.string()),
+  insertedCount: z.number().int(),
+  duplicateCount: z.number().int(),
+  rejectedCount: z.number().int(),
+})
+
 const DaySummarySchema = z.object({
   dayUtc: z.string(),
   totalDistanceM: z.number(),
   totalDurationMs: z.number(),
+  movingDurationMs: z.number(),
+  gapDurationMs: z.number(),
   byActivity: z.array(ActivitySummarySchema),
   firstPointTs: z.number().nullable(),
   lastPointTs: z.number().nullable(),
@@ -92,7 +102,7 @@ async function getTripDayAccess(
 export const trackingProcedures = {
   grantNativeSync: protectedProcedure.input(z.object({ deviceId: z.string().uuid() })).output(z.object({ syncToken: z.string(), expiresAt: z.number() })).mutation(({ ctx, input }) => grantNativeTracking(ctx.user.id, input.deviceId)),
   revokeNativeSync: protectedProcedure.input(z.object({ deviceId: z.string().uuid() })).mutation(({ ctx, input }) => revokeNativeTracking(ctx.user.id, input.deviceId)),
-  syncNative: publicProcedure.input(IngestBatchInputSchema.extend({ ownerId: z.string().uuid(), syncToken: z.string().min(64).max(200) })).output(z.object({ accepted: z.array(z.string()), rejectedCount: z.number().int() })).mutation(({ input }) => syncNativeTracking(input)),
+  syncNative: publicProcedure.input(IngestBatchInputSchema.extend({ ownerId: z.string().uuid(), syncToken: z.string().min(64).max(200) })).output(ReceiptSchema).mutation(({ input }) => syncNativeTracking(input)),
   analyzeQualityIssue: protectedProcedure
     .input(TrackQualityAnalysisInput)
     .output(TrackQualityAnalysisOutput)
@@ -124,10 +134,7 @@ export const trackingProcedures = {
       },
     })
     .input(IngestBatchInputSchema)
-    .output(z.object({
-      accepted: z.array(z.string()),
-      rejectedCount: z.number().int(),
-    }))
+    .output(ReceiptSchema)
     .mutation(async ({ input, ctx }) => {
       return trackingService.ingestBatch(ctx.user.id, input)
     }),
@@ -191,11 +198,13 @@ export const trackingProcedures = {
       days: z.number().int().min(1).max(90).default(14),
     }))
     .output(z.object({
+      latestDay: z.string().nullable(),
       summaries: z.array(DaySummarySchema),
     }))
     .query(async ({ input, ctx }) => {
       const summaries = await trackingService.getSummaries(ctx.user.id, input.days, input.timeZone)
-      return { summaries }
+      const latestDay = summaries[0]?.dayUtc ?? await trackingService.lastRecordedDay(ctx.user.id, input.timeZone)
+      return { summaries, latestDay }
     }),
 
   reprocessDay: protectedProcedure

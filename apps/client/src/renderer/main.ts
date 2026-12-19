@@ -9,7 +9,8 @@ import { initializeDeepLinks } from '~/shared/lib/deep-link'
 import { isMobileApp, isTauri } from '~/shared/lib/env'
 import router from '~/shared/lib/router'
 import { initializePwaUpdater } from '~/shared/services/pwa/pwa.service'
-import { startSyncWorker } from '~/shared/services/tracking/track-sync'
+import { bindNativeOfflineMode } from '~/shared/services/tracking/native-sync'
+import { resumeSync, startSyncWorker } from '~/shared/services/tracking/track-sync'
 import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 import { useAppUpdateStore } from '~/shared/store/app-update.store'
 import { useAuthStore } from '~/shared/store/auth.store'
@@ -75,6 +76,17 @@ async function initializeApp() {
   setupMobileDevtools(appSettingsStore)
 
   // Инициализация Deep Link для внешних OAuth редиректов и ссылок приложения
+  const trackingStore = useTrackingStore(pinia)
+
+  if (isMobileApp) {
+    bindNativeOfflineMode(resumeSync, (message) => {
+      trackingStore.networkPolicyError = message
+    })
+  }
+
+  window.addEventListener('tracking-status-changed', () => {
+    void trackingStore.refreshStatus()
+  })
   const sessionReady = restoreSession(pinia)
   initializeDeepLinks(pinia, router, sessionReady)
 
@@ -131,7 +143,6 @@ async function initializeApp() {
   void appUpdateStore.checkForUpdates()
 
   // GPS-трекинг: инициализация опроса статуса и синк-воркера
-  const trackingStore = useTrackingStore(pinia)
   void trackingStore.startPolling()
   startSyncWorker()
 

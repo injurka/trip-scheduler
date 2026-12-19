@@ -8,6 +8,8 @@ import { useDialogHistory, waitForDialogHistory } from '../src/renderer/componen
 import Player from '../src/renderer/components/04.features/day-track-player/ui/day-track-player.vue'
 
 const api = vi.hoisted(() => ({
+  confirm: vi.fn(),
+  deletePoint: vi.fn(),
   getDay: vi.fn(),
   getTripDay: vi.fn(),
   getTripDaySummary: vi.fn(),
@@ -34,6 +36,7 @@ vi.mock('../src/renderer/components/04.features/day-track-player/lib/track-previ
     },
   }
 })
+vi.mock('~/shared/composables/use-confirm', () => ({ useConfirm: () => api.confirm }))
 vi.mock('~/shared/services/database/tracking.service', () => ({ trackingService: api }))
 vi.mock('~/shared/services/tracking/geotrack-client', () => ({ deleteStoredPoint: vi.fn() }))
 vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
@@ -45,6 +48,7 @@ vi.mock('../src/renderer/components/04.features/day-track-player/composables/use
 
     return {
       selectedPoint: ref(null),
+      rebuildFeatures: vi.fn(),
       isCopied: ref(false),
       centerCurrentPoint: vi.fn(),
       closePointPopup: api.closePopup,
@@ -121,6 +125,8 @@ function button(wrapper: Awaited<ReturnType<typeof setup>>, text: string) {
   return wrapper.findAll('button').find(b => b.text() === text)!
 }
 beforeEach(() => {
+  api.confirm.mockReset()
+  api.deletePoint.mockReset()
   api.closePopup.mockReset()
   api.getDay.mockReset().mockImplementation(async () => structuredClone(data))
   api.correctActivities.mockReset().mockResolvedValue({ success: true })
@@ -128,6 +134,22 @@ beforeEach(() => {
   api.getTripDay.mockReset()
   api.getTripDaySummary.mockReset()
 })
+it('asks before deleting a point, including its timestamp, and reloads after confirmation', async () => {
+  const wrapper = await setup()
+  const popup = wrapper.getComponent({ name: 'DayTrackPointPopup' })
+  api.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  api.deletePoint.mockResolvedValue({ success: true })
+  popup.vm.$emit('delete', points[0])
+  await flushPromises()
+  expect(api.confirm).toHaveBeenCalledWith(expect.objectContaining({ type: 'danger', description: expect.stringContaining('12.11.2026') }))
+  expect(api.deletePoint).not.toHaveBeenCalled()
+  popup.vm.$emit('delete', points[0])
+  await flushPromises()
+  expect(api.deletePoint).toHaveBeenCalledOnce()
+  expect(api.getDay).toHaveBeenCalledTimes(2)
+  wrapper.unmount()
+})
+
 describe('day summary while loading the route', () => {
   const summary = {
     dayUtc: '2026-11-12',

@@ -9,13 +9,12 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendar } from '~/components/01.kit/kit-calendar'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
-import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
 import { useRequest } from '~/plugins/request'
 import { useConfirm } from '~/shared/composables/use-confirm'
@@ -655,7 +654,7 @@ onMounted(async () => {
           </div>
           <div class="field-group">
             <label>Дата начала</label>
-            <KitDropdown align="start" :side-offset="4" content-class="post-date-dropdown">
+            <CalendarPopover v-model="calendarDateModel" :clearable="false">
               <template #trigger>
                 <button
                   type="button"
@@ -669,10 +668,7 @@ onMounted(async () => {
                   </div>
                 </button>
               </template>
-              <div class="calendar-dropdown-content">
-                <KitCalendar v-model="calendarDateModel" />
-              </div>
-            </KitDropdown>
+            </CalendarPopover>
           </div>
         </section>
         <KitDisclosure
@@ -1681,14 +1677,6 @@ onMounted(async () => {
   }
 }
 
-:global(.post-date-dropdown.kit-dropdown-content) {
-  min-width: 0;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
 .suggested-tags-wrapper {
   display: flex;
   flex-wrap: wrap;

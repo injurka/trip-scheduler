@@ -315,14 +315,15 @@ onClickOutside(titleEditorRef, saveTitle)
 <style scoped lang="scss">
 .activity-timeline-node {
   position: relative;
-  padding-left: 24px;
+  --timeline-indent: 24px;
+  padding-left: var(--timeline-indent);
   border-left: 2px solid var(--border-secondary-color);
   padding-bottom: 24px;
   padding-top: 24px;
   transition: padding-bottom 0.3s ease;
 
   @include media-down(sm) {
-    padding-left: 12px;
+    --timeline-indent: 12px;
     padding-bottom: 12px;
     padding-top: 12px;
   }
@@ -355,6 +356,8 @@ onClickOutside(titleEditorRef, saveTitle)
     }
 
     &::before {
+      content: '';
+      position: absolute;
       width: 20px;
       height: 20px;
       left: -11.5px;
@@ -421,25 +424,28 @@ onClickOutside(titleEditorRef, saveTitle)
       }
     }
   }
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: -14px;
-    transform: rotate(45deg);
-    top: 30px;
-    width: 16px;
-    height: 16px;
-    background-color: var(--bg-primary-color);
-    border: 3px solid var(--border-secondary-color);
-  }
 }
 
 .activity-header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
+
+  &:not(.is-fullscreen-header)::before {
+    content: '';
+    position: absolute;
+    left: calc(-1px - var(--timeline-indent));
+    top: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bg-primary-color);
+    border: 2px solid var(--border-secondary-color);
+  }
 
   &.is-fullscreen-header {
     margin-bottom: 8px;

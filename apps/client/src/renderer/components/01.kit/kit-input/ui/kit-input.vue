@@ -80,6 +80,8 @@ const id = `kit-input-${Math.random().toString(36).substring(2, 9)}`
 </template>
 
 <style scoped lang="scss">
+@use '~/assets/scss/mixins/input';
+
 .kit-input-group {
   display: flex;
   flex-direction: column;
@@ -154,27 +156,19 @@ const id = `kit-input-${Math.random().toString(36).substring(2, 9)}`
   .kit-input-sm {
     min-height: 38px;
     padding: 10px;
-    font-size: 0.875rem;
-
-    &::placeholder {
-      font-size: 0.8125rem;
-    }
+    @include input.typography(sm);
   }
 
   .kit-input-md {
     min-height: 46px;
     padding: 12px;
-    font-size: 0.9375rem;
-
-    &::placeholder {
-      font-size: 0.85rem;
-    }
+    @include input.typography(md);
   }
 
   .kit-input-lg {
     min-height: 54px;
     padding: 14px;
-    font-size: 1.125rem;
+    @include input.typography(lg);
   }
 
   .input-icon-append {

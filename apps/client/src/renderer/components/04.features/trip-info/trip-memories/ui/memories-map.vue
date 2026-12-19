@@ -1,141 +1,155 @@
 <script setup lang="ts">
-import type { MapMarker } from '~/components/01.kit/kit-map'
-import type { Memory } from '~/shared/types/models/memory'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { MapPhoto } from '../lib/map-photos'
+import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import { Icon } from '@iconify/vue'
-import { KitBtn } from '~/components/01.kit/kit-btn'
+import { LngLatBounds } from 'maplibre-gl'
+import { KitImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitMap } from '~/components/01.kit/kit-map'
+import { groupPhotos } from '../lib/map-photos'
 
 interface Props {
-  memories: Memory[]
+  photos: MapPhoto[]
 }
+
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'close'): void }>()
 
-const mapMarkers = computed<MapMarker[]>(() => {
-  return props.memories.map((memory) => {
-    const image = memory.image!
+const root = ref<HTMLElement>()
+const groups = shallowRef<ReturnType<typeof groupPhotos>>([])
+const selection = shallowRef<ImageViewerImage[]>([])
+const visible = ref(false)
+const index = ref(0)
+let map: MapLibreMap | undefined
 
-    return {
-      id: memory.id,
-      coords: {
-        lon: image.longitude!,
-        lat: image.latitude!,
-      },
-      imageUrl: image.variants?.small || image.url,
-      payload: memory,
-    }
-  })
-})
+watch(() => props.photos, fit)
 
-const mapCenter = computed((): [number, number] => {
-  if (mapMarkers.value.length > 0) {
-    const avgLon = mapMarkers.value.reduce((sum, m) => sum + m.coords.lon, 0) / mapMarkers.value.length
-    const avgLat = mapMarkers.value.reduce((sum, m) => sum + m.coords.lat, 0) / mapMarkers.value.length
+function vPosition(el: HTMLElement, { value }: { value: { x: number, y: number } }) {
+  el.style.translate = `${value.x}px ${value.y}px`
+}
+function refresh() {
+  const view = map
 
-    return [avgLon, avgLat]
-  }
+  if (view)
+    groups.value = groupPhotos(props.photos, coords => view.project(coords))
+}
+function fit() {
+  visible.value = false
 
-  return [0, 0]
-})
+  if (!map || !props.photos.length)
+    return
+
+  const bounds = new LngLatBounds()
+  props.photos.forEach(photo => bounds.extend(photo.coords))
+  map.fitBounds(bounds, { padding: { left: 40, right: 92, top: 50, bottom: 44 }, maxZoom: 16, duration: 0 })
+  refresh()
+}
+function ready(view: MapLibreMap) {
+  map = view
+  map.on('move', refresh)
+  fit()
+}
+async function open(images: ImageViewerImage[]) {
+  if (map && document.fullscreenElement === map.getContainer())
+    await document.exitFullscreen()
+
+  selection.value = images
+  index.value = 0
+  visible.value = true
+}
+
+onMounted(() => root.value?.scrollIntoView({ block: 'nearest' }))
+onBeforeUnmount(() => map?.off('move', refresh))
 </script>
 
 <template>
-  <div class="memories-map-view">
-    <div class="map-header">
-      <h4><Icon icon="mdi:map-marker-outline" /> Медиа на карте</h4>
-      <KitBtn
-        variant="text"
-        color="secondary"
-        icon="mdi:close"
-        aria-label="Закрыть карту"
-        @click="emit('close')"
-      />
-    </div>
-    <div class="map-container">
-      <KitMap
-        v-if="memories.length > 0"
-        :markers="mapMarkers"
-        :center="mapCenter"
-        height="600px"
-        :auto-pan="false"
-      />
-    </div>
+  <div ref="root" class="memories-map">
+    <KitMap
+      :center="photos[0].coords"
+      height="clamp(300px, 46dvh, 420px)"
+      :auto-pan="false"
+      @map-ready="ready"
+    >
+      <button
+        v-for="group in groups"
+        :key="String(group.cover.image.meta?.memoryId)"
+        v-position="group"
+        type="button"
+        class="photo"
+        :aria-label="`Открыть галерею · ${group.images.length}`"
+        @click.stop="open(group.images)"
+        @mousedown.stop
+        @touchstart.stop
+      >
+        <Icon icon="mdi:image-outline" />
+        <img
+          v-if="group.cover.preview"
+          :key="group.cover.preview"
+          :src="group.cover.preview"
+          alt=""
+          loading="lazy"
+          @error="($event.target as HTMLImageElement).hidden = true"
+        >
+        <Icon v-if="group.cover.image.mediaType === 'video'" class="play" icon="mdi:play-circle" />
+        <strong v-if="group.images.length > 1">{{ group.images.length }}</strong>
+      </button>
+    </KitMap>
+    <KitImageViewer
+      v-if="visible"
+      v-model:visible="visible"
+      v-model:current-index="index"
+      :images="selection"
+    />
   </div>
 </template>
 
 <style scoped lang="scss">
-.memories-map-view {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  background-color: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-l);
+.memories-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.map-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 8px;
-
-  h4 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin: 0;
-    color: var(--fg-primary-color);
-  }
-}
-
-.map-container {
-  width: 100%;
-  height: 600px;
-  border-radius: var(--r-m);
-  overflow: hidden;
-}
-
-.map-marker-tooltip {
+.photo {
   position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translate(-50%, -12px);
-  background-color: var(--bg-primary-color);
-  padding: 4px;
-  border-radius: var(--r-s);
-  box-shadow: var(--s-m);
-  z-index: 10;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    margin-left: -6px;
-    border-width: 6px;
-    border-style: solid;
-    border-color: var(--bg-primary-color) transparent transparent transparent;
-  }
-}
-
-.tooltip-image {
-  width: 120px;
-  height: 90px;
-  border-radius: var(--r-xs);
-  overflow: hidden;
-  background-color: var(--bg-secondary-color);
+  z-index: 3;
+  top: -26px;
+  left: -26px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: #39404b;
+  color: white;
+  border: 3px solid white;
+  border-radius: 14px;
+  box-shadow: 0 2px 9px #0005;
+  cursor: pointer;
 
   img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: 11px;
+  }
+
+  .play {
+    position: absolute;
+    font-size: 24px;
+    filter: drop-shadow(0 1px 3px #0009);
+  }
+
+  strong {
+    position: absolute;
+    top: -10px;
+    right: -11px;
+    min-width: 22px;
+    padding: 0 5px;
+    border-radius: 20px;
+    background: #242832;
+    border: 2px solid white;
+    font: 700 12px/19px system-ui;
   }
 }
 </style>

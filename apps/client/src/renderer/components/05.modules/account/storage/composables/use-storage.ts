@@ -1,8 +1,9 @@
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { TripMedia } from '~/shared/types/models/trip'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useRequest, useRequestError, useRequestStatus } from '~/plugins/request'
 import { useQuerySync } from '~/shared/composables/use-query-sync'
+import { useToast } from '~/shared/composables/use-toast'
 import { useAuthStore } from '~/shared/store/auth.store'
 import { TripMediaPlacement } from '~/shared/types/models/trip'
 
@@ -28,17 +29,13 @@ interface StorageFilterState {
   placement: TripMediaPlacement | ''
 }
 
-interface StorageSortState {
-  key: StorageSortKey
-  order: 'asc' | 'desc'
-}
-
 function filterStorageFiles(files: TripImageWithTrip[], filters: StorageFilterState): TripImageWithTrip[] {
   let result = [...files]
 
-  if (filters.search) {
-    const query = filters.search.toLowerCase()
-    result = result.filter(file => file.originalName?.toLowerCase().includes(query))
+  const query = filters.search.trim().toLowerCase()
+
+  if (query) {
+    result = result.filter(file => file.originalName?.toLowerCase().includes(query) || file.trip?.title.toLowerCase().includes(query))
   }
 
   if (filters.tripId === 'no-trip')
@@ -65,49 +62,25 @@ function filterStorageFiles(files: TripImageWithTrip[], filters: StorageFilterSt
   return result
 }
 
-function getStorageSortValue(file: TripImageWithTrip, key: StorageSortKey): unknown {
-  return key === 'trip.title' ? file.trip?.title || '' : file[key as keyof TripImageWithTrip]
+const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' })
+
+function parseSize(value: string | string[]) {
+  const size = Number(value)
+
+  return !Array.isArray(value) && Number.isFinite(size) && size >= 0 ? size : null
 }
 
-function compareStorageValues(
-  aValue: unknown,
-  bValue: unknown,
-  order: number,
-  key: StorageSortKey,
-  a: TripImageWithTrip,
-  b: TripImageWithTrip,
-): number {
-  if (aValue === null || aValue === undefined)
-    return 1 * order
-
-  if (bValue === null || bValue === undefined)
-    return -1 * order
-
-  if (typeof aValue === 'number' && typeof bValue === 'number')
-    return (aValue - bValue) * order
-
-  if (typeof aValue === 'string' && typeof bValue === 'string')
-    return aValue.localeCompare(bValue, undefined, { numeric: true }) * order
+function compareStorageFiles(a: TripImageWithTrip, b: TripImageWithTrip, key: StorageSortKey): number {
+  if (key === 'sizeBytes')
+    return a.sizeBytes - b.sizeBytes
 
   if (key === 'createdAt')
-    return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * order
+    return Date.parse(a.createdAt) - Date.parse(b.createdAt)
 
-  return 0
-}
+  if (key === 'trip.title')
+    return collator.compare(a.trip?.title ?? '', b.trip?.title ?? '')
 
-function compareStorageFiles(a: TripImageWithTrip, b: TripImageWithTrip, sortBy: StorageSortState): number {
-  const order = sortBy.order === 'asc' ? 1 : -1
-  const aValue = getStorageSortValue(a, sortBy.key)
-  const bValue = getStorageSortValue(b, sortBy.key)
-
-  return compareStorageValues(
-    aValue,
-    bValue,
-    order,
-    sortBy.key,
-    a,
-    b,
-  )
+  return collator.compare(String(a[key] ?? ''), String(b[key] ?? ''))
 }
 
 export enum EStorageKeys {
@@ -119,12 +92,14 @@ export function useStorageModule() {
   const authStore = useAuthStore()
   const toast = useToast()
 
-  const files = ref<TripImageWithTrip[]>([])
+  const loaded = ref(false)
+  const deletingId = ref<string | null>(null)
+  const files = shallowRef<TripImageWithTrip[]>([])
 
-  const search = useQuerySync('search', '')
+  const search = useQuerySync<string>('search', '', { parse: value => Array.isArray(value) ? value[0] ?? '' : value })
   const tripId = useQuerySync<string | null>('tripId', '')
-  const sizeMin = useQuerySync<number | null>('sizeMin', null)
-  const sizeMax = useQuerySync<number | null>('sizeMax', null)
+  const sizeMin = useQuerySync<number | null>('sizeMin', null, { parse: parseSize })
+  const sizeMax = useQuerySync<number | null>('sizeMax', null, { parse: parseSize })
   const extension = useQuerySync<string | null>('extension', '')
   const placement = useQuerySync<TripMediaPlacement | ''>('placement', '')
 
@@ -146,11 +121,11 @@ export function useStorageModule() {
     order: sortOrder,
   })
 
-  const viewMode = useQuerySync<'grid' | 'list'>('view', 'grid')
+  const viewMode = useQuerySync<'grid' | 'list'>('view', 'grid', { parse: value => value === 'list' ? 'list' : 'grid' })
   const activeChart = useQuerySync<'byTrip' | 'byPlacement'>('chart', 'byTrip')
 
-  const currentPage = useQuerySync('page', 1)
-  const itemsPerPage = useQuerySync('limit', 24)
+  const currentPage = useQuerySync<number>('page', 1, { parse: value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 1 })
+  const itemsPerPage = useQuerySync<number>('limit', 24, { parse: value => [24, 48, 96].includes(Number(value)) ? Number(value) : 24 })
 
   const isLoading = useRequestStatus(EStorageKeys.FETCH_FILES)
   const error = useRequestError(EStorageKeys.FETCH_FILES)
@@ -161,32 +136,36 @@ export function useStorageModule() {
       fn: db => db.files.getAllUserFiles(),
       onSuccess: (data) => {
         files.value = data as TripImageWithTrip[]
+        loaded.value = true
       },
     })
   }
 
   const deleteFile = async (fileId: string) => {
-    const originalFiles = [...files.value]
-    const fileToDelete = files.value.find(f => f.id === fileId)
+    const file = files.value.find(item => item.id === fileId)
 
-    files.value = files.value.filter(f => f.id !== fileId)
+    if (!file || deletingId.value)
+      return
 
-    await useRequest({
-      key: `${EStorageKeys.DELETE_FILE}:${fileId}`,
-      fn: db => db.files.deleteFile(fileId),
-      onSuccess: () => {
-        toast.success('Файл успешно удален.')
+    deletingId.value = fileId
 
-        if (fileToDelete?.sizeBytes) {
-          authStore.decrementStorageUsage(fileToDelete.sizeBytes)
-        }
-      },
-      onError: (e) => {
-        toast.error('Не удалось удалить файл.')
-        files.value = originalFiles
-        console.error(e)
-      },
-    })
+    try {
+      await useRequest({
+        key: `${EStorageKeys.DELETE_FILE}:${fileId}`,
+        fn: db => db.files.deleteFile(fileId),
+        onSuccess: () => {
+          files.value = files.value.filter(item => item.id !== fileId)
+          authStore.decrementStorageUsage(file.sizeBytes)
+          toast.success('Файл удалён.')
+        },
+        onError: () => {
+          toast.error('Не удалось удалить файл.')
+        },
+      })
+    }
+    finally {
+      deletingId.value = null
+    }
   }
 
   function setSort(key: keyof TripImageWithTrip | 'trip.title' | 'placement') {
@@ -202,7 +181,10 @@ export function useStorageModule() {
   const filteredAndSortedFiles = computed(() => {
     const result = filterStorageFiles(files.value, filters)
 
-    return result.sort((a, b) => compareStorageFiles(a, b, sortBy))
+    const { key, order } = sortBy
+    const direction = order === 'asc' ? 1 : -1
+
+    return result.sort((a, b) => compareStorageFiles(a, b, key) * direction)
   })
 
   const paginatedFiles = computed(() => {
@@ -212,9 +194,20 @@ export function useStorageModule() {
     return filteredAndSortedFiles.value.slice(start, end)
   })
 
-  watch([filters, sortBy], () => {
-    currentPage.value = 1
-  }, { deep: true })
+  const pageSettings = computed(() => ({ ...filters, ...sortBy, limit: itemsPerPage.value }))
+
+  watch([pageSettings, loaded, currentPage, () => filteredAndSortedFiles.value.length], ([settings, ready, page, count], [previous]) => {
+    if (settings !== previous) {
+      currentPage.value = 1
+
+      return
+    }
+
+    const last = Math.max(1, Math.ceil(count / settings.limit))
+
+    if (ready && page > last)
+      currentPage.value = last
+  })
 
   const totalStorageUsed = computed(() => {
     return files.value.reduce((acc, file) => acc + (file.sizeBytes || 0), 0)
@@ -259,6 +252,8 @@ export function useStorageModule() {
     { value: '', label: 'Все секции' },
     { value: TripMediaPlacement.MEMORIES, label: 'Воспоминания' },
     { value: TripMediaPlacement.ROUTE, label: 'Маршрут' },
+    { value: TripMediaPlacement.NOTES, label: 'Заметки' },
+    { value: TripMediaPlacement.DOCUMENTS, label: 'Документы' },
   ]
 
   const storageByTrip = computed(() => {
@@ -304,36 +299,34 @@ export function useStorageModule() {
     }
   })
 
-  const storageByPlacement = computed(() => {
-    const placementStorage: Record<string, number> = {
-      [TripMediaPlacement.MEMORIES]: 0,
-      [TripMediaPlacement.ROUTE]: 0,
-    }
-    files.value.forEach((file) => {
-      if (file.placement && placementStorage[file.placement] !== undefined) {
-        placementStorage[file.placement] += file.sizeBytes || 0
+  const sections = computed(() => {
+    const groups = placementsForFilter.slice(1).map(({ value, label }) => ({ value, label, count: 0, size: 0 }))
+
+    for (const file of files.value) {
+      const group = groups.find(item => item.value === file.placement)
+
+      if (group) {
+        group.count++
+        group.size += file.sizeBytes || 0
       }
-    })
-
-    const data = [
-      placementStorage[TripMediaPlacement.MEMORIES],
-      placementStorage[TripMediaPlacement.ROUTE],
-    ]
-    const labels = ['Воспоминания', 'Маршрут']
-    const backgroundColors = ['#4A90E2', '#50E3C2']
-
-    return {
-      labels,
-      datasets: [{
-        label: 'Размер файлов',
-        data,
-        backgroundColor: backgroundColors,
-      }],
     }
+
+    return groups.filter(group => group.count)
   })
+
+  const storageByPlacement = computed(() => ({
+    labels: sections.value.map(group => group.label),
+    datasets: [{
+      label: 'Размер файлов',
+      data: sections.value.map(group => group.size),
+      backgroundColor: ['#4A90E2', '#50E3C2', '#F5A623', '#BD10E0'],
+    }],
+  }))
 
   return {
     files,
+    deletingId,
+    sections,
     filters,
     sortBy,
     viewMode,

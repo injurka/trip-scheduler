@@ -24,24 +24,24 @@ const emit = defineEmits<{
 
 <template>
   <header class="activity-tracking-header">
-    <div class="header-main">
-      <div class="title-with-badge">
-        <h1 class="activity-title">
-          <Icon icon="mdi:map-marker-path" class="title-icon" />
-          Трекинг активности
-        </h1>
-      </div>
-      <p class="activity-desc">
-        История перемещений, статистика видов транспорта и трекинг в реальном времени
-      </p>
+    <div class="history-heading">
+      <h2>История</h2>
+      <KitBtn
+        variant="tonal"
+        size="sm"
+        icon="mdi:map-search-outline"
+        class="map-link"
+        @click="emit('openMemories')"
+      >
+        Карта дня
+      </KitBtn>
     </div>
-
     <div class="header-actions">
-      <!-- Переключатель диапазона дней -->
-      <div class="days-selector">
+      <div class="days-selector" role="group" aria-label="Период истории">
         <KitBtn
           v-for="opt in SUMMARY_DAYS_OPTIONS"
           :key="opt.value"
+          :aria-pressed="props.selectedDays === opt.value"
           size="xs"
           :variant="props.selectedDays === opt.value ? 'solid' : 'tonal'"
           :color="props.selectedDays === opt.value ? 'primary' : 'secondary'"
@@ -63,19 +63,6 @@ const emit = defineEmits<{
         >
           <Icon icon="mdi:refresh" width="18" :class="{ 'spin-icon': props.isLoading || props.isRefreshing }" />
         </KitBtn>
-
-        <KitBtn
-          variant="solid"
-          size="xs"
-          color="secondary"
-          class="memories-btn"
-          @click="emit('openMemories')"
-        >
-          <template #prepend>
-            <Icon icon="mdi:movie-open-play-outline" />
-          </template>
-          Воспоминания
-        </KitBtn>
       </div>
     </div>
   </header>
@@ -83,173 +70,59 @@ const emit = defineEmits<{
 
 <style scoped lang="scss">
 .activity-tracking-header {
+  display: grid;
+  gap: 10px;
+}
+.history-heading,
+.header-actions {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  gap: 8px;
   justify-content: space-between;
-  gap: var(--p-m);
-  flex-wrap: wrap;
-
-  @include media-down(sm) {
-    flex-direction: column;
-    gap: var(--p-s);
-  }
-
-  .header-main {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .title-with-badge {
-    display: flex;
-    align-items: center;
-    gap: var(--p-s);
-  }
-
-  .activity-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-    color: var(--fg-primary-color);
-
-    .title-icon {
-      color: var(--fg-accent-color);
-      font-size: 1.8rem;
-    }
-  }
-
-  .activity-desc {
-    font-size: 0.88rem;
-    margin: 0;
-    color: var(--fg-secondary-color);
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--p-s);
-    width: 100%;
-    justify-content: space-between;
-
-    @include media-down(sm) {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 10px;
-    }
-
-    .right-actions {
-      display: flex;
-      align-items: center;
-      gap: var(--p-s);
-
-      @include media-down(sm) {
-        width: 100%;
-        gap: 8px;
-      }
-    }
-
-    .refresh-btn {
-      height: 34px;
-      width: 34px;
-      padding: 0 !important;
-      transform: none !important;
-      box-shadow: none;
-      flex-shrink: 0;
-
-      @include media-down(sm) {
-        height: 38px;
-        width: 38px;
-        border-radius: var(--r-s);
-      }
-
-      &:hover,
-      &:active,
-      &:focus,
-      &:focus-visible {
-        transform: none !important;
-        box-shadow: none;
-      }
-    }
-
-    .memories-btn {
-      height: 34px;
-      transform: none !important;
-
-      @include media-down(sm) {
-        flex: 1;
-        height: 38px;
-        border-radius: var(--r-s);
-        font-size: 0.85rem;
-      }
-
-      &:hover,
-      &:active,
-      &:focus,
-      &:focus-visible {
-        transform: none !important;
-      }
-    }
-  }
-
-  .days-selector {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    background-color: var(--bg-secondary-color);
-    padding: 3px;
-    border-radius: var(--r-s);
-    border: 1px solid var(--border-secondary-color);
+}
+h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.days-selector {
+  display: flex;
+  gap: 3px;
+  background: var(--bg-secondary-color);
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-m);
+  padding: 3px;
+  min-width: 0;
+  .kit-btn {
+    min-width: 0;
+    padding: 0 15px;
+    font-size: 0.84rem;
     height: 34px;
-    box-sizing: border-box;
-
-    @include media-down(sm) {
-      width: 100%;
-      height: 38px;
-      display: flex;
-    }
-
-    :deep(.kit-btn) {
-      height: 100%;
-      padding: 0 12px;
-      font-size: 0.8rem;
-      border: none;
-      box-shadow: none !important;
-      transform: none !important;
-      white-space: nowrap;
-      transition:
-        background-color 0.15s ease,
-        color 0.15s ease,
-        opacity 0.15s ease;
-
-      @include media-down(sm) {
-        flex: 1;
-        padding: 0 4px;
-        font-size: 0.8125rem;
-        justify-content: center;
-      }
-
-      &:hover,
-      &:active,
-      &:focus,
-      &:focus-visible {
-        transform: none !important;
-        box-shadow: none !important;
-      }
+    box-shadow: none;
+    white-space: nowrap;
+  }
+}
+.kit-btn:focus-visible {
+  outline: 2px solid var(--fg-accent-color);
+  outline-offset: 2px;
+}
+.refresh-btn {
+  width: 40px;
+  height: 40px;
+}
+@media (max-width: 560px) {
+  .days-selector {
+    flex: 1;
+    .kit-btn {
+      flex: 1;
+      padding: 0 2px;
+      font-size: clamp(0.69rem, 3.2vw, 0.82rem);
     }
   }
 }
-
 .spin-icon {
   animation: spin 1s linear infinite;
 }
-
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
   to {
     transform: rotate(360deg);
   }

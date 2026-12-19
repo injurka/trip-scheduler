@@ -21,6 +21,7 @@ const activeSegments = computed(() => {
       activity: item.activity,
       distanceM: item.distanceM,
       percentage: (item.distanceM / props.totalDistanceM) * 100,
+      share: Math.round(item.distanceM / props.totalDistanceM * 100) || '<1',
       color: ACTIVITY_COLORS[item.activity] || '#9e9e9e',
       label: ACTIVITY_LABELS[item.activity] || item.activity,
     }))
@@ -31,9 +32,8 @@ const activeSegments = computed(() => {
   <div
     v-if="activeSegments.length > 0"
     class="activity-progress-bar"
-    role="progressbar"
-    aria-label="Распределение активности за день"
-    :aria-valuenow="100"
+    role="img"
+    :aria-label="`Доля дистанции. ${activeSegments.map(seg => `${seg.label} ${seg.share}%`).join(', ')}`"
   >
     <div
       v-for="seg in activeSegments"
@@ -43,7 +43,7 @@ const activeSegments = computed(() => {
         '--seg-width': `${seg.percentage}%`,
         '--seg-bg': seg.color,
       }"
-      :title="`${seg.label}: ${props.formatDistance(seg.distanceM)} (${Math.round(seg.percentage)}%)`"
+      :title="`${seg.label}: ${props.formatDistance(seg.distanceM)} (${seg.share}%)`"
     />
   </div>
 </template>

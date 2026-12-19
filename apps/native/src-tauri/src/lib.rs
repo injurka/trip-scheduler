@@ -513,6 +513,12 @@ async fn tracking_start(app: tauri::AppHandle, owner_id: String, session_id: Str
 }
 
 #[tauri::command]
+async fn tracking_set_offline(app: tauri::AppHandle, offline: bool) -> Result<bool, String> {
+    use tauri_plugin_tracking::TrackingExt;
+    app.tracking().set_tracking_offline(offline).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn tracking_set_mode(app: tauri::AppHandle, mode: String) -> Result<bool, String> {
     use tauri_plugin_tracking::TrackingExt;
     app.tracking().set_tracking_mode(mode).map_err(|e| e.to_string())
@@ -708,6 +714,7 @@ pub fn run() {
             tracking_export_gpx,
             tracking_sync_now,
             tracking_set_mode,
+            tracking_set_offline,
             tracking_get_local_points,
             tracking_stop,
             tracking_is_running,

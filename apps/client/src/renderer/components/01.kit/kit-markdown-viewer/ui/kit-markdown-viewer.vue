@@ -189,6 +189,9 @@ async function renderMermaidBlocks() {
       const svgElement = diagram.querySelector('svg')
 
       if (svgElement) {
+        if (svgElement.classList.contains('trip-timeline'))
+          svgElement.style.minWidth = `${svgElement.viewBox.baseVal.width}px`
+
         svgElement.style.maxWidth = '100%'
         svgElement.style.width = '100%'
         svgElement.style.height = 'auto'
@@ -373,6 +376,7 @@ onBeforeUnmount(() => {
     }
 
     :deep(.mermaid-diagram) {
+      overflow-x: auto;
       display: flex;
       justify-content: safe center;
       align-items: center;

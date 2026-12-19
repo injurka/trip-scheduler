@@ -1,7 +1,7 @@
 import type { FinancesSectionContent, Transaction } from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/models/types'
 import { FinanceTransactionSchema } from '@injurka/finance-contract'
 import { parseDate } from '@internationalized/date'
-import { mount, shallowMount } from '@vue/test-utils'
+import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { KitCalendar } from '../src/renderer/components/01.kit/kit-calendar'
@@ -529,6 +529,23 @@ describe('finance filters and reactive charts', () => {
     expect(btn.exists()).toBe(true)
     expect(btn.attributes('aria-haspopup')).toBe('dialog')
     expect(wrapper.find('.stub-bottom-sheet').exists()).toBe(false)
+
+    await btn.trigger('click')
+    await flushPromises()
+    const popup = document.querySelector<HTMLElement>('.date-picker-content')!
+    popup.querySelector<HTMLElement>('[data-value="2026-11-10"]')!.click()
+    await nextTick()
+    const lastDay = popup.querySelector<HTMLElement>('[data-value="2026-11-14"]')!
+    lastDay.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    lastDay.click()
+    await nextTick()
+    expect(dateFilterValue.value).toEqual({ start: '2026-11-05', end: '2026-11-08' })
+    expect(popup.isConnected).toBe(true)
+    const apply = Array.from(popup.querySelectorAll('button')).find(button => button.textContent?.includes('Применить'))
+    apply!.click()
+    await nextTick()
+    expect(dateFilterValue.value).toEqual({ start: '2026-11-10', end: '2026-11-14' })
   })
 })
 
@@ -546,6 +563,28 @@ it('selects both bounds of the finance period in the shared calendar', async () 
       start: parseDate('2026-12-07'),
       end: parseDate('2026-12-12'),
     }])
+  }
+  finally {
+    wrapper.unmount()
+  }
+})
+
+it.each(['single', 'range'] as const)('navigates years and months without changing the %s selection', async (mode) => {
+  const wrapper = mount(KitCalendar, {
+    props: { mode, modelValue: null, initialFocusDate: parseDate('2026-12-19'), minValue: parseDate('2025-03-10') },
+  })
+
+  try {
+    await wrapper.get('.calendarHeading').trigger('click')
+    await wrapper.get('[aria-label="Предыдущий год"]').trigger('click')
+    expect(wrapper.findAll('.periodGrid button')[0]!.attributes('disabled')).toBeDefined()
+    await wrapper.get('.calendarHeading').trigger('click')
+    await wrapper.get('[aria-label="Следующие 12 лет"]').trigger('click')
+    await wrapper.get('[aria-label="Предыдущие 12 лет"]').trigger('click')
+    await wrapper.findAll('.periodGrid button').find(button => button.text() === '2027')!.trigger('click')
+    await wrapper.findAll('.periodGrid button')[1]!.trigger('click')
+    expect(wrapper.find('[data-value="2027-02-01"]').exists()).toBe(true)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   }
   finally {
     wrapper.unmount()

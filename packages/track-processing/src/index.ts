@@ -1,4 +1,6 @@
 import type { DisplayTrackPoint } from './stays'
+import { recordingGapThresholdMs, withSamplingInterval } from './quality'
+import { resolveOverlaps } from './session-overlap'
 import { collapseStayPoints, smoothMovingPoints } from './stays'
 
 export * from './activity-state'
@@ -771,9 +773,9 @@ export function catmullRomSpline(points: SplinePoint[], subdivPerSegment = 6): S
  * чтобы не соединять единой непрерывной кривой места, где GPS долго не работал
  * (например, телефон спал 2 часа) или происходил дальний авиаперелет.
  */
-export function splitTrackIntoLegs<T extends { lat: number, lng: number, tsUtc: number, sessionId?: string }>(
+export function splitTrackIntoLegs<T extends { lat: number, lng: number, tsUtc: number, sessionId?: string, samplingIntervalMs?: number | null }>(
   points: T[],
-  maxGapTimeMs = 15 * 60 * 1000,
+  maxGapTimeMs?: number,
   maxGapDistanceM = 8000,
 ): TrackLeg<T>[] {
   if (points.length === 0)
@@ -789,7 +791,7 @@ export function splitTrackIntoLegs<T extends { lat: number, lng: number, tsUtc: 
     const dist = haversineM(prev.lat, prev.lng, cur.lat, cur.lng)
     const vKmh = dt > 0 ? (dist / (dt / 1000)) * 3.6 : 0
 
-    const isTimeGap = dt > maxGapTimeMs
+    const isTimeGap = dt > (maxGapTimeMs ?? recordingGapThresholdMs(prev))
     const isDistGap = dist > maxGapDistanceM && vKmh < 350
     const isFlightJump = dist > 40_000 && vKmh > 350
 
@@ -1120,7 +1122,7 @@ export function prepareTrack(raw: TrackPoint[]): DisplayTrackPoint[] {
   const result: DisplayTrackPoint[] = []
   for (const session of sessions.values()) {
     const ordered = [...new Map(session.sort((a, b) => a.tsUtc - b.tsUtc).map(p => [p.tsUtc, p])).values()]
-    for (const leg of splitTrackIntoLegs(filterGpsOutliers(ordered)))
+    for (const leg of splitTrackIntoLegs(filterGpsOutliers(withSamplingInterval(ordered))))
       result.push(...smoothMovingPoints(collapseStayPoints(leg.points)))
   }
   return result.sort((a, b) => a.tsUtc - b.tsUtc)
@@ -1132,6 +1134,17 @@ export function processDayTrack(raw: TrackPoint[]): TrackSegment[] {
 
 /** Classify a prepared track and simplify its geometry for display. */
 export function processPreparedTrack(prepared: readonly DisplayTrackPoint[]): TrackSegment[] {
+  const sessions = new Map<string, DisplayTrackPoint[]>()
+  for (const point of prepared) {
+    const group = sessions.get(point.sessionId) ?? []
+    group.push(point)
+    sessions.set(point.sessionId, group)
+  }
+  const segments = Array.from(sessions.values()).flatMap(processSession)
+  return sessions.size > 1 ? resolveOverlaps(segments, sessions) : segments
+}
+
+function processSession(prepared: DisplayTrackPoint[]): TrackSegment[] {
   const result: TrackSegment[] = []
   let run: DisplayTrackPoint[] = []
   const flush = () => {
@@ -1152,12 +1165,12 @@ export function processPreparedTrack(prepared: readonly DisplayTrackPoint[]): Tr
   }
   for (const p of prepared) {
     const prev = run[run.length - 1]
-    if (prev && (p.sessionId !== prev.sessionId || p.tsUtc - prev.tsUtc > 900_000 || p.stop !== prev.stop)) {
+    if (prev && (p.sessionId !== prev.sessionId || p.tsUtc - prev.tsUtc > recordingGapThresholdMs(prev) || p.stop !== prev.stop)) {
       // Include the stop anchor in the adjacent moving path, retaining exact arrival/departure time.
-      if (!prev.stop && p.stop && p.sessionId === prev.sessionId && p.tsUtc - prev.tsUtc <= 900_000)
+      if (!prev.stop && p.stop && p.sessionId === prev.sessionId && p.tsUtc - prev.tsUtc <= recordingGapThresholdMs(prev))
         run.push(p)
       flush()
-      run = prev.stop && !p.stop && p.sessionId === prev.sessionId && p.tsUtc - prev.tsUtc <= 900_000 ? [prev] : []
+      run = prev.stop && !p.stop && p.sessionId === prev.sessionId && p.tsUtc - prev.tsUtc <= recordingGapThresholdMs(prev) ? [prev] : []
     }
     run.push(p)
   }
@@ -1176,7 +1189,7 @@ export function smoothMotorSegments(segments: TrackSegment[]): TrackSegment[] {
     const duration = points[points.length - 1].tsUtc - points[0].tsUtc
     const sameSession = previous.points[0].sessionId === points[0].sessionId && next.points[0].sessionId === points[0].sessionId
     const continuous = points[0].tsUtc - previous.points.at(-1)!.tsUtc <= 30_000 && next.points[0].tsUtc - points.at(-1)!.tsUtc <= 30_000
-    if (!sameSession || !continuous || duration > 180_000 || segment.activity === 'rail' || (segment.activity !== 'still' && segment.confidence >= 0.65))
+    if (!sameSession || !continuous || duration > 180_000 || segment.activity === 'rail' || segment.activity === 'still' || segment.confidence >= 0.65)
       return segment
     const sensor = deviceReco(points)
     if (typeof sensor !== 'string' && sensor.share! >= 0.5 && sensor.activity !== 'vehicle' && sensor.activity !== 'still')

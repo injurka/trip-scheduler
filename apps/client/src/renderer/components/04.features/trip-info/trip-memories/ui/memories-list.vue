@@ -6,9 +6,9 @@ import type { Activity } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { KitBottomSheet } from '~/components/01.kit/kit-bottom-sheet'
-import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
+import { locatePhotos } from '../lib/map-photos'
 import MemoriesMap from './memories-map.vue'
 import ProcessingQueue from './processing/processing-queue.vue'
 import UploadingIndicator from './processing/uploading-indicator.vue'
@@ -24,7 +24,7 @@ interface Props {
   isFullScreen?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   isFullScreen: false,
 })
 const emit = defineEmits<{
@@ -37,9 +37,20 @@ const emit = defineEmits<{
 const { memories: memoriesStore } = useModuleStore(['memories'])
 const isMobile = useMediaQuery('(max-width: 768px)')
 
-const { memoriesWithGeoForSelectedDay, memoriesToProcess } = storeToRefs(memoriesStore)
+const { memoriesToProcess } = storeToRefs(memoriesStore)
 const isMapVisible = ref(false)
 const showImportSheet = ref(false)
+
+const photos = computed(() => locatePhotos(props.galleryImages))
+
+const mapPreviews = computed(() => {
+  const covers = photos.value.filter(photo => photo.preview)
+
+  if (covers.length <= 3)
+    return covers
+
+  return [covers[0], covers[Math.floor(covers.length / 2)], covers[covers.length - 1]]
+})
 
 function handleImportSelect(activity: Activity) {
   emit('import', activity)
@@ -128,29 +139,41 @@ function handleImportSelect(activity: Activity) {
 
     <ProcessingQueue v-if="!isViewMode && memoriesToProcess.length > 0" />
 
-    <MemoriesTimeline
-      v-if="memories.length > 0"
-      :is-view-mode="isViewMode"
-      :gallery-images="galleryImages"
-      :is-full-screen="isFullScreen"
-    />
+    <div v-if="memories.length" class="day-timeline">
+      <MemoriesTimeline
+        :is-view-mode="isViewMode"
+        :gallery-images="galleryImages"
+        :is-full-screen="isFullScreen"
+      />
 
-    <div v-if="memoriesWithGeoForSelectedDay.length > 0 && !isMapVisible" class="map-button-container">
-      <KitBtn
-        variant="outlined"
-        color="secondary"
-        @click="isMapVisible = true"
-      >
-        <Icon icon="mdi:map-marker-outline" />
-        Показать фотографии на карте
-      </KitBtn>
+      <section v-if="photos.length" class="day-map">
+        <button
+          class="map-toggle"
+          type="button"
+          :aria-expanded="isMapVisible"
+          @click="isMapVisible = !isMapVisible"
+        >
+          <Icon class="map-icon" icon="mdi:map-outline" />
+          Карта дня
+          <span class="map-count">
+            <Icon icon="mdi:image-multiple-outline" />
+            <span aria-label="Медиа с геометками">{{ photos.length }}</span>
+          </span>
+          <span class="map-previews" aria-hidden="true">
+            <img
+              v-for="photo in mapPreviews"
+              :key="String(photo.image.meta?.memoryId)"
+              :src="photo.preview"
+              alt=""
+              loading="lazy"
+              @error="($event.target as HTMLImageElement).hidden = true"
+            >
+          </span>
+          <Icon class="map-chevron" :icon="isMapVisible ? 'mdi:chevron-up' : 'mdi:chevron-down'" />
+        </button>
+        <MemoriesMap v-if="isMapVisible" :photos="photos" />
+      </section>
     </div>
-
-    <MemoriesMap
-      v-if="isMapVisible"
-      :memories="memoriesWithGeoForSelectedDay"
-      @close="isMapVisible = false"
-    />
   </div>
 </template>
 
@@ -355,9 +378,141 @@ function handleImportSelect(activity: Activity) {
   }
 }
 
-.map-button-container {
+.memories-list:has(.day-map) {
+  margin-bottom: 0;
+}
+
+.day-timeline {
+  padding-left: 6px;
+
+  .fullscreen-layout & {
+    padding-left: 14px;
+  }
+}
+
+.day-map {
+  container-type: inline-size;
+  position: relative;
+  padding-left: 26px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 32px;
+    border-left: 2px solid var(--border-secondary-color);
+  }
+
+  @include media-down(sm) {
+    padding-left: 14px;
+  }
+
+  .fullscreen-layout & {
+    padding-left: 39px;
+
+    &::before {
+      border-width: 3px;
+    }
+
+    @include media-down(sm) {
+      padding-left: 21px;
+    }
+  }
+}
+
+.map-toggle {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  background: linear-gradient(105deg, rgba(var(--fg-accent-color-rgb), 0.12), rgba(var(--fg-accent-color-rgb), 0.035));
+  border: 1px solid rgba(var(--fg-accent-color-rgb), 0.22);
+  border-radius: var(--r-m);
+  color: var(--fg-primary-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 27px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--fg-accent-color);
+  }
+
+  @include hover {
+    border-color: var(--fg-accent-color);
+  }
+
+  &[aria-expanded='true'] {
+    margin-bottom: 8px;
+  }
+}
+
+.map-icon {
+  color: var(--fg-accent-color);
+  font-size: 21px;
+}
+
+.map-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--r-full);
+  background: var(--bg-primary-color);
+  color: var(--fg-secondary-color);
+  font-size: 0.82rem;
+}
+
+.map-previews {
+  display: flex;
+  margin-left: auto;
+
+  img {
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    object-fit: cover;
+    border-radius: 11px;
+    border: 2px solid var(--bg-primary-color);
+    box-shadow: var(--s-s);
+
+    & + img {
+      margin-left: -10px;
+    }
+  }
+}
+
+.map-chevron {
+  flex-shrink: 0;
+  font-size: 22px;
+  color: var(--fg-accent-color);
+}
+
+@container (max-width: 380px) {
+  .map-toggle {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .map-previews img {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@container (max-width: 320px) {
+  .map-previews img {
+    display: none;
+  }
 }
 
 .spin {

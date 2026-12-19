@@ -70,6 +70,8 @@ describe('bUG-039 classification', () => {
     const segments = [make(0, 30, 'vehicle'), make(29, 55, 'bike'), make(54, 100, 'vehicle')]
     segments[1].confidence = 0.4
     expect(smoothMotorSegments(segments)[1].activity).toBe('vehicle')
+    const stop = { ...segments[1], activity: 'still' as const, confidence: 0.9 }
+    expect(smoothMotorSegments([segments[0], stop, segments[2]])[1].activity).toBe('still')
     segments[1].points = segments[1].points.map(p => ({ ...p, deviceActivity: 'bike', deviceActivityConfidence: 90 }))
     expect(smoothMotorSegments(segments)[1].activity).toBe('bike')
     segments[1].points = segments[1].points.map(p => ({ ...p, sessionId: 'other', deviceActivity: null }))

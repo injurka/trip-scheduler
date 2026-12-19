@@ -2,7 +2,7 @@
 import type { CalendarDate, DateValue } from '@internationalized/date'
 import type { DateRange as CalendarRange } from 'reka-ui'
 import { Icon } from '@iconify/vue'
-import { toCalendarDate } from '@internationalized/date'
+import { getLocalTimeZone, toCalendarDate, today } from '@internationalized/date'
 import {
   CalendarCell,
   CalendarCellTrigger,
@@ -29,13 +29,12 @@ import {
   RangeCalendarPrev,
   RangeCalendarRoot,
 } from 'reka-ui'
-import { computed } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 
 interface DateRange {
   start: DateValue | null
   end: DateValue | null
 }
-
 interface Props {
   mode?: 'single' | 'range'
   fullWidth?: boolean
@@ -47,6 +46,13 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { mode: 'single' })
 const model = defineModel<CalendarDate | DateRange | null>({ required: true })
+
+const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
+const view = ref<'days' | 'months' | 'years'>('days')
+const heading = ref<HTMLButtonElement>()
+const selected = model.value
+const cursor = shallowRef<DateValue>(props.initialFocusDate ?? (selected && 'start' in selected ? selected.start : selected) ?? today(getLocalTimeZone()))
+const year = ref(cursor.value.year)
 
 const calendar = computed(() => props.mode === 'range'
   ? {
@@ -77,7 +83,6 @@ const calendar = computed(() => props.mode === 'range'
       Prev: CalendarPrev,
       Root: CalendarRoot,
     })
-
 const calendarBindings = computed(() => {
   const value = model.value
 
@@ -104,15 +109,66 @@ const calendarBindings = computed(() => {
     },
   }
 })
+const firstYear = computed(() => Math.floor((year.value - 1) / 12) * 12 + 1)
+const pickingYears = computed(() => view.value === 'years')
+
+watch(() => props.initialFocusDate, (date) => {
+  if (date)
+    cursor.value = date
+})
+
+function yearAvailable(y: number) {
+  return y >= (props.minValue?.year ?? 1) && y <= (props.maxValue?.year ?? 9999)
+}
+function available(y: number, month?: number) {
+  const { minValue: min, maxValue: max } = props
+
+  if (!yearAvailable(y))
+    return false
+
+  if (!month)
+    return true
+
+  return (min?.year !== y || month >= min.month)
+    && (max?.year !== y || month <= max.month)
+}
+function canPage(step: number) {
+  return pickingYears.value
+    ? available(firstYear.value + (step < 0 ? -1 : 12))
+    : available(year.value + step)
+}
+function zoomOut() {
+  if (view.value === 'days') {
+    year.value = cursor.value.year
+    view.value = 'months'
+  }
+  else {
+    view.value = 'years'
+  }
+}
+async function choose(index: number) {
+  if (pickingYears.value) {
+    year.value = firstYear.value + index
+    view.value = 'months'
+  }
+  else {
+    const date = cursor.value.set({ year: year.value, month: index + 1, day: 1 })
+    cursor.value = props.minValue && date.compare(props.minValue) < 0 ? props.minValue : date
+    view.value = 'days'
+  }
+
+  await nextTick()
+  heading.value?.focus()
+}
 </script>
 
 <template>
   <calendar.Root
     v-slot="{ weekDays, grid }"
     v-bind="calendarBindings"
+    v-model:placeholder="cursor"
     class="calendar"
     :class="{ 'is-single': mode === 'single', 'is-full-width': fullWidth }"
-    :placeholder="initialFocusDate"
     fixed-weeks
     locale="ru-RU"
     :max-value="props.maxValue"
@@ -120,22 +176,59 @@ const calendarBindings = computed(() => {
     :is-date-disabled="props.isDateDisabled"
   >
     <calendar.Header class="calendarHeader">
-      <calendar.Prev class="calendarNavButton">
-        <Icon
-          icon="mdi:chevron-left"
-          class="icon"
-        />
+      <calendar.Prev v-if="view === 'days'" class="calendarNavButton">
+        <Icon icon="mdi:chevron-left" class="icon" />
       </calendar.Prev>
-      <calendar.Heading class="calendarHeading" />
-      <calendar.Next class="calendarNavButton">
-        <Icon
-          icon="mdi:chevron-right"
-          class="icon"
-        />
+      <button
+        v-else
+        type="button"
+        class="calendarNavButton"
+        :disabled="!canPage(-1)"
+        :aria-label="pickingYears ? 'Предыдущие 12 лет' : 'Предыдущий год'"
+        @click="year -= pickingYears ? 12 : 1"
+      >
+        <Icon icon="mdi:chevron-left" class="icon" />
+      </button>
+      <button
+        ref="heading"
+        type="button"
+        class="calendarHeading"
+        :disabled="pickingYears"
+        :title="pickingYears ? undefined : view === 'days' ? 'Выбрать месяц' : 'Выбрать год'"
+        @click="zoomOut"
+      >
+        <calendar.Heading v-if="view === 'days'" as="span" />
+        <span v-else-if="pickingYears">{{ firstYear }} – {{ firstYear + 11 }}</span>
+        <span v-else>{{ year }}</span>
+      </button>
+      <calendar.Next v-if="view === 'days'" class="calendarNavButton">
+        <Icon icon="mdi:chevron-right" class="icon" />
       </calendar.Next>
+      <button
+        v-else
+        type="button"
+        class="calendarNavButton"
+        :disabled="!canPage(1)"
+        :aria-label="pickingYears ? 'Следующие 12 лет' : 'Следующий год'"
+        @click="year += pickingYears ? 12 : 1"
+      >
+        <Icon icon="mdi:chevron-right" class="icon" />
+      </button>
     </calendar.Header>
 
-    <div class="calendarWrapper">
+    <div v-if="view !== 'days'" class="periodGrid">
+      <button
+        v-for="(month, index) in months"
+        :key="index"
+        type="button"
+        :disabled="pickingYears ? !available(firstYear + index) : !available(year, index + 1)"
+        :class="{ current: pickingYears ? firstYear + index === cursor.year : year === cursor.year && index + 1 === cursor.month }"
+        @click="choose(index)"
+      >
+        {{ pickingYears ? firstYear + index : month }}
+      </button>
+    </div>
+    <div v-else class="calendarWrapper">
       <calendar.Grid
         v-for="month in grid"
         :key="month.value.toString()"
@@ -222,6 +315,7 @@ const calendarBindings = computed(() => {
     background-color: var(--bg-hover-color);
   }
 
+  &:disabled,
   &[data-disabled] {
     color: var(--fg-muted-color);
     opacity: 0.4;
@@ -229,7 +323,41 @@ const calendarBindings = computed(() => {
   }
 }
 
+.calendarHeading,
+.periodGrid button {
+  background: transparent;
+  border: none;
+  border-radius: var(--r-s);
+  color: var(--fg-primary-color);
+  font: inherit;
+
+  &:enabled {
+    cursor: pointer;
+    &:hover {
+      background: var(--bg-hover-color);
+    }
+  }
+}
+
+.periodGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 0.75rem;
+  min-height: calc(240px + 3rem);
+  font-size: 0.875rem;
+
+  button:disabled {
+    opacity: 0.4;
+  }
+  button.current {
+    color: var(--fg-accent-color);
+    background-color: color-mix(in srgb, var(--fg-accent-color) 12%, transparent);
+  }
+}
+
 .calendarHeading {
+  padding: 6px;
   font-weight: 600;
   font-size: 1rem;
   color: var(--fg-primary-color);
@@ -359,14 +487,5 @@ const calendarBindings = computed(() => {
   &[data-selection-start][data-selection-end] {
     border-radius: var(--r-s);
   }
-}
-
-.calendar.is-single {
-  width: min(334px, calc(100vw - 24px));
-  padding: 16px;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  box-shadow: var(--s-l);
 }
 </style>

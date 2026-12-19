@@ -32,6 +32,20 @@ it.skipIf(!process.env.TRACKING_TEST_DATABASE_URL)('preserves local days, midnig
     const summaries = await trackingService.getSummaries(user.id, 2, 'Asia/Taipei')
     expect(summaries.find(s => s.dayUtc === '2026-11-17')?.firstPointTs).toBe(midnight)
     expect(summaries.find(s => s.dayUtc === '2026-11-17')?.lastPointTs).toBe(utcMidnight)
+    expect(await trackingService.getSummaries(user.id, 2, 'Asia/Taipei')).toEqual(summaries)
+    const point = { clientPointId: crypto.randomUUID(), sessionId, tsUtc: utcMidnight + 3000, lat: 25, lng: 121, activity: 'walk' as const, activityConfidence: 90 }
+    const send = () => trackingService.ingestBatch(user.id, { points: [point] })
+    const last = async () => (await trackingService.getSummaries(user.id, 2, 'Asia/Taipei')).find(s => s.dayUtc === '2026-11-17')?.lastPointTs
+    expect(await send()).toMatchObject({ insertedCount: 1, duplicateCount: 0 })
+    expect(await last()).toBe(point.tsUtc)
+    expect(await send()).toMatchObject({ insertedCount: 0, duplicateCount: 1 })
+    expect((await trackingService.deletePoint(crypto.randomUUID(), point.clientPointId)).success).toBe(false)
+    expect((await trackingService.deletePoint(user.id, point.clientPointId)).success).toBe(true)
+    expect((await trackingService.deletePoint(user.id, point.clientPointId)).success).toBe(false)
+    expect(await send()).toMatchObject({ insertedCount: 0, dropped: [point.clientPointId] })
+    expect(await last()).toBe(utcMidnight)
+    expect(await trackingService.lastRecordedDay(user.id, 'Asia/Taipei')).toBe('2026-11-17')
+    expect(await trackingService.lastRecordedDay(crypto.randomUUID(), 'UTC')).toBeNull()
     await expect(trackingService.ingestBatch(user.id, { ownerId: crypto.randomUUID(), points: [{ clientPointId: crypto.randomUUID(), sessionId, tsUtc: early, lat: 25, lng: 121, activity: 'walk', activityConfidence: 90 }] })).rejects.toThrow('другому аккаунту')
     await expect(saveCorrectionBatch(user.id, { dayUtc: '2026-11-17', timeZone: 'Asia/Taipei', additions: [{ ...additions[0], id: crypto.randomUUID(), startedAt: midnight - 1, endedAt: midnight - 1 }], removals: [] })).rejects.toThrow('выбранному дню')
   }

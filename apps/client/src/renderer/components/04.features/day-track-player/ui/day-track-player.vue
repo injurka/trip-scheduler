@@ -16,8 +16,10 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
+import { useConfirm } from '~/shared/composables/use-confirm'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { trackingService } from '~/shared/services/database/tracking.service'
+import { invalidateSummaries } from '~/shared/services/tracking/summary-events'
 import { useAuthStore } from '~/shared/store/auth.store'
 import { useDayTrackData } from '../composables/use-day-track-data'
 import { useDayTrackMap } from '../composables/use-day-track-map'
@@ -77,6 +79,7 @@ defineExpose({ requestLeave })
 
 const router = useRouter()
 const authStore = useAuthStore()
+const confirmDelete = useConfirm()
 const drafts = useTrackCorrectionDrafts()
 const imageViewer = useImageViewer()
 const playbackPanelId = useId()
@@ -525,17 +528,16 @@ async function handleBack() {
   if (!await requestLeave())
     return
 
-  emit('back')
-  emit('close')
+  const listeners = instance?.vnode.props
 
-  if (!instance?.vnode.props?.onBack && !instance?.vnode.props?.onClose) {
-    if (window.history.length > 1) {
-      router.back()
-    }
-    else {
-      router.push({ name: AppRouteNames.ActivityTracking })
-    }
-  }
+  if (listeners?.onBack)
+    emit('back')
+  else if (listeners?.onClose)
+    emit('close')
+  else if (window.history.length > 1)
+    router.back()
+  else
+    router.push({ name: AppRouteNames.ActivityTracking })
 }
 function followCurrentPoint() {
   playback.isFollowCamera.value = !playback.isFollowCamera.value
@@ -558,7 +560,19 @@ async function onDeletePoint(pt: DayPoint) {
   if (!await requestLeave())
     return
 
+  const timestamp = new Date(pt.tsUtc).toLocaleString('ru-RU', { timeZone: dayData.value?.timeZone })
+
+  if (!await confirmDelete({
+    title: 'Удалить GPS-точку?',
+    description: `Измерение за ${timestamp} будет удалено без возможности восстановления. Маршрут и статистика изменятся.`,
+    confirmText: 'Удалить точку',
+    type: 'danger',
+  })) {
+    return
+  }
+
   await handleDeletePoint(pt, () => {
+    invalidateSummaries()
     map.closePointPopup()
     map.rebuildFeatures()
   })
@@ -634,6 +648,7 @@ async function applyDrafts(): Promise<boolean> {
         removals: drafts.removals.value,
       })
       committed.value = true
+      invalidateSummaries()
     }
 
     if (!await loadDay(selectedDay.value))
@@ -868,7 +883,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       :today-utc="todayUtc"
       :show-today-button="showTodayButton"
       @go-to-today="handleGoToToday"
-      @go-to-list="router.push({ name: AppRouteNames.ActivityTracking })"
+      @go-to-list="handleBack"
     />
 
     <!-- Нижняя панель плеера: только для дней с GPS-треком. В день из одних

@@ -34,3 +34,20 @@ it('discards a grant returned after switching accounts and clears native configu
   expect(m.invoke).toHaveBeenCalledWith('tracking_configure', { config: null })
   expect(JSON.stringify(m.invoke.mock.calls)).not.toContain('stale-account-A-key')
 })
+
+it('serializes offline changes and resumes only after Android confirms online mode', async () => {
+  const { bindNativeOfflineMode } = await import('../src/renderer/shared/services/tracking/native-sync')
+  const { setForcedOffline } = await import('../src/renderer/shared/lib/connectivity')
+  const resume = vi.fn()
+  const stop = bindNativeOfflineMode(resume, vi.fn())
+  setForcedOffline(true)
+  setForcedOffline(false)
+  expect(resume).not.toHaveBeenCalled()
+  await vi.waitFor(() => expect(resume).toHaveBeenCalledOnce())
+  expect(m.invoke.mock.calls.map(([command, args]) => [command, args.offline])).toEqual([
+    ['tracking_set_offline', false],
+    ['tracking_set_offline', true],
+    ['tracking_set_offline', false],
+  ])
+  stop()
+})

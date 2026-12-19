@@ -4,8 +4,8 @@ import type { HighlightDateRange, HighlightImageQuality } from '../composables/u
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendar } from '~/components/01.kit/kit-calendar'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { GeoPlacePicker } from '~/components/03.domain/geo-place-picker'
 
 interface Props {
@@ -73,7 +73,7 @@ function formatCalendarDate(date: CalendarDate | null | undefined): string {
       </div>
 
       <div class="filter-item filter-date">
-        <KitDropdown :side-offset="8" align="start">
+        <CalendarPopover v-model:range="localDateRange" :clearable="!!(localDateRange?.start || localDateRange?.end)">
           <template #trigger>
             <KitBtn
               variant="outlined"
@@ -85,15 +85,7 @@ function formatCalendarDate(date: CalendarDate | null | undefined): string {
               <span class="desktop-only">{{ dateRangeLabel }}</span>
             </KitBtn>
           </template>
-          <div class="calendar-dropdown-content">
-            <KitCalendar v-model="localDateRange" mode="range" />
-            <div v-if="localDateRange?.start || localDateRange?.end" class="calendar-actions">
-              <KitBtn size="sm" variant="subtle" @click="localDateRange = null">
-                Сбросить
-              </KitBtn>
-            </div>
-          </div>
-        </KitDropdown>
+        </CalendarPopover>
       </div>
 
       <div class="filter-item filter-quality">
@@ -140,18 +132,6 @@ function formatCalendarDate(date: CalendarDate | null | undefined): string {
   .date-btn {
     min-width: 46px;
   }
-}
-
-.calendar-dropdown-content {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.calendar-actions {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .desktop-only {

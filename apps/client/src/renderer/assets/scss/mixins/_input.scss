@@ -1,0 +1,19 @@
+@mixin typography($size) {
+  @if $size == sm {
+    font-size: 0.875rem;
+
+    &::placeholder {
+      font-size: 0.8125rem;
+    }
+  }
+  @else if $size == md {
+    font-size: 0.9375rem;
+
+    &::placeholder {
+      font-size: 0.85rem;
+    }
+  }
+  @else if $size == lg {
+    font-size: 1.125rem;
+  }
+}

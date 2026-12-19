@@ -21,6 +21,31 @@ export function recordingGapThresholdMs(previous: Pick<TrackQualityPoint, 'sampl
   return Math.max(30_000, interval * 2 + 15_000)
 }
 
+/** Older imports have no sampling metadata. Only infer cadence from repeated regular fixes. */
+export function inferSamplingInterval(points: readonly Pick<TrackQualityPoint, 'tsUtc' | 'samplingIntervalMs'>[]) {
+  if (points.length < 5 || points.some(point => point.samplingIntervalMs != null))
+    return
+  const deltas = points.slice(1).map((point, index) => point.tsUtc - points[index].tsUtc)
+  const interval = deltas[0]
+  if (interval > 15_000 && interval <= 90_000 && deltas.every(dt => Math.abs(dt - interval) <= interval * 0.1))
+    return interval
+}
+
+export function withSamplingInterval<T extends Pick<TrackQualityPoint, 'tsUtc' | 'samplingIntervalMs'>>(points: T[]): T[] {
+  const interval = inferSamplingInterval(points)
+  return interval ? points.map(point => ({ ...point, samplingIntervalMs: interval })) : points
+}
+
+function coveredTime(ranges: [number, number][]) {
+  let total = 0
+  let end = -Infinity
+  for (const [from, to] of ranges.sort((a, b) => a[0] - b[0])) {
+    total += Math.max(0, to - Math.max(from, end))
+    end = Math.max(end, to)
+  }
+  return total
+}
+
 /** Durations use measured edges within one session, never time between recordings. */
 export function recordingQuality(points: readonly TrackQualityPoint[], corrections: readonly { id: string }[] = []) {
   const bySession = new Map<string, TrackQualityPoint[]>()
@@ -30,15 +55,16 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
     bySession.set(point.sessionId, group)
   }
   let gapCount = 0
-  let gapDurationMs = 0
+  const measured: [number, number][] = []
   let inaccuratePoints = 0
   let unknownAccuracyPoints = 0
-  let durationMs = 0
+  const recordings: [number, number][] = []
   let inaccurateDurationMs = 0
   const issues: TrackQualityIssue[] = []
   for (const [sessionId, group] of bySession) {
-    const sorted = [...group].sort((a, b) => a.tsUtc - b.tsUtc)
-    durationMs += sorted.at(-1)!.tsUtc - sorted[0].tsUtc
+    const sorted = withSamplingInterval([...group].sort((a, b) => a.tsUtc - b.tsUtc))
+    let start = sorted[0].tsUtc
+    recordings.push([start, sorted.at(-1)!.tsUtc])
     let inaccurate: TrackQualityIssue | undefined
     for (let i = 0; i < sorted.length; i++) {
       const point = sorted[i]
@@ -46,7 +72,8 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
       const gap = previous ? point.tsUtc - previous.tsUtc : 0
       if (previous && gap > recordingGapThresholdMs(previous)) {
         gapCount++
-        gapDurationMs += gap
+        measured.push([start, previous.tsUtc])
+        start = point.tsUtc
         issues.push({ kind: 'pause', sessionId, startedAt: previous.tsUtc, endedAt: point.tsUtc, points: 0 })
         inaccurate = undefined
       }
@@ -61,7 +88,7 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
         inaccurate.points++
         inaccurate.endedAt = point.tsUtc
         const next = sorted[i + 1]
-        if (next && next.tsUtc - point.tsUtc <= 30_000) {
+        if (next && next.tsUtc - point.tsUtc <= recordingGapThresholdMs(point)) {
           inaccurateDurationMs += next.tsUtc - point.tsUtc
           inaccurate.endedAt = next.tsUtc
         }
@@ -70,7 +97,10 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
         inaccurate = undefined
       }
     }
+    measured.push([start, sorted.at(-1)!.tsUtc])
   }
+  const durationMs = coveredTime(recordings)
+  const gapDurationMs = durationMs - coveredTime(measured)
   return {
     gapCount,
     gapDurationMs,
@@ -90,7 +120,7 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
 export function classificationExplanation(point: TrackQualityPoint, previous?: TrackQualityPoint, next?: TrackQualityPoint): string {
   if ((previous && previous.sessionId !== point.sessionId) || (next && next.sessionId !== point.sessionId))
     return 'Граница отдельных записей. Движение между ними не определяется.'
-  if ((previous && point.tsUtc - previous.tsUtc > 30_000) || (next && next.tsUtc - point.tsUtc > 30_000))
+  if ((previous && point.tsUtc - previous.tsUtc > recordingGapThresholdMs(previous)) || (next && next.tsUtc - point.tsUtc > recordingGapThresholdMs(point)))
     return 'Пауза в записи. Причина отсутствия замеров неизвестна; потеря GPS не подтверждена.'
   if (point.accuracy != null && point.accuracy > 35)
     return 'Низкая точность GPS: смещение может быть вызвано погрешностью координат.'

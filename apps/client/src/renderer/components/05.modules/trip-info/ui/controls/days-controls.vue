@@ -360,9 +360,11 @@ onUnmounted(() => {
         :style="fixedRightControlsStyle"
       >
         <div v-if="!isDayInfoLoading" class="right-controls">
-          <KitTooltip v-if="canEdit" :text="isViewMode ? 'Перейти в режим редактирования' : 'Перейти в режим просмотра'">
+          <KitTooltip v-if="canEdit" placement="bottom-start" :text="isViewMode ? 'Редактировать' : 'Завершить редактирование'">
             <button
               class="mode-button"
+              type="button"
+              :aria-label="isViewMode ? 'Редактировать' : 'Завершить редактирование'"
               @click="toggleMode"
             >
               <Icon :icon="isViewMode ? 'mdi:pencil-outline' : 'mdi:eye-outline'" />
@@ -395,7 +397,7 @@ onUnmounted(() => {
 .right-controls {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 .spacer {
   flex-grow: 1;
@@ -427,7 +429,10 @@ onUnmounted(() => {
   background: transparent;
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-s);
-  padding: 8px;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   cursor: pointer;
   color: var(--fg-secondary-color);
   font-size: 1.2rem;

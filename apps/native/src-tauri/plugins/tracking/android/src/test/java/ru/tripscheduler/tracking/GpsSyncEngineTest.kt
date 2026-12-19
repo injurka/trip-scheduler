@@ -17,6 +17,16 @@ class GpsSyncEngineTest {
         assertEquals(1, engine.run(config()))
         assertEquals(setOf("point-number-1"), confirmed)
     }
+    @Test fun offlineBeforeDispatchKeepsAllPoints() {
+        var online = true
+        val engine = GpsSyncEngine(
+            { online = false; listOf(point()) },
+            { _, _ -> fail("Must not ack") },
+            { if (online) "A" else null },
+            { _, _ -> error("Must not upload") }
+        )
+        assertEquals(0, engine.run(config()))
+    }
     @Test fun lostResponseAndAccountChangeNeverAcknowledgeTheJournal() {
         var acknowledgements = 0
         val lost = GpsSyncEngine({ listOf(point()) }, { _, _ -> acknowledgements++ }, { "A" }, { _, _ -> throw java.io.IOException("response lost") })
@@ -61,7 +71,8 @@ class GpsSyncEngineTest {
                 JSONObject().put("accepted", JSONArray(sentIds))
             }
         )
-        assertEquals(2, engine.run(config()))
+        assertEquals(1, engine.run(config()))
+        assertEquals(1, engine.droppedCount)
         assertEquals(listOf("point-valid"), sentIds)
         assertEquals(setOf("point-valid", "point-noisy-175m"), confirmed)
     }

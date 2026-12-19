@@ -7,10 +7,9 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
     <!-- Skeleton метрик -->
     <div class="skeleton-metrics">
       <div v-for="i in 3" :key="i" class="skeleton-metric-card">
-        <KitSkeleton width="40px" height="40px" border-radius="var(--r-s)" />
         <div class="skeleton-metric-text">
-          <KitSkeleton width="70px" height="22px" border-radius="var(--r-2xs)" />
-          <KitSkeleton width="110px" height="14px" border-radius="var(--r-2xs)" />
+          <KitSkeleton width="68%" height="22px" border-radius="var(--r-2xs)" />
+          <KitSkeleton width="92%" height="14px" border-radius="var(--r-2xs)" />
         </div>
       </div>
     </div>
@@ -19,8 +18,8 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
     <div class="skeleton-days">
       <div v-for="i in 3" :key="i" class="skeleton-day-card">
         <div class="skeleton-card-head">
-          <KitSkeleton width="130px" height="20px" border-radius="var(--r-2xs)" />
-          <KitSkeleton width="90px" height="16px" border-radius="var(--r-2xs)" />
+          <KitSkeleton width="44%" height="20px" border-radius="var(--r-2xs)" />
+          <KitSkeleton width="30%" height="16px" border-radius="var(--r-2xs)" />
         </div>
         <KitSkeleton width="100%" height="42px" border-radius="var(--r-s)" />
         <KitSkeleton width="100%" height="6px" border-radius="var(--r-xs)" />
@@ -42,7 +41,7 @@ import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 
 .skeleton-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--p-s);
 
   .skeleton-metric-card {

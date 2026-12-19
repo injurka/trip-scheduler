@@ -13,6 +13,8 @@ export interface DaySummary {
   dayUtc: string
   totalDistanceM: number
   totalDurationMs: number
+  movingDurationMs?: number
+  gapDurationMs?: number
   byActivity: ActivityBreakdownItem[]
   firstPointTs: number | null
   lastPointTs: number | null

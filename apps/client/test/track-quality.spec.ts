@@ -23,7 +23,7 @@ function trackPoints(accuracy: number[], longitudes: number[], pending = false) 
 }
 
 it('keeps issue details compact, reports measured percentages and seeks to the selected interval', async () => {
-  const quality = recordingQuality(Array.from({ length: 100 }, (_, index) => ({ sessionId: 'A', tsUtc: 1000 + index * 60000, accuracy: 5 })))
+  const quality = recordingQuality(Array.from({ length: 100 }, (_, index) => ({ sessionId: 'A', samplingIntervalMs: 3000, tsUtc: 1000 + index * 60000, accuracy: 5 })))
   const wrapper = mount(Quality, { props: { quality, timeZone: 'UTC', summaryOnly: true }, global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } } })
   expect(wrapper.findAll('.quality-issue')).toHaveLength(0)
   expect(wrapper.text()).toContain('100.0%')

@@ -15,10 +15,11 @@ const transaction = {
   insert: (table: unknown) => ({ values: (values: unknown) => {
     if (table === trackActivityCorrections)
       correctionInsert = values
-    return { onConflictDoNothing: async () => {
+    return { onConflictDoNothing: () => ({ returning: async () => {
       if (failWrite)
         throw new Error('write failed')
-    } }
+      return []
+    } }) }
   } }),
   select: (selection?: Record<string, unknown>) => ({ from: (table: unknown) => ({ where: (filter: Parameters<PgDialect['sqlToQuery']>[0]) => {
     queriedParams = new PgDialect().sqlToQuery(filter).params
@@ -84,11 +85,11 @@ it('drops points with accuracy worse than MAX_ACCURACY_M while acknowledging the
     { ...points[1], clientPointId: 'point-noisy-175', accuracy: 175 },
   ]
   const res = await trackingService.ingestBatch('user', { points: batch })
-  expect(res).toEqual({ accepted: ['point-noisy-175', 'point-0001'], rejectedCount: 0 })
+  expect(res).toMatchObject({ accepted: ['point-noisy-175', 'point-0001'], dropped: ['point-noisy-175'], insertedCount: 0, duplicateCount: 1, rejectedCount: 0 })
 })
 it('does not acknowledge IDs missing from user-owned rows', async () => {
   confirmed = [{ clientPointId: 'point-0001' }]
-  expect(await trackingService.ingestBatch('user', { points })).toEqual({ accepted: ['point-0001'], rejectedCount: 1 })
+  expect(await trackingService.ingestBatch('user', { points })).toMatchObject({ accepted: ['point-0001'], rejectedCount: 1 })
 })
 it('fails the request on a database write or commit failure', async () => {
   failWrite = true
@@ -143,4 +144,26 @@ it('stores corrections separately and overlays effective labels when reading an 
   expect((rawRows[10] as { activity: string }).activity).toBe('walk')
   correctionRows = []
   expect((await trackingService.getDay('owner', { dayUtc: '2026-11-10', timeZone: 'UTC' })).points[10].activity).toBe('vehicle')
+})
+
+it('separates stationary time, gaps and movement in the day summary', async () => {
+  const start = Date.parse('2026-11-10T13:00:00Z')
+  const input = { dayUtc: '2026-11-10', timeZone: 'UTC' }
+  rawRows = Array.from({ length: 401 }, (_, i) => ({
+    ...points[0],
+    clientPointId: String(i),
+    tsUtc: new Date(start + i * 3000),
+  }))
+  const rest = await trackingService.getDaySummary('owner', input)
+  expect(rest.summary).toMatchObject({ movingDurationMs: 0, totalDurationMs: 1200000, totalDistanceM: 0, gapDurationMs: 0 })
+  rawRows = Array.from({ length: 101 }, (_, i) => ({
+    ...points[0],
+    clientPointId: String(i),
+    tsUtc: new Date(start + i * 3000 + (i >= 50 ? 300000 : 0)),
+    lat: 55 + i * 0.00004 + (i >= 50 ? 0.004 : 0),
+    speed: 1.5,
+    activity: 'walk',
+  }))
+  const walk = await trackingService.getDaySummary('owner', input)
+  expect(walk.summary).toMatchObject({ movingDurationMs: 297000, totalDurationMs: 297000, gapDurationMs: 303000 })
 })

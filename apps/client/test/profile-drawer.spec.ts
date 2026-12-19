@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { waitForDialogHistory } from '../src/renderer/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 import { KitSwitch } from '../src/renderer/components/01.kit/kit-switch'
 import ProfileDrawer from '../src/renderer/components/02.shared/profile-drawer/ui/profile-drawer.vue'
 
@@ -51,13 +52,23 @@ vi.mock('~/components/02.shared/status-editor-dialog', () => ({
   }),
 }))
 
-vi.mock('~/components/02.shared/user-quota-widget', () => ({
-  UserQuotaWidget: defineComponent({
-    props: ['title', 'icon', 'current', 'limit', 'unit', 'to'],
-    render() {
-      return h('div', { class: 'mock-quota' })
+vi.mock('~/shared/composables/use-store', () => ({
+  useAppStore: () => ({
+    auth: {
+      user: {
+        id: '42',
+        name: 'Иван',
+        currentTripsCount: 1,
+        currentStorageBytes: 100,
+        llmCreditsUsed: 10,
+        plan: { maxTrips: 100, maxStorageBytes: 1000, monthlyLlmCredits: 500 },
+      },
     },
   }),
+}))
+
+vi.mock('~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history', () => ({
+  waitForDialogHistory: vi.fn(),
 }))
 
 const mockForcedOffline = ref(false)
@@ -138,6 +149,30 @@ describe('profileDrawer Navigation Layout', () => {
 
   afterEach(() => {
     mockForcedOffline.value = false
+  })
+
+  it.each([
+    ['Путешествия', 'user-quota'],
+    ['Хранилище', 'user-storage'],
+    ['LLM Токены', 'user-quota'],
+  ])('waits for drawer history before navigating from %s', async (title, name) => {
+    const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+    const wrapper = mount(ProfileDrawer, {
+      props: { open: true },
+      global: { plugins: [router] },
+    })
+    push.mockClear()
+    const history = Promise.withResolvers<void>()
+    vi.mocked(waitForDialogHistory).mockReturnValueOnce(history.promise)
+
+    const button = wrapper.findAll('.quota-section button').find(item => item.text().includes(title))
+    await button!.trigger('click')
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
+    expect(push).not.toHaveBeenCalled()
+
+    history.resolve()
+    await history.promise
+    expect(push).toHaveBeenCalledExactlyOnceWith({ name, params: { id: '42' } })
   })
 
   it('renders offline toggle inside the pinned footer below the scrollable body', () => {

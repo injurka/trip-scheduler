@@ -1,8 +1,8 @@
 import type { RenderOptions as BeautifulMermaidOptions } from 'beautiful-mermaid'
-import { renderMermaidSVG } from 'beautiful-mermaid'
-import mermaid from 'mermaid'
+import { renderTimeline } from './timeline'
 
-let isMermaidInitialized = false
+let mermaid: typeof import('mermaid').default | undefined
+const timelines = new Map<string, string>()
 
 /**
  * Read a CSS custom property from :root or the document body.
@@ -100,20 +100,12 @@ function getMermaidConfig() {
   }
 }
 
-function initMermaidFallback() {
-  if (isMermaidInitialized)
-    return
-
-  isMermaidInitialized = true
-  mermaid.initialize(getMermaidConfig())
-}
-
 /**
  * Re-initialize mermaid with fresh theme variables.
  * Call this when the app theme (light ⇄ dark) switches.
  */
 export function updateMermaidTheme() {
-  if (isMermaidInitialized) {
+  if (mermaid) {
     mermaid.initialize(getMermaidConfig())
   }
 }
@@ -125,6 +117,25 @@ export async function renderMermaidDiagram(code: string, id: string): Promise<st
     return ''
 
   try {
+    if (/^timeline\b/.test(cleanCode)) {
+      const cached = timelines.get(cleanCode)
+
+      if (cached)
+        return cached
+
+      const svg = renderTimeline(cleanCode)
+
+      if (svg) {
+        if (timelines.size >= 32)
+          timelines.delete(timelines.keys().next().value!)
+
+        timelines.set(cleanCode, svg)
+
+        return svg
+      }
+    }
+
+    const { renderMermaidSVG } = await import('beautiful-mermaid')
     const options = getBeautifulMermaidOptions()
 
     return renderMermaidSVG(cleanCode, options)
@@ -132,8 +143,13 @@ export async function renderMermaidDiagram(code: string, id: string): Promise<st
   catch {
     // Fallback to standard mermaid for diagrams/syntax not supported by beautiful-mermaid
     try {
-      initMermaidFallback()
-      mermaid.initialize(getMermaidConfig())
+      const library = (await import('mermaid')).default
+
+      if (!mermaid) {
+        library.initialize(getMermaidConfig())
+        mermaid = library
+      }
+
       const { svg } = await mermaid.render(id, cleanCode)
 
       return svg

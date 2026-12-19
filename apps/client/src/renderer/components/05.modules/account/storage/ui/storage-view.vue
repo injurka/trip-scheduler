@@ -29,6 +29,8 @@ const authStore = useAuthStore()
 const confirm = useConfirm()
 const {
   files,
+  sections,
+  deletingId,
   filteredAndSortedFiles,
   isLoading,
   error,
@@ -75,7 +77,10 @@ const itemsPerPageOptions = [
   { value: 48, label: '48 на странице' },
   { value: 96, label: '96 на странице' },
 ]
+const countFormat = new Intl.NumberFormat('ru-RU', { useGrouping: true })
+const resultsStart = ref<HTMLElement>()
 
+const pageOffset = computed(() => (currentPage.value - 1) * itemsPerPage.value)
 const currentSort = computed({
   get: () => `${sortBy.key}-${sortBy.order}`,
   set: (val: string) => {
@@ -97,8 +102,8 @@ const storagePercentage = computed(() => {
 
   return Math.min(100, Math.round((totalStorageUsed.value / maxStorageBytes.value) * 100))
 })
-const memoriesFilesCount = computed(() => files.value.filter(f => f.placement === 'memories').length)
-const routeFilesCount = computed(() => files.value.filter(f => f.placement === 'route').length)
+const filteredSize = computed(() => filteredAndSortedFiles.value.reduce((sum, file) => sum + file.sizeBytes, 0))
+const invalidRange = computed(() => filters.sizeMin !== null && filters.sizeMax !== null && filters.sizeMin > filters.sizeMax)
 const activeFiltersCount = computed(() => {
   let count = 0
 
@@ -126,7 +131,7 @@ const viewerImages = computed<ImageViewerImage[]>(() => {
     variants: file.variants,
     alt: file.originalName,
     caption: file.trip ? `Из путешествия: ${file.trip.title}` : 'Без путешествия',
-    mediaType: file.mediaType === 'video' || /\.(?:mp4|webm|mov|mkv|avi|ogg)$/i.test(file.url) ? 'video' : 'image',
+    mediaType: isVideo(file) ? 'video' : 'image',
     meta: {
       imageId: file.id,
       latitude: file.latitude,
@@ -143,6 +148,9 @@ function getFileExt(file: { originalName?: string | null, url?: string | null })
 }
 function isImageOrVideoFile(file: TripImageWithTrip): boolean {
   const ext = getFileExt(file)
+
+  if (file.placement === 'documents' && !/^(?:image|video)\//.test(file.fileType))
+    return false
 
   if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'csv', 'zip', 'rar', 'rtf'].includes(ext)) {
     return false
@@ -185,12 +193,14 @@ function openViewer(fileId: string) {
   }
 }
 function formatPlacement(placement: TripImagePlacement) {
-  const map = {
-    route: 'Маршрут',
-    memories: 'Воспоминания',
-  } as Record<TripImagePlacement, string>
-
-  return map[placement] || placement
+  return placementsForFilter.find(item => item.value === placement)?.label ?? placement
+}
+function changePage(page: number) {
+  currentPage.value = page
+  resultsStart.value?.scrollIntoView({ block: 'start' })
+}
+function isVideo(file: TripImageWithTrip) {
+  return file.mediaType === 'video' || ['mp4', 'webm', 'mov', 'mkv', 'avi', 'ogg'].includes(getFileExt(file))
 }
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0)
@@ -265,10 +275,12 @@ onMounted(() => {
             variant="subtle"
             size="sm"
             icon="mdi:chart-donut"
+            :aria-expanded="isChartVisible"
             :color="isChartVisible ? 'primary' : 'secondary'"
             @click="isChartVisible = !isChartVisible"
           >
-            {{ isChartVisible ? 'Скрыть аналитику' : 'Аналитика места' }}
+            Аналитика места
+            <Icon :icon="isChartVisible ? 'mdi:chevron-up' : 'mdi:chevron-down'" />
           </KitBtn>
         </div>
       </div>
@@ -286,57 +298,65 @@ onMounted(() => {
 
       <!-- Быстрые метрики -->
       <div class="hero-metrics-row">
-        <div class="metric-pill">
-          <Icon icon="mdi:file-multiple-outline" class="pill-icon" />
-          <span class="pill-label">Всего файлов:</span>
-          <strong class="pill-value">{{ files.length }}</strong>
-        </div>
-        <div class="metric-pill">
-          <Icon icon="mdi:image-multiple-outline" class="pill-icon memories" />
-          <span class="pill-label">Воспоминания:</span>
-          <strong class="pill-value">{{ memoriesFilesCount }}</strong>
-        </div>
-        <div class="metric-pill">
-          <Icon icon="mdi:map-marker-path" class="pill-icon route" />
-          <span class="pill-label">Маршрут:</span>
-          <strong class="pill-value">{{ routeFilesCount }}</strong>
-        </div>
+        <button
+          type="button"
+          class="metric-pill"
+          :aria-pressed="!filters.placement"
+          @click="filters.placement = ''"
+        >
+          Все секции · {{ files.length }}
+        </button>
+        <button
+          v-for="section in sections"
+          :key="section.value"
+          class="metric-pill"
+          type="button"
+          :aria-pressed="filters.placement === section.value"
+          @click="filters.placement = filters.placement === section.value ? '' : section.value"
+        >
+          {{ section.label }} · {{ section.count }}
+          <strong>{{ formatBytes(section.size, 1) }}</strong>
+        </button>
       </div>
     </section>
 
     <!-- Раскрывающаяся секция аналитики (Диаграмма) -->
-    <Transition name="expand">
-      <div v-if="isChartVisible" class="analytics-card">
-        <div class="analytics-header">
-          <div class="analytics-title-group">
-            <h3 class="analytics-title">
-              Распределение объема
-            </h3>
-            <p class="analytics-subtitle">
-              Наглядное распределение занятого места
-            </p>
-          </div>
-          <KitViewSwitcher v-model="activeChart" :items="chartViewItems" size="sm" />
-        </div>
+    <Transition name="analytics">
+      <div v-if="isChartVisible" class="analytics-panel">
+        <div class="analytics-clip">
+          <div class="analytics-card">
+            <div class="analytics-header">
+              <div class="analytics-title-group">
+                <h3 class="analytics-title">
+                  Распределение объема
+                </h3>
+                <p class="analytics-subtitle">
+                  Наглядное распределение занятого места
+                </p>
+              </div>
+              <KitViewSwitcher v-model="activeChart" :items="chartViewItems" size="sm" />
+            </div>
 
-        <div class="analytics-body">
-          <div v-if="isLoading" class="chart-skeleton-wrapper">
-            <KitSkeleton width="100%" height="260px" border-radius="12px" />
+            <div class="analytics-body">
+              <div v-if="isLoading" class="chart-skeleton-wrapper">
+                <KitSkeleton width="100%" height="260px" border-radius="12px" />
+              </div>
+              <Transition v-else name="fade-chart" mode="out-in">
+                <StorageChart
+                  v-if="activeChart === 'byTrip'"
+                  key="byTrip"
+                  title="По путешествиям"
+                  :chart-data="storageByTrip"
+                />
+                <StorageChart
+                  v-else
+                  key="byPlacement"
+                  title="По секциям"
+                  :chart-data="storageByPlacement"
+                />
+              </Transition>
+            </div>
           </div>
-          <Transition v-else name="fade-chart" mode="out-in">
-            <StorageChart
-              v-if="activeChart === 'byTrip'"
-              key="byTrip"
-              title="По путешествиям"
-              :chart-data="storageByTrip"
-            />
-            <StorageChart
-              v-else
-              key="byPlacement"
-              title="По секциям"
-              :chart-data="storageByPlacement"
-            />
-          </Transition>
         </div>
       </div>
     </Transition>
@@ -347,7 +367,7 @@ onMounted(() => {
         <div class="search-box">
           <KitInput
             v-model="filters.search"
-            placeholder="Поиск по названию файла..."
+            placeholder="Файл или путешествие"
             icon="mdi:magnify"
             clearable
           />
@@ -477,14 +497,34 @@ onMounted(() => {
           <Icon icon="mdi:close" />
         </button>
         <button v-if="filters.sizeMin !== null || filters.sizeMax !== null" class="filter-chip" @click="filters.sizeMin = null; filters.sizeMax = null">
-          <span>Размер: {{ filters.sizeMin || 0 }} – {{ filters.sizeMax || '∞' }} МБ</span>
+          <span>Размер: {{ filters.sizeMin || 0 }} – {{ filters.sizeMax ?? '∞' }} МБ</span>
           <Icon icon="mdi:close" />
         </button>
       </div>
     </div>
 
     <!-- Список / Сетка файлов -->
-    <AsyncStateWrapper :loading="isLoading" :error="error" :data="filteredAndSortedFiles">
+    <div ref="resultsStart" class="results-summary" aria-live="polite">
+      <template v-if="!isLoading && !error">
+        <span v-if="invalidRange">Минимальный размер больше максимального. Исправьте диапазон в фильтрах.</span>
+        <span v-else>Файлов: <strong>{{ filteredAndSortedFiles.length }}</strong> · {{ formatBytes(filteredSize) }}</span>
+        <KitBtn
+          v-if="activeFiltersCount || filters.search"
+          size="sm"
+          variant="outlined"
+          color="secondary"
+          @click="clearAllFilters"
+        >
+          Сбросить всё
+        </KitBtn>
+      </template>
+    </div>
+    <AsyncStateWrapper
+      :loading="isLoading"
+      :error="error"
+      :retry-handler="fetchFiles"
+      :data="filteredAndSortedFiles.length ? paginatedFiles : null"
+    >
       <template #loading>
         <div v-if="viewMode === 'grid'" class="files-grid">
           <div v-for="i in itemsPerPage" :key="i" class="file-card-skeleton">
@@ -522,8 +562,8 @@ onMounted(() => {
           >
             <div class="file-thumbnail-box">
               <KitImage
-                v-if="isImageOrVideoFile(file)"
-                :src="file.variants?.medium || file.variants?.small || file.url"
+                v-if="isImageOrVideoFile(file) && (!isVideo(file) || file.variants?.poster)"
+                :src="isVideo(file) ? file.variants?.poster || '' : file.variants?.medium || file.variants?.small || file.url"
                 :thumbhash="file.variants?.thumbhash"
                 :alt="file.originalName"
                 class="file-img"
@@ -533,7 +573,7 @@ onMounted(() => {
                 class="file-doc-box"
                 :class="`type--${getFileTypeInfo(getFileExt(file)).type}`"
               >
-                <Icon :icon="getFileTypeInfo(getFileExt(file)).icon" class="doc-icon" />
+                <Icon :icon="isVideo(file) ? 'mdi:play-circle-outline' : getFileTypeInfo(getFileExt(file)).icon" class="doc-icon" />
                 <span class="doc-ext-badge">{{ getFileExt(file).toUpperCase() }}</span>
               </div>
 
@@ -559,6 +599,7 @@ onMounted(() => {
                   type="button"
                   class="action-btn delete-btn"
                   title="Удалить файл"
+                  :disabled="!!deletingId"
                   aria-label="Удалить файл"
                   @click.stop="handleDeleteFile(file.id, file.originalName)"
                 >
@@ -626,8 +667,8 @@ onMounted(() => {
                   <td class="td-file">
                     <div class="file-cell">
                       <KitImage
-                        v-if="isImageOrVideoFile(file)"
-                        :src="file.variants?.small || file.url"
+                        v-if="isImageOrVideoFile(file) && (!isVideo(file) || file.variants?.poster)"
+                        :src="isVideo(file) ? file.variants?.poster || '' : file.variants?.small || file.url"
                         :thumbhash="file.variants?.thumbhash"
                         :alt="file.originalName"
                         class="table-thumbnail"
@@ -637,7 +678,7 @@ onMounted(() => {
                         class="table-doc-box"
                         :class="`type--${getFileTypeInfo(getFileExt(file)).type}`"
                       >
-                        <Icon :icon="getFileTypeInfo(getFileExt(file)).icon" class="table-doc-icon" />
+                        <Icon :icon="isVideo(file) ? 'mdi:play-circle-outline' : getFileTypeInfo(getFileExt(file)).icon" class="table-doc-icon" />
                       </div>
                       <span class="table-file-name" :title="file.originalName">{{ file.originalName }}</span>
                     </div>
@@ -659,6 +700,7 @@ onMounted(() => {
                       type="button"
                       class="table-action-btn delete"
                       title="Удалить файл"
+                      :disabled="!!deletingId"
                       aria-label="Удалить файл"
                       @click="handleDeleteFile(file.id, file.originalName)"
                     >
@@ -672,27 +714,38 @@ onMounted(() => {
         </div>
 
         <!-- Пагинация и выбор количества элементов -->
-        <div v-if="data.length > 0" class="pagination-footer">
-          <div class="pagination-info">
-            <span>Показано <strong>{{ paginatedFiles.length }}</strong> из <strong>{{ filteredAndSortedFiles.length }}</strong> файлов</span>
-          </div>
+        <footer v-if="data.length" class="pagination-footer">
+          <div class="pagination-layout">
+            <span class="pagination-info" aria-live="polite">
+              <strong>{{ countFormat.format(pageOffset + 1) }}–{{ countFormat.format(pageOffset + data.length) }}</strong>
+              из {{ countFormat.format(filteredAndSortedFiles.length) }}
+            </span>
 
-          <KitPagination
-            :current-page="currentPage"
-            :total-items="filteredAndSortedFiles.length"
-            :items-per-page="itemsPerPage"
-            @update:current-page="currentPage = $event"
-          />
+            <KitPagination
+              class="storage-pages"
+              aria-label="Страницы файлов"
+              :current-page="currentPage"
+              :total-items="filteredAndSortedFiles.length"
+              :items-per-page="itemsPerPage"
+              @update:current-page="changePage"
+            />
 
-          <div class="items-per-page-selector">
-            <KitSelectWithSearch
+            <KitDropdown
               v-model="itemsPerPage"
               :items="itemsPerPageOptions"
-              :clearable="false"
+              side="top"
+              align="end"
               size="sm"
-            />
+            >
+              <template #trigger>
+                <button class="page-size" type="button">
+                  {{ itemsPerPage }} на странице
+                  <Icon icon="mdi:chevron-down" />
+                </button>
+              </template>
+            </KitDropdown>
           </div>
-        </div>
+        </footer>
       </template>
 
       <template #empty>
@@ -722,7 +775,7 @@ onMounted(() => {
     <KitImageViewer
       v-model:visible="imageViewer.isOpen.value"
       v-model:current-index="imageViewer.currentIndex.value"
-      :images="viewerImages"
+      :images="imageViewer.isOpen.value ? viewerImages : []"
       :show-counter="true"
       :enable-thumbnails="true"
     />
@@ -731,12 +784,14 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .storage-page {
+  --storage-gap: 1.5rem;
+
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--storage-gap);
   padding-bottom: 4rem;
 }
 
@@ -893,31 +948,56 @@ onMounted(() => {
       border-radius: var(--r-full);
       font-size: 0.8125rem;
 
-      .pill-icon {
-        font-size: 1rem;
-        color: var(--fg-secondary-color);
+      cursor: pointer;
+      color: var(--fg-secondary-color);
 
-        &.memories {
-          color: #3b82f6;
-        }
-        &.route {
-          color: #10b981;
-        }
-      }
-
-      .pill-label {
-        color: var(--fg-secondary-color);
-      }
-
-      .pill-value {
+      &:hover,
+      &[aria-pressed='true'] {
+        border-color: var(--border-primary-color);
         color: var(--fg-primary-color);
+      }
+
+      &[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 1px currentColor;
       }
     }
   }
 }
 
 /* Аналитика */
+// Include the flex gap in the animated height so mounting adds no extra space.
+.analytics-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: calc(-1 * var(--storage-gap));
+  min-width: 0;
+}
+
+.analytics-clip {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.analytics-enter-active,
+.analytics-leave-active {
+  transition:
+    grid-template-rows 260ms ease-in-out,
+    opacity 200ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.analytics-enter-from,
+.analytics-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
 .analytics-card {
+  margin-top: var(--storage-gap);
   background-color: var(--bg-secondary-color);
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-l);
@@ -1110,6 +1190,16 @@ onMounted(() => {
 }
 
 /* Сетка карточек */
+.results-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  scroll-margin-top: 90px;
+  color: var(--fg-secondary-color);
+}
+
 .files-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -1127,6 +1217,7 @@ onMounted(() => {
   flex-direction: column;
   transition: all 0.2s ease;
 
+  &:focus-within,
   &:hover {
     border-color: var(--border-primary-color);
     box-shadow: var(--s-m);
@@ -1228,6 +1319,10 @@ onMounted(() => {
       opacity: 0;
       transition: opacity 0.2s ease;
       z-index: 3;
+
+      @media (hover: none) {
+        opacity: 1;
+      }
 
       .action-btn {
         width: 32px;
@@ -1502,33 +1597,91 @@ onMounted(() => {
 
 /* Футер с пагинацией */
 .pagination-footer {
-  display: flex;
-  justify-content: space-between;
+  container: storage-footer / inline-size;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-secondary-color);
+}
+
+.pagination-layout {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 1rem 1.25rem;
-  background-color: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-l);
-  flex-wrap: wrap;
-  gap: 1rem;
+  gap: 12px;
+  color: var(--fg-secondary-color);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
 
-  .pagination-info {
-    font-size: 0.85rem;
-    color: var(--fg-secondary-color);
+.pagination-info strong {
+  color: var(--fg-primary-color);
+  font-weight: 600;
+}
+
+.page-size {
+  grid-column: -2;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  min-height: 36px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-s);
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--bg-hover-color);
+    color: var(--fg-primary-color);
   }
 
-  .items-per-page-selector {
-    width: 170px;
+  svg {
+    font-size: 18px;
+  }
+}
+
+.storage-pages {
+  :deep(.pagination-btn) {
+    font-size: 0.875rem;
   }
 
-  @include media-down(sm) {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
+  :deep(.page-btn:not(.active, :hover)) {
+    background: transparent;
+    border-color: transparent;
+  }
 
-    .items-per-page-selector {
-      width: 100%;
-    }
+  :deep(.ellipsis) {
+    width: 20px;
+  }
+}
+
+@container storage-footer (max-width: 760px) {
+  .pagination-layout {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .storage-pages {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+@container storage-footer (max-width: 400px) {
+  .pagination-layout {
+    font-size: 0.8125rem;
+  }
+
+  .storage-pages :deep(.pages-list li:has(.ellipsis)) {
+    display: none;
+  }
+
+  .storage-pages :deep(.pages-list:has(.ellipsis) li:has(.page-btn:not(.active)):is(:first-child, :last-child)) {
+    display: none;
   }
 }
 

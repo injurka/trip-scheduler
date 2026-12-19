@@ -8,9 +8,10 @@ import {
 } from 'reka-ui'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitCalendar } from '~/components/01.kit/kit-calendar'
-import { useCalendarPopover } from '../composables/use-calendar-popover'
 
 interface Props {
+  initialFocusDate?: DateValue
+  closeOnSelect?: boolean
   disabled?: boolean
   clearable?: boolean
   maxValue?: DateValue
@@ -19,25 +20,39 @@ interface Props {
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
 }
+interface CalendarRange { start: DateValue | null, end: DateValue | null }
 
 const props = withDefaults(defineProps<Props>(), {
+  closeOnSelect: true,
   disabled: false,
   clearable: true,
   side: 'bottom',
   align: 'start',
 })
+const model = defineModel<CalendarDate | null>({ default: null })
+const range = defineModel<CalendarRange | null>('range')
+const isOpen = defineModel<boolean>('open', { default: false })
 
-const model = defineModel<CalendarDate | null>({ required: true })
-const { isOpen, handleDateSelect, closeCalendar } = useCalendarPopover()
+const isRange = computed(() => range.value !== undefined)
 
-function handleUpdateValue(value: CalendarDate | null) {
-  handleDateSelect(value, (v) => {
-    model.value = v
-  })
+function closeCalendar() {
+  isOpen.value = false
 }
+function handleUpdateValue(value: CalendarDate | CalendarRange | null) {
+  if (isRange.value) {
+    range.value = value && 'start' in value ? value : null
 
+    return
+  }
+
+  model.value = value && 'calendar' in value ? value : null
+
+  if (props.closeOnSelect)
+    closeCalendar()
+}
 function clearDate() {
   handleUpdateValue(null)
+  closeCalendar()
 }
 </script>
 
@@ -59,12 +74,16 @@ function clearDate() {
         :collision-padding="12"
         :side-offset="6"
       >
+        <slot name="header" />
         <KitCalendar
-          :model-value="model"
+          full-width
+          :mode="isRange ? 'range' : 'single'"
+          :initial-focus-date="props.initialFocusDate"
+          :model-value="range === undefined ? model : range"
           :max-value="props.maxValue"
           :min-value="props.minValue"
           :is-date-disabled="props.isDateDisabled"
-          @update:model-value="value => handleUpdateValue(value && 'calendar' in value ? value : null)"
+          @update:model-value="handleUpdateValue"
         >
           <template #footer>
             <div v-if="props.clearable || $slots.footer" class="calendar-footer">
@@ -75,7 +94,7 @@ function clearDate() {
                 size="sm"
                 @click="clearDate"
               >
-                Очистить дату
+                {{ isRange ? 'Сбросить' : 'Очистить дату' }}
               </KitBtn>
             </div>
           </template>
@@ -88,6 +107,11 @@ function clearDate() {
 <style scoped lang="scss">
 :global(.date-picker-content) {
   z-index: 2005;
+  box-sizing: border-box;
+  width: min(334px, calc(100vw - 24px));
+  padding: 16px;
+  background-color: var(--bg-primary-color);
+  border: 1px solid var(--border-secondary-color);
   max-height: var(--reka-popover-content-available-height, calc(100dvh - 24px));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -101,7 +125,7 @@ function clearDate() {
 }
 
 .calendar-footer {
-  padding: 8px 8px 0;
+  padding-top: 8px;
   margin-top: 8px;
   border-top: 1px solid var(--border-secondary-color);
   display: flex;

@@ -1,10 +1,10 @@
 import type { TrackActivityType } from '@limiteddissolve/track-processing'
 import type { GetTrackDayInput, IngestBatchInput } from './tracking.schemas'
-import { annotateTrackPoints, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, calendarDayBounds, hasAcceptableTrackPointAccuracy, MAX_ACCURACY_M, processDayTrack } from '@limiteddissolve/track-processing'
+import { annotateTrackPoints, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, calendarDayBounds, hasAcceptableTrackPointAccuracy, MAX_ACCURACY_M, processDayTrack, recordingQuality } from '@limiteddissolve/track-processing'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
-import { trackActivityCorrections, trackPoints, trackSegments } from 'db/schema'
-import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { deletedTrackPoints, trackActivityCorrections, trackPointRevisions, trackPoints, trackSegments } from 'db/schema'
+import { and, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm'
 import tzLookup from 'tz-lookup'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { saveCorrectionBatch } from './correction-batch'
@@ -76,14 +76,6 @@ async function processRecordedDay(userId: string, input: GetTrackDayInput) {
 const pendingTrackDays = new Map<string, ReturnType<typeof processRecordedDay>>()
 const daySummaryCache = new Map<string, { signature: string, summary: ReturnType<typeof summarizeTrackDay> }>()
 
-function invalidateUserSummaryCache(userId: string) {
-  const prefix = `${userId}:`
-  for (const key of daySummaryCache.keys()) {
-    if (key.startsWith(prefix))
-      daySummaryCache.delete(key)
-  }
-}
-
 function processedDay(userId: string, input: GetTrackDayInput) {
   const key = JSON.stringify([userId, input.dayUtc, input.timeZone])
   const existing = pendingTrackDays.get(key)
@@ -95,7 +87,7 @@ function processedDay(userId: string, input: GetTrackDayInput) {
   return pending
 }
 
-function summarizeTrackDay(dayUtc: string, raw: { tsUtc: number }[], segments: ReturnType<typeof processDayTrack>) {
+function summarizeTrackDay(dayUtc: string, raw: { tsUtc: number, sessionId: string, samplingIntervalMs?: number | null }[], segments: ReturnType<typeof processDayTrack>) {
   const activityMap = new Map<TrackActivity, { distanceM: number, durationMs: number, segmentCount: number }>()
   for (const segment of segments) {
     const totals = activityMap.get(segment.activity) ?? { distanceM: 0, durationMs: 0, segmentCount: 0 }
@@ -110,6 +102,8 @@ function summarizeTrackDay(dayUtc: string, raw: { tsUtc: number }[], segments: R
   return {
     dayUtc,
     totalDistanceM: byActivity.reduce((sum, activity) => sum + activity.distanceM, 0),
+    movingDurationMs: byActivity.reduce((sum, item) => item.activity === 'still' || item.activity === 'unknown' ? sum : sum + item.durationMs, 0),
+    gapDurationMs: recordingQuality(raw).gapDurationMs,
     totalDurationMs: byActivity.reduce((sum, activity) => sum + activity.durationMs, 0),
     byActivity,
     firstPointTs: raw[0]?.tsUtc ?? null,
@@ -127,10 +121,12 @@ export const trackingService = {
     if (input.ownerId && input.ownerId !== userId)
       throw new TRPCError({ code: 'FORBIDDEN', message: 'GPS-очередь принадлежит другому аккаунту' })
     const accepted: string[] = []
+    const dropped: string[] = []
+    let insertedCount = 0
     const validPoints = input.points.filter((p) => {
       const validAccuracy = p.accuracy == null || (Number.isFinite(p.accuracy) && p.accuracy >= 0 && p.accuracy <= MAX_ACCURACY_M)
       if (!validAccuracy)
-        accepted.push(p.clientPointId)
+        dropped.push(p.clientPointId)
       return validAccuracy
     })
     const rows = validPoints.map(p => ({
@@ -159,17 +155,35 @@ export const trackingService = {
     for (let i = 0; i < rows.length; i += CHUNK) {
       const chunk = rows.slice(i, i + CHUNK)
       const confirmed = await measureDbQuery('track_points', 'insert', () => db.transaction(async (tx) => {
-        await tx.insert(trackPoints).values(chunk).onConflictDoNothing({ target: trackPoints.clientPointId })
+        const inserted = await tx.insert(trackPoints).values(chunk).onConflictDoNothing({ target: trackPoints.clientPointId }).returning({ id: trackPoints.clientPointId })
+        // A retry can race a deletion. Check after INSERT has waited for any concurrent DELETE.
+        const removed = inserted.length
+          ? await tx.select({ id: deletedTrackPoints.clientPointId }).from(deletedTrackPoints).where(and(eq(deletedTrackPoints.userId, userId), inArray(deletedTrackPoints.clientPointId, inserted.map(row => row.id))))
+          : []
+        if (removed.length) {
+          const ids = removed.map(row => row.id)
+          await tx.delete(trackPoints).where(and(eq(trackPoints.userId, userId), inArray(trackPoints.clientPointId, ids)))
+          dropped.push(...ids)
+        }
+        insertedCount += inserted.length - removed.length
         // A retry after a lost response is acknowledged only for this user's rows.
         return tx.select({ clientPointId: trackPoints.clientPointId }).from(trackPoints).where(and(eq(trackPoints.userId, userId), inArray(trackPoints.clientPointId, chunk.map(row => row.clientPointId))))
       }))
       accepted.push(...confirmed.map(row => row.clientPointId))
     }
 
+    // Acknowledge terminal drops for older clients too, but never report them as stored.
+    const receipt = {
+      accepted: [...dropped, ...accepted],
+      dropped,
+      insertedCount,
+      duplicateCount: accepted.length - insertedCount,
+      rejectedCount: input.points.length - accepted.length - dropped.length,
+    }
     // Reads process current raw data on demand; avoid reclassifying an entire multi-day
     // session and rewriting unused track_segments on every ingested batch unless explicitly requested.
     if (options.materializeSegments !== true)
-      return { accepted, rejectedCount: input.points.length - accepted.length }
+      return receipt
 
     // Автоматическая генерация сегментов для поступивших сессий
     try {
@@ -202,7 +216,7 @@ export const trackingService = {
       console.warn('[Tracking] Ошибка авто-генерации сегментов при ингесте:', e)
     }
 
-    return { accepted, rejectedCount: input.points.length - accepted.length }
+    return receipt
   },
 
   /** Точки календарного дня для «Воспоминаний дня». */
@@ -296,6 +310,15 @@ export const trackingService = {
     return { segments: segments.length }
   },
 
+  async lastRecordedDay(userId: string, timeZone = 'UTC') {
+    const [point] = await measureDbQuery('track_points', 'select', () => db.select({ ts: trackPoints.tsUtc })
+      .from(trackPoints)
+      .where(and(eq(trackPoints.userId, userId), lt(trackPoints.tsUtc, new Date(Date.now() + 1))))
+      .orderBy(desc(trackPoints.tsUtc))
+      .limit(1))
+    return point ? calendarDay(point.ts.getTime(), timeZone) : null
+  },
+
   /**
    * Сводки подвижности по дням (последние N календарных дней) для страницы «Активность».
    * Использует предвычисленные границы дней (без вызовов Intl на каждой точке) и кеширует
@@ -314,24 +337,50 @@ export const trackingService = {
     const from = new Date(dayRanges[0]!.fromMs)
     const to = new Date(dayRanges.at(-1)!.toMs)
 
-    const [rawPoints, corrections] = await Promise.all([
-      measureDbQuery('track_points', 'select', async () => db.select({
-        clientPointId: trackPoints.clientPointId,
-        sessionId: trackPoints.sessionId,
-        tsUtc: trackPoints.tsUtc,
-        lat: trackPoints.lat,
-        lng: trackPoints.lng,
-        accuracy: trackPoints.accuracy,
-        speed: trackPoints.speed,
-        activity: trackPoints.activity,
-        deviceActivity: trackPoints.deviceActivity,
-        deviceActivityConfidence: trackPoints.deviceActivityConfidence,
-      })
-        .from(trackPoints)
-        .where(and(eq(trackPoints.userId, userId), gte(trackPoints.tsUtc, from), lt(trackPoints.tsUtc, to)))
-        .orderBy(trackPoints.tsUtc)),
+    // Group quarter-hour revisions in the requested calendar zone, without scanning raw points.
+    const [versions, corrections] = await Promise.all([
+      measureDbQuery('track_point_revisions', 'select', () => db.select({
+        day: sql<string>`to_char(timezone(${timeZone}, ${trackPointRevisions.bucket}), 'YYYY-MM-DD')`,
+        revision: sql<string>`string_agg(${trackPointRevisions.revision}::text, ',' ORDER BY ${trackPointRevisions.bucket})`,
+      }).from(trackPointRevisions).where(and(eq(trackPointRevisions.userId, userId), gte(trackPointRevisions.bucket, from), lt(trackPointRevisions.bucket, to))).groupBy(sql`1`)),
       getCorrections(userId, from, to),
     ])
+    const revisions = new Map(versions.map(row => [row.day, row.revision]))
+    const result: ReturnType<typeof summarizeTrackDay>[] = []
+    const missing = dayRanges.flatMap((range) => {
+      const revision = revisions.get(range.dayUtc)
+      if (!revision)
+        return []
+      const dayCorrections = corrections.filter(c => c.startedAt < range.toMs && c.endedAt >= range.fromMs)
+      const signature = JSON.stringify([revision, dayCorrections])
+      const cacheKey = `${userId}:${timeZone}:${range.dayUtc}:v2`
+      const cached = daySummaryCache.get(cacheKey)
+      if (cached?.signature === signature) {
+        daySummaryCache.delete(cacheKey)
+        daySummaryCache.set(cacheKey, cached)
+        result.push(cached.summary)
+        return []
+      }
+      return [{ ...range, dayCorrections, signature, cacheKey }]
+    })
+    const rawPoints = missing.length
+      ? await measureDbQuery('track_points', 'select', async () => db.select({
+          samplingIntervalMs: trackPoints.samplingIntervalMs,
+          clientPointId: trackPoints.clientPointId,
+          sessionId: trackPoints.sessionId,
+          tsUtc: trackPoints.tsUtc,
+          lat: trackPoints.lat,
+          lng: trackPoints.lng,
+          accuracy: trackPoints.accuracy,
+          speed: trackPoints.speed,
+          activity: trackPoints.activity,
+          deviceActivity: trackPoints.deviceActivity,
+          deviceActivityConfidence: trackPoints.deviceActivityConfidence,
+        })
+          .from(trackPoints)
+          .where(and(eq(trackPoints.userId, userId), or(...missing.map(range => and(gte(trackPoints.tsUtc, new Date(range.fromMs)), lt(trackPoints.tsUtc, new Date(range.toMs)))))))
+          .orderBy(trackPoints.tsUtc))
+      : []
 
     const daysOfPoints = new Map<string, typeof rawPoints>()
     let rangeIdx = 0
@@ -353,26 +402,10 @@ export const trackingService = {
       list.push(p)
     }
 
-    const rangeByDay = new Map(dayRanges.map(r => [r.dayUtc, r]))
-    return Array.from(daysOfPoints, ([day, points]) => {
-      const range = rangeByDay.get(day) ?? (() => {
-        const b = calendarDayBounds(day, timeZone)
-        return { dayUtc: day, fromMs: b.from.getTime(), toMs: b.to.getTime() }
-      })()
-      const dayCorrections = corrections.filter(c => c.startedAt < range.toMs && c.endedAt >= range.fromMs)
-      const corrSig = dayCorrections.map(c => `${c.id}:${c.startedAt}:${c.endedAt}:${c.activity}:${c.geometryAction ?? ''}`).join('|')
-      const first = points[0]!
-      const last = points.at(-1)!
-      const mid = points[points.length >> 1]!
-      const signature = `${points.length}:${first.tsUtc.getTime()}:${first.lat}:${first.lng}:${mid.tsUtc.getTime()}:${last.tsUtc.getTime()}:${last.lat}:${last.lng}:${corrSig}`
-      const cacheKey = `${userId}:${timeZone}:${day}`
-      const cached = daySummaryCache.get(cacheKey)
-      if (cached && cached.signature === signature) {
-        daySummaryCache.delete(cacheKey)
-        daySummaryCache.set(cacheKey, cached)
-        return cached.summary
-      }
-
+    for (const { dayUtc: day, dayCorrections, cacheKey, signature } of missing) {
+      const points = daysOfPoints.get(day)
+      if (!points?.length)
+        continue
       const raw = points.map(p => ({
         ...p,
         tsUtc: p.tsUtc.getTime(),
@@ -390,8 +423,9 @@ export const trackingService = {
           daySummaryCache.delete(oldestKey)
       }
       daySummaryCache.set(cacheKey, { signature, summary })
-      return summary
-    }).sort((a, b) => b.dayUtc.localeCompare(a.dayUtc))
+      result.push(summary)
+    }
+    return result.sort((a, b) => b.dayUtc.localeCompare(a.dayUtc))
   },
 
   async correctActivity(userId: string, input: { sessionId: string, startedAt: number, endedAt: number, activity: TrackActivity }) {
@@ -414,29 +448,15 @@ export const trackingService = {
    * чтобы нормализовать маршрут и вершины Безье без удаленной точки.
    */
   async deletePoint(userId: string, clientPointId: string) {
-    const [target] = await db
-      .select({
-        sessionId: trackPoints.sessionId,
-      })
-      .from(trackPoints)
-      .where(and(
-        eq(trackPoints.userId, userId),
-        eq(trackPoints.clientPointId, clientPointId),
-      ))
-      .limit(1)
-
-    if (!target) {
-      return { success: false, clientPointId, reprocessedSegments: 0 }
-    }
-
-    await db
-      .delete(trackPoints)
-      .where(and(
-        eq(trackPoints.userId, userId),
-        eq(trackPoints.clientPointId, clientPointId),
-      ))
-
-    invalidateUserSummaryCache(userId)
-    return { success: true, clientPointId, reprocessedSegments: 0 }
+    const success = await db.transaction(async (tx) => {
+      const [row] = await tx.delete(trackPoints)
+        .where(and(eq(trackPoints.userId, userId), eq(trackPoints.clientPointId, clientPointId)))
+        .returning({ id: trackPoints.clientPointId })
+      if (!row)
+        return false
+      await tx.insert(deletedTrackPoints).values({ userId, clientPointId }).onConflictDoNothing()
+      return true
+    })
+    return { success, clientPointId, reprocessedSegments: 0 }
   },
 }

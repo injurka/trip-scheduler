@@ -28,6 +28,11 @@ export interface ITrackingState {
   isStarting: boolean
   isSyncing: boolean
   unsentCount: number
+  droppedCount: number
+  duplicateCount: number
+  nativeDropped: number
+  nativeDuplicates: number
+  networkPolicyError: string | null
   network: 'wifi' | 'cellular' | 'offline' | 'other'
   lastError: string | null
   hasPermissionDenied: boolean
@@ -73,6 +78,11 @@ export const useTrackingStore = defineStore('tracking', {
     isStarting: false,
     isSyncing: false,
     unsentCount: 0,
+    droppedCount: 0,
+    duplicateCount: 0,
+    nativeDropped: 0,
+    nativeDuplicates: 0,
+    networkPolicyError: null,
     network: 'other',
     lastError: null,
     hasPermissionDenied: false,
@@ -92,6 +102,9 @@ export const useTrackingStore = defineStore('tracking', {
 
       if (!this.isRunning)
         return 'Запись остановлена'
+
+      if (!this.lastFixTsUtc)
+        return 'Ищем GPS…'
 
       return this.hasFreshGps ? this.samplingIntervalMs > 3000 ? 'Записывается · экономия в покое' : 'Записывается' : 'Нет свежего GPS'
     },
@@ -135,7 +148,7 @@ export const useTrackingStore = defineStore('tracking', {
     accuracyQuality: (state): 'good' | 'medium' | 'poor' | 'unknown' => {
       const acc = state.telemetry.accuracyM
 
-      if (acc === null || !state.lastFixTsUtc || state.statusCheckedAt - state.lastFixTsUtc > 30_000)
+      if (acc === null || !state.lastFixTsUtc || state.statusCheckedAt - state.lastFixTsUtc > Math.max(30_000, state.samplingIntervalMs * 2 + 15000))
         return 'unknown'
 
       if (acc <= 15)
@@ -159,6 +172,8 @@ export const useTrackingStore = defineStore('tracking', {
       this.batteryUsedMah = status.batteryUsedMah ?? null
       this.nativeSyncError = status.nativeSyncError ?? null
       this.nativeSyncing = status.nativeSyncing ?? false
+      this.nativeDropped = status.nativeDropped ?? 0
+      this.nativeDuplicates = status.nativeDuplicates ?? 0
     },
     applyStorageStatus(status: TrackingStatus) {
       this.lastSavedTsUtc = status.lastSavedTsUtc ?? null
@@ -172,6 +187,8 @@ export const useTrackingStore = defineStore('tracking', {
     applyStatus(status: TrackingStatus) {
       if (this.ownerId !== (status.ownerId ?? null)) {
         this.syncError = null
+        this.droppedCount = 0
+        this.duplicateCount = 0
         this.lastSyncAt = null
         this.telemetry = { ...defaultTelemetry }
       }
@@ -185,10 +202,9 @@ export const useTrackingStore = defineStore('tracking', {
       this.network = status.network
       this.batteryIgnored = status.batteryIgnored
       this.lastError = status.error ?? null
-      this.hasPermissionDenied = Boolean(status.error?.includes('запрещ'))
+      this.hasPermissionDenied = status.permissionDenied ?? false
 
-      if (status.telemetry)
-        this.telemetry = { ...status.telemetry }
+      this.telemetry = { ...(status.telemetry ?? defaultTelemetry) }
     },
 
     handleStatusError(e: unknown) {
@@ -198,10 +214,6 @@ export const useTrackingStore = defineStore('tracking', {
       else {
         const msg = e instanceof Error ? getErrorMessage(e) : String(e)
         this.lastError = msg
-
-        if (msg.toLowerCase().includes('запрещ') || msg.toLowerCase().includes('denied')) {
-          this.hasPermissionDenied = true
-        }
       }
     },
 
@@ -266,15 +278,14 @@ export const useTrackingStore = defineStore('tracking', {
           return true
         }
 
-        this.hasPermissionDenied = true
-        this.lastError = 'Доступ к геолокации запрещён пользователем или системой'
+        await this.refreshStatus()
+        this.lastError ??= 'Не удалось получить доступ к геолокации'
 
         return false
       }
       catch (e) {
         const msg = e instanceof Error ? getErrorMessage(e) : String(e)
         this.lastError = msg
-        this.hasPermissionDenied = true
 
         return false
       }
@@ -302,10 +313,6 @@ export const useTrackingStore = defineStore('tracking', {
       catch (e) {
         const msg = e instanceof Error ? getErrorMessage(e) : String(e)
         this.lastError = msg
-
-        if (msg.toLowerCase().includes('запрещ') || msg.toLowerCase().includes('denied')) {
-          this.hasPermissionDenied = true
-        }
 
         throw e
       }

@@ -34,6 +34,12 @@ pub struct TrackingPermissionsStatus {
     pub native_sync_configured: bool,
     #[serde(default)]
     pub native_syncing: bool,
+    #[serde(default)]
+    pub native_dropped: u32,
+    #[serde(default)]
+    pub native_duplicates: u32,
+    #[serde(default)]
+    pub native_needs_auth: bool,
     pub native_sync_error: Option<String>,
     pub last_sync_at: Option<i64>,
     pub session_started_at: Option<i64>,

@@ -155,6 +155,16 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun setTrackingOffline(invoke: Invoke) {
+        try {
+            GpsBackgroundSync.setOffline(activity.applicationContext, invoke.getArgs().getBoolean("offline"))
+            invoke.resolveObject(true)
+        } catch (failure: Exception) {
+            invoke.reject("Не удалось сохранить режим отправки GPS: ${failure.message}")
+        }
+    }
+
+    @Command
     fun syncTrackingNow(invoke: Invoke) {
         val context = activity.applicationContext
         syncExecutor.execute { invoke.resolveObject(GpsBackgroundSync.sync(context)) }
@@ -258,7 +268,10 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
         val owner = TrackingService.ownerId(context)
         ret.put("unsentCount", owner?.let { TrackingService.unsentCount(context, it) } ?: 0)
         ret.put("nativeSyncConfigured", GpsBackgroundSync.configured(owner))
+        ret.put("nativeNeedsAuth", GpsBackgroundSync.needsAuth)
         ret.put("nativeSyncError", GpsBackgroundSync.error)
+        ret.put("nativeDropped", GpsBackgroundSync.droppedCount)
+        ret.put("nativeDuplicates", GpsBackgroundSync.duplicateCount)
         ret.put("nativeSyncing", GpsBackgroundSync.syncing)
         ret.put("recordingMode", TrackingService.recordingMode(context))
         ret.put("samplingIntervalMs", TrackingService.samplingInterval(context))

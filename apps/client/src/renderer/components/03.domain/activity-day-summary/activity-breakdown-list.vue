@@ -13,18 +13,20 @@ interface Props {
 const props = defineProps<Props>()
 
 const visibleActivities = computed(() => {
-  return props.activities.filter(item => item.distanceM >= 100 || (item.activity === 'still' && item.durationMs > 60_000))
+  return props.activities.filter(item => item.distanceM > 0 || item.durationMs > 0)
 })
 
 const totalDistance = computed(() => {
   return props.activities.reduce((sum, item) => sum + item.distanceM, 0)
 })
 
-function getDistanceShare(distanceM: number): number | null {
+function getDistanceShare(distanceM: number) {
   if (totalDistance.value <= 0 || distanceM <= 0)
     return null
 
-  return Math.round((distanceM / totalDistance.value) * 100)
+  const share = Math.round((distanceM / totalDistance.value) * 100)
+
+  return share || '<1'
 }
 </script>
 
@@ -46,6 +48,7 @@ function getDistanceShare(distanceM: number): number | null {
         <span class="activity-name">{{ ACTIVITY_LABELS[a.activity] || a.activity }}</span>
         <span
           v-if="getDistanceShare(a.distanceM)"
+          :aria-label="`${getDistanceShare(a.distanceM)}% дистанции`"
           class="activity-share-badge"
         >
           {{ getDistanceShare(a.distanceM) }}%
@@ -124,7 +127,7 @@ function getDistanceShare(distanceM: number): number | null {
       border-radius: var(--r-full);
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
-      color: var(--act-color, currentColor);
+      color: var(--fg-primary-color);
       background-color: color-mix(in srgb, var(--act-color, currentColor) 8%, transparent);
     }
   }
@@ -147,6 +150,24 @@ function getDistanceShare(distanceM: number): number | null {
     color: var(--fg-secondary-color);
     min-width: 4.8rem;
     text-align: right;
+  }
+}
+@media (max-width: 480px) {
+  .activity-row {
+    padding-inline: 0;
+    gap: 5px;
+    .activity-lead {
+      flex-wrap: wrap;
+      gap: 4px;
+      .activity-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+    .activity-duration,
+    .activity-distance {
+      min-width: 0;
+    }
   }
 }
 </style>

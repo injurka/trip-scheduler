@@ -131,33 +131,33 @@ async function handleLogout() {
         </div>
 
         <div v-if="user && user.plan" class="quota-section">
-          <UserQuotaWidget
-            title="Путешествия"
-            icon="mdi:briefcase-outline"
-            :current="user.currentTripsCount"
-            :limit="user.plan.maxTrips"
-            :to="{ name: AppRouteNames.UserQuota, params: { id: user.id } }"
-            unit="items"
-            @click="open = false"
-          />
-          <UserQuotaWidget
-            title="Хранилище"
-            icon="mdi:database-outline"
-            :current="user.currentStorageBytes"
-            :limit="user.plan.maxStorageBytes"
-            unit="bytes"
-            :to="{ name: AppRouteNames.UserStorage, params: { id: user.id } }"
-            @click="open = false"
-          />
-          <UserQuotaWidget
-            title="LLM Токены"
-            icon="mdi:robot-outline"
-            :current="user.llmCreditsUsed"
-            :limit="user.plan.monthlyLlmCredits"
-            unit="tokens"
-            :to="{ name: AppRouteNames.UserQuota, params: { id: user.id } }"
-            @click="open = false"
-          />
+          <button type="button" class="quota-button" @click="navigate({ name: AppRouteNames.UserQuota, params: { id: user.id } })">
+            <UserQuotaWidget
+              title="Путешествия"
+              icon="mdi:briefcase-outline"
+              :current="user.currentTripsCount"
+              :limit="user.plan.maxTrips"
+              unit="items"
+            />
+          </button>
+          <button type="button" class="quota-button" @click="navigate({ name: AppRouteNames.UserStorage, params: { id: user.id } })">
+            <UserQuotaWidget
+              title="Хранилище"
+              icon="mdi:database-outline"
+              :current="user.currentStorageBytes"
+              :limit="user.plan.maxStorageBytes"
+              unit="bytes"
+            />
+          </button>
+          <button type="button" class="quota-button" @click="navigate({ name: AppRouteNames.UserQuota, params: { id: user.id } })">
+            <UserQuotaWidget
+              title="LLM Токены"
+              icon="mdi:robot-outline"
+              :current="user.llmCreditsUsed"
+              :limit="user.plan.monthlyLlmCredits"
+              unit="tokens"
+            />
+          </button>
         </div>
 
         <nav class="drawer-nav">
@@ -385,6 +385,16 @@ async function handleLogout() {
       font-size: 0.9rem;
     }
   }
+}
+
+.quota-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  border-radius: var(--r-m);
 }
 
 .quota-section {

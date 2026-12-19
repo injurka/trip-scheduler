@@ -172,7 +172,7 @@ const mermaidView = $view(codeBlockSchema.node, () => (node) => {
             if (vb && vb.width > 0 && vb.height > 0) {
               svgEl.style.maxWidth = `${vb.width}px`
               svgEl.style.width = '100%'
-              svgEl.style.minWidth = '0'
+              svgEl.style.minWidth = svgEl.classList.contains('trip-timeline') ? `${vb.width}px` : '0'
               svgEl.style.height = 'auto'
             }
           }
@@ -1095,6 +1095,7 @@ onBeforeUnmount(() => {
     position: relative;
 
     .mermaid-diagram {
+      overflow-x: auto;
       display: flex;
       justify-content: safe center;
       align-items: center;

@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import ActivityBreakdownList from './activity-breakdown-list.vue'
 import ActivityProgressBar from './activity-progress-bar.vue'
+import { movingTime } from './format'
 
 interface Props {
   summary: DaySummary
@@ -45,10 +46,6 @@ function handleClick() {
   <article
     class="activity-day-card"
     :class="{ 'is-today': props.isToday, 'is-interactive': !props.loading, 'is-loading': props.loading }"
-    :tabindex="props.loading ? undefined : 0"
-    :role="props.loading ? undefined : 'button'"
-    @click="handleClick"
-    @keydown.enter="handleClick"
   >
     <slot v-if="props.loading" name="loading" />
 
@@ -91,8 +88,8 @@ function handleClick() {
             <Icon icon="mdi:timer-outline" />
           </div>
           <div class="stat-content">
-            <span class="stat-value">{{ props.formatDuration(props.summary.totalDurationMs) }}</span>
-            <span class="stat-label">время в пути</span>
+            <span class="stat-value">{{ props.formatDuration(movingTime(props.summary)) }}</span>
+            <span class="stat-label">в движении</span>
           </div>
         </div>
       </div>
@@ -104,12 +101,18 @@ function handleClick() {
           color="primary"
           icon="mdi:map-search-outline"
           class="map-btn"
-          aria-label="На карту"
+          :aria-label="`На карту — ${props.formatDay(props.summary.dayUtc)}`"
           @click.stop="handleClick"
         >
           <span class="map-btn-text">На карту</span>
         </KitBtn>
       </div>
+    </div>
+
+    <div v-if="!props.loading" class="day-coverage">
+      <span v-if="props.summary.totalDistanceM > 0">Доля дистанции</span>
+      <span>Учтено {{ props.formatDuration(props.summary.totalDurationMs) }}</span>
+      <span v-if="props.summary.gapDurationMs">Пробелы {{ props.formatDuration(props.summary.gapDurationMs) }}</span>
     </div>
 
     <!-- Пропорциональная полоска видов активности -->
@@ -157,7 +160,9 @@ function handleClick() {
     }
   }
 
-  &:focus-visible {
+  &:has(.map-btn:focus-visible) {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: 3px;
     border-color: var(--border-focus-color);
     box-shadow: 0 0 0 2px var(--border-focus-color);
   }
@@ -197,7 +202,9 @@ function handleClick() {
       font-size: 1.05rem;
       font-weight: 600;
       color: var(--fg-primary-color);
-      text-transform: capitalize;
+      &::first-letter {
+        text-transform: uppercase;
+      }
       margin: 0;
       line-height: 1.3;
     }
@@ -328,6 +335,15 @@ function handleClick() {
       margin-left: auto;
 
       .map-btn {
+        position: static !important;
+        transform: none !important;
+        &::after {
+          position: absolute;
+          inset: 0;
+          content: '';
+          z-index: 1;
+          border-radius: var(--r-m);
+        }
         transition: all 0.2s ease;
 
         @include media-down(sm) {
@@ -341,6 +357,35 @@ function handleClick() {
             display: none;
           }
         }
+      }
+    }
+  }
+}
+
+.day-coverage {
+  display: flex;
+  gap: 4px 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--fg-secondary-color);
+  font-size: 0.79rem;
+}
+@media (max-width: 460px) {
+  .activity-day-card {
+    padding: 12px;
+    .day-totals-row {
+      padding: 8px;
+      gap: 6px;
+      flex-wrap: nowrap;
+      .totals-stats-group {
+        gap: 12px;
+      }
+      .totals-stat .stat-icon-wrapper,
+      .stat-divider {
+        display: none;
+      }
+      .totals-stat .stat-content .stat-value {
+        font-size: 0.95rem;
       }
     }
   }

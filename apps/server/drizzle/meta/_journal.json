@@ -232,6 +232,20 @@
       "when": 1795337281312,
       "tag": "0032_track_bus",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797686946378,
+      "tag": "0033_deleted_track_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797686957724,
+      "tag": "0034_track_point_revisions",
+      "breakpoints": true
     }
   ]
 }

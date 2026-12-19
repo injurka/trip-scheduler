@@ -470,7 +470,12 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
 
     try {
       // 1. Запрос на сервер для удаления точки и нормализации сегментов сессии
-      await trackingService.deletePoint(pt.clientPointId, tripId, data.timeZone)
+      const result = await trackingService.deletePoint(pt.clientPointId, tripId, data.timeZone)
+
+      if (!result.success) {
+        await loadDay(selectedDay.value)
+        throw new Error('Точка уже отсутствует на сервере. Маршрут обновлён.')
+      }
 
       // 2. Удаляем из локальной очереди клиента (если еще не отправлена)
       if (!tripId)

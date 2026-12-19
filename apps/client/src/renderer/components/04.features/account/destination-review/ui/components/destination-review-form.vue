@@ -489,7 +489,7 @@ function getSliderColor(value: number) {
   font-size: 1.1rem;
 }
 .section-label {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--fg-secondary-color);
   display: block;
@@ -524,7 +524,7 @@ function getSliderColor(value: number) {
 }
 .coords-inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 8px;
 }

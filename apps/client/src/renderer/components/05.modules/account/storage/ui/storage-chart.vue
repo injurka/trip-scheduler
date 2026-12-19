@@ -25,6 +25,7 @@ const { width } = useWindowSize()
 
 const isMobile = computed(() => width.value < 640)
 const chartOptions = computed(() => ({
+  animation: false as const,
   responsive: true,
   maintainAspectRatio: false,
   plugins: {

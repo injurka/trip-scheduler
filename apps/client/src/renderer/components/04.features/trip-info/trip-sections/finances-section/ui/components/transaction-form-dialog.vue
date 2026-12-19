@@ -8,13 +8,13 @@ import { getLocalTimeZone, parseDate, today } from '@internationalized/date'
 import { onClickOutside, useDateFormat, useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendar } from '~/components/01.kit/kit-calendar'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { useRequest } from '~/plugins/request'
 import { deriveImageVariants } from '~/shared/lib/url'
 import { TripMediaPlacement } from '~/shared/types/models/trip'
@@ -55,7 +55,7 @@ const currencySearchQuery = ref('')
 const popularCurrencies = ['USD', 'EUR', 'RUB', 'CNY', 'JPY', 'TRY', 'GEL', 'AED', 'THB', 'KZT', 'GBP']
 // Date & Calendar
 const isCalendarOpen = ref(false)
-const datePickerWrapperRef = ref<HTMLElement | null>(null)
+
 const photoFileInput = ref<HTMLInputElement | null>(null)
 const isUploadingPhotos = ref(false)
 const isDragOverPhotos = ref(false)
@@ -432,9 +432,6 @@ useEventListener('paste', (event: ClipboardEvent) => {
 onClickOutside(currencyPickerRef, () => {
   isCurrencyPickerOpen.value = false
 })
-onClickOutside(datePickerWrapperRef, () => {
-  isCalendarOpen.value = false
-})
 </script>
 
 <template>
@@ -633,7 +630,7 @@ onClickOutside(datePickerWrapperRef, () => {
           </button>
         </div>
 
-        <div v-if="!isTimeless" ref="datePickerWrapperRef" class="date-picker-box">
+        <div v-if="!isTimeless" class="date-picker-box">
           <div class="date-controls-row">
             <div class="quick-date-chips">
               <button
@@ -654,23 +651,20 @@ onClickOutside(datePickerWrapperRef, () => {
               </button>
             </div>
 
-            <button
-              type="button"
-              class="date-picker-trigger"
-              :class="{ 'is-open': isCalendarOpen }"
-              @click="isCalendarOpen = !isCalendarOpen"
-            >
-              <Icon icon="mdi:calendar-blank-outline" class="cal-ico" />
-              <span class="date-label-text">{{ formattedDate }}</span>
-              <Icon icon="mdi:chevron-down" class="chevron" />
-            </button>
+            <CalendarPopover v-model="calendarDate" v-model:open="isCalendarOpen" :clearable="false">
+              <template #trigger>
+                <button
+                  type="button"
+                  class="date-picker-trigger"
+                  :class="{ 'is-open': isCalendarOpen }"
+                >
+                  <Icon icon="mdi:calendar-blank-outline" class="cal-ico" />
+                  <span class="date-label-text">{{ formattedDate }}</span>
+                  <Icon icon="mdi:chevron-down" class="chevron" />
+                </button>
+              </template>
+            </CalendarPopover>
           </div>
-
-          <KitCalendar
-            v-if="isCalendarOpen"
-            v-model="calendarDate"
-            class="calendar-popover"
-          />
         </div>
 
         <div v-else class="timeless-info-banner">
@@ -1352,14 +1346,6 @@ onClickOutside(datePickerWrapperRef, () => {
   &:hover:not(.is-open) {
     border-color: var(--border-secondary-color);
   }
-}
-
-.calendar-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 100;
-  box-shadow: var(--s-m);
 }
 
 .timeless-info-banner {

@@ -7,15 +7,10 @@ import {
   startOfMonth,
   today,
 } from '@internationalized/date'
-import {
-  PopoverContent,
-  PopoverPortal,
-  PopoverRoot,
-  PopoverTrigger,
-} from 'reka-ui'
 import { KitBottomSheet } from '~/components/01.kit/kit-bottom-sheet'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitCalendar } from '~/components/01.kit/kit-calendar'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { useDisplay } from '~/shared/composables/use-display'
 import { formatDate } from '~/shared/lib/date-time'
 
@@ -271,8 +266,17 @@ function handleReset() {
 
     <!-- Десктопное представление: Popover с компактным календарем -->
     <template v-else>
-      <PopoverRoot v-model:open="isDesktopOpen">
-        <PopoverTrigger as-child>
+      <CalendarPopover
+        v-model:range="draftCalendarModel"
+        v-model:open="isDesktopOpen"
+
+        align="end"
+        :clearable="false"
+        :min-value="props.minValue"
+        :max-value="props.maxValue"
+        :initial-focus-date="focusDate"
+      >
+        <template #trigger>
           <KitBtn
             icon="mdi:calendar-blank-outline"
             variant="tonal"
@@ -282,78 +286,57 @@ function handleReset() {
           >
             <span class="date-filter-label">{{ formattedDateFilter }}</span>
           </KitBtn>
-        </PopoverTrigger>
+        </template>
+        <template #header>
+          <div class="period-options">
+            <div class="popover-header">
+              <span class="popover-title">Выбрать период</span>
+            </div>
 
-        <PopoverPortal>
-          <PopoverContent
-            side="bottom"
-            align="end"
-            :side-offset="6"
-            class="date-filter-popover"
-            :avoid-collisions="true"
-            :collision-padding="12"
-          >
-            <div class="popover-inner">
-              <div class="popover-header">
-                <span class="popover-title">Выбрать период</span>
+            <!-- Сводка диапазона -->
+            <div class="date-range-summary compact">
+              <div class="range-card">
+                <span class="range-card-label">Начало</span>
+                <span class="range-card-value">{{ formatDisplayDate(draftStart) }}</span>
               </div>
-
-              <!-- Сводка диапазона -->
-              <div class="date-range-summary compact">
-                <div class="range-card">
-                  <span class="range-card-label">Начало</span>
-                  <span class="range-card-value">{{ formatDisplayDate(draftStart) }}</span>
-                </div>
-                <div class="range-card">
-                  <span class="range-card-label">Конец</span>
-                  <span class="range-card-value">{{ formatDisplayDate(draftEnd) }}</span>
-                </div>
-              </div>
-
-              <!-- Быстрые пресеты -->
-              <div class="presets-row">
-                <button
-                  v-for="preset in presets"
-                  :key="preset.id"
-                  type="button"
-                  class="preset-pill"
-                  :class="{ 'is-active': isPresetActive(preset) }"
-                  @click="selectPreset(preset)"
-                >
-                  {{ preset.label }}
-                </button>
-              </div>
-
-              <!-- Календарь -->
-              <KitCalendar
-                v-model="draftCalendarModel"
-                mode="range"
-                :min-value="props.minValue"
-                :max-value="props.maxValue"
-                :initial-focus-date="focusDate"
-              />
-
-              <!-- Кнопки действий -->
-              <div class="popover-actions">
-                <KitBtn
-                  variant="text"
-                  size="sm"
-                  @click="handleReset"
-                >
-                  Сбросить
-                </KitBtn>
-                <KitBtn
-                  variant="solid"
-                  size="sm"
-                  @click="handleApply"
-                >
-                  Применить
-                </KitBtn>
+              <div class="range-card">
+                <span class="range-card-label">Конец</span>
+                <span class="range-card-value">{{ formatDisplayDate(draftEnd) }}</span>
               </div>
             </div>
-          </PopoverContent>
-        </PopoverPortal>
-      </PopoverRoot>
+
+            <!-- Быстрые пресеты -->
+            <div class="presets-row">
+              <button
+                v-for="preset in presets"
+                :key="preset.id"
+                type="button"
+                class="preset-pill"
+                :class="{ 'is-active': isPresetActive(preset) }"
+                @click="selectPreset(preset)"
+              >
+                {{ preset.label }}
+              </button>
+            </div>
+          </div>
+        </template>
+        <template #footer>
+          <KitBtn
+            variant="text"
+            size="sm"
+            @click="handleReset"
+          >
+            Сбросить
+          </KitBtn>
+          <KitBtn
+            variant="solid"
+            size="sm"
+            @click="handleApply"
+          >
+            Применить
+          </KitBtn>
+        </template>
+      </CalendarPopover>
     </template>
   </div>
 </template>
@@ -501,25 +484,11 @@ function handleReset() {
 }
 
 // Desktop Popover
-:global(.date-filter-popover) {
-  z-index: 2005;
-}
-
-.popover-inner {
-  box-sizing: border-box;
-  width: min(354px, calc(100vw - 24px));
-  max-height: var(--reka-popover-content-available-height, calc(100dvh - 24px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 16px 16px 0;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  box-shadow: var(--shadow-xl, 0 8px 28px rgba(0, 0, 0, 0.18));
+.period-options {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  animation: popoverFade 0.16s ease-out;
+  margin-bottom: 12px;
 }
 
 .popover-header {
@@ -532,24 +501,6 @@ function handleReset() {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--fg-primary-color);
-}
-
-.popover-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background-color: var(--bg-primary-color);
-  padding: 12px 0;
-  border-top: 1px solid var(--border-secondary-color);
-}
-
-@keyframes popoverFade {
-  from {
-    opacity: 0;
-  }
 }
 
 @include media-down(sm) {

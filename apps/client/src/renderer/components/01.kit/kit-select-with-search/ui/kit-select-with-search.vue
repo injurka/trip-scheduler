@@ -46,8 +46,9 @@ const searchQuery = ref('')
 const openDirection = ref<'down' | 'up'>('down')
 const DROPDOWN_MIN_HEIGHT = 250
 
+const hasValue = computed(() => props.modelValue != null && props.modelValue !== '')
 const selectedItems = computed(() => {
-  if (!props.modelValue)
+  if (!hasValue.value)
     return []
 
   const modelValues = (Array.isArray(props.modelValue) ? props.modelValue : [props.modelValue]) as T[]
@@ -61,7 +62,7 @@ const selectedItems = computed(() => {
     .filter(item => item.label)
 })
 const singleSelectedItemLabel = computed(() => {
-  if (props.multiple || !props.modelValue)
+  if (props.multiple || !hasValue.value)
     return ''
 
   return props.items.find(item => item.value === props.modelValue)?.label || ''
@@ -214,6 +215,7 @@ onClickOutside(wrapperRef, handleClose)
       >
       <button
         v-if="clearable && selectedItems.length > 0 && !disabled"
+        type="button"
         class="clear-btn"
         aria-label="Очистить выбор"
         @click.stop="clearSelection"
@@ -235,7 +237,8 @@ onClickOutside(wrapperRef, handleClose)
         @click="handleOpen"
       />
       <button
-        v-if="clearable && modelValue !== null && !disabled"
+        v-if="clearable && hasValue && !disabled"
+        type="button"
         class="clear-btn"
         aria-label="Очистить выбор"
         @click.stop="clearSelection"

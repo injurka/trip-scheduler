@@ -6,27 +6,26 @@ import { useCalendarDay } from '../src/renderer/shared/composables/use-calendar-
 const m = vi.hoisted(() => ({
   route: { query: { day: '2026-11-16' }, params: {} },
   getDay: vi.fn(),
+  getSummaries: vi.fn(),
 }))
 vi.mock('vue-router', () => ({
   useRoute: () => m.route,
   useRouter: () => ({ replace: vi.fn() }),
 }))
 vi.mock('~/shared/services/database/tracking.service', () => ({
-  trackingService: { getDay: m.getDay },
+  trackingService: { getDay: m.getDay, getSummaries: m.getSummaries },
 }))
 vi.mock('~/shared/services/tracking/geotrack-client', () => ({
   deleteStoredPoint: vi.fn(),
-}))
-vi.mock('~/shared/services/trpc/trpc.service', () => ({
-  trpc: {
-    tracking: { getSummaries: { query: async () => ({ summaries: [] }) } },
-  },
 }))
 const { useDayTrackData }
   = await import('../src/renderer/components/04.features/day-track-player/composables/use-day-track-data')
 const { useActivityTracking }
   = await import('../src/renderer/components/05.modules/activity-tracking/composables/use-activity-tracking')
 beforeEach(() => {
+  localStorage.clear()
+  localStorage.setItem('auth_user', JSON.stringify({ id: 'alice' }))
+  m.getSummaries.mockReset().mockResolvedValue({ summaries: [] })
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-11-16T15:59:59Z'))
   m.getDay.mockResolvedValue({
@@ -85,5 +84,43 @@ it('updates the activity overview today value across midnight', async () => {
   await vi.advanceTimersByTimeAsync(86400000)
   expect(state.todayUtc.value).not.toBe(before)
   expect(state.isToday(state.todayUtc.value)).toBe(true)
+  wrapper.unmount()
+})
+it('switches periods atomically, retains matching snapshots on failure and batches receipts', async () => {
+  const item = { totalDistanceM: 3200, hasData: true, byActivity: [{ activity: 'walk', durationMs: 2400000 }, { activity: 'still', durationMs: 3000000 }] }
+  m.getSummaries.mockResolvedValueOnce({ summaries: [item] })
+  let state!: ReturnType<typeof useActivityTracking>
+  const wrapper = mount(defineComponent({
+    setup() {
+      state = useActivityTracking()
+
+      return () => h('div')
+    },
+  }))
+  await flushPromises()
+  expect(state.overallDistanceM.value).toBe(3200)
+  expect(state.overallDurationMs.value).toBe(2400000)
+  expect(state.restDurationMs.value).toBe(3000000)
+  m.getSummaries.mockReturnValueOnce(new Promise(() => {}))
+  state.setDaysRange(1)
+  expect(state.summaries.value).toEqual([])
+  expect(state.isLoading.value).toBe(true)
+  m.getSummaries.mockRejectedValueOnce(new Error('offline'))
+  state.setDaysRange(14)
+  await flushPromises()
+  expect(m.getSummaries.mock.calls[1][2].aborted).toBe(true)
+  expect(state.overallDistanceM.value).toBe(3200)
+  expect(state.updatedAt.value).toBeTruthy()
+  expect(state.loadError.value).toBeTruthy()
+  m.getSummaries.mockResolvedValueOnce({ summaries: [], latestDay: '2026-10-10' })
+  window.dispatchEvent(new Event('tracking-summaries-changed'))
+  window.dispatchEvent(new Event('tracking-summaries-changed'))
+  await vi.advanceTimersByTimeAsync(310)
+  expect(m.getSummaries).toHaveBeenCalledTimes(4)
+  state.openMemories()
+  expect(state.playerDayUtc.value).toBe('2026-10-10')
+  state.openMemories(true)
+  expect(state.playerDayUtc.value).toBe(state.todayUtc.value)
+  expect(state.summaries.value).toEqual([])
   wrapper.unmount()
 })

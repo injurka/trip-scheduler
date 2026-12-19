@@ -98,3 +98,40 @@ it('recognizes sustained slow walking in live telemetry once geometry confirms i
     vi.useRealTimers()
   }
 })
+
+it('cancels auto-resume on denial and ignores late errors after permission is granted again', async () => {
+  const { hasActiveStoredSession } = await import('../src/renderer/shared/services/tracking/geotrack-client')
+  localStorage.setItem('auth_user', JSON.stringify({ id: '11111111-1111-4111-8111-111111111111' }))
+  const errors: PositionErrorCallback[] = []
+  const clearWatch = vi.fn()
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: {
+      watchPosition: (_: PositionCallback, error: PositionErrorCallback) => errors.push(error),
+      getCurrentPosition: vi.fn(),
+      clearWatch,
+    },
+  })
+  const denied = {
+    code: 1,
+    TIMEOUT: 3,
+    PERMISSION_DENIED: 1,
+    POSITION_UNAVAILABLE: 2,
+    message: 'denied',
+  } as const
+
+  try {
+    await geotrack.start()
+    errors[0](denied)
+    expect(await geotrack.status()).toMatchObject({ running: false, permissionDenied: true })
+    expect(hasActiveStoredSession()).toBe(false)
+    expect(clearWatch).toHaveBeenCalledWith(1)
+    await geotrack.start()
+    errors[0](denied)
+    expect(errors).toHaveLength(2)
+    expect(await geotrack.status()).toMatchObject({ running: true, permissionDenied: false })
+  }
+  finally {
+    await geotrack.stop()
+  }
+})

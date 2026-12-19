@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { KitBtn } from '~/components/01.kit/kit-btn'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
 import { DayTrackDrawer } from '~/components/04.features/day-track-player'
 import { useTrackingStore } from '~/shared/store/tracking.store'
@@ -13,6 +15,9 @@ import TrackingControlCard from './tracking-control-card.vue'
 const trackingStore = useTrackingStore()
 
 const {
+  period,
+  updatedAt,
+  restDurationMs,
   timeZone,
   selectedDays,
   isLoading,
@@ -38,31 +43,32 @@ const {
   closePlayer,
 } = useActivityTracking()
 
-async function handleSync() {
-  await trackingStore.syncNow()
-  // После отправки точек статистика на сервере могла измениться — перезагружаем
-  await loadSummaries()
-}
+const live = computed(() => trackingStore.isRunning && trackingStore.hasFreshGps && !trackingStore.storageError && !trackingStore.hasPermissionDenied)
 </script>
 
 <template>
   <div class="activity-tracking-module">
+    <h1>Трекинг активности</h1>
+    <TrackingControlCard />
     <ActivityTrackingHeader
       :is-loading="isLoading"
       :is-refreshing="isRefreshing"
       :selected-days="selectedDays"
       @refresh="refresh"
       @select-days="setDaysRange"
-      @open-memories="openMemories"
+      @open-memories="openMemories(trackingStore.isRunning || trackingStore.unsentCount > 0)"
     />
 
-    <!-- Виджет управления GPS-трекингом -->
-    <TrackingControlCard @changed="refresh" />
-
-    <!-- Содержимое со статистикой и списком дней -->
+    <div v-if="loadError" role="status" class="refresh-message">
+      {{ loadError }}. {{ updatedAt ? `Данные на ${updatedAt}.` : 'История пока недоступна.' }}
+      <KitBtn size="xs" variant="tonal" @click="refresh">
+        Повторить
+      </KitBtn>
+    </div>
     <AsyncStateWrapper
+      v-if="!loadError || updatedAt"
+      :key="period"
       :loading="isLoading"
-      :error="loadError"
       :data="hasAnyData ? recordedDays : null"
       :retry-handler="loadSummaries"
     >
@@ -75,15 +81,15 @@ async function handleSync() {
           :selected-days="selectedDays"
           :unsent-count="trackingStore.unsentCount"
           :is-tracking-running="trackingStore.isRunning"
-          :is-syncing="trackingStore.isSyncing"
-          @sync="handleSync"
-          @open-memories="openMemories"
+          :is-supported="trackingStore.canToggle"
+          :denied="trackingStore.hasPermissionDenied"
         />
       </template>
 
       <template #success="{ data }">
         <div class="activity-tracking-results" :class="{ 'is-refreshing': isRefreshing }">
           <ActivityTrackingMetrics
+            :rest-formatted="formatDuration(restDurationMs)"
             :overall-distance-formatted="formatDistance(overallDistanceM)"
             :overall-duration-formatted="formatDuration(overallDurationMs)"
             :active-days-count="activeDaysCount"
@@ -93,7 +99,7 @@ async function handleSync() {
           <ActivityTrackingDays
             :days="data"
             :is-today="isToday"
-            :is-tracking-running="trackingStore.isRunning"
+            :is-tracking-running="live"
             :format-day="formatDay"
             :format-distance="formatDistance"
             :format-duration="formatDuration"
@@ -116,6 +122,19 @@ async function handleSync() {
 </template>
 
 <style scoped lang="scss">
+h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  letter-spacing: -0.025em;
+}
+.refresh-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--fg-secondary-color);
+  font-size: 0.86rem;
+}
 .activity-tracking-module {
   max-width: 860px;
   width: 100%;
@@ -132,8 +151,7 @@ async function handleSync() {
   transition: opacity 0.2s ease;
 
   &.is-refreshing {
-    opacity: 0.65;
-    pointer-events: none;
+    opacity: 0.85;
   }
 }
 </style>

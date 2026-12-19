@@ -1,7 +1,33 @@
 import { invoke } from '@tauri-apps/api/core'
+import { watch } from 'vue'
+import { useConnectivity } from '~/shared/lib/connectivity'
 import { isMobileApp, SERVER_URL } from '~/shared/lib/env'
 import { trackingService } from '~/shared/services/database/tracking.service'
 import { trackingOwner } from './tracking-owner'
+
+/** Serialize mode changes separately from grants so a slow request cannot delay an offline switch. */
+export function bindNativeOfflineMode(onResume: () => void, onError: (message: string | null) => void) {
+  const { forcedOffline } = useConnectivity()
+  let pending = Promise.resolve()
+  let last: boolean | undefined
+
+  return watch(forcedOffline, (value) => {
+    const resume = last === true && !value
+    last = value
+    pending = pending.then(async () => {
+      try {
+        await invoke('tracking_set_offline', { offline: value })
+        onError(null)
+
+        if (resume && !forcedOffline.value)
+          onResume()
+      }
+      catch {
+        onError('Android не подтвердил режим сети. Остановите запись GPS и проверьте настройки.')
+      }
+    })
+  }, { immediate: true, flush: 'sync' })
+}
 
 let active: Promise<void> | null = null
 let configuredOwner: string | null = null
@@ -39,20 +65,20 @@ export async function ensureNativeTrackingSync() {
     const health = await invoke<{
       ownerId?: string
       nativeSyncConfigured?: boolean
-      nativeSyncError?: string
+      nativeNeedsAuth?: boolean
     }>('tracking_check_permissions')
 
     if (
       health.nativeSyncConfigured
       && health.ownerId === ownerId
-      && !/Войдите|ключ/i.test(health.nativeSyncError ?? '')
+      && !health.nativeNeedsAuth
     ) {
       configuredOwner = ownerId
 
       return
     }
 
-    if (configuredOwner === ownerId && !health.nativeSyncError)
+    if (configuredOwner === ownerId && !health.nativeNeedsAuth)
       return
 
     let deviceId = localStorage.getItem('tripscheduler-gps-device')

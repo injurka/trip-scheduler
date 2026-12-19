@@ -23,6 +23,9 @@ impl<R: Runtime> Tracking<R> {
         self.0.run_mobile_plugin("startTracking", serde_json::json!({ "ownerId": owner_id, "sessionId": session_id })).map_err(Into::into)
     }
 
+    pub fn set_tracking_offline(&self, offline: bool) -> Result<bool> {
+        self.0.run_mobile_plugin("setTrackingOffline", serde_json::json!({ "offline": offline })).map_err(Into::into)
+    }
     pub fn set_tracking_mode(&self, mode: String) -> Result<bool> { self.0.run_mobile_plugin("setTrackingMode", serde_json::json!({ "mode": mode })).map_err(Into::into) }
     pub fn sync_tracking_now(&self) -> Result<u32> { self.0.run_mobile_plugin("syncTrackingNow", ()).map_err(Into::into) }
     pub fn export_tracking_gpx(&self, file_name: String, contents: String) -> Result<String> {

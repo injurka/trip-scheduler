@@ -32,16 +32,36 @@ p {
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
-  background-color: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  border-radius: var(--r-m);
-  background-color: var(--bg-disabled-color);
+  // Keep the full hit area while painting a narrower thumb.
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--fg-secondary-color) 32%, transparent);
+
+  &:hover {
+    border-width: 1px;
+    background-color: color-mix(in srgb, var(--fg-secondary-color) 56%, transparent);
+  }
+
+  &:active {
+    border-width: 1px;
+    background-color: color-mix(in srgb, var(--fg-accent-color) 82%, transparent);
+  }
 }
 
-::-webkit-scrollbar-track {
-  background-color: transparent;
+@supports not selector(::-webkit-scrollbar) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--fg-secondary-color) 56%, transparent) transparent;
+  }
 }
 
 ::-moz-selection {

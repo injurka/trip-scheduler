@@ -2,6 +2,8 @@ import type { ActivityType } from '~/shared/services/tracking/track-processing'
 import { trpc } from '~/shared/services/trpc/trpc.service'
 
 export const trackingService = {
+  getSummaries: (days: number, timeZone: string, signal?: AbortSignal) =>
+    trpc.tracking.getSummaries.query({ days, timeZone }, { signal }),
   grantNativeSync: (deviceId: string) => trpc.tracking.grantNativeSync.mutate({ deviceId }),
   analyzeQualityIssue: (input: import('~/shared/types/trpc').RouterInput['tracking']['analyzeQualityIssue']) => trpc.tracking.analyzeQualityIssue.mutate(input),
   correctActivities: (input: import('~/shared/types/trpc').RouterInput['tracking']['correctActivities']) => trpc.tracking.correctActivities.mutate(input),

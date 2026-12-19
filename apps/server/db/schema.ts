@@ -978,6 +978,20 @@ export const postLikesRelations = relations(postLikes, ({ one }) => ({
 
 export const trackActivityTypeEnum = pgEnum('track_activity_type', trackActivities)
 
+// A quarter-hour boundary also covers local midnights in half/quarter-hour zones.
+export const trackPointRevisions = pgTable('track_point_revisions', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  bucket: timestamp('bucket', { withTimezone: true }).notNull(),
+  revision: uuid('revision').notNull().defaultRandom(),
+  pointCount: integer('point_count').notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.bucket] })])
+
+/** No coordinates or timestamps are retained for deleted measurements. */
+export const deletedTrackPoints = pgTable('deleted_track_points', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  clientPointId: text('client_point_id').notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.clientPointId] })])
+
 /** Сырые GPS-точки, выгружаемые батчами с мобильного клиента. */
 export const trackPoints = pgTable('track_points', {
   samplingIntervalMs: integer('sampling_interval_ms'),

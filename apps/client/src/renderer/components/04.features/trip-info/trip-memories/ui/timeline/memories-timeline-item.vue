@@ -67,6 +67,7 @@ const isVideoPlaying = ref(false)
 const isRatingMenuOpen = ref(false)
 const hoveredRating = ref(0)
 
+const previewRating = computed(() => hoveredRating.value || props.memory.rating || 0)
 const isDesktop = computed(() => windowWidth.value >= 1024)
 const isVideo = computed(() =>
   props.memory.image?.mediaType === 'video'
@@ -108,6 +109,11 @@ const imageSrcForRender = computed(() => {
     ? imageSource.value.variants.medium
     : imageSource.value.variants.small
 })
+
+watch(isRatingMenuOpen, (open) => {
+  if (open || document.activeElement === document.body)
+    ratingMenuRef.value?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+}, { flush: 'post' })
 
 watch([() => props.isFullScreen, isDesktop], ([isFullScreen, desktop]) => {
   if (isMorphed.value && (isFullScreen || !desktop))
@@ -155,24 +161,18 @@ function handleWrapperClick() {
     sharedViewer?.openImageViewer(props.memory)
   }
 }
-function toggleRatingMenu() {
-  if (props.isViewMode)
-    return
-
-  isRatingMenuOpen.value = !isRatingMenuOpen.value
-}
-function handleRate(star: number) {
-  saveRating(star)
+function closeRatingMenu() {
+  hoveredRating.value = 0
   isRatingMenuOpen.value = false
 }
-function getStarIcon(star: number) {
-  const currentVal = hoveredRating.value || props.memory.rating || 0
 
-  return star <= currentVal ? 'mdi:star' : 'mdi:star-outline'
+function handleRate(star: number) {
+  saveRating(star)
+  closeRatingMenu()
 }
 
 onClickOutside(timeEditorRef, saveTime)
-onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
+onClickOutside(ratingMenuRef, closeRatingMenu)
 </script>
 
 <template>
@@ -290,32 +290,41 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
               class="rating-wrapper"
             >
               <button
+                v-if="!isRatingMenuOpen"
                 class="rating-trigger-btn"
                 :class="{ 'has-rating': !!memory.rating }"
+                :aria-label="memory.rating ? `Оценка ${memory.rating} из 5` : 'Поставить оценку'"
                 :disabled="isViewMode"
-                @click.stop="toggleRatingMenu"
+                @click.stop="isRatingMenuOpen = true"
               >
                 <Icon :icon="memory.rating ? 'mdi:star' : 'mdi:star-outline'" class="star-icon" />
                 <span v-if="memory.rating" class="rating-value">{{ memory.rating }}</span>
               </button>
-
-              <Transition name="fade">
-                <div v-if="isRatingMenuOpen" class="rating-popup" @click.stop>
-                  <button
-                    v-for="star in 5"
-                    :key="star"
-                    class="popup-star-btn"
-                    @click="handleRate(star)"
-                    @mouseenter="hoveredRating = star"
-                    @mouseleave="hoveredRating = 0"
-                  >
-                    <Icon :icon="getStarIcon(star)" />
-                  </button>
-                </div>
-              </Transition>
+              <div
+                v-else
+                class="rating-popup"
+                role="group"
+                aria-label="Оценка"
+                @click.stop
+                @keydown.esc.stop="closeRatingMenu"
+              >
+                <button
+                  v-for="star in 5"
+                  :key="star"
+                  class="popup-star-btn"
+                  :class="{ 'is-active': star <= previewRating }"
+                  :aria-label="memory.rating === star ? 'Снять оценку' : `Оценить на ${star} из 5`"
+                  :aria-pressed="memory.rating === star"
+                  @click="handleRate(star)"
+                  @mouseenter="hoveredRating = star"
+                  @mouseleave="hoveredRating = 0"
+                >
+                  <Icon icon="mdi:star" />
+                </button>
+              </div>
             </div>
 
-            <div v-if="!isUnsorted && displayTime" class="memory-meta-badge">
+            <div v-if="!isUnsorted && displayTime && !isRatingMenuOpen" class="memory-meta-badge">
               <div v-if="isTimeEditing" ref="timeEditorRef" class="time-editor-inline">
                 <KitTimeField v-if="editingTime" v-model="editingTime" />
                 <button class="save-time-btn-inline" @click.stop="saveTime">
@@ -375,7 +384,7 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
         </div>
       </div>
       <div class="note-footer" :class="{ isEditing: !isViewMode }">
-        <div v-if="!isUnsorted && displayTime" class="memory-meta">
+        <div v-if="!isUnsorted && displayTime && !isRatingMenuOpen" class="memory-meta">
           <div v-if="isTimeEditing" ref="timeEditorRef" class="time-editor-inline">
             <KitTimeField v-if="editingTime" v-model="editingTime" />
             <button class="save-time-btn-inline" @click.stop="saveTime">
@@ -594,6 +603,12 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
     }
   }
 
+  @media (hover: none) {
+    opacity: 1;
+    transform: none;
+  }
+
+  &:focus-within,
   &:has(.rating-popup) {
     opacity: 1;
     transform: translateY(0);
@@ -622,9 +637,9 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
   }
 
   &.has-rating {
-    background: rgba(255, 215, 0, 0.2);
-    color: #ffd700;
-    border: 1px solid rgba(255, 215, 0, 0.3);
+    .star-icon {
+      color: #ffcd70;
+    }
   }
 
   .star-icon {
@@ -645,34 +660,34 @@ onClickOutside(ratingMenuRef, () => isRatingMenuOpen.value = false)
 }
 
 .rating-popup {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(8px);
-  padding: 6px 10px;
-  border-radius: 20px;
   display: flex;
-  gap: 4px;
-  box-shadow: var(--s-m);
-  z-index: 10;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 4px;
+  border-radius: 18px;
+  background: rgba(24, 21, 18, 0.62);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 
   .popup-star-btn {
-    background: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 28px;
+    padding: 0;
     border: none;
-    padding: 2px;
-    color: #ffd700;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.58);
     cursor: pointer;
-    font-size: 1.2rem;
-    transition: transform 0.1s;
-    display: flex;
-    align-items: center;
+    font-size: 18px;
+    transition: color 0.15s ease;
 
-    @include hover {
-      & {
-        transform: scale(1.2);
-      }
+    &.is-active {
+      color: #ffcd70;
+    }
+
+    @media (pointer: coarse) {
+      width: 30px;
+      height: 36px;
     }
   }
 }

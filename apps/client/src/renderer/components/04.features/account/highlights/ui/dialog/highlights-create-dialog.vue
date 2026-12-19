@@ -7,16 +7,15 @@ import type { Country } from '~/shared/types/models/destination-review'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import { Icon } from '@iconify/vue'
 import { CalendarDate, Time } from '@internationalized/date'
-import { onClickOutside } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitCalendar } from '~/components/01.kit/kit-calendar'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitFileInput } from '~/components/01.kit/kit-file-input'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitMap } from '~/components/01.kit/kit-map'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
+import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { GeoPlacePicker } from '~/components/03.domain/geo-place-picker'
 import { useRequest } from '~/plugins/request'
 
@@ -44,7 +43,7 @@ const emit = defineEmits<{
 const selectedCityRef = ref<GeoPlaceRef | null>(null)
 let cityHydrationSequence = 0
 // --- Логика кастомного выбора Даты и Времени ---
-const datePickerWrapperRef = ref<HTMLElement | null>(null)
+
 const showDatePicker = ref(false)
 const calendarDate = shallowRef<CalendarDate | null>(null)
 const timeValue = shallowRef<Time | null>(null)
@@ -186,10 +185,6 @@ function handleMapClick(coords: [number, number]) {
   props.form.longitude = Number(lon.toFixed(6))
   props.form.latitude = Number(lat.toFixed(6))
 }
-
-onClickOutside(datePickerWrapperRef, () => {
-  showDatePicker.value = false
-})
 </script>
 
 <template>
@@ -256,28 +251,34 @@ onClickOutside(datePickerWrapperRef, () => {
             label="Адрес"
             placeholder="Улица, район или точка на карте"
           />
-          <div ref="datePickerWrapperRef" class="custom-datetime-picker">
+          <div class="custom-datetime-picker">
             <label class="section-label">Дата и время съемки</label>
-            <div
-              class="date-trigger"
-              :class="{ 'is-active': showDatePicker }"
-              @click="showDatePicker = !showDatePicker"
+            <CalendarPopover
+              v-model="calendarDate"
+              v-model:open="showDatePicker"
+              :close-on-select="false"
+              :clearable="false"
+              align="end"
             >
-              <span class="date-text" :class="{ 'is-empty': !formattedTakenAt }">
-                {{ formattedTakenAt || 'Не указано' }}
-              </span>
-              <Icon icon="mdi:calendar-blank" class="date-icon" />
-            </div>
-
-            <Transition name="dropdown-fade">
-              <div v-if="showDatePicker" class="picker-inline">
-                <KitCalendar v-model="calendarDate" />
+              <template #trigger>
+                <button
+                  type="button"
+                  class="date-trigger"
+                  :class="{ 'is-active': showDatePicker }"
+                >
+                  <span class="date-text" :class="{ 'is-empty': !formattedTakenAt }">
+                    {{ formattedTakenAt || 'Не указано' }}
+                  </span>
+                  <Icon icon="mdi:calendar-blank" class="date-icon" />
+                </button>
+              </template>
+              <template #footer>
                 <div class="time-row">
                   <span class="time-label">Время:</span>
                   <KitTimeField v-model="timeValue" />
                 </div>
-              </div>
-            </Transition>
+              </template>
+            </CalendarPopover>
           </div>
         </div>
 
@@ -463,59 +464,11 @@ onClickOutside(datePickerWrapperRef, () => {
   }
 }
 
-.picker-inline {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 100;
-  box-shadow: var(--s-l);
-  margin-top: 8px;
-  background: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  :deep(.calendar) {
-    border: none;
-    box-shadow: none;
-    padding: 0;
-    background: transparent;
-    width: 100%;
-    max-width: 300px;
-  }
-
-  @media (max-width: 720px) {
-    left: 0;
-    right: auto;
-  }
-}
-
-.dropdown-fade-enter-active,
-.dropdown-fade-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.dropdown-fade-enter-from,
-.dropdown-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-5px);
-}
-
 .time-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  max-width: 300px;
-  padding-top: 16px;
-  margin-top: 8px;
-  border-top: 1px solid var(--border-secondary-color);
-
   .time-label {
     font-size: 0.95rem;
     font-weight: 500;

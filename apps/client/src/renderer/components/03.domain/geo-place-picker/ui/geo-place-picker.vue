@@ -360,6 +360,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss" scoped>
+@use '~/assets/scss/mixins/input';
+
 .geo-place-picker {
   position: relative;
   width: 100%;
@@ -454,7 +456,7 @@ onBeforeUnmount(() => {
     }
 
     .geo-place-picker__input {
-      font-size: 0.875rem;
+      @include input.typography(sm);
       min-height: 20px;
     }
 
@@ -483,7 +485,7 @@ onBeforeUnmount(() => {
     }
 
     .geo-place-picker__input {
-      font-size: 1rem;
+      @include input.typography(md);
       min-height: 32px;
     }
 
@@ -512,7 +514,7 @@ onBeforeUnmount(() => {
     }
 
     .geo-place-picker__input {
-      font-size: 1.125rem;
+      @include input.typography(lg);
       min-height: 36px;
     }
 

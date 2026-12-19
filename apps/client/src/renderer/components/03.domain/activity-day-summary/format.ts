@@ -10,11 +10,23 @@ export function formatActivityDistance(meters: number): string {
 }
 
 export function formatActivityDuration(ms: number): string {
+  if (ms > 0 && ms < 60_000)
+    return '< 1 мин'
+
   const minutes = Math.round(ms / 60_000)
+
+  if (minutes > 0 && minutes % 60 === 0)
+    return `${minutes / 60} ч`
 
   return minutes < 60 ? `${minutes} мин` : `${Math.floor(minutes / 60)} ч ${minutes % 60} мин`
 }
 
 export function formatActivityTime(ts: number | null, timeZone?: string): string {
   return ts ? new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone }) : '--:--'
+}
+
+/** Older responses have only the per-activity breakdown. Unknown is reported separately. */
+export function movingTime(day: import('./types').DaySummary): number {
+  return day.movingDurationMs ?? day.byActivity.reduce((sum, item) =>
+    item.activity === 'still' || item.activity === 'unknown' ? sum : sum + item.durationMs, 0)
 }

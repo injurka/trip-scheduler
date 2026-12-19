@@ -119,7 +119,7 @@ function openDay(day: string, view = 'plan') {
           icon="mdi:image-multiple-outline"
           @click="openDay(days[0].id, 'memories')"
         >
-          Воспоминания по дням
+          <span>Воспоминания<span class="detail"> по дням</span></span>
         </KitBtn>
         <KitBtn
           v-if="section('finances')"
@@ -221,14 +221,39 @@ small {
     flex-direction: column;
     align-items: stretch;
 
+    padding: 12px;
+    gap: 12px;
+    background: var(--bg-secondary-color);
+    border: 1px solid var(--border-secondary-color);
+
+    .detail {
+      display: none;
+    }
+
     .actions {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+      gap: 8px;
     }
 
     .actions :deep(.kit-btn) {
-      justify-content: flex-start;
+      height: auto;
+      padding: 10px 4px;
+      color: var(--fg-primary-color);
+      background: rgba(var(--fg-accent-color-rgb), 0.08);
+      border-radius: var(--r-s);
+      white-space: normal;
+    }
+
+    .actions :deep(.kit-btn-content) {
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .actions :deep(.kit-btn-icon) {
+      color: var(--fg-accent-color);
+      font-size: 20px;
     }
   }
 

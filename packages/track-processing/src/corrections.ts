@@ -12,7 +12,7 @@ export interface ActivityCorrection {
   createdAt: number
 }
 
-function pointAt(points: TrackPoint[], time: number): TrackPoint {
+export function pointAt(points: TrackPoint[], time: number): TrackPoint {
   const right = points.findIndex(point => point.tsUtc >= time)
   if (right <= 0)
     return { ...points[0], tsUtc: time }

@@ -17,6 +17,7 @@ const {
   setBillingCycle,
 } = useQuota()
 
+const showPlans = false
 const user = computed(() => authStore.user)
 
 function formatPrice(price: number) {
@@ -27,7 +28,7 @@ function formatPrice(price: number) {
 }
 
 onMounted(() => {
-  if (plans.value.length === 0) {
+  if (showPlans && plans.value.length === 0) {
     fetchPlans()
   }
 })
@@ -37,7 +38,7 @@ onMounted(() => {
   <div class="quota-page">
     <div class="quota-header">
       <h1>Управление тарифом</h1>
-      <p>Здесь вы можете отслеживать использование ваших лимитов и выбрать подходящий тарифный план.</p>
+      <p>Здесь вы можете отслеживать использование лимитов вашего тарифа.</p>
     </div>
 
     <div v-if="user?.plan" class="current-usage">
@@ -72,9 +73,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <KitDivider />
+    <KitDivider v-if="showPlans" />
 
-    <div class="plans-section">
+    <div v-if="showPlans" class="plans-section">
       <div class="plans-header">
         <h2 class="section-title">
           Тарифные планы

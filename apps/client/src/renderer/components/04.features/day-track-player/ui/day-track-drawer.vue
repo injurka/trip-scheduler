@@ -4,6 +4,7 @@ import type { DaySummary } from '~/components/03.domain/activity-day-summary/typ
 import type { Memory } from '~/shared/types/models/memory'
 import { Icon } from '@iconify/vue'
 import { useEventListener, useScrollLock } from '@vueuse/core'
+import { FocusScope } from 'reka-ui'
 import { computed, ref, toRef, useId, watch } from 'vue'
 import { isTopModal, useDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 import DayTrackPlayer from './day-track-player.vue'
@@ -82,34 +83,41 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         @click.self="handleClose"
         @touchmove.self.prevent
       >
-        <div class="track-drawer-sheet tracking-drawer-sheet track-route-sheet">
-          <button
-            class="track-route-close"
-            type="button"
-            aria-label="Закрыть маршрут"
-            title="Закрыть"
-            @click="handleClose"
+        <FocusScope as-child trapped loop>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Карта дня"
+            class="track-drawer-sheet tracking-drawer-sheet track-route-sheet"
           >
-            <Icon icon="mdi:close" />
-          </button>
-          <DayTrackPlayer
-            ref="player"
-            class="track-player-embedded"
-            :day-utc="dayUtc"
-            :day-summaries="daySummaries"
-            :trip-id="tripId"
-            :time-zone="timeZone"
-            :mode="mode"
-            :day-dates="dayDates"
-            :show-back-button="false"
-            :show-today-button="showTodayButton"
-            :memories="memories"
-            :gallery-images="galleryImages"
-            @close="handleClose"
-            @back="handleClose"
-            @day-change="emit('dayChange', $event)"
-          />
-        </div>
+            <button
+              class="track-route-close"
+              type="button"
+              aria-label="Закрыть маршрут"
+              title="Закрыть"
+              @click="handleClose"
+            >
+              <Icon icon="mdi:close" />
+            </button>
+            <DayTrackPlayer
+              ref="player"
+              class="track-player-embedded"
+              :day-utc="dayUtc"
+              :day-summaries="daySummaries"
+              :trip-id="tripId"
+              :time-zone="timeZone"
+              :mode="mode"
+              :day-dates="dayDates"
+              :show-back-button="false"
+              :show-today-button="showTodayButton"
+              :memories="memories"
+              :gallery-images="galleryImages"
+              @close="handleClose"
+              @back="handleClose"
+              @day-change="emit('dayChange', $event)"
+            />
+          </div>
+        </FocusScope>
       </div>
     </Transition>
   </Teleport>
