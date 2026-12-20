@@ -1,8 +1,8 @@
 import type { MetroSystemDetails } from '~/components/03.domain/metro'
 import type { Day } from '~/shared/types/models/activity'
 import { computed, shallowReactive, watch } from 'vue'
+import { metroMapRoutes } from '~/components/03.domain/metro/lib/metro-map-routes'
 import { metroService } from '~/shared/services/database/metro.service'
-import { metroMapRoutes } from './metro-map-routes'
 
 export function useTripMetro(days: () => Day[], enabled: () => boolean) {
   const systems = shallowReactive(new Map<string, MetroSystemDetails>())

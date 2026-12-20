@@ -40,6 +40,7 @@ location: Тайбэй
 * **09:00 - 09:30** — Метро:
 \`\`\`transport
 type: metro
+showMap: false
 routes:
   - from: Ximen (G12)
     to: Beimen (G13)
@@ -57,7 +58,7 @@ routes:
       else {
         expect(activities).toHaveLength(1)
         const section = activities[0].sections.find(section => section.type === 'metro')
-        expect(section).toMatchObject({ mode: 'city', systemId: 'tw-taipei', showMap: true })
+        expect(section).toMatchObject({ mode: 'city', systemId: 'tw-taipei', showMap: false })
         expect(section?.rides[0]).toMatchObject({ lineId: 'tw-taipei-g', startStationId: 'tw-taipei-g12', endStationId: 'tw-taipei-g13', stops: 1 })
       }
     }

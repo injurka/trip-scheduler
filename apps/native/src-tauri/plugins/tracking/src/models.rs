@@ -83,6 +83,7 @@ pub struct InstallApkPayload {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenKmzPayload {
+    pub google_earth: bool,
     pub file_name: String,
     pub base64_data: String,
 }

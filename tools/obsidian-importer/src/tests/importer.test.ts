@@ -724,6 +724,30 @@ describe('Activity & Day Title Parser', () => {
     expect(activities[0].tag).toBe('walk')
   })
 
+  it('reads showMap independently for each metro block', () => {
+    const [activity] = parseActivitiesFromMarkdown(`
+* **09:00 - 09:30** — Метро:
+\`\`\`transport
+type: metro
+showMap: true
+routes:
+  - from: Bugis
+    to: Downtown
+    line: Downtown Line
+\`\`\`
+\`\`\`transport
+type: metro
+routes:
+  - from: Downtown
+    to: Bugis
+    line: Downtown Line
+showMap: false # открывать по кнопке
+\`\`\`
+`)
+    const sections = activity.sections?.filter(section => section.type === 'metro')
+    expect(sections?.map(section => section.showMap)).toEqual([true, false])
+  })
+
   it('parses structured transport blocks and keeps bus routes readable for the current API', () => {
     const metroBlock = parseTransportBlock(`
 type: metro
@@ -778,6 +802,7 @@ routes:
 `.trim())[0]
     const metroSection = metroActivity.sections?.find(section => section.type === 'metro')
 
+    expect(metroSection?.showMap).toBe(true)
     expect(metroSection?.type === 'metro' ? metroSection.rides : []).toHaveLength(1)
     expect(metroSection?.type === 'metro' ? metroSection.rides[0].lineName : '').toBe('Taoyuan Airport MRT')
 

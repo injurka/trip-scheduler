@@ -134,6 +134,7 @@ PrivateDocument/
 ```transport
 type: metro
 title: Taoyuan Airport MRT + Taipei MRT
+showMap: true
 
 routes:
   - from: Airport Terminal 2 (A13)
@@ -145,6 +146,11 @@ routes:
     stops: 2
 ```
 ````
+
+Поле `showMap` относится ко всему блоку метро, включая пересадки. При `true`
+или без этого поля Trip Scheduler показывает карту под маршрутом, если удалось
+сопоставить его с городской сетью. При `false` карта открывается по кнопке.
+Флаг не влияет на сопоставление станций.
 
 Для автобусов используется тот же формат с `type: bus`, `route`, `operator` и необязательным `walk`:
 

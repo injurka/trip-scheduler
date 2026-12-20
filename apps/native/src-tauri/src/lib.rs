@@ -645,12 +645,18 @@ async fn export_and_open_in_mapsme(
     app: tauri::AppHandle,
     file_name: String,
     base64_data: String,
+    google_earth: Option<bool>,
 ) -> Result<tauri_plugin_tracking::OpenKmzResult, String> {
+    if !file_name.ends_with(".kmz") || file_name.contains('/') || file_name.contains('\\') || file_name.contains(':') {
+        return Err("Invalid KMZ name".into());
+    }
+    let google_earth = google_earth.unwrap_or(false);
     #[cfg(mobile)]
     {
         use tauri_plugin_tracking::{OpenKmzPayload, TrackingExt};
         app.tracking()
             .open_kmz_in_maps_me(OpenKmzPayload {
+                google_earth,
                 file_name,
                 base64_data,
             })
@@ -673,12 +679,14 @@ async fn export_and_open_in_mapsme(
 
         let path_str = file_path.display().to_string();
         use tauri_plugin_opener::OpenerExt;
-        let _ = app.opener().open_path(&path_str, None::<&str>);
+        if !google_earth {
+            let _ = app.opener().open_path(&path_str, None::<&str>);
+        }
 
         Ok(tauri_plugin_tracking::OpenKmzResult {
             file_name,
             downloads_path: Some(path_str),
-            status: "opened_desktop".to_string(),
+            status: if google_earth { "saved_only" } else { "opened_desktop" }.to_string(),
             message: "Файл сохранён в Загрузки".to_string(),
         })
     }

@@ -12,13 +12,15 @@ interface Props {
   rides: MetroRide[]
   active?: boolean
   inline?: boolean
+  routeOnly?: boolean
 }
 
 const props = defineProps<Props>()
-const scope = ref<'network' | 'rides'>('network')
+const scope = ref<'network' | 'rides'>(props.inline ? 'rides' : 'network')
 const showStationNames = ref(false)
+const showRoute = computed(() => props.routeOnly || scope.value === 'rides')
 const mappedLines = computed(() => (props.system?.lines || []).flatMap((line) => {
-  if (!props.inline && scope.value === 'network') {
+  if (!showRoute.value) {
     const geometry = getMetroGeometry(line.isCircular && line.stations.length ? [...line.stations, line.stations[0]!] : line.stations)
 
     return geometry
@@ -70,7 +72,7 @@ const legend = computed(() => [...new Map(mappedLines.value.map((mapped) => {
 
   return [groupKey, { key: groupKey, number: mapped.lineNumber, name: base?.name || mapped.title.split(' · ')[0], color: mapped.color }]
 })).values()])
-const incomplete = computed(() => (props.inline || scope.value === 'rides') && mappedLines.value.length !== props.rides.length)
+const incomplete = computed(() => showRoute.value && mappedLines.value.length !== props.rides.length)
 watch(() => [props.active, props.system], () => {
   if (props.active !== false) {
     scope.value = props.rides.some(ride => getMetroRidePath(props.system?.lines.find(line => line.id === ride.lineId), ride.startStationId, ride.endStationId)) ? 'rides' : 'network'
@@ -84,7 +86,7 @@ watch(() => [props.active, props.system], () => {
     <div class="toolbar">
       <slot name="toolbar-start" />
       <KitViewSwitcher
-        v-if="!inline && rides.length"
+        v-if="!routeOnly && rides.length"
         v-model="scope"
         class="scope-switcher"
         :items="[
@@ -146,6 +148,7 @@ watch(() => [props.active, props.system], () => {
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;

@@ -541,6 +541,12 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
         else invoke.reject("Разрешите сохранение файлов и повторите экспорт GPX")
     }
 
+    @PermissionCallback
+    private fun onKmzStoragePermissionResult(invoke: Invoke) {
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) openKmzInMapsMe(invoke)
+        else invoke.reject("Разрешите сохранение файлов и повторите экспорт KMZ")
+    }
+
     @Command
     fun openKmzInMapsMe(invoke: Invoke) {
         try {
@@ -553,6 +559,22 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
             }
 
             val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+
+            if (args.optBoolean("googleEarth", false)) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                    ContextCompat.checkSelfPermission(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissionForAlias("exportStorage", invoke, "onKmzStoragePermissionResult")
+                    return
+                }
+                val path = saveToDownloads(activity, fileName, bytes) ?: error("Не удалось сохранить KMZ в Загрузки")
+                invoke.resolve(JSObject().apply {
+                    put("fileName", fileName)
+                    put("downloadsPath", path)
+                    put("status", "saved_only")
+                    put("message", "Файл Google Earth сохранён в Загрузки")
+                })
+                return
+            }
 
             // 1. Сохраняем во внутренний кэш приложения под управлением FileProvider
             val exportsDir = File(activity.cacheDir, "exports")
@@ -625,7 +647,7 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
             }
         } catch (e: Exception) {
             android.util.Log.e("TrackingPlugin", "Failed to open KMZ in Maps.me", e)
-            invoke.reject("Ошибка при импорте в Maps.me: ${e.message}")
+            invoke.reject("Ошибка экспорта KMZ: ${e.message}")
         }
     }
 

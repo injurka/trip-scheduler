@@ -1,9 +1,9 @@
 import type { ActivitySectionMetro } from '../src/renderer/shared/types/models/activity'
 import { expect, test } from 'bun:test'
 import singapore from '../../../tools/metro-import/data/singapore.json'
+import { metroMapRoutes } from '../src/renderer/components/03.domain/metro/lib/metro-map-routes'
 import { getRouteColor } from '../src/renderer/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import { visibleTravelSections } from '../src/renderer/components/03.domain/trip-info/lib/metro-geolocation'
-import { metroMapRoutes } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/composables/metro-map-routes'
 
 const line = singapore.lines.find(line => line.lineNumber === 'DT')!
 const start = line.stations.find(station => station.name.includes('DT14'))!

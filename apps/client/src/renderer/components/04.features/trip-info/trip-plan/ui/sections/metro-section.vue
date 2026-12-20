@@ -48,6 +48,7 @@ const sectionData = computed(() => {
   }
 })
 const hasMapData = computed(() => activeSystemDetails.value?.lines.some(line => getMetroGeometry(line.stations)))
+const showMapButton = computed(() => props.readonly && sectionData.value.mode === 'city' && !sectionData.value.showMap)
 const systemOptions = computed((): KitDropdownItem<string>[] =>
   metroSystems.value.map(s => ({ value: s.id, label: s.city })))
 
@@ -234,7 +235,7 @@ function removeRide(rideId: string) {
 </script>
 
 <template>
-  <div class="metro-section" :class="{ 'editing': !readonly, 'with-map': readonly && sectionData.mode === 'city' }">
+  <div class="metro-section" :class="{ 'editing': !readonly, 'with-map-button': showMapButton }">
     <div v-if="!readonly" class="controls-header">
       <KitViewSwitcher
         :model-value="sectionData.mode"
@@ -271,7 +272,7 @@ function removeRide(rideId: string) {
       В этом городе пока нет линий метро.
     </p>
     <KitBtn
-      v-if="readonly && sectionData.mode === 'city'"
+      v-if="showMapButton"
       class="map-button"
       color="secondary"
       :disabled="!hasMapData"
@@ -376,6 +377,7 @@ function removeRide(rideId: string) {
     v-if="sectionData.mode === 'city' && sectionData.showMap && activeSystemDetails"
     class="inline-map"
     inline
+    :route-only="!readonly"
     :system="activeSystemDetails"
     :rides="sectionData.rides"
   />
@@ -427,7 +429,7 @@ function removeRide(rideId: string) {
   flex-direction: column;
   gap: 16px;
 }
-.metro-section.with-map {
+.metro-section.with-map-button {
   padding-right: 60px;
 }
 .metro-section.editing {

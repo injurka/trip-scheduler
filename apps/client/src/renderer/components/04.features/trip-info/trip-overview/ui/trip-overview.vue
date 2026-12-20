@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import type { MapTarget } from '../lib/mapsme-export'
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { MapRoute } from '~/components/03.domain/trip-info/geolocation-section'
 import type { ActivitySectionGeolocation, MapPoint } from '~/components/03.domain/trip-info/geolocation-section/models/types'
+import type { TransportLeg } from '~/components/03.domain/trip-info/lib/transport-leg'
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import type { OfflineDownloadOptions } from '~/shared/store/offline.store'
 import type { Trip, TripSection, TripWeatherPayload } from '~/shared/types/models/trip'
@@ -11,6 +13,7 @@ import { getErrorMessage } from '@injurka/type-utils'
 import { DropdownMenuItem } from 'reka-ui'
 import { KitAnimatedTooltip } from '~/components/01.kit/kit-animated-tooltip'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
+import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitImage } from '~/components/01.kit/kit-image'
@@ -30,7 +33,6 @@ import { calculateTripBoundingBox } from '~/shared/lib/tile-calc'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { EActivitySectionType, EActivityTag } from '~/shared/types/models/activity'
 import { TripStatus } from '~/shared/types/models/trip'
-import { exportToMapsMe } from '../lib/mapsme-export'
 import CountdownWidget from './content/countdown-widget.vue'
 import TripMapWidget from './content/map-widget.vue'
 import SectionCard from './content/section-card.vue'
@@ -51,6 +53,7 @@ interface Props {
   trip: Trip | null
   sections: TripSection[]
   days: IDay[]
+  transportLegs?: TransportLeg[]
 }
 type SectionSummary = RouterOutput['trip']['sectionSummary']
 
@@ -70,6 +73,8 @@ const offlineStore = useOfflineStore()
 const moduleStore = useModuleStore(['plan', 'ui'])
 const isDeleting = useRequestStatusByPrefix(ETripPlanKeys.DELETE_TRIP)
 
+const mapExport = shallowRef<AbortController>()
+const exportProgress = ref('')
 const { isViewMode } = storeToRefs(moduleStore.ui)
 const isMoreMenuOpen = ref(false)
 const isDaysDialogVisible = ref(false)
@@ -90,7 +95,8 @@ const menuActionHandlers: Record<string, () => void | Promise<void>> = {
   edit: handleEditTrip,
   delete: deleteTripIfAllowed,
   export: () => { isExportDialogVisible.value = true },
-  export_mapsme: exportToMapsMeFromMenu,
+  export_mapsme: () => exportMap('mapsme'),
+  export_earth: () => exportMap('earth'),
   save_offline: showOfflineDownloadDialog,
   update_offline: showOfflineDownloadDialog,
   downloading: openOfflineProgressDialog,
@@ -278,7 +284,8 @@ const progress = computed(() => props.trip ? offlineStore.getDownloadProgress(pr
 const moreMenuItems = computed((): KitDropdownItem<string>[] => {
   const items: KitDropdownItem<string>[] = [
     { value: 'export', label: 'Экспорт', icon: 'mdi:export-variant' },
-    { value: 'export_mapsme', label: 'Импорт в Maps.me', icon: 'mdi:map-legend' },
+    { value: 'export_earth', label: 'Экспорт в Google Earth', icon: 'mdi:earth', disabled: !!mapExport.value },
+    { value: 'export_mapsme', label: 'Экспорт в Maps.me', icon: 'mdi:map-legend', disabled: !!mapExport.value },
     { value: 'share', label: 'Поделиться', icon: 'mdi:share-variant-outline' },
   ]
 
@@ -347,6 +354,7 @@ const offlineDialogTrip = computed(() => props.trip ? { ...props.trip, days: pro
 const savedOfflineEntry = computed(() => props.trip ? offlineStore.savedTrips[props.trip.id] : undefined)
 
 watch(() => props.trip?.id, () => {
+  mapExport.value?.abort()
   isMobileTagsOpen.value = false
   isDescriptionExpanded.value = false
 })
@@ -501,20 +509,46 @@ async function deleteTripIfAllowed() {
   if (canDelete.value)
     await handleDeleteTrip()
 }
-async function exportToMapsMeFromMenu() {
-  try {
-    const result = await exportToMapsMe(props.trip, allPoints.value, allRoutes.value)
+async function exportMap(target: MapTarget) {
+  if (!props.trip || mapExport.value)
+    return
 
-    if (result && result.message) {
-      toast.success(result.message)
-    }
-    else {
-      toast.success('Файл успешно подготовлен и скачан')
-    }
+  const controller = new AbortController()
+  mapExport.value = controller
+  isMoreMenuOpen.value = false
+  exportProgress.value = 'Подготовка карты'
+
+  try {
+    const { exportTripMap } = await import('../lib/map-export')
+    controller.signal.throwIfAborted()
+    const result = await exportTripMap(
+      props.trip,
+      props.days,
+      props.transportLegs ?? [],
+      target,
+      {
+        signal: controller.signal,
+        progress: (text) => { exportProgress.value = text },
+      },
+    )
+    const summary = [
+      result.message,
+      `Маршрутов в файле — ${result.count}`,
+      result.diagrams && `Из них схематично — ${result.diagrams}`,
+      result.missing && `Без координат пропущено — ${result.missing}`,
+    ].filter(Boolean).join('. ')
+
+    if (result.missing + result.diagrams > 0)
+      toast.warn(summary, { expire: 10000 })
+    else
+      toast.success(summary)
   }
   catch (error) {
-    console.error('Ошибка экспорта в Maps.me:', error)
-    toast.error(getErrorMessage(error) || 'Произошла ошибка при экспорте гео-данных')
+    if (!controller.signal.aborted)
+      toast.error(getErrorMessage(error) || 'Не удалось экспортировать карту')
+  }
+  finally {
+    mapExport.value = undefined
   }
 }
 function showOfflineDownloadDialog() {
@@ -543,10 +577,18 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
     await offlineStore.saveTripForOffline(fullTripData, options)
   }
 }
+
+onBeforeUnmount(() => mapExport.value?.abort())
 </script>
 
 <template>
   <div v-if="trip" class="trip-overview">
+    <div v-if="mapExport" class="map-export-progress">
+      <span role="status">{{ exportProgress }}</span>
+      <KitBtn size="sm" variant="text" @click="mapExport.abort()">
+        Отменить
+      </KitBtn>
+    </div>
     <TripFocus :cached="!!isCached" :downloading="!!isDownloading" @download="showOfflineDownloadDialog" />
     <div class="overview-banner">
       <KitImage
@@ -955,6 +997,14 @@ async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
     opacity: 0;
     transform: translateY(14px);
   }
+}
+
+.map-export-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
 }
 
 .trip-overview {

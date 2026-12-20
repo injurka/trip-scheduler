@@ -2,6 +2,7 @@
 import type { useTripSectionsStore } from '~/components/04.features/trip-info/store/trip-info-sections.store'
 import type { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan'
 import { TripOverview } from '~/components/04.features/trip-info/trip-overview'
+import { bookingLegs } from '~/components/04.features/trip-info/trip-sections/booking-section/lib/booking-legs'
 
 interface Props {
   plan: ReturnType<typeof useTripPlanStore>
@@ -23,6 +24,7 @@ function handleDeleteTrip() {
     :trip="plan.trip"
     :sections="sections.sortedSections"
     :days="plan.days"
+    :transport-legs="bookingLegs(sections.sortedSections)"
     class="trip-overview"
     @edit="emit('edit')"
     @delete="handleDeleteTrip"

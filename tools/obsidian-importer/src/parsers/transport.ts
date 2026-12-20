@@ -16,6 +16,7 @@ export interface TransportRoute {
 export interface ParsedTransportBlock {
   type: TransportMode
   title: string
+  showMap?: boolean
   routes: TransportRoute[]
   startLine: number
   endLine: number
@@ -63,7 +64,7 @@ function extractLinks(values: string[]): string[] {
 export function parseTransportBlock(source: string, startLine = 1): ParsedTransportBlock | null {
   const metadata: Record<string, string> = {}
   const routeValues: Record<string, string>[] = []
-  let inRoutes = false
+  let routesIndent: number | undefined
   let currentRoute: Record<string, string> | null = null
 
   function commitRoute() {
@@ -78,11 +79,11 @@ export function parseTransportBlock(source: string, startLine = 1): ParsedTransp
       continue
 
     if (line === 'routes:') {
-      inRoutes = true
+      routesIndent = rawLine.search(/\S/)
       continue
     }
 
-    if (inRoutes && line.startsWith('-')) {
+    if (routesIndent !== undefined && line.startsWith('-')) {
       commitRoute()
       currentRoute = {}
       const pair = parsePair(line.slice(1).trim())
@@ -95,7 +96,8 @@ export function parseTransportBlock(source: string, startLine = 1): ParsedTransp
     if (!pair)
       continue
 
-    if (inRoutes && currentRoute)
+    const isBlockFlag = pair.key === 'showmap' && routesIndent !== undefined && rawLine.search(/\S/) <= routesIndent
+    if (currentRoute && !isBlockFlag)
       currentRoute[pair.key] = pair.value
     else
       metadata[pair.key] = pair.value
@@ -135,6 +137,7 @@ export function parseTransportBlock(source: string, startLine = 1): ParsedTransp
   return {
     type,
     title: metadata.title || (type === 'metro' ? 'Метро' : 'Автобус'),
+    ...(type === 'metro' && { showMap: !/^false(?:\s+#.*)?$/i.test(metadata.showmap ?? '') }),
     routes,
     startLine,
     endLine: startLine + source.split(/\r?\n/).length + 1,

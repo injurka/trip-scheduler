@@ -1,7 +1,11 @@
+import type { ExportPoint, ExportRoute, MapGroup } from './map-data'
 import type { MapPoint, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import type { Trip } from '~/shared/types/models/trip'
 import { invoke } from '@tauri-apps/api/core'
 import { strToU8, zipSync } from 'fflate'
+import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
+import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
+import { resolveGroups } from './map-data'
 
 export interface MapsMeExportResult {
   success: boolean
@@ -26,16 +30,6 @@ const MAPSME_COLORS = [
 type MapsMeColor = typeof MAPSME_COLORS[number]
 
 /**
- * Очищает строку от вложенных закрывающих тегов CDATA
- */
-function sanitizeCdata(text: string): string {
-  if (!text)
-    return ''
-
-  return text.replace(/\]\]>/g, ']]&gt;')
-}
-
-/**
  * Конвертирует стандартный HEX цвет в формат KML (AABBGGRR).
  */
 function hexToKmlColor(hex?: string): string {
@@ -47,7 +41,7 @@ function hexToKmlColor(hex?: string): string {
   if (c.length === 3)
     c = c.split('').map(x => x + x).join('')
 
-  if (c.length !== 6)
+  if (!/^[a-f0-9]{6}$/i.test(c))
     return 'ff0000ff'
 
   const r = c.substring(0, 2)
@@ -60,7 +54,7 @@ function hexToKmlColor(hex?: string): string {
 /**
  * Определяет цвет булавки в зависимости от типа точки и категории активности
  */
-function getPlacemarkColor(point: MapPoint & { activityTag?: string, title?: string }): MapsMeColor {
+function getPlacemarkColor(point: ExportPoint): MapsMeColor {
   // 1. Сначала проверяем системные точки маршрута
   if (point.type === 'start')
     return 'green'
@@ -82,122 +76,6 @@ function getPlacemarkColor(point: MapPoint & { activityTag?: string, title?: str
 
   // Цвет по умолчанию
   return 'red'
-}
-
-function getPointCoordinates(point: MapPoint & { activityTag?: string, title?: string }): { lon: number, lat: number } | null {
-  if (!point.coordinates || point.coordinates.length < 2)
-    return null
-
-  const lon = Number(point.coordinates[0])
-  const lat = Number(point.coordinates[1])
-
-  if (Number.isNaN(lon) || Number.isNaN(lat))
-    return null
-
-  return { lon, lat }
-}
-
-function getPointName(point: MapPoint & { activityTag?: string, title?: string }): string {
-  return point.comment || point.address || point.title || 'Точка'
-}
-
-function getPointDescription(point: MapPoint & { activityTag?: string, title?: string }): string {
-  return point.comment && point.address ? point.address : ''
-}
-
-function createPointPlacemark(point: MapPoint & { activityTag?: string, title?: string }): string {
-  const coordinates = getPointCoordinates(point)
-
-  if (!coordinates)
-    return ''
-
-  const name = getPointName(point)
-  const description = getPointDescription(point)
-  const color = getPlacemarkColor(point)
-
-  return `
-    <Placemark>
-      <name><![CDATA[${sanitizeCdata(name)}]]></name>
-      ${description ? `<description><![CDATA[${sanitizeCdata(description)}]]></description>` : ''}
-      <styleUrl>#placemark-${color}</styleUrl>
-      <Point><coordinates>${coordinates.lon},${coordinates.lat}</coordinates></Point>
-      <ExtendedData xmlns:mwm="https://maps.me">
-        <mwm:customName><![CDATA[${sanitizeCdata(name)}]]></mwm:customName>
-        <mwm:scale>15</mwm:scale>
-      </ExtendedData>
-    </Placemark>`
-}
-
-/**
- * Генерирует содержимое файла .kml
- */
-function generateKml(trip: Pick<Trip, 'id' | 'title'>, points: MapPoint[], routes: MapRoute[]): string {
-  const routeColors = new Set<string>()
-  routes.forEach(r => routeColors.add(hexToKmlColor(r.color)))
-
-  // Генерируем стили для всех цветов булавок
-  let styles = MAPSME_COLORS.map(color => `
-    <Style id="placemark-${color}">
-      <IconStyle>
-        <Icon><href>http://maps.me/placemarks/placemark-${color}.png</href></Icon>
-      </IconStyle>
-    </Style>
-  `).join('\n')
-
-  // Генерируем стили для линий маршрутов
-  routeColors.forEach((color) => {
-    styles += `
-    <Style id="route-style-${color}">
-      <LineStyle>
-        <color>${color}</color>
-        <width>6</width>
-      </LineStyle>
-    </Style>`
-  })
-
-  let placemarks = ''
-
-  // 1. Точки интереса
-  placemarks += points.map(createPointPlacemark).join('')
-
-  // 2. Построенные маршруты
-  routes.forEach((r) => {
-    if (!r.geometry || r.geometry.length < 2)
-      return
-
-    const color = hexToKmlColor(r.color)
-    const name = r.title || 'Маршрут'
-
-    const validCoords = r.geometry.filter(pt => pt && pt.length >= 2 && !Number.isNaN(Number(pt[0])) && !Number.isNaN(Number(pt[1])))
-
-    if (validCoords.length < 2)
-      return
-
-    const coordsString = validCoords.map(pt => `${Number(pt[0])},${Number(pt[1])}`).join(' ')
-
-    placemarks += `
-    <Placemark>
-      <name><![CDATA[${sanitizeCdata(name)}]]></name>
-      <styleUrl>#route-style-${color}</styleUrl>
-      <LineString>
-        <tessellate>1</tessellate>
-        <coordinates>${coordsString}</coordinates>
-      </LineString>
-      <ExtendedData xmlns:mwm="https://maps.me">
-        <mwm:visibility>1</mwm:visibility>
-      </ExtendedData>
-    </Placemark>`
-  })
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://earth.google.com/kml/2.2">
-<Document>
-  <name><![CDATA[${sanitizeCdata(trip.title)}]]></name>
-  <visibility>1</visibility>
-  ${styles}
-  ${placemarks}
-</Document>
-</kml>`.trim()
 }
 
 function uint8ArrayToBase64(bytes: Uint8Array): string {
@@ -223,62 +101,173 @@ function isTauriApp(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
 
-/**
- * Основная функция: генерирует KML, пакует в KMZ и открывает в Maps.me / скачивает.
- */
-export async function exportToMapsMe(trip: Pick<Trip, 'id' | 'title'> | null, points: MapPoint[], routes: MapRoute[]): Promise<MapsMeExportResult | void> {
+export type MapTarget = 'earth' | 'mapsme'
+
+function xml(value: string) {
+  return value.replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
+
+function description(lines: (string | undefined)[], photo?: string) {
+  const html = lines.filter((s): s is string => !!s).map(xml).join('<br/>')
+  const preview = photo ? `<br/><img src="${photo}" width="320"/>` : ''
+
+  return html || preview ? `<description>${xml(html + preview)}</description>` : ''
+}
+
+function pointKml(point: ExportPoint, dayStyle: string | undefined, photo?: string) {
+  if (!isValidCoordinate(point.coordinates))
+    return ''
+
+  const name = xml(point.comment || point.address || point.title || 'Точка')
+  const info = description([point.details, point.comment ? point.address : undefined], photo)
+  const style = dayStyle ? `<styleUrl>#${dayStyle}</styleUrl>` : `<styleUrl>#placemark-${getPlacemarkColor(point)}</styleUrl>`
+  const data = dayStyle ? '' : `<ExtendedData><mwm:customName>${name}</mwm:customName><mwm:scale>15</mwm:scale></ExtendedData>`
+
+  return `<Placemark><name>${name}</name>${info}${style}${data}<Point><coordinates>${point.coordinates.slice(0, 2).join(',')}</coordinates></Point></Placemark>`
+}
+
+const modes = { foot: 'Пешком', bike: 'Велосипед', car: 'Автомобиль', transit: 'Транспорт' }
+
+function routeKml(
+  route: ExportRoute,
+  earth: boolean,
+  styles: Map<string, string>,
+  photo?: string,
+) {
+  const coords = route.geometry
+
+  if (!coords || coords.length < 2 || !coords.every(isValidCoordinate))
+    return ''
+
+  const color = hexToKmlColor(route.color || getRouteColor(route))
+  const id = `route-style-${color}`
+  styles.set(id, `<Style id="${id}"><LineStyle><color>${color}</color><width>5</width></LineStyle></Style>`)
+  const name = xml((route.isDirect ? 'Схема · ' : '') + (route.title || 'Маршрут'))
+  const info = routeDescription(route, photo)
+  const data = earth ? '' : '<ExtendedData><mwm:visibility>1</mwm:visibility></ExtendedData>'
+  const path = coords.map(([x, y]) => `${x},${y}`).join(' ')
+
+  return `<Placemark><name>${name}</name>${info}<styleUrl>#${id}</styleUrl>${data}<LineString><tessellate>1</tessellate><coordinates>${path}</coordinates></LineString></Placemark>`
+}
+
+function routeDescription(route: ExportRoute, photo?: string) {
+  const mode = route.isMetro ? 'Метро · по станциям' : route.transportMode && modes[route.transportMode]
+  const stops = route.isMetro ? route.points.map(p => p.address).join(' → ') : undefined
+
+  return description([route.details, mode, stops, route.isDirect ? 'Условная линия между точками. Фактический путь может отличаться.' : undefined], photo)
+}
+
+function pinStyle(id: string, href: string) {
+  return `<Style id="${id}"><IconStyle><Icon><href>${href}</href></Icon></IconStyle></Style>`
+}
+
+export function buildKmz(
+  trip: Pick<Trip, 'id' | 'title'>,
+  groups: MapGroup[],
+  target: MapTarget,
+  photos = new Map<string, Uint8Array>(),
+) {
+  const earth = target === 'earth'
+  const styles = new Map<string, string>()
+  const files: Record<string, Uint8Array> = {}
+  const paths = new Map<string, string>()
+
+  if (earth) {
+    for (const [url, bytes] of photos) {
+      const path = `files/photo-${paths.size}.jpg`
+      paths.set(url, path)
+      files[path] = bytes
+    }
+  }
+  else {
+    for (const color of MAPSME_COLORS) {
+      const id = `placemark-${color}`
+      styles.set(id, pinStyle(id, `http://maps.me/placemarks/${id}.png`))
+    }
+  }
+
+  const pins = ['red', 'blue', 'grn', 'purple', 'ylw', 'pink', 'ltblu']
+  const content = groups.map((group, i) => {
+    const color = pins[i % pins.length]
+    const styleId = `day-${i}`
+
+    if (earth)
+      styles.set(styleId, pinStyle(styleId, `https://maps.google.com/mapfiles/kml/pushpin/${color}-pushpin.png`))
+
+    const points = group.points.map(point => pointKml(point, earth ? styleId : undefined, paths.get(point.photo ?? ''))).join('')
+    const lines = group.routes.map(route => routeKml(
+      route,
+      earth,
+      styles,
+      paths.get(route.photo ?? ''),
+    )).join('')
+
+    if (!earth)
+      return points + lines
+
+    const info = group.missing.length ? description(['Без координат', ...group.missing]) : ''
+
+    return points || lines || info ? `<Folder><name>${xml(group.title)}</name>${info}${points}${lines}</Folder>` : ''
+  }).join('')
+
+  if (!content.includes('<Placemark>'))
+    throw new Error('В поездке нет точек или маршрутов с координатами')
+
+  const ns = earth ? '' : ' xmlns:mwm="https://maps.me"'
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"${ns}><Document>
+<name>${xml(trip.title)}</name>
+<description>© OpenStreetMap contributors · https://www.openstreetmap.org/copyright</description>
+${[...styles.values()].join('\n')}
+${content}</Document></kml>`
+  const id = trip.id.replace(/[^\w-]/g, '_') || 'trip'
+  files[earth ? 'doc.kml' : `${id}.kml`] = strToU8(kml)
+
+  return zipSync(files, { level: 4 })
+}
+
+export async function saveKmz(trip: Pick<Trip, 'id' | 'title'>, bytes: Uint8Array<ArrayBuffer>, target: MapTarget): Promise<MapsMeExportResult> {
+  const fileName = getExportFileName(trip).replace(/\.kmz$/, target === 'earth' ? ' — Google Earth.kmz' : '.kmz')
+
+  if (isTauriApp()) {
+    const result = await invoke<MapsMeExportResult>('export_and_open_in_mapsme', {
+      fileName,
+      base64Data: uint8ArrayToBase64(bytes),
+      googleEarth: target === 'earth',
+    })
+
+    return { ...result, success: true }
+  }
+
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.google-earth.kmz' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+
+  try {
+    link.click()
+  }
+  finally {
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return { success: true, message: 'Файл KMZ подготовлен', fileName, status: 'downloaded' }
+}
+
+export async function exportToMapsMe(trip: Pick<Trip, 'id' | 'title'> | null, points: MapPoint[], routes: MapRoute[]) {
   if (!trip)
     return
 
-  try {
-    const kmlString = generateKml(trip, points, routes)
-    const safeId = trip.id
-    const fileName = getExportFileName(trip)
+  const groups = await resolveGroups([{ title: trip.title, points, routes, missing: [] }], {
+    signal: new AbortController().signal,
+    progress: () => {},
+  })
+  const bytes = buildKmz(trip, groups, 'mapsme')
 
-    const zippedData = zipSync({
-      [`${safeId}.kml`]: [strToU8(kmlString), { level: 0 }],
-    })
-
-    if (isTauriApp()) {
-      const base64Data = uint8ArrayToBase64(zippedData)
-      const res = await invoke<{
-        fileName: string
-        downloadsPath?: string
-        status: string
-        message: string
-      }>('export_and_open_in_mapsme', {
-        fileName,
-        base64Data,
-      })
-
-      return {
-        success: true,
-        message: res.message,
-        fileName: res.fileName,
-        status: res.status,
-      }
-    }
-
-    const blob = new Blob([zippedData], { type: 'application/vnd.google-earth.kmz' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-
-    link.href = url
-    link.download = fileName
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-
-    return {
-      success: true,
-      message: 'Файл успешно подготовлен и скачан',
-      fileName,
-      status: 'downloaded',
-    }
-  }
-  catch (error) {
-    console.error('Ошибка экспорта в Maps.me:', error)
-    throw error
-  }
+  return saveKmz(trip, bytes, 'mapsme')
 }
