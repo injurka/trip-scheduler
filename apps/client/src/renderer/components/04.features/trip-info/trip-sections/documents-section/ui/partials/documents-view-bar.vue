@@ -33,7 +33,12 @@ const currentSortLabel = computed(() => {
 <template>
   <div class="docs-header-bar">
     <div class="section-subtitle">
-      <Icon icon="mdi:file-document-multiple-outline" width="16" height="16" />
+      <Icon
+        class="subtitle-icon"
+        icon="mdi:file-document-multiple-outline"
+        width="16"
+        height="16"
+      />
       <span>
         {{ currentFolder ? `Файлы в «${currentFolder.name}»` : 'Все документы' }}
         ({{ count }})
@@ -122,6 +127,17 @@ const currentSortLabel = computed(() => {
   color: var(--fg-secondary-color);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  overflow-wrap: anywhere;
+
+  .subtitle-icon {
+    flex-shrink: 0;
+  }
+
+  @include media-down(sm) {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.25px;
+  }
 }
 
 .docs-view-controls {

@@ -628,10 +628,10 @@ button {
   }
 }
 .is-compact {
-  --tree-row-height: 40px;
+  --tree-row-height: 36px;
   --tree-indent: 12px;
   --tree-toggle-width: 30px;
-  gap: 8px;
+  gap: 6px;
   font-size: 0.875rem;
   .tree-search {
     height: 38px;
@@ -648,13 +648,13 @@ button {
     height: 30px;
   }
   .tree-entry {
-    gap: 8px;
+    gap: 6px;
   }
   .tree-root {
     padding-inline: 8px;
   }
   .entry-icon {
-    font-size: 18px;
+    font-size: 16px;
   }
   .tree-editor {
     padding: 8px;
@@ -670,8 +670,6 @@ button {
 }
 @media (pointer: coarse) {
   .is-compact {
-    --tree-row-height: 44px;
-    --tree-toggle-width: 36px;
     .tree-icon-button {
       width: 44px;
       height: 44px;

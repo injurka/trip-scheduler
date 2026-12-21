@@ -457,7 +457,7 @@ onFileChange((files) => {
     v-if="compactExplorer"
     v-model:open="treeOpen"
     side="left"
-    width="360px"
+    width="100%"
     class="documents-tree-drawer"
   >
     <DialogTitle class="tree-drawer-title">
@@ -708,7 +708,12 @@ onFileChange((files) => {
   }
 }
 :global(.drawer-content-wrapper.drawer--left.documents-tree-drawer) {
-  max-width: min(360px, 94vw);
+  max-width: 360px;
+
+  @include media-down(sm) {
+    max-width: 100%;
+    border-right: 0;
+  }
 }
 @media (pointer: coarse) {
   .reader-action {
