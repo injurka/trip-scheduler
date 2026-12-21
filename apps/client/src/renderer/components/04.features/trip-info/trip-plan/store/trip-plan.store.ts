@@ -7,7 +7,6 @@ import { sanitizeActivity } from '~/components/03.domain/trip-info/lib/helpers'
 import { applySchedule, reorder, scheduleChanges } from '~/components/03.domain/trip-info/lib/schedule'
 import { useRequest, useRequestError, useRequestStatus, useRequestStatusByPrefix, useRequestStore } from '~/plugins/request'
 import { createApiErrorHandler } from '~/plugins/request/lib/error-handler'
-import { AppRoutePaths } from '~/shared/constants/routes'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useActivityDiff } from '../composables/use-activity-diff'
@@ -854,11 +853,14 @@ export const useTripPlanStore = defineStore('tripPlan', {
         return
 
       const tripId = this.trip.id
-      const router = useRouter()
 
       return useRequest({
         key: `${ETripPlanKeys.DELETE_TRIP}:${tripId}`,
-        fn: db => db.trips.delete(tripId),
+        fn: async (db) => {
+          await db.trips.delete(tripId)
+
+          return true
+        },
         onSuccess: () => {
           useToast().success('Путешествие успешно удалено.')
           const offlineStore = useOfflineStore()
@@ -866,8 +868,6 @@ export const useTripPlanStore = defineStore('tripPlan', {
           if (offlineStore.isTripCached(tripId)) {
             offlineStore.removeOfflineTrip(tripId)
           }
-
-          router.push(AppRoutePaths.Trip.List)
         },
         onError: ({ error }) => {
           useToast().error(`Не удалось удалить путешествие: ${error.customMessage}`)

@@ -26,7 +26,7 @@ describe('Google directions transport modes', () => {
     expect(geo.routes[0].transportMode).toBe(mode as 'foot' | 'bike' | 'car' | 'transit')
     expect(geo.routes[0].points[0].externalUrl).toBe(url)
     const descriptions = result.sections?.filter(section => section.type === 'description') ?? []
-    expect(descriptions.map(section => section.text).join('')).toBe('* Ожидание и поездка.')
+    expect(descriptions.map(section => section.text).join('')).toBe('Ожидание и поездка.')
   })
 
   it('gives the explicit query mode priority and ignores map-layer markers', () => {

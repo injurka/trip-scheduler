@@ -28,7 +28,7 @@ export interface MapGroup {
 
 export interface MapExportOptions {
   signal: AbortSignal
-  progress: (text: string) => void
+  progress: (text: string, count?: { done: number, total: number }) => void
 }
 
 type Systems = Map<string, MetroSystemDetails>
@@ -339,7 +339,7 @@ export async function resolveGroups(groups: MapGroup[], { signal, progress }: Ma
     isAppOnline(),
     (done, total) => {
       if (total)
-        progress(`Построение маршрутов · ${done} из ${total}`)
+        progress('Построение маршрутов', { done, total })
     },
   )
   signal.throwIfAborted()

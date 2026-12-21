@@ -16,11 +16,15 @@ async function loadPhotos(groups: MapGroup[], { signal, progress }: MapExportOpt
   const origin = new URL(SERVER_URL || window.location.origin).origin
   let remaining = 8 * 1024 * 1024
   let index = 0
+  let done = 0
+
+  if (paths.length && isAppOnline())
+    progress('Обработка фото', { done, total: paths.length })
+
   async function worker() {
     while (index < paths.length && remaining > 0 && isAppOnline()) {
       signal.throwIfAborted()
       const path = paths[index++]!
-      progress(`Миниатюры · ${index} из ${paths.length}`)
 
       try {
         const bytes = await readPreview(path, origin, signal)
@@ -35,6 +39,10 @@ async function loadPhotos(groups: MapGroup[], { signal, progress }: MapExportOpt
       }
       catch {
         signal.throwIfAborted()
+      }
+      finally {
+        if (!signal.aborted)
+          progress('Обработка фото', { done: ++done, total: paths.length })
       }
     }
   }
@@ -61,6 +69,7 @@ export async function exportTripMap(
   const routes = groups.flatMap(group => group.routes)
   const missing = groups.reduce((count, group) => count + group.missing.length, 0)
   const diagrams = routes.filter(route => route.isDirect).length
+  options.progress('Сохранение карты')
   const result = await saveKmz(trip, buildKmz(
     trip,
     groups,

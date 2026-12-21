@@ -601,6 +601,22 @@ export function makeMapSection(
   }
 }
 
+function unwrapSingleDescriptionItem(text: string): string {
+  const [first, ...rest] = text.split('\n')
+  const marker = first.match(/^[-*+][ \t]+/)
+  if (!marker || rest.some(line => /^[-*+][ \t]+/.test(line)))
+    return text
+
+  const body = first.slice(marker[0].length)
+  if (/^\[[ xX]\](?:\s|$)|^(?:[*-][ \t]*){2,}$/.test(body))
+    return text
+
+  // Promote children by one level, keeping deeper nesting relative to them.
+  const indents = rest.filter(line => line.trim()).map(line => line.search(/\S/)).filter(n => n > 0)
+  const indent = indents.length ? Math.min(...indents) : 0
+  return [body, ...rest.map(line => /^[ \t]/.test(line) ? line.slice(indent) : line)].join('\n')
+}
+
 export async function enrichActivityWithMediaAndLocation(
   act: ActivityPayload,
   imageIndex: Map<string, string>,
@@ -819,7 +835,7 @@ export async function enrichActivityWithMediaAndLocation(
     .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]*$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
 
-  text = dedentText(text)
+  text = unwrapSingleDescriptionItem(dedentText(text))
 
   // Add primary cleaned description section if text remains
   if (text) {

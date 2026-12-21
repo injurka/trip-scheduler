@@ -74,7 +74,8 @@ const moduleStore = useModuleStore(['plan', 'ui'])
 const isDeleting = useRequestStatusByPrefix(ETripPlanKeys.DELETE_TRIP)
 
 const mapExport = shallowRef<AbortController>()
-const exportProgress = ref('')
+const exportTarget = ref('')
+const exportProgress = ref<{ text: string, count?: { done: number, total: number } }>({ text: '' })
 const { isViewMode } = storeToRefs(moduleStore.ui)
 const isMoreMenuOpen = ref(false)
 const isDaysDialogVisible = ref(false)
@@ -516,7 +517,8 @@ async function exportMap(target: MapTarget) {
   const controller = new AbortController()
   mapExport.value = controller
   isMoreMenuOpen.value = false
-  exportProgress.value = 'Подготовка карты'
+  exportTarget.value = ({ earth: 'Google Earth', mapsme: 'Maps.me' })[target]
+  exportProgress.value = { text: 'Подготовка карты' }
 
   try {
     const { exportTripMap } = await import('../lib/map-export')
@@ -528,7 +530,7 @@ async function exportMap(target: MapTarget) {
       target,
       {
         signal: controller.signal,
-        progress: (text) => { exportProgress.value = text },
+        progress: (text, count) => { exportProgress.value = { text, count } },
       },
     )
     const summary = [
@@ -584,8 +586,25 @@ onBeforeUnmount(() => mapExport.value?.abort())
 <template>
   <div v-if="trip" class="trip-overview">
     <div v-if="mapExport" class="map-export-progress">
-      <span role="status">{{ exportProgress }}</span>
-      <KitBtn size="sm" variant="text" @click="mapExport.abort()">
+      <div class="export-details">
+        <strong>Экспорт в {{ exportTarget }}</strong>
+        <div class="export-stage">
+          <span role="status">{{ exportProgress.text }}</span>
+          <span v-if="exportProgress.count">{{ exportProgress.count.done }} из {{ exportProgress.count.total }}</span>
+        </div>
+        <progress
+          v-if="exportProgress.count"
+          :aria-label="exportProgress.text"
+          :value="exportProgress.count.done"
+          :max="exportProgress.count.total"
+        />
+      </div>
+      <KitBtn
+        v-if="exportProgress.text !== 'Сохранение карты'"
+        size="sm"
+        variant="text"
+        @click="mapExport.abort()"
+      >
         Отменить
       </KitBtn>
     </div>
@@ -1002,9 +1021,36 @@ onBeforeUnmount(() => mapExport.value?.abort())
 .map-export-progress {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
+  align-self: center;
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  gap: 12px;
+  padding: 10px 8px 10px 14px;
+  background: var(--bg-secondary-color);
+  border-radius: 12px;
+  font-size: 0.875rem;
+
+  .export-details {
+    flex: 1;
+    display: grid;
+    gap: 4px;
+  }
+
+  .export-stage {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 6px;
+    color: var(--fg-secondary-color);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  progress {
+    width: 100%;
+    height: 5px;
+    accent-color: var(--accent);
+  }
 }
 
 .trip-overview {

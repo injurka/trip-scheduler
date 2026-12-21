@@ -3,6 +3,7 @@ import type { useTripSectionsStore } from '~/components/04.features/trip-info/st
 import type { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan'
 import { TripOverview } from '~/components/04.features/trip-info/trip-overview'
 import { bookingLegs } from '~/components/04.features/trip-info/trip-sections/booking-section/lib/booking-legs'
+import { AppRoutePaths } from '~/shared/constants/routes'
 
 interface Props {
   plan: ReturnType<typeof useTripPlanStore>
@@ -14,8 +15,11 @@ const emit = defineEmits<{
   (e: 'edit'): void
 }>()
 
-function handleDeleteTrip() {
-  props.plan.deleteCurrentTrip()
+const router = useRouter()
+
+async function handleDeleteTrip() {
+  if (await props.plan.deleteCurrentTrip())
+    await router.replace(AppRoutePaths.Trip.List)
 }
 </script>
 
