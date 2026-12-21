@@ -1,4 +1,5 @@
 import type { ActivityPayload, ActivitySection, Booking, CliOptions, ImportPlan, ImportPlanDay } from '../types'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { colors } from '../config/colors'
@@ -216,6 +217,14 @@ export async function runImport(): Promise<void> {
   let tripData
   try {
     tripData = parseObsidianTripFolder(targetDir, cliOptions.startDate)
+    const slug = tripData.shareSlug
+    if (!cliOptions.cityMappingPath && slug && /^[a-z0-9_-]+$/i.test(slug)) {
+      const mappingPath = resolve(import.meta.dir, '../../city-mappings', `${slug}.json`)
+      if (existsSync(mappingPath)) {
+        cliOptions.cityMappingPath = mappingPath
+        console.log(`Используются соответствия городов из city-mappings/${slug}.json`)
+      }
+    }
   }
   catch (err) {
     console.error(`${colors.red}❌ Ошибка парсинга папки Obsidian: ${getErrorMessage(err)}${colors.reset}`)
