@@ -12,6 +12,7 @@ interface Props {
   mapInstance: MapLibreMap | null
   isFullscreen: boolean
   portalTarget?: HTMLElement
+  horizontal?: boolean
   withPanel?: boolean
   withFullscreenControl?: boolean
   hasContent?: boolean
@@ -95,7 +96,7 @@ onUnmounted(clearLocation)
 <template>
   <div
     class="kit-map-controls"
-    :class="{ 'is-fullscreen': isFullscreen }"
+    :class="{ 'is-fullscreen': isFullscreen, 'is-horizontal': horizontal }"
     @click.stop
     @pointerdown.stop
     @mousedown.stop
@@ -106,6 +107,7 @@ onUnmounted(clearLocation)
       color="secondary"
       icon="mdi:crosshairs-gps"
       aria-label="Мое местоположение"
+      title="Мое местоположение"
       @click="showCurrentLocation"
     />
     <div class="zoom-controls">
@@ -114,6 +116,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:plus"
         aria-label="Приблизить"
+        title="Приблизить"
         @click="zoomIn"
       />
       <KitBtn
@@ -121,6 +124,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:minus"
         aria-label="Отдалить"
+        title="Отдалить"
         @click="zoomOut"
       />
       <KitBtn
@@ -149,6 +153,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:layers-outline"
         aria-label="Слои карты"
+        title="Слои карты"
       />
     </KitMapLayerMenu>
     <KitBtn
@@ -183,7 +188,7 @@ onUnmounted(clearLocation)
 
 .kit-map-controls {
   position: absolute;
-  --controls-top: var(--map-controls-top, 12px);
+  --controls-top: 12px;
   top: var(--controls-top);
   right: 12px;
   max-height: calc(100% - var(--controls-top) - 12px);
@@ -192,6 +197,26 @@ onUnmounted(clearLocation)
   flex-direction: column;
   gap: 8px;
   z-index: 20;
+
+  &.is-horizontal {
+    position: static;
+    max-height: none;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 4px;
+
+    .zoom-controls {
+      flex-direction: row;
+      gap: 4px;
+    }
+
+    :deep(.kit-btn) {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--r-full);
+      border: none;
+    }
+  }
 
   &.is-fullscreen {
     --controls-top: calc(12px + var(--safe-area-inset-top, 0px));

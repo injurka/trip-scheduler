@@ -37,6 +37,8 @@ interface Props {
   loading?: boolean
   /** Omit for local fullscreen. Set when a parent owns a larger fullscreen surface. */
   fullscreen?: boolean
+  /** A host toolbar can provide its own mount point. Null waits for the host to mount. */
+  controlsTarget?: HTMLElement | null
   withPanel?: boolean
   withFullscreenControl?: boolean
   withExternalMaps?: boolean
@@ -257,46 +259,49 @@ onMounted(initializeKitMap)
         @found="setSearchResult"
         @clear="clearSearchResult"
       />
-      <slot name="controls" :map-instance="mapInstance">
-        <KitMapControls
-          v-model:active-layer-id="activeLayerId"
-          :map-instance="mapInstance"
-          :is-fullscreen="isFullscreen"
-          :with-panel="withPanel"
-          :with-fullscreen-control="withFullscreenControl"
-          :has-content="canFit"
-          :fit-label="contentLabel"
-          :layers="customLayers ?? layers"
-          :presets="customLayers ? undefined : presets"
-          :selected-preset-id="selectedPresetId"
-          :portal-target="portalTarget"
-          @preset="applyPreset"
-          @configure="configure(portalTarget)"
-          @toggle-panel="emit('togglePanel')"
-          @toggle-fullscreen="toggleFullscreen"
-          @fit-bounds="fitContent ? fitContent() : fitViewToMarkers()"
-        >
-          <KitDropdown
-            v-if="withExternalMaps && isMapReady"
-            :items="externalMaps"
-            side="top"
+      <Teleport v-if="controlsTarget !== null" :to="controlsTarget ?? 'body'" :disabled="!controlsTarget">
+        <slot name="controls" :map-instance="mapInstance">
+          <KitMapControls
+            v-model:active-layer-id="activeLayerId"
+            :map-instance="mapInstance"
+            :horizontal="!!controlsTarget"
+            :is-fullscreen="isFullscreen"
+            :with-panel="withPanel"
+            :with-fullscreen-control="withFullscreenControl"
+            :has-content="canFit"
+            :fit-label="contentLabel"
+            :layers="customLayers ?? layers"
+            :presets="customLayers ? undefined : presets"
+            :selected-preset-id="selectedPresetId"
             :portal-target="portalTarget"
-            align="end"
-            @update:model-value="openExternalMap"
+            @preset="applyPreset"
+            @configure="configure(portalTarget)"
+            @toggle-panel="emit('togglePanel')"
+            @toggle-fullscreen="toggleFullscreen"
+            @fit-bounds="fitContent ? fitContent() : fitViewToMarkers()"
           >
-            <template #trigger>
-              <KitBtn
-                variant="outlined"
-                icon="mdi:open-in-new"
-                size="sm"
-                color="secondary"
-                :aria-label="externalMapLabel"
-                :title="externalMapLabel"
-              />
-            </template>
-          </KitDropdown>
-        </KitMapControls>
-      </slot>
+            <KitDropdown
+              v-if="withExternalMaps && isMapReady"
+              :items="externalMaps"
+              side="top"
+              :portal-target="portalTarget"
+              align="end"
+              @update:model-value="openExternalMap"
+            >
+              <template #trigger>
+                <KitBtn
+                  variant="outlined"
+                  icon="mdi:open-in-new"
+                  size="sm"
+                  color="secondary"
+                  :aria-label="externalMapLabel"
+                  :title="externalMapLabel"
+                />
+              </template>
+            </KitDropdown>
+          </KitMapControls>
+        </slot>
+      </Teleport>
     </div>
   </div>
 </template>

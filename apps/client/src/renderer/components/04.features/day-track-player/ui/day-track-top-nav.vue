@@ -218,7 +218,12 @@ function parseDay(day?: string): CalendarDate | undefined {
 
 <style scoped lang="scss">
 .map-toolbar {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin-left: auto;
+  min-width: 0;
 }
 
 .tab-label-compact {
@@ -228,11 +233,12 @@ function parseDay(day?: string): CalendarDate | undefined {
 .map-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
-  position: absolute;
-  right: -2px;
-  top: 62px;
-  z-index: 1;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-full);
+  background: var(--bg-secondary-color);
+  box-shadow: var(--s-m);
 }
 
 .top-nav-bar {
@@ -242,12 +248,15 @@ function parseDay(day?: string): CalendarDate | undefined {
   right: 14px;
   z-index: 20;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   pointer-events: none;
 
-  > * {
+  .day-picker-group,
+  .map-controls,
+  .top-actions {
     pointer-events: auto;
   }
 
@@ -347,6 +356,9 @@ function parseDay(day?: string): CalendarDate | undefined {
 
   .top-actions {
     display: flex;
+    &:empty {
+      display: none;
+    }
     align-items: center;
     gap: 8px;
 
@@ -461,17 +473,9 @@ function parseDay(day?: string): CalendarDate | undefined {
 }
 
 @media (max-width: 640px) {
-  .map-controls {
-    position: static;
-    flex: 0 0 auto;
-    margin: 0;
-  }
-
   .map-toolbar {
-    display: flex;
-    align-items: center;
+    margin-left: 0;
     gap: 6px;
-    min-width: 0;
   }
 
   .top-nav-bar {
@@ -513,6 +517,7 @@ function parseDay(day?: string): CalendarDate | undefined {
     }
 
     .top-actions {
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;

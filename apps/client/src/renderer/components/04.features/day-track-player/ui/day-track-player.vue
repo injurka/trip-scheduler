@@ -8,7 +8,7 @@ import type { DaySummary } from '~/components/03.domain/activity-day-summary/typ
 import type { Memory } from '~/shared/types/models/memory'
 import { Icon } from '@iconify/vue'
 import { calendarDay, classificationExplanation, inspectTrackGeometry, recordingQuality, trackGeometryContextMs } from '@limiteddissolve/track-processing'
-import { useEventListener } from '@vueuse/core'
+import { onClickOutside, useEventListener } from '@vueuse/core'
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, PopoverContent, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { computed, getCurrentInstance, nextTick, ref, toRef, useId, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
@@ -85,6 +85,7 @@ const drafts = useTrackCorrectionDrafts()
 const imageViewer = useImageViewer()
 const playbackPanelId = useId()
 const originalGpsSwitchId = useId()
+const mapToolsId = useId()
 
 const showOriginal = ref(false)
 const showBeforeGpsDraft = ref(false)
@@ -107,6 +108,10 @@ const photoPopupHost = ref<HTMLElement | null>(null)
 const playbackMarkerHost = ref<HTMLElement | null>(null)
 const viewMode = ref<ViewMode>('route')
 const isPlaybackPanelVisible = ref(true)
+const mapTools = ref<HTMLElement | null>(null)
+const mapToolsButton = ref<HTMLButtonElement | null>(null)
+const mapToolsPanel = ref<HTMLElement | null>(null)
+const mapToolsOpen = ref(false)
 const routeVisibility = ref<RouteVisibility>('full')
 const trailMinutes = ref(15)
 const activityEditorTime = ref(0)
@@ -277,6 +282,7 @@ watch(playback.isPlaying, (playing) => {
     gapConnection.value = undefined
 })
 watch(selectedDay, (day) => {
+  mapToolsOpen.value = false
   closeQualityReview()
   qualityReviewResults.value = readQualityResultsCache(authStore.user?.id, props.tripId, day)
 }, { immediate: true, flush: 'sync' })
@@ -538,6 +544,10 @@ async function handleBack() {
   else
     router.push({ name: AppRouteNames.ActivityTracking })
 }
+function closeMapTools() {
+  mapToolsOpen.value = false
+  mapToolsButton.value?.focus()
+}
 function followCurrentPoint() {
   playback.isFollowCamera.value = !playback.isFollowCamera.value
 
@@ -708,6 +718,9 @@ function discardAndLeave() {
 
 onBeforeRouteLeave((to, from) => to.fullPath === from.fullPath || requestLeave())
 onBeforeRouteUpdate((to, from) => to.fullPath === from.fullPath || requestLeave())
+onClickOutside(mapTools, () => {
+  mapToolsOpen.value = false
+})
 useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
   if (drafts.count.value) {
     event.preventDefault()
@@ -741,20 +754,17 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       @update:view-mode="viewMode = $event"
       @update:is-photos-visible="isPhotosVisible = $event"
     >
-      <template
-        v-if="!isLoading && (renderSegments.length > 0 || totalPointsCount > 0 || dayData?.localPendingCount || dayData?.localError)"
-        #map-controls
-      >
+      <template #map-controls>
         <button
           v-if="renderSegments.length > 0 || totalPointsCount > 0"
           type="button"
           class="track-follow-btn"
           :aria-pressed="playback.isFollowCamera.value"
           aria-label="Слежение за текущей точкой"
-          title="Следить за текущей точкой"
+          :title="playback.isFollowCamera.value ? 'Отключить слежение за точкой трека' : 'Следить за точкой трека'"
           @click="followCurrentPoint"
         >
-          <Icon :icon="playback.isFollowCamera.value ? 'mdi:crosshairs-gps' : 'mdi:crosshairs'" />
+          <Icon icon="mdi:navigation-variant-outline" />
         </button>
         <button
           v-if="renderSegments.length > 0 || totalPointsCount > 0"
@@ -792,6 +802,28 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
             </div>
           </PopoverContent>
         </PopoverRoot>
+        <div ref="mapTools" class="track-map-tools" @keydown.esc.stop="closeMapTools">
+          <button
+            ref="mapToolsButton"
+            type="button"
+            class="track-follow-btn"
+            aria-label="Управление картой"
+            title="Управление картой"
+            :aria-controls="mapToolsId"
+            :aria-expanded="mapToolsOpen"
+            @click="mapToolsOpen = !mapToolsOpen"
+          >
+            <Icon icon="mdi:map-outline" />
+          </button>
+          <div
+            v-show="mapToolsOpen"
+            :id="mapToolsId"
+            ref="mapToolsPanel"
+            class="track-map-tools-panel"
+            role="group"
+            aria-label="Инструменты карты"
+          />
+        </div>
       </template>
       <template #top-actions>
         <slot name="top-actions" />
@@ -814,6 +846,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
     <KitMap
       class="memories-map"
       :controller="map.controller"
+      :controls-target="mapToolsPanel"
       :center="map.mapCenter"
       :zoom="11"
       :fit-content="map.fitTrackBounds"
@@ -1200,33 +1233,46 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
   margin: 0;
 }
 
+.track-map-tools {
+  position: relative;
+}
+
+.track-map-tools-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  padding: 4px;
+  background: var(--bg-secondary-color);
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-full);
+  box-shadow: var(--s-m);
+}
+
 .track-follow-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--r-full);
-  background: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  box-shadow: var(--s-m);
+  background: transparent;
+  border: none;
   color: var(--fg-secondary-color);
   cursor: pointer;
-  font-size: 20px;
+  font-size: 19px;
+
+  @include hover {
+    background: var(--bg-hover-color);
+  }
+
+  &[aria-expanded='true'],
   &[aria-pressed='true'] {
     color: var(--fg-accent-color);
+    background: color-mix(in srgb, var(--fg-accent-color) 10%, transparent);
   }
+
   &:focus-visible {
     outline: 2px solid var(--fg-accent-color);
     outline-offset: 2px;
-  }
-}
-
-@media (max-width: 640px) {
-  .track-follow-btn {
-    width: 36px;
-    height: 36px;
-    font-size: 18px;
-    flex-shrink: 0;
   }
 }
 
@@ -1239,8 +1285,6 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
   overflow: hidden;
 
   .memories-map {
-    --map-controls-top: 114px;
-
     flex: 1;
     min-height: 0;
     width: 100%;
