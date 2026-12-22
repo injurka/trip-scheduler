@@ -293,17 +293,52 @@ function handleMenuAction(action: string) {
   }
 
   &.is-highlighted {
-    background: linear-gradient(135deg, rgba(var(--fg-accent-color-rgb), 0.1), transparent);
-    border: 1px solid var(--fg-accent-color);
-    padding: 6px;
-    box-shadow: 0 4px 20px rgba(var(--fg-accent-color-rgb), 0.15);
+    container-type: inline-size;
+    padding: 0 8px;
+    background: transparent;
 
-    .travel-card {
-      box-shadow: none;
+    .card-actions {
+      opacity: 1;
+      transform: none;
     }
 
-    &:hover {
-      background-color: rgba(var(--fg-accent-color-rgb), 0.15);
+    @container (min-width: 680px) {
+      .card-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(50%);
+        align-items: center;
+        gap: 4px 20px;
+        padding: 12px 16px;
+      }
+
+      .card-footer {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        gap: 16px;
+      }
+    }
+
+    @container (max-width: 479px) {
+      .card-image-container {
+        min-height: 164px;
+        padding: 10px 12px;
+      }
+
+      .card-title {
+        font-size: 1.15rem;
+      }
+
+      .action-btn {
+        width: 44px;
+        height: 44px;
+      }
+
+      .card-content {
+        padding: 10px 12px;
+      }
     }
   }
 }

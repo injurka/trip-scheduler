@@ -137,15 +137,11 @@ onMounted(() => {
     </div>
 
     <Transition name="slide-fade">
-      <div v-if="tripsHub.currentActiveTrip.value && currentTab === 'my'" class="current-trip-section">
-        <h3 class="current-trip-label">
-          Происходит прямо сейчас
-        </h3>
-        <div class="active-trip-wrapper">
-          <TripCard :="tripsHub.currentActiveTrip.value" :is-highlight="true" />
-        </div>
-        <KitDivider />
-      </div>
+      <TripCard
+        v-if="tripsHub.currentActiveTrip.value && currentTab === 'my'"
+        :="tripsHub.currentActiveTrip.value"
+        is-highlight
+      />
     </Transition>
 
     <div class="hub-controls-wrapper">
@@ -251,42 +247,6 @@ onMounted(() => {
 
   .hub-controls-wrapper {
     animation-delay: 50ms;
-  }
-}
-
-.current-trip-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  @media (prefers-reduced-motion: no-preference) {
-    animation: slide-in 0.4s ease-out;
-  }
-}
-
-.current-trip-label {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg-accent-color);
-  margin: 0;
-  padding-left: 8px;
-}
-
-.active-trip-wrapper {
-  max-width: 100%;
-
-  @include media-up(md) {
-    max-width: 800px;
-  }
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
