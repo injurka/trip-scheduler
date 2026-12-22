@@ -1,6 +1,6 @@
 import { db } from 'db'
 import { highlights, postMedia, tripImages } from 'db/schema'
-import { and, eq, gt, ne, or, sql } from 'drizzle-orm'
+import { and, count, eq, getTableName, gt, ne, or, sql } from 'drizzle-orm'
 import sharp from 'sharp'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { s3Service } from './s3.service'
@@ -51,7 +51,9 @@ export async function collectMissingSizes(row: {
   return { sizes, failed }
 }
 
-export async function backfillImageDimensions() {
+export async function backfillImageDimensions(apply: boolean, report: (message: string) => void) {
+  let total = 0
+  let processed = 0
   let failed = 0
   let updated = 0
   for (const table of [tripImages, postMedia, highlights] as const) {
@@ -60,9 +62,21 @@ export async function backfillImageDimensions() {
       ? and(eq(tripImages.mediaType, 'image'), ne(tripImages.placement, 'documents'))
       : table === postMedia ? eq(postMedia.type, 'image') : undefined
     const dimensions = sql<Record<string, Dimensions> | null>`${table.metadata}->'variantDimensions'`
+    const missing = and(filter, or(
+      sql`${table.width} is null or ${table.height} is null`,
+      ...names.map(name => sql`${table.variants}->>${name}::text is not null and (${dimensions})->>${name}::text is null`),
+    ))
+    const name = getTableName(table)
+    const [resultCount] = await measureDbQuery(name, 'select', async () =>
+      db.select({ value: count() }).from(table).where(missing))
+    total += resultCount.value
+    report(`${name} rows=${resultCount.value}`)
+    if (!apply || !resultCount.value)
+      continue
+
     let cursor: string | undefined
     while (true) {
-      const rows = await measureDbQuery('imageDimensions', 'select', async () => db.select({
+      const rows = await measureDbQuery(name, 'select', async () => db.select({
         id: table.id,
         url,
         variants: table.variants,
@@ -70,12 +84,8 @@ export async function backfillImageDimensions() {
         height: table.height,
         dimensions,
       }).from(table).where(and(
-        filter,
+        missing,
         cursor ? gt(table.id, cursor) : undefined,
-        or(
-          sql`${table.width} is null or ${table.height} is null`,
-          ...names.map(name => sql`${table.variants}->>${name}::text is not null and (${dimensions})->>${name}::text is null`),
-        ),
       )).orderBy(table.id).limit(25))
       if (!rows.length)
         break
@@ -86,7 +96,7 @@ export async function backfillImageDimensions() {
         const { original, ...variants } = result.sizes
         if (original || Object.keys(variants).length) {
           // Merge against the live JSON, preserving edits made during S3 reads.
-          const changes = await measureDbQuery('imageDimensions', 'update', async () => db.update(table).set({
+          const changes = await measureDbQuery(name, 'update', async () => db.update(table).set({
             width: original ? sql`coalesce(${table.width}, ${original.width})` : undefined,
             height: original ? sql`coalesce(${table.height}, ${original.height})` : undefined,
             metadata: Object.keys(variants).length
@@ -95,9 +105,11 @@ export async function backfillImageDimensions() {
           }).where(and(eq(table.id, row.id), eq(url, row.url), sql`${table.variants} is not distinct from ${row.variants === null ? null : JSON.stringify(row.variants)}::jsonb`)))
           updated += changes.rowCount ?? 0
         }
+        processed++
         await Bun.sleep(200)
       }
+      report(`processed=${processed} updated=${updated} failedFiles=${failed}`)
     }
   }
-  return { updated, failed }
+  return { total, processed, updated, failed }
 }

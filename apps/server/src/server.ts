@@ -9,7 +9,6 @@ import Server from './app'
 import { updateDatabaseMetrics } from './lib/db-monitoring'
 import { Logger } from './lib/logger'
 import { dumpService } from './services/dump.service'
-import { backfillImageDimensions } from './services/image-dimensions.service'
 import { s3Service } from './services/s3.service'
 import { processStorageCleanup } from './services/storage-cleanup.service'
 
@@ -77,12 +76,6 @@ try {
 
   void processStorageCleanup()
   setInterval(() => void processStorageCleanup(), 30_000)
-
-  if (process.env.IMAGE_DIMENSIONS_BACKFILL !== 'false') {
-    void backfillImageDimensions()
-      .then(({ updated, failed }) => logger.info(`Image dimensions: ${updated} rows updated, ${failed} files unavailable`))
-      .catch(error => logger.error('Image dimensions backfill failed', error))
-  }
 
   logger.success('Server is ready 🚀')
 }
