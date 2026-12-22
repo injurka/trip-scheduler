@@ -1,7 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { DayData, DayPoint, PointStatusBadge, RenderSegment, RouteVisibility, SelectedPointInfo, TrackPhoto, TrackPhotoCluster, ViewMode } from '../models/types'
 import * as maplibregl from 'maplibre-gl'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useKitMap } from '~/components/01.kit/kit-map/composables/use-kit-map'
 import { haversineM, splitTrackIntoLegs } from '~/shared/services/tracking/track-processing'
 import { observeTrackPopupLayout } from '../lib/track-popup-layout'
@@ -30,7 +30,6 @@ function createEmptyFeatureCollection(): GeoJSON.FeatureCollection {
 export interface UseDayTrackMapOptions {
   selectedDay?: Ref<string>
   gapConnection?: Ref<[[number, number], [number, number]] | undefined>
-  mapHost: Ref<HTMLElement | null>
   popupHost: Ref<HTMLElement | null>
   photoPopupHost?: Ref<HTMLElement | null>
   playbackMarkerHost: Ref<HTMLElement | null>
@@ -53,7 +52,6 @@ export interface UseDayTrackMapOptions {
 
 export function useDayTrackMap(options: UseDayTrackMapOptions) {
   const {
-    mapHost,
     popupHost,
     photoPopupHost,
     playbackMarkerHost,
@@ -129,7 +127,8 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     })
   }
 
-  const { mapInstance, isMapReady, initMap } = useKitMap()
+  const controller = useKitMap()
+  const { mapInstance, isMapReady } = controller
   const mapCenter: [number, number] = [37.6176, 55.7558]
 
   let playbackMarker: maplibregl.Marker | null = null
@@ -1283,17 +1282,8 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       pointPopup.setLngLat([selection.point.lng, selection.point.lat]).addTo(mapInstance.value)
   }, { flush: 'post' })
 
-  onMounted(async () => {
-    if (!mapHost.value)
-      return
-
-    stopPopupLayout = observeTrackPopupLayout(mapHost.value)
-    await initMap(mapHost.value, null, { center: mapCenter, zoom: 11 })
-    const map = mapInstance.value
-
-    if (!map)
-      return
-
+  function onMapReady(map: maplibregl.Map) {
+    stopPopupLayout = observeTrackPopupLayout(map.getContainer())
     ensureLayers()
 
     map.on('style.load', () => {
@@ -1360,11 +1350,8 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       })
     }
 
-    watch(isMapReady, (ready) => {
-      if (ready)
-        rebuildFeatures()
-    }, { immediate: true })
-  })
+    rebuildFeatures()
+  }
 
   watch(currentPoint, (p, previous) => {
     if (p && mapInstance.value) {
@@ -1466,6 +1453,9 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
   }
 
   return {
+    controller,
+    mapCenter,
+    onMapReady,
     centerCurrentPoint,
     selectedPoint,
     selectPointByIndex,

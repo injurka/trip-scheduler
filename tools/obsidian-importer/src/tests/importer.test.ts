@@ -850,7 +850,32 @@ routes:
 })
 
 describe('Activity Enrichment', () => {
-  it('keeps sibling list items and removes empty map bullets from an activity with a gallery', async () => {
+  it('separates activity paragraphs and promotes only one level of nested bullets', async () => {
+    const activity = parseActivitiesFromMarkdown([
+      '* **18:30 - 20:00** — Дорога до вокзала:',
+      '    - Проверить документы.',
+      '        - Паспорт',
+      '        - Билет',
+      '            - Номер поезда',
+      '',
+      '    - Вызвать такси.',
+    ].join('\n'))[0]
+    const result = await enrichActivityWithMediaAndLocation(
+      activity,
+      new Map(),
+      null,
+      null,
+      new Map(),
+      new Map(),
+      { geocode: false },
+    )
+    expect(result.sections?.[0]).toMatchObject({
+      type: 'description',
+      text: 'Проверить документы.\n- Паспорт\n- Билет\n    - Номер поезда\n\nВызвать такси.',
+    })
+  })
+
+  it('turns sibling items into paragraphs and removes empty map bullets from an activity with a gallery', async () => {
     const markdown = [
       '* **12:45 - 13:40** — Старая улица и депо:',
       '    * *Контекст:* Старый город.',
@@ -882,11 +907,13 @@ describe('Activity Enrichment', () => {
     )
     const description = result.sections?.find(section => section.type === 'description')
     expect(description?.type === 'description' ? description.text : '').toBe([
-      '* *Контекст:* Старый город.',
-      '* *Маршрут:* Улица, затем депо.',
-      '* *Ключевые точки:*',
-      '    1. Депо',
-      '    2. Бамбук',
+      '*Контекст:* Старый город.',
+      '',
+      '*Маршрут:* Улица, затем депо.',
+      '',
+      '*Ключевые точки:*',
+      '1. Депо',
+      '2. Бамбук',
     ].join('\n'))
   })
 

@@ -1,6 +1,7 @@
 import type { StyleSpecification } from 'maplibre-gl'
 import type { KitMapOptions, KitMapRoute, MapMarker } from '../models/types'
 import * as maplibregl from 'maplibre-gl'
+import { onBeforeUnmount } from 'vue'
 import { resolveApiUrl } from '~/shared/lib/url'
 import { createMarkerElement } from '~/shared/services/geo'
 import { useBaseMap } from './use-base-map'
@@ -595,7 +596,7 @@ export function useKitMap() {
     }
   }
 
-  const setSearchResult = (coords: { lat: number, lon: number }) => {
+  const setSearchResult = (coords: { lat: number, lon: number, displayName?: string }) => {
     const map = baseMap.mapInstance.value
 
     if (!map)
@@ -612,6 +613,11 @@ export function useKitMap() {
     }
     else {
       searchMarker.setLngLat([coords.lon, coords.lat])
+    }
+
+    if (coords.displayName) {
+      const popup = new maplibregl.Popup({ className: 'kit-map-search-popup', offset: 32, closeButton: true, closeOnClick: false }).setText(coords.displayName)
+      searchMarker.setPopup(popup).togglePopup()
     }
 
     baseMap.flyTo(
@@ -637,7 +643,10 @@ export function useKitMap() {
       pitch: options.pitch ?? 0,
       bearing: options.bearing ?? 0,
       style: options.initialStyle,
-      showAttribution: false,
+      showAttribution: options.showAttribution ?? false,
+      interactive: options.interactive,
+      bounds: options.bounds,
+      fitBoundsOptions: options.fitBoundsOptions,
     })
 
     // При смене стиля восстанавливаем маркеры и маршруты на холсте
@@ -657,13 +666,16 @@ export function useKitMap() {
     })
   }
 
-  baseMap.mapInstance.value?.on('remove', () => {
+  onBeforeUnmount(() => {
     removeAllMarkers()
     clearRoutes()
     clearSearchResult()
   })
 
   return {
+    onStyleLoad: baseMap.onStyleLoad,
+    currentZoom: baseMap.currentZoom,
+    setInteractive: baseMap.setInteractive,
     mapInstance: baseMap.mapInstance,
     isMapReady: baseMap.isMapReady,
     initMap,

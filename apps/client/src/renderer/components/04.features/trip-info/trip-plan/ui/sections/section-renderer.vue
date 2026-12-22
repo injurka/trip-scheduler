@@ -12,8 +12,10 @@ import type {
 import { Icon } from '@iconify/vue'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitInput } from '~/components/01.kit/kit-input'
+import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { IconPicker } from '~/components/02.shared/icon-picker'
+import GeolocationSection from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-section.vue'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivitySectionType } from '~/shared/types/models/activity'
@@ -30,8 +32,10 @@ const emit = defineEmits(['updateSection', 'deleteSection', 'moveSectionUp', 'mo
 const store = useModuleStore(['ui'])
 
 const { isViewMode } = storeToRefs(store.ui)
-const GallerySection = lazyComponent(() => import('~/components/04.features/trip-info/gallery-section/ui/gallery-section.vue'))
-const GeolocationSection = lazyComponent(() => import('~/components/03.domain/trip-info/geolocation-section/ui/geolocation-section.vue'))
+const GallerySection = lazyComponent(() => import('~/components/04.features/trip-info/gallery-section/ui/gallery-section.vue'), {
+  delay: 0,
+  loadingComponent: () => h(KitSkeleton, { width: '100%', height: 'var(--gallery-placeholder-height)' }),
+})
 const MetroSection = lazyComponent(() => import('./metro-section.vue'))
 const BusSection = lazyComponent(() => import('./bus-section.vue'))
 const BookingSection = lazyComponent(() => import('./booking-section.vue'))
@@ -301,8 +305,14 @@ function updatePinSettings() {
 
 <style scoped lang="scss">
 .activity-section-renderer {
+  // Match .gallery-container while the gallery chunk loads.
+  --gallery-placeholder-height: 250px;
   position: relative;
   transition: all 0.3s ease;
+
+  @media (max-width: 480px) {
+    --gallery-placeholder-height: 200px;
+  }
 
   &.is-attached {
     padding-left: 8px;

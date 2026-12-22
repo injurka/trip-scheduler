@@ -13,6 +13,7 @@ import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivityStatus, EActivityTag } from '~/shared/types/models/activity'
 import { useTripClock } from '../../composables/use-trip-clock'
 import { useTripPermissions } from '../../composables/use-trip-permissions'
+import { focusActivity } from '../lib/focus-activity'
 import DayActivitiesList from './list.vue'
 
 const route = useRoute()
@@ -31,6 +32,7 @@ const isFullScreen = ref(false)
 const hasRenderedCanvas = ref(false)
 const isWhatsNextPinnedOpen = ref(false)
 const isWhatsNextDismissed = ref(false)
+let clearFocus: (() => void) | undefined
 
 const hasRenderedPlan = computed(() => isParallelPlanView.value || viewMode.value === 'template')
 const allActivityIds = computed(() => getActivitiesForSelectedDay.value.map((a: IActivity) => a.id))
@@ -78,8 +80,14 @@ watchPostEffect((onCleanup) => {
 
   // Let the day change reset the scroll position before focusing the card.
   const frame = requestAnimationFrame(() => {
-    if (scrollToActivity(activity))
-      void router.replace({ query: { ...route.query, activity: undefined } })
+    const card = document.getElementById(`activity-${activity}`)
+
+    if (!card)
+      return
+
+    clearFocus?.()
+    clearFocus = focusActivity(card)
+    void router.replace({ query: { ...route.query, activity: undefined } })
   })
 
   onCleanup(() => cancelAnimationFrame(frame))
@@ -102,7 +110,8 @@ function scrollToActivity(activityId: string) {
   if (!el)
     return false
 
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  clearFocus?.()
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   el.classList.add('highlight-pulse')
   setTimeout(() => {
     el.classList.remove('highlight-pulse')
@@ -161,6 +170,10 @@ onKeyStroke('Escape', (e) => {
     e.preventDefault()
     isFullScreen.value = false
   }
+})
+
+onBeforeUnmount(() => {
+  clearFocus?.()
 })
 </script>
 

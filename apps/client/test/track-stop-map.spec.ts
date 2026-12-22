@@ -3,7 +3,7 @@ import type { UseDayTrackMapOptions } from '../src/renderer/components/04.featur
 import type { DayPoint, RenderSegment, RouteVisibility } from '../src/renderer/components/04.features/day-track-player/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
+import { computed, defineComponent, h, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { useDayTrackMap } from '../src/renderer/components/04.features/day-track-player/composables/use-day-track-map'
 
 const state = vi.hoisted(() => ({ map: null as unknown, popupContents: [] as string[] }))
@@ -43,6 +43,7 @@ it('renders stops as individual unclustered points, preserves popup indices and 
   let click: ((event: unknown) => void) | undefined
   const easeTo = vi.fn()
   state.map = {
+    getContainer: () => document.createElement('div'),
     getSource: (id: string) => sources.get(id),
     getLayer: (id: string) => layers.get(id),
     addSource(id: string, config: SourceSpecification) {
@@ -116,7 +117,6 @@ it('renders stops as individual unclustered points, preserves popup indices and 
   const trailMinutes = ref(15)
   let selectedPointResult: unknown = null
   const options: UseDayTrackMapOptions = {
-    mapHost: ref(document.createElement('div')),
     popupHost: ref(null),
     playbackMarkerHost: ref(null),
     dayData: ref({ points, rawPoints: points, segments: [] }),
@@ -139,6 +139,7 @@ it('renders stops as individual unclustered points, preserves popup indices and 
     setup() {
       const mapApi = useDayTrackMap(options)
       selectedPointResult = mapApi.selectedPoint
+      onMounted(() => mapApi.onMapReady(mapApi.controller.mapInstance.value!))
 
       return () => h('div', [h('div', { ref: options.popupHost }, mapApi.selectedPoint.value?.point.clientPointId ?? '')])
     },

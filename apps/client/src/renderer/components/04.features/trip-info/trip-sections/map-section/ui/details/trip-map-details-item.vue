@@ -56,8 +56,8 @@ const sections = computed(() => props.activity.sections?.filter(section =>
 .activity-item-details {
   --gutter: 20px;
 
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   flex: 1 1 auto;
   overflow-wrap: anywhere;

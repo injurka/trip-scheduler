@@ -3,9 +3,8 @@ import type { MapPoint, MapRoute, TransportMode } from '../models/types'
 import { Icon } from '@iconify/vue'
 import { ref } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { exportRouteToGpx } from '~/shared/lib/geo-export'
+import { lazyComponent } from '~/shared/lib/lazy-component'
 import { getRouteColor } from '../constant/route-color'
 import GeolocationPoiList from './geolocation-poi-list.vue'
 
@@ -16,7 +15,6 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-
 const emit = defineEmits<{
   (e: 'focusOnPoint', point: MapPoint): void
   (e: 'routeToPoint', point: MapPoint): void
@@ -31,8 +29,8 @@ const emit = defineEmits<{
   (e: 'setTransportMode', routeId: string, mode: TransportMode): void
 }>()
 
+const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
 const openRoutes = ref<Set<string>>(new Set())
-
 const transportModes: Array<{ mode: TransportMode, icon: string, label: string }> = [
   { mode: 'foot', icon: 'mdi:walk', label: 'Пешком' },
   { mode: 'bike', icon: 'mdi:bicycle', label: 'Велосипед' },
@@ -47,7 +45,6 @@ function toggleRoute(routeId: string) {
   else
     openRoutes.value.add(routeId)
 }
-
 function formatDistance(distance?: number): string {
   if (distance === undefined || distance === 0)
     return ''
@@ -57,7 +54,6 @@ function formatDistance(distance?: number): string {
 
   return `${Math.round(distance)} м`
 }
-
 function formatDuration(duration?: number): string {
   if (!duration || duration === 0)
     return ''
@@ -73,18 +69,15 @@ function formatDuration(duration?: number): string {
 
   return `${mins} мин`
 }
-
 function getTransportIcon(mode?: TransportMode): string {
   return transportModes.find(item => item.mode === mode)?.icon ?? 'mdi:walk'
 }
-
 function handleTransportChange(route: MapRoute, mode: TransportMode) {
   if (props.readonly || route.transportMode === mode)
     return
 
   emit('setTransportMode', route.id, mode)
 }
-
 function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
   return route.points.map((p, index) => {
     let type: MapPoint['type'] = p.type
@@ -126,99 +119,91 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
 
         <div class="route-main">
           <div class="route-header" @click="toggleRoute(route.id)">
-            <div class="route-title-block">
-              <Icon :icon="getTransportIcon(route.transportMode)" class="route-mode-icon" :style="{ color: getRouteColor(route) }" />
-              <KitInlineMdEditorWrapper
-                v-if="!readonly"
-                :model-value="route.title"
-                class="route-title-editor"
-                :features="{
-                  'block-edit': false, 'code-mirror': false, 'cursor': false, 'image-block': false, 'latex': false, 'link-tooltip': false, 'table': false, 'toolbar': false,
-                }"
-                @update:model-value="route.title = $event"
-                @blur="emit('updateRoute', route)"
-              />
-              <span v-else class="route-title-static">{{ route.title }}</span>
-              <span v-if="route.isFetching" class="route-loader" />
+            <Icon :icon="getTransportIcon(route.transportMode)" class="route-mode-icon" :style="{ color: getRouteColor(route) }" />
+            <div class="route-summary">
+              <div class="route-title-block">
+                <KitInlineMdEditorWrapper
+                  v-if="!readonly"
+                  :model-value="route.title"
+                  class="route-title-editor"
+                  :features="{
+                    'block-edit': false, 'code-mirror': false, 'cursor': false, 'image-block': false, 'latex': false, 'link-tooltip': false, 'table': false, 'toolbar': false,
+                  }"
+                  @update:model-value="route.title = $event"
+                  @blur="emit('updateRoute', route)"
+                />
+                <span v-else class="route-title-static">{{ route.title }}</span>
+                <span v-if="route.isFetching" class="route-loader" />
+              </div>
+              <div class="route-metrics">
+                <span v-if="route.distance">{{ formatDistance(route.distance) }}</span>
+                <span v-if="route.duration">{{ formatDuration(route.duration) }}</span>
+                <a
+                  v-if="(route.transportMode === 'transit' || route.transportMode === 'cable') && route.points.find(p => p.externalUrl)?.externalUrl"
+                  class="route-map-link"
+                  :href="route.points.find(p => p.externalUrl)?.externalUrl || undefined"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @click.stop
+                >
+                  <Icon icon="mdi:google-maps" class="route-map-link-icon" aria-hidden="true" />
+                  В Google Maps
+                </a>
+              </div>
             </div>
 
-            <div v-if="!readonly" class="transport-switcher" @click.stop>
-              <KitTooltip
-                v-for="tm in transportModes"
-                :key="tm.mode"
-                :text="tm.label"
-              >
-                <button
-                  type="button"
-                  class="transport-btn"
-                  :aria-label="tm.label"
-                  :aria-pressed="(route.transportMode || 'foot') === tm.mode"
-                  :class="{ 'is-active': (route.transportMode || 'foot') === tm.mode }"
-                  @click="handleTransportChange(route, tm.mode)"
+            <button
+              type="button"
+              class="action-btn chevron-btn"
+              :aria-expanded="openRoutes.has(route.id)"
+              :aria-label="openRoutes.has(route.id) ? 'Свернуть маршрут' : 'Раскрыть маршрут'"
+              @click.stop="toggleRoute(route.id)"
+            >
+              <Icon :icon="openRoutes.has(route.id) ? 'mdi:chevron-up' : 'mdi:chevron-down'" />
+            </button>
+
+            <div v-if="!readonly" class="route-tools" @click.stop>
+              <div class="transport-switcher">
+                <KitTooltip
+                  v-for="tm in transportModes"
+                  :key="tm.mode"
+                  :text="tm.label"
                 >
-                  <Icon :icon="tm.icon" />
-                </button>
-              </KitTooltip>
-            </div>
+                  <button
+                    type="button"
+                    class="transport-btn"
+                    :aria-label="tm.label"
+                    :aria-pressed="(route.transportMode || 'foot') === tm.mode"
+                    :class="{ 'is-active': (route.transportMode || 'foot') === tm.mode }"
+                    @click="handleTransportChange(route, tm.mode)"
+                  >
+                    <Icon :icon="tm.icon" />
+                  </button>
+                </KitTooltip>
+              </div>
 
-            <div class="route-metrics">
-              <a
-                v-if="(route.transportMode === 'transit' || route.transportMode === 'cable') && route.points.find(p => p.externalUrl)?.externalUrl"
-                class="route-map-link"
-                :href="route.points.find(p => p.externalUrl)?.externalUrl || undefined"
-                target="_blank"
-                rel="noopener noreferrer"
-                @click.stop
-              >
-                <Icon icon="mdi:google-maps" class="route-map-link-icon" aria-hidden="true" />
-                В Google Maps
-              </a>
-              <span v-if="route.distance" class="metric-badge">
-                <Icon icon="mdi:map-marker-distance" class="metric-icon" />
-                {{ formatDistance(route.distance) }}
-              </span>
-              <span v-if="route.duration" class="metric-badge time-badge">
-                <Icon icon="mdi:clock-outline" class="metric-icon" />
-                {{ formatDuration(route.duration) }}
-              </span>
-            </div>
+              <div class="route-actions">
+                <KitTooltip :text="activeRouteId === route.id ? 'Завершить редактирование' : 'Добавить точки'">
+                  <button
+                    type="button"
+                    class="action-btn"
+                    :class="{ 'is-active': activeRouteId === route.id }"
+                    @click="emit('setActiveRoute', activeRouteId === route.id ? null : route.id)"
+                  >
+                    <Icon icon="mdi:map-marker-path" />
+                  </button>
+                </KitTooltip>
 
-            <div class="route-actions" @click.stop>
-              <KitTooltip v-if="!readonly" :text="activeRouteId === route.id ? 'Завершить редактирование' : 'Добавить точки'">
-                <button
-                  type="button"
-                  class="action-btn"
-                  :class="{ 'is-active': activeRouteId === route.id }"
-                  @click="emit('setActiveRoute', activeRouteId === route.id ? null : route.id)"
-                >
-                  <Icon icon="mdi:map-marker-path" />
-                </button>
-              </KitTooltip>
-
-              <KitTooltip v-if="route.geometry && route.geometry.length > 1" text="Экспорт в GPX">
-                <button
-                  type="button"
-                  class="action-btn"
-                  title="Скачать GPX-трек"
-                  @click="exportRouteToGpx(route)"
-                >
-                  <Icon icon="mdi:download" />
-                </button>
-              </KitTooltip>
-
-              <KitTooltip v-if="!readonly" text="Удалить маршрут">
-                <button
-                  type="button"
-                  class="action-btn delete-btn"
-                  @click="emit('deleteRoute', route.id)"
-                >
-                  <Icon icon="mdi:trash-can-outline" />
-                </button>
-              </KitTooltip>
-
-              <button type="button" class="action-btn chevron-btn" @click="toggleRoute(route.id)">
-                <Icon :icon="openRoutes.has(route.id) ? 'mdi:chevron-up' : 'mdi:chevron-down'" />
-              </button>
+                <KitTooltip text="Удалить маршрут">
+                  <button
+                    type="button"
+                    class="action-btn delete-btn"
+                    @click="emit('deleteRoute', route.id)"
+                  >
+                    <Icon icon="mdi:trash-can-outline" />
+                  </button>
+                </KitTooltip>
+              </div>
             </div>
           </div>
 
@@ -315,15 +300,13 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
 }
 
 .route-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px 12px;
-  box-sizing: border-box;
+  gap: 6px 8px;
+  padding: 6px 8px 6px 10px;
   cursor: pointer;
   user-select: none;
-  flex-wrap: wrap;
   min-height: 42px;
 
   &:hover {
@@ -331,17 +314,23 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
   }
 }
 
+.route-mode-icon {
+  font-size: 1.1rem;
+}
+
+.route-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+
 .route-title-block {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1 1 180px;
   min-width: 0;
-
-  .route-mode-icon {
-    font-size: 1.1rem;
-    flex-shrink: 0;
-  }
+  flex: 1 1 max-content;
 }
 
 .route-title-editor {
@@ -358,12 +347,19 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
 
 .route-title-static {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-weight: 600;
   font-size: 0.88rem;
   color: var(--fg-primary-color);
+}
+
+.route-tools {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .transport-switcher {
@@ -405,8 +401,24 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
 .route-metrics {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 0.78rem;
+  color: var(--fg-secondary-color);
+  font-variant-numeric: tabular-nums;
+
+  &:not(:has(> *)) {
+    display: none;
+  }
+
+  span {
+    white-space: nowrap;
+  }
+
+  span + span::before {
+    content: '·';
+    margin-right: 6px;
+  }
 }
 
 .route-map-link {
@@ -443,28 +455,6 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
 .route-map-link-icon {
   font-size: 0.95rem;
   flex-shrink: 0;
-}
-
-.metric-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--fg-secondary-color);
-  background-color: var(--bg-primary-color);
-  padding: 2px 6px;
-  border-radius: var(--r-2xs);
-  border: 1px solid var(--border-secondary-color);
-
-  .metric-icon {
-    font-size: 0.85rem;
-    color: var(--fg-accent-color);
-  }
-
-  &.time-badge {
-    color: var(--fg-primary-color);
-  }
 }
 
 .route-actions {
@@ -539,30 +529,6 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
   display: inline-block;
   animation: rotation 1s linear infinite;
   flex-shrink: 0;
-}
-
-@media (max-width: 600px) {
-  .route-header {
-    gap: 6px;
-    padding: 8px;
-  }
-
-  .route-title-block {
-    flex-basis: 100%;
-  }
-
-  .transport-switcher {
-    order: 2;
-  }
-
-  .route-metrics {
-    order: 3;
-    margin-left: auto;
-  }
-
-  .route-actions {
-    order: 4;
-  }
 }
 
 @keyframes rotation {

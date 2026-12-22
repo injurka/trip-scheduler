@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, Teleport } from 'vue'
+import { focusActivity } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/focus-activity'
 import { useTripLinkPreview } from '../src/renderer/components/05.modules/trip-info/composables/use-trip-link-preview'
 import { useCurrentTime } from '../src/renderer/shared/composables/use-current-time'
 import { useFullscreenBackground } from '../src/renderer/shared/composables/use-fullscreen-background'
@@ -156,4 +157,49 @@ describe('live date and booking clock', () => {
     expect(clock!.value.getDate()).toBe(10)
     expect(vi.getTimerCount()).toBe(0)
   })
+})
+
+it('keeps the activity header visible after layout shifts until the user scrolls', () => {
+  vi.useFakeTimers()
+  const card = document.createElement('article')
+  document.body.append(card)
+  let top = 1200
+  let resize = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) {
+      resize = callback
+    }
+
+    observe() {}
+    disconnect() { resize = () => {} }
+  })
+  vi.spyOn(card, 'getBoundingClientRect').mockImplementation(() => new DOMRect(
+    0,
+    top,
+    300,
+    1600,
+  ))
+  const scroll = vi.spyOn(card, 'scrollIntoView').mockImplementation(() => {
+    top = 72
+  })
+
+  try {
+    const clear = focusActivity(card)
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' })
+    expect(card.classList.contains('highlight-pulse')).toBe(true)
+    top += 450
+    resize()
+    vi.advanceTimersByTime(32)
+    expect(top).toBe(72)
+    top += 80
+    resize()
+    window.dispatchEvent(new Event('wheel'))
+    vi.advanceTimersByTime(2000)
+    expect(top).toBe(152)
+    expect(card.classList.contains('highlight-pulse')).toBe(false)
+    clear()
+  }
+  finally {
+    vi.unstubAllGlobals()
+  }
 })

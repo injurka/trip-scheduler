@@ -3,13 +3,15 @@ import type { useGeolocationMap } from '../composables/use-geolocation-map'
 import type { ActivitySectionGeolocation, Coordinate, MapPoint, MapRoute, TransportMode } from '../models/types'
 import { Icon } from '@iconify/vue'
 import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { useToast } from '~/shared/composables/use-toast'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { useCurrentLocationRoute } from '../composables/use-current-location-route'
 import { useGeolocationPoints } from '../composables/use-geolocation-points'
 import { useGeolocationRoutes } from '../composables/use-geolocation-routes'
 import { POI_COLORS } from '../constant'
+import { DAY_MAP_HEIGHT } from '../constant/day-map'
 import { getRouteColor } from '../constant/route-color'
 import GeolocationPoiList from './geolocation-poi-list.vue'
 import GeolocationRouteList from './geolocation-route-list.vue'
@@ -27,7 +29,7 @@ interface SelectedLocationState {
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
-  height: '450px',
+  height: DAY_MAP_HEIGHT,
 })
 const emit = defineEmits<{
   (e: 'updateSection', value: ActivitySectionGeolocation): void
@@ -36,6 +38,9 @@ const emit = defineEmits<{
 const GeolocationMap = lazyComponent(() => import('./geolocation-map.vue'))
 const isInitialized = ref(false)
 const sectionContainerRef = ref<HTMLElement | null>(null)
+
+const { isFullscreen: isMapFullscreen, toggleFullscreen: handleToggleFullscreen } = useMapFullscreen(sectionContainerRef)
+
 const mapMountTargetRef = ref<HTMLElement | null>(null)
 const shouldMountMap = ref(typeof IntersectionObserver === 'undefined')
 
@@ -47,8 +52,8 @@ const { stop: stopMapObserver } = useIntersectionObserver(mapMountTargetRef, ([e
 }, { rootMargin: '500px 0px' })
 
 const mapController = shallowRef<ReturnType<typeof useGeolocationMap>>()
-const { routeTo, isLocating, navigationRoute, clearNavigation } = useCurrentLocationRoute(mapController)
 
+const { routeTo, isLocating, navigationRoute, clearNavigation } = useCurrentLocationRoute(mapController)
 const {
   points,
   isLoading: isPointsLoading,
@@ -73,6 +78,7 @@ const {
   updatePointInRoute,
   handlePointDataUpdate: handleRoutePointUpdate,
   refreshRoutePointAddress,
+  loadRoutes,
   setInitialRoutes,
   setRouteTransportMode,
 } = useGeolocationRoutes(mapController)
@@ -98,7 +104,6 @@ const activeView = ref<'points' | 'routes'>((!props.section?.points || props.sec
   ? 'routes'
   : 'points')
 const activeRouteId = ref<string | null>(null)
-const isMapFullscreen = ref(false)
 const isPanelVisible = ref(false)
 const searchQuery = ref('')
 const routePointType = ref<'via' | 'connect'>('via')
@@ -311,57 +316,9 @@ function setActiveRoute(routeId: string | null) {
 
   selectedLocation.value = null
 }
-async function handleToggleFullscreen() {
-  if (!sectionContainerRef.value)
-    return
-
-  if (document.fullscreenElement) {
-    try {
-      await document.exitFullscreen()
-    }
-    catch {
-      isMapFullscreen.value = false
-    }
-  }
-  else if (isMapFullscreen.value) {
-    isMapFullscreen.value = false
-  }
-  else {
-    try {
-      if (document.fullscreenEnabled && sectionContainerRef.value.requestFullscreen) {
-        await sectionContainerRef.value.requestFullscreen()
-      }
-      else {
-        isMapFullscreen.value = true
-      }
-    }
-    catch {
-      isMapFullscreen.value = true
-    }
-  }
-
-  nextTick(() => {
-    mapController.value?.mapInstance.value?.resize()
-  })
-}
-function handleFullscreenChange() {
-  isMapFullscreen.value = document.fullscreenElement === sectionContainerRef.value
-  nextTick(() => {
-    mapController.value?.mapInstance.value?.resize()
-  })
-}
-function handleKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && isMapFullscreen.value && !document.fullscreenElement) {
-    isMapFullscreen.value = false
-    nextTick(() => {
-      mapController.value?.mapInstance.value?.resize()
-    })
-  }
-}
 async function onMapReady(controller: ReturnType<typeof useGeolocationMap>) {
   mapController.value = controller
-  setInitialPoints(props.section.points)
-  await setInitialRoutes(props.section.routes)
+  await setInitialRoutes()
 
   unsubDragEnd = controller.onPointDragEnd((pointId, newCoords) => {
     if (points.value.some(p => p.id === pointId))
@@ -372,17 +329,13 @@ async function onMapReady(controller: ReturnType<typeof useGeolocationMap>) {
 
   isInitialized.value = true
 
-  if ((!points.value || points.value.length === 0) && routes.value && routes.value.length > 0) {
-    activeView.value = 'routes'
-  }
-
   watch([points, routes], debouncedUpdate, { deep: true })
 }
 
-onMounted(() => {
-  document.addEventListener('fullscreenchange', handleFullscreenChange)
-  window.addEventListener('keydown', handleKeyDown)
-})
+// Render the list before the lazy map enters the viewport.
+setInitialPoints(props.section.points)
+loadRoutes(props.section.routes)
+
 onUnmounted(() => {
   stopMapObserver()
 
@@ -390,9 +343,6 @@ onUnmounted(() => {
     unsubDragEnd()
     unsubDragEnd = null
   }
-
-  document.removeEventListener('fullscreenchange', handleFullscreenChange)
-  window.removeEventListener('keydown', handleKeyDown)
 })
 </script>
 

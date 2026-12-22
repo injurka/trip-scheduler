@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl'
+import type { FitBoundsOptions, LngLatBoundsLike, StyleSpecification } from 'maplibre-gl'
 
 export interface LocationCoords {
   lat: number
@@ -47,5 +47,9 @@ export interface KitMapOptions {
   pitch?: number
   bearing?: number
   autoPan?: boolean
+  interactive?: boolean
+  showAttribution?: boolean
+  bounds?: LngLatBoundsLike
+  fitBoundsOptions?: FitBoundsOptions
   initialStyle?: string | StyleSpecification
 }

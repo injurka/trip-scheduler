@@ -5,6 +5,7 @@ import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitMap } from '~/components/01.kit/kit-map'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
+import { DAY_MAP_HEIGHT } from '../../trip-info/geolocation-section/constant/day-map'
 import { getMetroGeometry, getMetroRidePath } from '../lib/metro-route'
 
 interface Props {
@@ -16,8 +17,10 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
 const scope = ref<'network' | 'rides'>(props.inline ? 'rides' : 'network')
 const showStationNames = ref(false)
+
 const showRoute = computed(() => props.routeOnly || scope.value === 'rides')
 const mappedLines = computed(() => (props.system?.lines || []).flatMap((line) => {
   if (!showRoute.value) {
@@ -73,6 +76,7 @@ const legend = computed(() => [...new Map(mappedLines.value.map((mapped) => {
   return [groupKey, { key: groupKey, number: mapped.lineNumber, name: base?.name || mapped.title.split(' · ')[0], color: mapped.color }]
 })).values()])
 const incomplete = computed(() => showRoute.value && mappedLines.value.length !== props.rides.length)
+
 watch(() => [props.active, props.system], () => {
   if (props.active !== false) {
     scope.value = props.rides.some(ride => getMetroRidePath(props.system?.lines.find(line => line.id === ride.lineId), ride.startStationId, ride.endStationId)) ? 'rides' : 'network'
@@ -110,14 +114,16 @@ watch(() => [props.active, props.system], () => {
     <p v-if="incomplete" class="map-notice" role="status">
       <Icon icon="mdi:information-outline" /> Для части маршрута не выбраны станции или нет координат.
     </p>
-    <div class="map-canvas">
+    <div class="map-canvas" :class="{ inline }">
       <KitMap
         v-if="markers.length"
         :key="system?.id"
+        :interactive-on-click="inline"
+        :with-external-maps="!inline"
         :center="mapCenter"
         :markers="markers"
         :routes="mappedLines"
-        :height="inline ? 'min(42dvh, 360px)' : 'min(56dvh, 580px)'"
+        :height="inline ? DAY_MAP_HEIGHT : 'min(56dvh, 580px)'"
       />
       <div v-else class="empty-state">
         <Icon icon="mdi:map-marker-path" />
@@ -259,10 +265,16 @@ watch(() => [props.active, props.system], () => {
   transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .map-canvas {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-m);
   min-height: 180px;
+
+  &.inline {
+    border: 0;
+    border-radius: var(--r-s);
+  }
 }
 .legend {
   display: grid;

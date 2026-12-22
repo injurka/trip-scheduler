@@ -248,8 +248,13 @@ export function useGeolocationRoutes(mapApiRef: Ref<GeolocationMapApi | undefine
     await updateRouteGeometry(routeId)
   }
 
+  function loadRoutes(initialRoutes: MapRoute[] = []) {
+    routes.value = JSON.parse(JSON.stringify(initialRoutes))
+  }
+
   async function setInitialRoutes(initialRoutes?: MapRoute[]) {
-    routes.value = JSON.parse(JSON.stringify(initialRoutes || []))
+    if (initialRoutes)
+      loadRoutes(initialRoutes)
 
     const routeUpdatePromises = routes.value.map(async (route) => {
       // Импортированные треки (GPX) уже несут полную геометрию. Не пересчитывать её
@@ -276,6 +281,7 @@ export function useGeolocationRoutes(mapApiRef: Ref<GeolocationMapApi | undefine
     updatePointInRoute,
     refreshRoutePointAddress,
     handlePointDataUpdate,
+    loadRoutes,
     setInitialRoutes,
     setRouteTransportMode,
     updateRouteGeometry,

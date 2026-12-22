@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { getOfflineImageUrl } from '~/shared/lib/offline-cache'
+import { displayObsidianLabels, followNoteLink, noteLinkResolverKey } from './obsidian-links'
 
 interface Props {
   markdown?: string | null
@@ -15,6 +16,7 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: '',
 })
 
+const resolveNoteLink = inject(noteLinkResolverKey, undefined)
 const markdownParser = new Marked({ gfm: true })
 const contentRef = ref<HTMLElement | null>(null)
 const imageBlobs = new Set<string>()
@@ -48,7 +50,7 @@ const renderedHtml = computed(() => {
     ALLOW_DATA_ATTR: true,
   })
 
-  return decorateCallouts(sanitizedHtml)
+  return decorateMarkdown(sanitizedHtml)
 })
 
 watch(renderedHtml, async () => {
@@ -103,8 +105,11 @@ function restoreImages() {
       void restore()
   }
 }
-function decorateCallouts(html: string) {
+function decorateMarkdown(html: string) {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
+
+  if (html.includes('[['))
+    displayObsidianLabels(parsed.body, resolveNoteLink)
 
   parsed.body.querySelectorAll('blockquote').forEach(blockquote => decorateCalloutBlockquote(blockquote, parsed))
 
@@ -229,6 +234,7 @@ onBeforeUnmount(() => {
       v-if="renderedHtml"
       ref="contentRef"
       class="kit-markdown-viewer__content"
+      @click="followNoteLink($event, resolveNoteLink)"
       v-html="renderedHtml"
     />
     <p v-else-if="placeholder" class="kit-markdown-viewer__placeholder">

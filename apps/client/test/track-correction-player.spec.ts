@@ -42,6 +42,7 @@ vi.mock('~/shared/services/tracking/geotrack-client', () => ({ deleteStoredPoint
 vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 vi.mock('~/components/01.kit/kit-image-viewer', () => ({ KitImageViewer: { render: () => null }, useImageViewer: () => ({ isOpen: ref(false), images: ref([]), currentIndex: ref(0) }) }))
+vi.mock('~/components/01.kit/kit-map', () => ({ KitMap: { template: '<div />' } }))
 vi.mock('../src/renderer/components/04.features/day-track-player/composables/use-day-track-map', () => ({
   useDayTrackMap: (options: UseDayTrackMapOptions) => {
     api.mapOptions = options

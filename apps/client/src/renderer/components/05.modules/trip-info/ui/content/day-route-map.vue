@@ -2,7 +2,8 @@
 import type { Coordinate, MapPoint, MapRoute } from '~/components/03.domain/trip-info/geolocation-section'
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import { Icon } from '@iconify/vue'
-import { useFullscreen, useStorage } from '@vueuse/core'
+import { useStorage } from '@vueuse/core'
+import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import { visibleTravelSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
@@ -23,7 +24,7 @@ const useRoadRoutes = useRoadRoutesPreference()
 const GeolocationMap = lazyComponent(() => import('~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'))
 const wrapperRef = ref<HTMLElement | null>(null)
 
-const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(wrapperRef)
+const { isFullscreen, toggleFullscreen } = useMapFullscreen(wrapperRef)
 
 const geoSections = computed(() => props.day.activities.flatMap(activity =>
   visibleTravelSections(activity.sections).filter(section => section.type === EActivitySectionType.GEOLOCATION)))
@@ -192,15 +193,15 @@ function pluralize(
           :points="points"
           :routes="displayRoutes"
           :center="center"
-          :height="isFullscreen ? '100%' : '380px'"
+          height="100%"
           :is-fullscreen="isFullscreen"
           :is-loading="false"
           :readonly="true"
-          with-panel
+          :with-panel="false"
           with-fullscreen-control
           mode="pan"
           use-static-renderer
-          interactive-on-click
+          :interactive-on-click="!isFullscreen"
           @toggle-fullscreen="handleToggleFullscreen"
         />
       </div>
@@ -431,6 +432,7 @@ function pluralize(
 }
 
 .day-route-map-card__content {
+  height: 380px;
   position: relative;
   width: 100%;
 }

@@ -1,4 +1,3 @@
-import type { FitBoundsOptions, LngLatBoundsLike } from 'maplibre-gl'
 import type { EActivitySectionType } from '~/shared/types/models/activity'
 
 export type Coordinate = [number, number]
@@ -55,17 +54,6 @@ export interface ActivitySectionGeolocation {
   routes: MapRoute[]
   center?: Coordinate
   zoom?: number
-}
-
-export interface GeolocationMapOptions {
-  container: string | HTMLElement
-  center: [number, number]
-  zoom?: number
-  pitch?: number
-  bearing?: number
-  interactive?: boolean
-  bounds?: [Coordinate, Coordinate] | LngLatBoundsLike
-  fitBoundsOptions?: FitBoundsOptions
 }
 
 export interface OSRMResponse {

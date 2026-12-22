@@ -102,3 +102,36 @@ it('persists Auto before the debounce and keeps the saved snapshot independent',
   wrapper.unmount()
   vi.unstubAllGlobals()
 })
+
+it('renders saved routes and reserves map space before the map enters the viewport', () => {
+  vi.stubGlobal('IntersectionObserver', class {})
+
+  try {
+    const wrapper = mount(GeolocationSection, {
+      props: {
+        readonly: true,
+        section: {
+          id: 'geo',
+          type: 'geolocation',
+          points: [],
+          routes: [{
+            id: 'route',
+            title: 'A → B',
+            points: [],
+            isVisible: true,
+            distance: 327,
+          }],
+        },
+      },
+    })
+    expect(wrapper.find('.map-lazy-placeholder').exists()).toBe(true)
+    expect(wrapper.get('.map-mount-target').attributes('style')).toContain('450px')
+    expect(wrapper.get('.route-header').text()).toContain('A → B')
+    expect(wrapper.get('.route-metrics').text()).toContain('327 м')
+    expect(wrapper.emitted('updateSection')).toBeUndefined()
+    wrapper.unmount()
+  }
+  finally {
+    vi.unstubAllGlobals()
+  }
+})

@@ -3,10 +3,12 @@ import type { useGeolocationMap } from '~/components/03.domain/trip-info/geoloca
 import type { ActivitySectionGeolocation, MapPoint, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/types'
 import { Icon } from '@iconify/vue'
-import { useFullscreen, useMediaQuery, useStorage } from '@vueuse/core'
+import { useMediaQuery, useStorage } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
+import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { visibleTravelSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
@@ -54,9 +56,8 @@ const {
 
 const mapSectionWrapperRef = ref<HTMLElement | null>(null)
 
-const { isFullscreen: isNativeFullscreen, isSupported: isFullscreenSupported, toggle: toggleNativeFullscreen } = useFullscreen(mapSectionWrapperRef)
+const { isFullscreen, toggleFullscreen: handleToggleFullscreen } = useMapFullscreen(mapSectionWrapperRef)
 
-const isCustomFullscreen = ref(false)
 const mapController = shallowRef<ReturnType<typeof useGeolocationMap>>()
 const selectedDayId = ref('all')
 const selectedItemId = ref<string | null>(null)
@@ -70,7 +71,6 @@ const detailsHeight = ref<number>()
 const isDetailsResizing = ref(false)
 let previousView: { center: [number, number], zoom: number, bearing: number, pitch: number } | undefined
 
-const isFullscreen = computed(() => isNativeFullscreen.value || isCustomFullscreen.value)
 const dayOptions = computed(() => {
   const options: Array<{ value: string, label: string, dayNumber: number | null }> = [{ value: 'all', label: 'Все дни', dayNumber: null }]
   props.days.forEach((day, index) => {
@@ -327,24 +327,6 @@ function stationLabel(route: MapRoute, point: MapPoint) {
 
 function withRouteColor(point: MapPoint, route: MapRoute): MapPoint {
   return { ...point, style: { ...point.style, color: getRouteColor(route) } }
-}
-async function handleToggleFullscreen() {
-  if (isFullscreenSupported.value) {
-    try {
-      await toggleNativeFullscreen()
-      isCustomFullscreen.value = false
-    }
-    catch {
-      isCustomFullscreen.value = !isCustomFullscreen.value
-    }
-  }
-  else {
-    isCustomFullscreen.value = !isCustomFullscreen.value
-  }
-
-  nextTick(() => {
-    mapController.value?.mapInstance.value?.resize()
-  })
 }
 function startSidebarResize(e: MouseEvent) {
   isSidebarResizing.value = true
@@ -632,21 +614,23 @@ function focusOnItem(item: MapPoint | MapRoute) {
           >
             <div class="details-resizer" @mousedown.prevent="startDetailsResize" />
             <div v-if="activityDayId" class="activity-day-actions">
-              <KitBtn
-                :icon="isActivityDayOnly ? 'mdi:calendar-check' : 'mdi:calendar-filter-outline'"
-                :color="isActivityDayOnly ? 'primary' : 'secondary'"
-                :aria-label="dayFilterLabel"
-                :title="dayFilterLabel"
-                :aria-pressed="isActivityDayOnly"
-                @click="toggleActivityDay"
-              />
-              <KitBtn
-                icon="mdi:calendar-arrow-right"
-                color="secondary"
-                aria-label="Открыть план дня"
-                title="Открыть план дня"
-                @click="openActivityDay"
-              />
+              <KitTooltip :text="dayFilterLabel">
+                <KitBtn
+                  :icon="isActivityDayOnly ? 'mdi:calendar-check' : 'mdi:calendar-filter-outline'"
+                  :color="isActivityDayOnly ? 'primary' : 'secondary'"
+                  :aria-label="dayFilterLabel"
+                  :aria-pressed="isActivityDayOnly"
+                  @click="toggleActivityDay"
+                />
+              </KitTooltip>
+              <KitTooltip text="Открыть план дня">
+                <KitBtn
+                  icon="mdi:calendar-arrow-right"
+                  color="secondary"
+                  aria-label="Открыть план дня"
+                  @click="openActivityDay"
+                />
+              </KitTooltip>
             </div>
             <TripMapDetailsItem
               :key="selectedActivity.id"
@@ -1019,7 +1003,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
   bottom: calc(100% + 8px);
   left: 0;
 
-  > button {
+  :deep(button) {
     box-sizing: border-box;
     flex: none;
     width: 46px;

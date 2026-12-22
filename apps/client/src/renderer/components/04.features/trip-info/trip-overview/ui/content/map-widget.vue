@@ -4,9 +4,9 @@ import type { useGeolocationMap } from '~/components/03.domain/trip-info/geoloca
 import type { Coordinate, MapPoint, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import type { TripCityRef } from '~/shared/types/models/geo-place'
 import { Icon } from '@iconify/vue'
-import { useFullscreen } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { isValidCoordinate } from '~/shared/services/geo'
@@ -28,7 +28,7 @@ const { smAndDown } = useDisplay()
 
 const mapWidgetRef = ref<HTMLElement | null>(null)
 
-const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(mapWidgetRef)
+const { isFullscreen, toggleFullscreen } = useMapFullscreen(mapWidgetRef)
 
 const isLoading = ref(true)
 const mapPoints = ref<MapPoint[]>([])
@@ -256,7 +256,7 @@ onMounted(() => {
         :routes="mapRoutes"
         use-static-renderer
         :readonly="true"
-        :interactive-on-click="false"
+        interactive-on-click
         mode="pan"
         :with-panel="false"
         :with-fullscreen-control="false"
@@ -284,6 +284,9 @@ onMounted(() => {
 
   &.is-fullscreen,
   &:fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
     box-sizing: border-box;
     width: 100%;
     height: 100%;

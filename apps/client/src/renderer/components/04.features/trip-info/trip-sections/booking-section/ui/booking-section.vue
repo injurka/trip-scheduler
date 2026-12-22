@@ -198,28 +198,30 @@ onMounted(() => {
                   ]"
                 >
                   <div class="timeline-meta">
-                    <span class="timeline-type">{{ entry.label }}</span>
-                    <time v-if="entry.time" :datetime="`${entry.date}T${entry.time}`">{{ entry.time }}</time>
-                    <span v-else-if="entry.booking.type === 'hotel' && entry.date">Заезд</span>
-                    <span v-else-if="entry.date">Время не указано</span>
-                    <span v-if="entry.sublabel" class="timeline-sublabel">{{ entry.sublabel }}</span>
-                    <div
-                      v-if="timelineConflictMap[entry.id]?.length"
-                      class="timeline-conflicts"
-                    >
-                      <span
-                        v-for="(warning, wIdx) in timelineConflictMap[entry.id]"
-                        :key="`${entry.id}-warn-${wIdx}`"
-                        class="timeline-conflict-badge"
-                        :class="`is-${warning.severity}`"
+                    <span class="timeline-marker" aria-hidden="true">
+                      <Icon :icon="entry.icon" />
+                    </span>
+                    <div class="timeline-details">
+                      <span class="timeline-type">{{ entry.label }}</span>
+                      <time v-if="entry.time" :datetime="`${entry.date}T${entry.time}`">{{ entry.time }}</time>
+                      <span v-else-if="entry.booking.type === 'hotel' && entry.date">Заезд</span>
+                      <span v-else-if="entry.date">Время не указано</span>
+                      <span v-if="entry.sublabel" class="timeline-sublabel">{{ entry.sublabel }}</span>
+                      <div
+                        v-if="timelineConflictMap[entry.id]?.length"
+                        class="timeline-conflicts"
                       >
-                        <Icon icon="mdi:alert-outline" />
-                        <span>{{ warning.message }}</span>
-                      </span>
+                        <span
+                          v-for="(warning, wIdx) in timelineConflictMap[entry.id]"
+                          :key="`${entry.id}-warn-${wIdx}`"
+                          class="timeline-conflict-badge"
+                          :class="`is-${warning.severity}`"
+                        >
+                          <Icon icon="mdi:alert-outline" />
+                          <span>{{ warning.message }}</span>
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="timeline-marker" aria-hidden="true">
-                    <Icon :icon="entry.icon" />
                   </div>
                   <div class="timeline-content">
                     <Component
@@ -343,8 +345,12 @@ onMounted(() => {
 }
 
 .bookings-timeline {
-  --timeline-rail-width: 2.5rem;
+  --timeline-marker-size: 2.5rem;
   --timeline-gap: 1rem;
+  --timeline-spacing: 1.25rem;
+  --date-padding: 0.9rem;
+  --calendar-size: 2.15rem;
+  --timeline-axis: calc(4px + var(--date-padding) + var(--calendar-size) / 2);
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
@@ -372,8 +378,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  margin-bottom: 1.25rem;
-  padding: 0.65rem 0.9rem;
+  margin-bottom: var(--timeline-spacing);
+  padding: 0.65rem var(--date-padding);
   background: var(--bg-secondary-color);
   border: 1px solid var(--border-primary-color);
   border-left: 4px solid var(--fg-accent-color);
@@ -385,8 +391,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: var(--calendar-size);
+  height: var(--calendar-size);
   flex-shrink: 0;
   border-radius: var(--r-s);
   background: rgba(var(--fg-accent-color-rgb), 0.12);
@@ -399,13 +405,14 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--timeline-rail-width);
-  height: var(--timeline-rail-width);
-  flex-shrink: 0;
+  width: var(--timeline-marker-size);
+  height: var(--timeline-marker-size);
   border-radius: 50%;
-  background: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
   font-size: 1.1rem;
+  color: var(--timeline-tone);
+  background: var(--bg-secondary-color);
+  border: 1px solid color-mix(in srgb, var(--timeline-tone) 40%, var(--border-secondary-color));
+  box-shadow: 0 0 0 5px var(--bg-primary-color);
 }
 
 .timeline-date-text {
@@ -447,30 +454,10 @@ onMounted(() => {
   list-style: none;
   padding: 0;
   margin: 0;
-  gap: 1.25rem;
+  gap: var(--timeline-spacing);
 }
 
 .timeline-item {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--timeline-rail-width) minmax(0, 1fr);
-  column-gap: var(--timeline-gap);
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -1.25rem;
-    bottom: 0;
-    left: calc(var(--timeline-rail-width) / 2 - 1px);
-    width: 2px;
-    background: var(--border-secondary-color);
-  }
-
-  &:last-child::before {
-    grid-row: 1 / 2;
-    bottom: calc(-1 * var(--timeline-rail-width) / 2);
-  }
-
   --timeline-tone: #94a3b8;
 
   &.timeline-tone-flight {
@@ -505,17 +492,6 @@ onMounted(() => {
     border-color: var(--fg-info-color);
     background-color: var(--bg-info-color);
   }
-}
-
-.timeline-marker {
-  position: relative;
-  z-index: 1;
-  grid-row: 2;
-  margin-top: 0.3rem;
-  color: var(--timeline-tone);
-  background: var(--bg-secondary-color);
-  border-color: color-mix(in srgb, var(--timeline-tone) 40%, var(--border-secondary-color));
-  box-shadow: 0 0 0 5px var(--bg-primary-color);
 }
 
 .timeline-content {
@@ -562,14 +538,41 @@ onMounted(() => {
 }
 
 .timeline-meta {
-  grid-column: 2;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--timeline-marker-size) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--timeline-gap);
+  padding-left: calc(var(--timeline-axis) - var(--timeline-marker-size) / 2);
+  margin-bottom: var(--timeline-spacing);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--timeline-axis) - 1px);
+    width: 2px;
+    background: var(--border-secondary-color);
+  }
+
+  &::before {
+    top: calc(-1 * var(--timeline-spacing));
+    bottom: calc(50% + var(--timeline-marker-size) / 2);
+  }
+
+  &::after {
+    bottom: calc(-1 * var(--timeline-spacing));
+    top: calc(50% + var(--timeline-marker-size) / 2);
+  }
+}
+
+.timeline-details {
   min-width: 0;
   overflow-wrap: anywhere;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-  margin-bottom: 0.4rem;
   color: var(--fg-tertiary-color);
   font-size: 0.75rem;
 
@@ -630,18 +633,19 @@ onMounted(() => {
 
 @include media-down(sm) {
   .bookings-timeline {
-    --timeline-rail-width: 1.75rem;
+    --timeline-marker-size: 1.75rem;
     --timeline-gap: 0.65rem;
+    --timeline-spacing: 0.85rem;
+    --date-padding: 0.75rem;
+    --calendar-size: 1.85rem;
   }
 
   .timeline-date {
-    padding: 0.55rem 0.75rem;
+    padding: 0.55rem var(--date-padding);
     gap: 0.65rem;
   }
 
   .timeline-date-marker {
-    width: 1.85rem;
-    height: 1.85rem;
     font-size: 1rem;
   }
 
@@ -651,7 +655,6 @@ onMounted(() => {
   }
 
   .timeline-marker {
-    margin-top: 0.55rem;
     font-size: 0.95rem;
     box-shadow: 0 0 0 3px var(--bg-primary-color);
   }

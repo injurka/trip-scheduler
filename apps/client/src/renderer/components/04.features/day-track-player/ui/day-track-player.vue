@@ -15,6 +15,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
+import { KitMap } from '~/components/01.kit/kit-map'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { useConfirm } from '~/shared/composables/use-confirm'
 import { AppRouteNames } from '~/shared/constants/routes'
@@ -101,7 +102,6 @@ const leaveOpen = ref(false)
 let leaveResult: Promise<boolean> | null = null
 let resolveLeave: ((value: boolean) => void) | null = null
 const instance = getCurrentInstance()
-const mapHost = ref<HTMLElement | null>(null)
 const popupHost = ref<HTMLElement | null>(null)
 const photoPopupHost = ref<HTMLElement | null>(null)
 const playbackMarkerHost = ref<HTMLElement | null>(null)
@@ -188,7 +188,6 @@ const timezone = useDayTrackTimezone({
 const map = useDayTrackMap({
   gapConnection,
   selectedDay,
-  mapHost,
   popupHost,
   playbackMarkerHost,
   dayData,
@@ -812,8 +811,17 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       <Icon icon="mdi:close" />
     </KitBtn>
 
-    <!-- Контейнер карты OpenLayers -->
-    <div ref="mapHost" class="memories-map" />
+    <KitMap
+      class="memories-map"
+      :controller="map.controller"
+      :center="map.mapCenter"
+      :zoom="11"
+      :fit-content="map.fitTrackBounds"
+      fit-label="Вписать весь трек"
+      :with-external-maps="false"
+      :with-fullscreen-control="false"
+      @map-ready="map.onMapReady"
+    />
     <div v-if="gapConnection" class="quality-gap-legend">
       <span>Пунктир · путь между замерами неизвестен</span>
       <KitBtn
@@ -1231,6 +1239,8 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
   overflow: hidden;
 
   .memories-map {
+    --map-controls-top: 114px;
+
     flex: 1;
     min-height: 0;
     width: 100%;

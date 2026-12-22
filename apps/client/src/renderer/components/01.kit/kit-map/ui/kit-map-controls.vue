@@ -1,138 +1,230 @@
 <script setup lang="ts">
+import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { MapLayerOption } from '../models/types'
 import type { TilePreset } from '~/shared/lib/maps/tile-presets'
+import { Marker } from 'maplibre-gl'
+import { onUnmounted, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import KitMapLayerMenu from './kit-map-layer-menu.vue'
+import KitMapLayerMenu from '~/components/01.kit/kit-map/ui/kit-map-layer-menu.vue'
+import { useToast } from '~/shared/composables/use-toast'
 
 interface Props {
+  mapInstance: MapLibreMap | null
+  isFullscreen: boolean
+  portalTarget?: HTMLElement
+  withPanel?: boolean
+  withFullscreenControl?: boolean
+  hasContent?: boolean
+  fitLabel: string
+  layers: MapLayerOption[]
+  activeLayerId: string
   presets?: TilePreset[]
   selectedPresetId?: string
-  portalTarget?: HTMLElement
-  layers?: MapLayerOption[]
-  activeLayerId?: string
 }
 
-withDefaults(defineProps<Props>(), {
-  layers: () => [],
+const props = withDefaults(defineProps<Props>(), {
+  withFullscreenControl: true,
+  hasContent: false,
 })
 const emit = defineEmits<{
+  (e: 'togglePanel'): void
+  (e: 'toggleFullscreen'): void
+  (e: 'update:activeLayerId', id: string): void
   (e: 'preset', id: string): void
   (e: 'configure'): void
-  (e: 'zoomIn'): void
-  (e: 'zoomOut'): void
-  (e: 'update:activeLayerId', id: string): void
+  (e: 'fitBounds'): void
 }>()
+
+let currentLocationMarker: Marker | null = null
+let locationRequest = 0
+
+watch(() => props.mapInstance, clearLocation)
+
+function clearLocation() {
+  locationRequest++
+  currentLocationMarker?.remove()
+  currentLocationMarker = null
+}
+function showCurrentLocation() {
+  const map = props.mapInstance
+
+  if (!map)
+    return
+
+  if (!navigator.geolocation) {
+    useToast().error('Геолокация не поддерживается вашим браузером.')
+
+    return
+  }
+
+  const request = ++locationRequest
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    if (request !== locationRequest)
+      return
+
+    const center: [number, number] = [coords.longitude, coords.latitude]
+    map.flyTo({ center, zoom: 14, duration: 700 })
+
+    if (!currentLocationMarker) {
+      const element = document.createElement('div')
+      element.className = 'maplibre-current-location-marker'
+      currentLocationMarker = new Marker({ element, anchor: 'center' }).setLngLat(center).addTo(map)
+    }
+    else {
+      currentLocationMarker.setLngLat(center)
+    }
+  }, () => {
+    if (request === locationRequest)
+      useToast().error('Не удалось определить местоположение.')
+  }, { enableHighAccuracy: true })
+}
+function zoomIn() {
+  if (props.mapInstance) {
+    props.mapInstance.zoomTo(props.mapInstance.getZoom() + 1, { duration: 250 })
+  }
+}
+function zoomOut() {
+  if (props.mapInstance) {
+    props.mapInstance.zoomTo(props.mapInstance.getZoom() - 1, { duration: 250 })
+  }
+}
+
+onUnmounted(clearLocation)
 </script>
 
 <template>
-  <div class="kit-map-controls">
-    <div class="control-group zoom-group">
+  <div
+    class="kit-map-controls"
+    :class="{ 'is-fullscreen': isFullscreen }"
+    @click.stop
+    @pointerdown.stop
+    @mousedown.stop
+    @touchstart.stop
+  >
+    <KitBtn
+      variant="outlined"
+      color="secondary"
+      icon="mdi:crosshairs-gps"
+      aria-label="Мое местоположение"
+      @click="showCurrentLocation"
+    />
+    <div class="zoom-controls">
       <KitBtn
-        variant="text"
+        variant="outlined"
         color="secondary"
         icon="mdi:plus"
-        size="sm"
-        class="map-btn top"
-        title="Приблизить"
-        @click="emit('zoomIn')"
+        aria-label="Приблизить"
+        @click="zoomIn"
       />
-      <div class="divider" />
       <KitBtn
-        variant="text"
+        variant="outlined"
         color="secondary"
         icon="mdi:minus"
-        size="sm"
-        class="map-btn bottom"
-        title="Отдалить"
-        @click="emit('zoomOut')"
+        aria-label="Отдалить"
+        @click="zoomOut"
+      />
+      <KitBtn
+        v-if="hasContent"
+        variant="outlined"
+        color="secondary"
+        icon="mdi:fit-to-screen-outline"
+        :aria-label="fitLabel"
+        :title="fitLabel"
+        @click="emit('fitBounds')"
       />
     </div>
-
-    <div v-if="layers.length > 0" class="control-group layer-group">
-      <KitMapLayerMenu
-        :layers="layers"
-        :active-layer-id="activeLayerId"
-        :presets="presets"
-        :selected-preset-id="selectedPresetId"
-        :portal-target="portalTarget"
-        @select="emit('update:activeLayerId', $event)"
-        @preset="emit('preset', $event)"
-        @configure="emit('configure')"
-      >
-        <KitBtn
-          variant="text"
-          color="secondary"
-          icon="mdi:layers-outline"
-          size="sm"
-          class="map-btn single"
-          title="Слои карты"
-          aria-label="Слои карты"
-        />
-      </KitMapLayerMenu>
-    </div>
+    <KitMapLayerMenu
+      v-if="layers.length"
+      :active-layer-id="activeLayerId"
+      :layers="layers"
+      :presets="presets"
+      :selected-preset-id="selectedPresetId"
+      :portal-target="portalTarget"
+      @select="emit('update:activeLayerId', $event)"
+      @preset="emit('preset', $event)"
+      @configure="emit('configure')"
+    >
+      <KitBtn
+        variant="outlined"
+        color="secondary"
+        icon="mdi:layers-outline"
+        aria-label="Слои карты"
+      />
+    </KitMapLayerMenu>
+    <KitBtn
+      v-if="withFullscreenControl !== false"
+      variant="outlined"
+      color="secondary"
+      :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'"
+      :aria-label="isFullscreen ? 'Выйти из полноэкранного режима' : 'Во весь экран'"
+      @click="emit('toggleFullscreen')"
+    />
+    <KitBtn
+      v-if="isFullscreen && withPanel"
+      variant="outlined"
+      color="secondary"
+      icon="mdi:view-list"
+      aria-label="Показать/скрыть панель"
+      @click="emit('togglePanel')"
+    />
+    <slot />
   </div>
 </template>
 
 <style scoped lang="scss">
+:global(.maplibre-current-location-marker) {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #3498db;
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.35);
+}
+
 .kit-map-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   position: absolute;
+  --controls-top: var(--map-controls-top, 12px);
+  top: var(--controls-top);
   right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 20;
-}
-
-.control-group {
+  max-height: calc(100% - var(--controls-top) - 12px);
+  flex-wrap: wrap-reverse;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-}
+  gap: 8px;
+  z-index: 20;
 
-.divider {
-  height: 1px;
-  background-color: var(--border-secondary-color);
-  width: 100%;
-}
-
-:deep(.map-btn) {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 0;
-  border: none;
-  background-color: var(--bg-secondary-color);
-  color: var(--fg-secondary-color);
-
-  .kit-btn-content {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
+  &.is-fullscreen {
+    --controls-top: calc(12px + var(--safe-area-inset-top, 0px));
+    right: calc(12px + var(--safe-area-inset-right, 0px));
   }
 
-  .iconify {
-    font-size: 1.2rem;
-  }
+  .kit-btn,
+  :deep(.kit-btn) {
+    padding: 0;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    background-color: var(--bg-secondary-color);
 
-  @include hover {
-    &:not(:disabled) {
+    // Keep the map hidden beneath the translucent interaction color.
+    @include hover {
+      &:not(:disabled) {
+        background-color: var(--bg-secondary-color);
+        background-image: linear-gradient(var(--bg-hover-color), var(--bg-hover-color));
+      }
+    }
+
+    &:not(:disabled):active {
       background-color: var(--bg-secondary-color);
       background-image: linear-gradient(var(--bg-hover-color), var(--bg-hover-color));
-      color: var(--fg-primary-color);
     }
   }
+}
 
-  &:not(:disabled):active {
-    background-color: var(--bg-secondary-color);
-    background-image: linear-gradient(var(--bg-hover-color), var(--bg-hover-color));
-    color: var(--fg-primary-color);
-  }
+.zoom-controls {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 </style>

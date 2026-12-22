@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { onClickOutside } from '@vueuse/core'
 import { nextTick, ref } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { useToast } from '~/shared/composables/use-toast'
@@ -13,6 +14,7 @@ const emit = defineEmits<{
 const { searchLocation, isSearching } = useKitMapSearch()
 const toast = useToast()
 
+const root = ref<HTMLElement>()
 const isExpanded = ref(false)
 const query = ref('')
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -21,7 +23,11 @@ async function handleSearch() {
   if (!query.value.trim() || isSearching.value)
     return
 
-  const result = await searchLocation(query.value)
+  const request = query.value.trim()
+  const result = await searchLocation(request)
+
+  if (!isExpanded.value || request !== query.value.trim())
+    return
 
   if (result) {
     emit('found', result)
@@ -49,10 +55,15 @@ function clearQuery() {
   emit('clear')
   inputRef.value?.focus()
 }
+
+onClickOutside(root, () => {
+  if (isExpanded.value && !query.value.trim())
+    closeSearch()
+})
 </script>
 
 <template>
-  <div class="kit-map-search-control" :class="{ 'is-expanded': isExpanded }">
+  <div ref="root" class="kit-map-search-control" :class="{ 'is-expanded': isExpanded }">
     <KitBtn
       v-if="!isExpanded"
       variant="text"
@@ -61,6 +72,7 @@ function clearQuery() {
       size="sm"
       class="search-btn"
       title="Поиск места"
+      aria-label="Поиск по карте"
       @click="openSearch"
     />
 
@@ -107,7 +119,6 @@ function clearQuery() {
           class="search-btn"
           type="submit"
           title="Найти"
-          @click="handleSearch"
         />
       </template>
     </form>
@@ -131,7 +142,7 @@ function clearQuery() {
   overflow: hidden;
 
   &.is-expanded {
-    width: 280px;
+    width: min(280px, calc(100% - 68px));
   }
 
   &:not(.is-expanded) {
@@ -146,8 +157,7 @@ function clearQuery() {
 .search-input-wrapper {
   display: flex;
   align-items: center;
-  /* Фиксируем ширину (как у открытого контейнера), чтобы элементы не сплющивались во время анимации раскрытия */
-  width: 280px;
+  width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;

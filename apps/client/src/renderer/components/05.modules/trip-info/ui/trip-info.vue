@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import { useElementBounding, useIntersectionObserver, useWindowSize } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDivider } from '~/components/01.kit/kit-divider'
+import { noteLinkResolverKey } from '~/components/01.kit/kit-markdown-viewer'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
 import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
@@ -11,6 +12,7 @@ import TripPlanView from '~/components/04.features/trip-info/trip-plan/ui/trip-p
 import { useDisplay } from '~/shared/composables/use-display'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
+import { tripDayQuery } from '../composables/trip-day-link'
 import { useTripInfoView } from '../composables/use-trip-info-view'
 import { useTripLinkPreview } from '../composables/use-trip-link-preview'
 import SectionRenderer from './content/section-renderer.vue'
@@ -34,6 +36,7 @@ const { isOnline } = useConnectivity()
 const { mdAndUp } = useDisplay()
 const { width: windowWidth, height: windowHeight } = useWindowSize()
 const { previewUrl, previewVisible, handleLinkClick } = useTripLinkPreview()
+const router = useRouter()
 
 const TripMemoriesView = lazyComponent(() => import('~/components/04.features/trip-info/trip-memories/ui/trip-memories-view.vue'), { showLoader: true })
 const TripEditInfoDialog = lazyComponent(() => import('~/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue'), { showLoader: true })
@@ -82,6 +85,18 @@ function handleSelectNextDay() {
   plan.selectNextDay()
 }
 
+provide(noteLinkResolverKey, (title) => {
+  const query = tripDayQuery(title, days.value)
+
+  if (!query)
+    return
+
+  return {
+    href: router.resolve({ query }).href,
+    navigate: () => { void router.push({ query }) },
+  }
+})
+
 onUnmounted(() => {
   stopIntersectionObserver()
 })
@@ -94,7 +109,7 @@ onUnmounted(() => {
       :error="fetchError"
       :data="plan.trip ? days : null"
       :retry-handler="() => plan.fetchTripDetails(tripId, dayId, sections.setSections)"
-      transition="slide-up"
+      :transition="dayId ? 'fade' : 'slide-up'"
       class="trip-info-async-wrapper"
     >
       <template #loading>

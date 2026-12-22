@@ -618,20 +618,45 @@ export function makeMapSection(
   }
 }
 
-function unwrapSingleDescriptionItem(text: string): string {
-  const [first, ...rest] = text.split('\n')
-  const marker = first.match(/^[-*+][ \t]+/)
-  if (!marker || rest.some(line => /^[-*+][ \t]+/.test(line)))
-    return text
+function unwrapDescriptionItems(text: string): string {
+  const lines: string[] = []
+  let item: string[] | undefined
+  let fence: string | undefined
 
-  const body = first.slice(marker[0].length)
-  if (/^\[[ xX]\](?:\s|$)|^(?:[*-][ \t]*){2,}$/.test(body))
-    return text
+  for (const line of text.split('\n')) {
+    const match = !fence && line.match(/^[-*+][ \t]+(.*)$/)
+    if (match) {
+      const body = match[1]
+      const preserveMarker = /^\[[ xX]\](?:\s|$)|^(?:[*-][ \t]*){2,}$/.test(body)
+      if (item)
+        lines.push(...promoteDescriptionItem(item))
+      if ((item || !preserveMarker) && lines.at(-1))
+        lines.push('')
+      item = preserveMarker ? undefined : [body]
+      if (item)
+        continue
+    }
 
+    if (!fence)
+      fence = line.match(/^(`{3,}|~{3,})/)?.[1]
+    else if (line.startsWith(fence) && !line.slice(fence.length).trim())
+      fence = undefined
+
+    if (item)
+      item.push(line)
+    else
+      lines.push(line)
+  }
+  if (item)
+    lines.push(...promoteDescriptionItem(item))
+  return lines.join('\n')
+}
+
+function promoteDescriptionItem([body, ...rest]: string[]): string[] {
   // Promote children by one level, keeping deeper nesting relative to them.
   const indents = rest.filter(line => line.trim()).map(line => line.search(/\S/)).filter(n => n > 0)
   const indent = indents.length ? Math.min(...indents) : 0
-  return [body, ...rest.map(line => /^[ \t]/.test(line) ? line.slice(indent) : line)].join('\n')
+  return [body, ...rest.map(line => /^[ \t]/.test(line) ? line.slice(indent) : line)]
 }
 
 export async function enrichActivityWithMediaAndLocation(
@@ -853,7 +878,7 @@ export async function enrichActivityWithMediaAndLocation(
     .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]*$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
 
-  text = unwrapSingleDescriptionItem(dedentText(text))
+  text = unwrapDescriptionItems(dedentText(text))
 
   // Add primary cleaned description section if text remains
   if (text) {

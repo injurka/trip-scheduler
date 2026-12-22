@@ -67,6 +67,8 @@ onBeforeUnmount(() => map?.off('move', refresh))
       :center="photos[0].coords"
       height="clamp(300px, 46dvh, 420px)"
       :auto-pan="false"
+      :fit-content="fit"
+      fit-label="Показать все фотографии"
       @map-ready="ready"
     >
       <button

@@ -807,6 +807,7 @@ onClickOutside(timeEditorRef, saveTimeChanges)
 
 <style scoped lang="scss">
 .activity-item {
+  scroll-margin-top: calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px) + 16px);
   display: flex;
   flex-direction: column;
   width: 100%;

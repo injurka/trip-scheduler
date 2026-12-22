@@ -1,18 +1,15 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from 'maplibre-gl'
-import type { Coordinate, GeolocationMapOptions, MapPoint, MapRoute, TransportMode } from '../models/types'
-import type { TileSourceId } from '~/shared/lib/map-styles-sources'
+import type { Coordinate, MapPoint, MapRoute, TransportMode } from '../models/types'
+import type { useKitMap } from '~/components/01.kit/kit-map'
 import * as maplibregl from 'maplibre-gl'
-import { onUnmounted, readonly, ref, watch } from 'vue'
-import { getAvailableFont, useBaseMap } from '~/components/01.kit/kit-map'
-import { useToast } from '~/shared/composables/use-toast'
-import { getMapStyle } from '~/shared/lib/map-styles-sources'
+import { onUnmounted, readonly, ref } from 'vue'
+import { getAvailableFont, useKitMapSearch } from '~/components/01.kit/kit-map'
 import {
   createMarkerElement,
   isValidCoordinate,
   nominatimService,
   routingService,
 } from '~/shared/services/geo'
-import { useAppSettingsStore } from '~/shared/store/app-settings.store'
 import { getRouteColor } from '../constant/route-color'
 
 const POINT_TYPE_COLORS: Record<string, string> = {
@@ -133,21 +130,17 @@ function getMapFitOptions(options?: { padding?: number | { top: number, right: n
 
 export type PointDragEndCallback = (pointId: string, coords: Coordinate) => void
 
-export function useGeolocationMap() {
-  const baseMap = useBaseMap()
-  const settings = useAppSettingsStore()
-
+export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
   const pointsMap = new Map<string, PointItem>()
   const routesMap = new Map<string, MapRoute>()
 
-  let searchResultMarker: maplibregl.Marker | null = null
-  let currentLocationMarker: maplibregl.Marker | null = null
+  const { searchLocation: findLocation } = useKitMapSearch()
   let selectionMarker: maplibregl.Marker | null = null
   let staticData: { points: MapPoint[], routes: MapRoute[] } | null = null
 
   const activePointId = ref<string | null>(null)
   const hoveredPointId = ref<string | null>(null)
-  const isDraggableAllowed = ref(true)
+  const isDraggableAllowed = ref(false)
   const minZoomForComments = 13
 
   const dragEndListeners = new Set<PointDragEndCallback>()
@@ -277,14 +270,6 @@ export function useGeolocationMap() {
       updateOverlayVisibilities()
     }
   }
-
-  const setTileSource = (sourceId: TileSourceId) => {
-    settings.activeTileSource = sourceId
-  }
-
-  watch([() => settings.activeTileSource, () => settings.customTileUrl, () => settings.customMapTilerKey], ([id]) => {
-    baseMap.setStyle(getMapStyle(id))
-  })
 
   const getStaticRouteData = (routes: MapRoute[]): GeoJSON.FeatureCollection<GeoJSON.LineString> => ({
     type: 'FeatureCollection',
@@ -933,12 +918,7 @@ export function useGeolocationMap() {
     }
   }
 
-  const clearSearchResult = () => {
-    if (searchResultMarker) {
-      searchResultMarker.remove()
-      searchResultMarker = null
-    }
-  }
+  const { clearSearchResult } = baseMap
 
   const flyToLocation = (longitude: number, latitude: number, zoom = 13.5) => {
     baseMap.flyTo(longitude, latitude, zoom)
@@ -947,80 +927,14 @@ export function useGeolocationMap() {
   async function searchLocation(query: string): Promise<boolean> {
     clearSearchResult()
 
-    if (!query.trim())
-      return false
-
-    const result = await nominatimService.searchSingle(query)
+    const result = await findLocation(query)
 
     if (!result)
       return false
 
-    const { lon, lat, displayName } = result
-    flyToLocation(lon, lat, 14)
-
-    const map = baseMap.mapInstance.value
-
-    if (map) {
-      const el = createMarkerElement({ color: '#E74C3C', scale: 1.3 })
-      const popup = new maplibregl.Popup({
-        offset: 32,
-        closeButton: true,
-        closeOnClick: false,
-      }).setText(displayName)
-
-      searchResultMarker = new maplibregl.Marker({
-        element: el,
-        anchor: 'bottom',
-      })
-        .setLngLat([lon, lat])
-        .setPopup(popup)
-        .addTo(map)
-
-      popup.addTo(map)
-    }
+    baseMap.setSearchResult(result)
 
     return true
-  }
-
-  const showCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      useToast().error('Геолокация не поддерживается вашим браузером.')
-
-      return
-    }
-
-    navigator.geolocation.getCurrentPosition((position) => {
-      const map = baseMap.mapInstance.value
-
-      if (!map)
-        return
-
-      const { longitude, latitude } = position.coords
-      flyToLocation(longitude, latitude, 14)
-
-      if (!currentLocationMarker) {
-        const el = document.createElement('div')
-        el.className = 'maplibre-current-location-marker'
-        el.style.width = '16px'
-        el.style.height = '16px'
-        el.style.borderRadius = '50%'
-        el.style.backgroundColor = '#3498db'
-        el.style.border = '2.5px solid #ffffff'
-        el.style.boxShadow = '0 0 0 4px rgba(52, 152, 219, 0.35)'
-
-        currentLocationMarker = new maplibregl.Marker({
-          element: el,
-          anchor: 'center',
-        })
-          .setLngLat([longitude, latitude])
-          .addTo(map)
-      }
-      else {
-        currentLocationMarker.setLngLat([longitude, latitude])
-      }
-    }, () => {
-      useToast().error('Не удалось определить местоположение.')
-    }, { enableHighAccuracy: true })
   }
 
   const fetchRoute = async (waypoints: MapPoint[], transportMode: TransportMode = 'foot'): Promise<(Partial<MapRoute> & { isDirect?: boolean }) | null> => {
@@ -1034,36 +948,7 @@ export function useGeolocationMap() {
     return nominatimService.reverse(coordinates)
   }
 
-  const initMap = async (options: GeolocationMapOptions) => {
-    if (!options.container) {
-      console.error('[useGeolocationMap] Map container is required')
-
-      return
-    }
-
-    const containerEl
-      = typeof options.container === 'string'
-        ? document.getElementById(options.container)!
-        : options.container
-
-    if (!containerEl)
-      return
-
-    isDraggableAllowed.value = options.interactive ?? true
-
-    await baseMap.initMap({
-      style: getMapStyle(settings.activeTileSource),
-      container: containerEl,
-      center: options.center,
-      zoom: options.zoom ?? 12,
-      pitch: options.pitch ?? 0,
-      bearing: options.bearing ?? 0,
-      interactive: options.interactive ?? true,
-      showAttribution: true,
-      bounds: options.bounds,
-      fitBoundsOptions: options.fitBoundsOptions,
-    })
-
+  function attachOverlays() {
     const map = baseMap.mapInstance.value
 
     if (map) {
@@ -1085,12 +970,6 @@ export function useGeolocationMap() {
 
         if (selectionMarker)
           selectionMarker.addTo(m)
-
-        if (searchResultMarker)
-          searchResultMarker.addTo(m)
-
-        if (currentLocationMarker)
-          currentLocationMarker.addTo(m)
 
         updateOverlayVisibilities()
       })
@@ -1132,12 +1011,6 @@ export function useGeolocationMap() {
     dragEndListeners.clear()
     clearPoints()
     clearRoutes()
-    clearSearchResult()
-
-    if (currentLocationMarker) {
-      currentLocationMarker.remove()
-      currentLocationMarker = null
-    }
 
     if (selectionMarker) {
       selectionMarker.remove()
@@ -1198,9 +1071,8 @@ export function useGeolocationMap() {
     mapInstance: baseMap.mapInstance,
     isMapLoaded: baseMap.isMapReady,
     modifyInteraction,
-    initMap,
+    attachOverlays,
     setInteractive,
-    setTileSource,
     addOrUpdatePoint,
     removePoint,
     clearPoints,
@@ -1219,7 +1091,6 @@ export function useGeolocationMap() {
     hoveredPointId: readonly(hoveredPointId),
     currentZoom: baseMap.currentZoom,
     setActivePointId,
-    showCurrentLocation,
     onPointDragEnd,
     fitBounds: baseMap.fitBounds,
     fitToContent,

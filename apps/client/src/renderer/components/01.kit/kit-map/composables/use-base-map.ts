@@ -261,6 +261,7 @@ export function useBaseMap() {
   const isMapReady = ref(false)
   const currentZoom = ref(12)
 
+  let pendingInit: (() => void) | undefined
   let resizeObserver: ResizeObserver | null = null
   let loadTimeoutTimer: ReturnType<typeof setTimeout> | null = null
   const styleLoadCallbacks = new Set<StyleLoadCallback>()
@@ -380,6 +381,9 @@ export function useBaseMap() {
   }
 
   const destroyMap = () => {
+    pendingInit?.()
+    pendingInit = undefined
+
     if (resizeObserver) {
       resizeObserver.disconnect()
       resizeObserver = null
@@ -402,6 +406,7 @@ export function useBaseMap() {
 
   const initMap = (options: BaseMapOptions): Promise<void> => {
     return new Promise((resolve) => {
+      pendingInit = resolve
       const targetElement
         = typeof options.container === 'string'
           ? document.getElementById(options.container)
@@ -415,6 +420,9 @@ export function useBaseMap() {
       }
 
       const createMapInner = () => {
+        if (pendingInit !== resolve)
+          return
+
         try {
           const initialStyle = options.style || getMapStyle('maptilerStreets')
           const initialZoom = options.zoom ?? 12

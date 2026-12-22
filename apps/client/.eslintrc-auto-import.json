@@ -346,6 +346,7 @@
     "useLocalStorage": true,
     "useMagicKeys": true,
     "useManualRefHistory": true,
+    "useMapLayers": true,
     "useMediaControls": true,
     "useMediaQuery": true,
     "useMemoize": true,

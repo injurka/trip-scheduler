@@ -3,10 +3,10 @@ import type { MapPoint } from '../models/types'
 import type { MapProvider } from '~/shared/lib/map-providers'
 import { Icon } from '@iconify/vue'
 import { onClickOutside } from '@vueuse/core'
-import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitInput } from '~/components/01.kit/kit-input'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { isMobileApp } from '~/shared/lib/env'
+import { lazyComponent } from '~/shared/lib/lazy-component'
 import { mapProviders } from '~/shared/lib/map-providers'
 import { openExternalUrl } from '~/shared/lib/opener'
 
@@ -15,6 +15,7 @@ interface Props {
   readonly?: boolean
   isRoutePoints?: boolean
 }
+
 withDefaults(defineProps<Props>(), {
   readonly: false,
   isRoutePoints: false,
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   (e: 'refreshAddress', pointId: string): void
 }>()
 
+const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
 const mapChoicePanelRef = ref<HTMLElement | null>(null)
 const mapIframeContainerRef = ref<HTMLElement | null>(null)
 const isMapChoiceVisible = ref(false)
