@@ -4,12 +4,25 @@ import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { CustomImageViewerImageMeta } from '~/components/03.domain/trip-info/lib/helpers'
 import type { IMemory } from '~/components/03.domain/trip-info/models/types'
 import { Time } from '@internationalized/date'
+import { useEventListener } from '@vueuse/core'
 import { useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { useModuleStore } from '~/components/04.features/trip-info/composables'
 
 interface UseSharedMemoryViewerProps {
+  isViewMode: Ref<boolean>
   galleryImages: Ref<ImageViewerImage[]> | ComputedRef<ImageViewerImage[]>
   timelineGroups: Ref<TimelineGroup[]> | ComputedRef<TimelineGroup[]>
+}
+
+function isRatingKey(event: KeyboardEvent) {
+  return /^[0-5]$/.test(event.key)
+    && !event.defaultPrevented && !event.repeat && !event.isComposing
+    && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
+}
+
+function isEditingTarget(target: EventTarget | null) {
+  return target instanceof HTMLElement
+    && (target.isContentEditable || target.closest('input, textarea, select, video, [role="spinbutton"], [role="textbox"]'))
 }
 
 function getMemoryImageDate(meta: CustomImageViewerImageMeta, memory?: IMemory): Date | null {
@@ -73,6 +86,40 @@ export function useSharedMemoryViewer(props: UseSharedMemoryViewerProps) {
       imageViewer.open(imageList, startIndex)
   }
 
+  const ratingFeedback = ref<{ rating: number, key: number } | null>(null)
+  let feedbackKey = 0
+
+  watch([imageViewer.currentIndex, imageViewer.isOpen, props.isViewMode], () => {
+    ratingFeedback.value = null
+  })
+
+  function getCurrentPhotoMemory() {
+    const image = imageViewer.currentImage.value
+    const meta = image?.meta as CustomImageViewerImageMeta | undefined
+
+    if (!meta?.memoryId || image?.mediaType === 'video')
+      return
+
+    return memories.memories.find((item: IMemory) => item.id === meta.memoryId)
+  }
+
+  useEventListener('keydown', (event) => {
+    if (!imageViewer.isOpen.value || props.isViewMode.value || !isRatingKey(event) || isEditingTarget(event.target))
+      return
+
+    const memory = getCurrentPhotoMemory()
+
+    if (!memory)
+      return
+
+    event.preventDefault()
+    const rating = Number(event.key)
+    ratingFeedback.value = { rating, key: ++feedbackKey }
+
+    if ((memory.rating ?? 0) !== rating)
+      void updateMemory({ id: memory.id, rating: rating || null })
+  })
+
   function saveViewerComment() {
     const meta = imageViewer.currentImage.value?.meta as CustomImageViewerImageMeta | undefined
 
@@ -124,6 +171,7 @@ export function useSharedMemoryViewer(props: UseSharedMemoryViewerProps) {
 
   return {
     imageViewer,
+    ratingFeedback,
     activeViewerComment,
     activeViewerActivityTitle,
     activeViewerTime,

@@ -8,21 +8,53 @@ import { s3Service } from './s3.service'
 interface Dimensions { width: number, height: number }
 const names = ['small', 'medium', 'large'] as const
 
-async function readSize(key: string) {
-  const header = await s3Service.getObjectStream(key, 'bytes=0-65535')
+type Stage = 's3-header' | 'sharp-header' | 's3-full' | 'sharp-full'
+
+function describeFailure(error: unknown, stage: Stage) {
+  const err = error as { name?: string, code?: string, $metadata?: { httpStatusCode?: number, requestId?: string } } | null
+  const code = err?.code || err?.name || 'UnknownError'
+  const status = err?.$metadata?.httpStatusCode
+  const requestId = err?.$metadata?.requestId
+  // SDK messages may contain signed URLs. Only expose known fields for storage errors.
+  if (stage.startsWith('sharp'))
+    return { code, reason: error instanceof Error ? error.message.slice(0, 300) : 'Не удалось прочитать изображение' }
+  if (code === 'EmptyKey')
+    return { code, reason: 'Пустой ключ файла' }
+  const reason = status === 403 || code === 'AccessDenied'
+    ? 'Нет доступа к объекту S3'
+    : status === 404 || code === 'NoSuchKey'
+      ? 'Объект не найден в S3'
+      : code === 'MissingBody'
+        ? 'S3 не вернул содержимое'
+        : 'Ошибка чтения из S3'
+  return { code, status, requestId, reason }
+}
+
+async function readSize(key: string, setStage: (stage: Stage) => void) {
+  const header = await s3Service.getObjectStream(key, 'bytes=0-65535', { throwOnMissing: true })
   if (!header)
-    return null
+    throw Object.assign(new Error('Empty S3 response'), { code: 'MissingBody' })
 
   const bytes = await new Response(header.stream).arrayBuffer()
-  let info = await sharp(bytes).metadata().catch(() => null)
-  if (!info && header.status === 206 && bytes.byteLength === 65536) {
-    // Large EXIF blocks can push the image header beyond the first range.
-    const file = await s3Service.getFile(key)
-    if (file)
-      info = await sharp(file.buffer).metadata()
+  setStage('sharp-header')
+  let info
+  try {
+    info = await sharp(bytes).metadata()
   }
-  if (!info?.width || !info.height)
-    return null
+  catch (error) {
+    if (header.status !== 206 || bytes.byteLength !== 65536)
+      throw error
+    // Large EXIF blocks can push the image header beyond the first range.
+    setStage('s3-full')
+    const file = await s3Service.getObjectStream(key, undefined, { throwOnMissing: true })
+    if (!file)
+      throw Object.assign(new Error('Empty S3 response'), { code: 'MissingBody' })
+    const full = await new Response(file.stream).arrayBuffer()
+    setStage('sharp-full')
+    info = await sharp(full).metadata()
+  }
+  if (!info.width || !info.height)
+    throw new Error('В метаданных нет ширины или высоты')
   return info.orientation && info.orientation >= 5 && info.orientation <= 8
     ? { width: info.height, height: info.width }
     : { width: info.width, height: info.height }
@@ -36,19 +68,26 @@ export async function collectMissingSizes(row: {
   dimensions: Record<string, Dimensions> | null
 }, read = readSize) {
   const sizes: Record<string, Dimensions> = {}
-  let failed = 0
+  const failures = []
   for (const name of [...names, 'original']) {
     const original = name === 'original'
     const key = original ? row.url : row.variants?.[name]
-    if (!key || (original ? row.width && row.height : row.dimensions?.[name]))
+    if ((original ? row.width && row.height : row.dimensions?.[name]) || key == null)
       continue
-    const size = await read(key).catch(() => null)
-    if (size)
-      sizes[name] = size
-    else
-      failed++
+    let stage: Stage = 's3-header'
+    try {
+      if (!key)
+        throw Object.assign(new Error('Empty key'), { code: 'EmptyKey' })
+      sizes[name] = await read(key, (value) => {
+        stage = value
+      })
+    }
+    catch (error) {
+      const safeKey = key.split(/[?#]/, 1)[0].replace(/^https?:\/\/[^/]+\//i, '')
+      failures.push({ variant: name, key: safeKey, stage, ...describeFailure(error, stage) })
+    }
   }
-  return { sizes, failed }
+  return { sizes, failures }
 }
 
 export async function backfillImageDimensions(apply: boolean, report: (message: string) => void) {
@@ -92,7 +131,9 @@ export async function backfillImageDimensions(apply: boolean, report: (message: 
       for (const row of rows) {
         cursor = row.id
         const result = await collectMissingSizes(row)
-        failed += result.failed
+        for (const failure of result.failures)
+          report(`FILE_ERROR ${JSON.stringify({ table: name, id: row.id, ...failure })}`)
+        failed += result.failures.length
         const { original, ...variants } = result.sizes
         if (original || Object.keys(variants).length) {
           // Merge against the live JSON, preserving edits made during S3 reads.

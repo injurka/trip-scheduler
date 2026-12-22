@@ -289,6 +289,7 @@ onBeforeUnmount(() => {
 
       <div class="divider-with-action">
         <KitDivider
+          v-if="!isFullScreen"
           :is-loading="isLoadingMemories || memories.isCreatingMemory || memories.isMutateMemory"
         />
         <div class="controls-wrapper">
@@ -506,6 +507,23 @@ onBeforeUnmount(() => {
     overflow-y: auto;
     padding: calc(8px + var(--safe-area-inset-top, 0px)) calc(8px + var(--safe-area-inset-right, 0px))
       calc(8px + var(--safe-area-inset-bottom, 0px)) calc(8px + var(--safe-area-inset-left, 0px));
+
+    .divider-with-action {
+      z-index: 20;
+      flex: 0 0 40px;
+      margin-bottom: -40px;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    .controls-wrapper > * {
+      pointer-events: auto;
+    }
+
+    .memories-content-scroll {
+      min-height: 0;
+      padding-top: 40px;
+    }
   }
 }
 

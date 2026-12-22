@@ -26,6 +26,7 @@ const { timelineGroupsForSelectedDay: timelineGroups } = storeToRefs(memoriesSto
 
 const {
   imageViewer,
+  ratingFeedback,
   activeViewerComment,
   activeViewerActivityTitle,
   activeViewerTime,
@@ -34,6 +35,7 @@ const {
   saveViewerComment,
   saveViewerTime,
 } = useSharedMemoryViewer({
+  isViewMode: toRef(props, 'isViewMode'),
   galleryImages: toRef(props, 'galleryImages'),
   timelineGroups,
 })
@@ -111,6 +113,24 @@ onClickOutside(commentEditorRef, saveViewerComment)
       </div>
     </template>
   </KitImageViewer>
+
+  <Teleport to="body">
+    <div
+      v-if="ratingFeedback"
+      :key="ratingFeedback.key"
+      class="viewer-rating"
+      role="status"
+      @animationend.self="ratingFeedback = null"
+    >
+      <Icon
+        v-for="star in 5"
+        :key="star"
+        :icon="star <= ratingFeedback.rating ? 'mdi:star' : 'mdi:star-outline'"
+        :class="{ filled: star <= ratingFeedback.rating }"
+      />
+      <span>{{ ratingFeedback.rating ? `Оценка ${ratingFeedback.rating} из 5` : 'Оценка сброшена' }}</span>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped lang="scss">
@@ -226,6 +246,67 @@ onClickOutside(commentEditorRef, saveViewerComment)
     font-size: 1rem;
     width: auto;
     gap: 6px;
+  }
+}
+
+.viewer-rating {
+  position: fixed;
+  z-index: calc(var(--z-image-viewer, 1002) + 1);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 4px;
+  padding: 14px 20px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 72%);
+  color: #ddd;
+  font-size: 32px;
+  pointer-events: none;
+  animation: rating-feedback 1.2s ease-out forwards;
+
+  span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .filled {
+    color: #ffc947;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: rating-star 260ms ease-out backwards;
+
+      @for $i from 2 through 5 {
+        &:nth-child(#{$i}) {
+          animation-delay: ($i - 1) * 55ms;
+        }
+      }
+    }
+  }
+}
+
+@keyframes rating-star {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.25);
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rating-feedback {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
   }
 }
 </style>

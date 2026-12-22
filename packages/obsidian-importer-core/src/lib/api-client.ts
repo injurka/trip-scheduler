@@ -3,6 +3,7 @@ import type { MetroCatalogDetails, MetroCatalogSystem } from './metro-resolver'
 import type { ImportDayContext, ImportDocument, ImportGeoPlace, ImportGeoResolution, ImportTemplateActivity, ImportTripSummary } from './transport'
 import { readFileSync } from '#platform'
 import { basename } from '#platform'
+import { normalizeJpegKeywords } from './jpeg-iptc'
 import { getErrorCode, getErrorMessage, isRecord } from './value-guards'
 
 interface AuthResponse { token: { accessToken: string }, user: { id: string } }
@@ -483,7 +484,8 @@ export class ApiClient {
     const formData = new FormData()
     const buffer = readFileSync(filePath)
     const mimeType = getMimeType(filePath)
-    const file = new Blob([buffer], { type: mimeType })
+    const payload = mimeType === 'image/jpeg' && placement !== 'documents' ? normalizeJpegKeywords(buffer) : buffer
+    const file = new Blob([payload], { type: mimeType })
     formData.append('file', file, basename(filePath))
     formData.append('entityType', 'trip')
     formData.append('entityId', tripId)

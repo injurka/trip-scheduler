@@ -184,7 +184,7 @@ onKeyStroke('Escape', (e) => {
           </KitBtn>
         </div>
 
-        <KitDivider :is-loading="plan.isLoadingUpdateActivity" class="route-divider">
+        <KitDivider v-if="!isFullScreen" :is-loading="plan.isLoadingUpdateActivity" class="route-divider">
           <div class="divider-content">
             <span class="divider-label">маршрут</span>
           </div>
@@ -414,8 +414,14 @@ onKeyStroke('Escape', (e) => {
     }
 
     .divider-with-action {
-      flex-shrink: 0;
-      margin: 0;
+      z-index: 20;
+      flex: 0 0 40px;
+      margin: 0 0 -40px;
+      pointer-events: none;
+
+      .view-mode-controls > * {
+        pointer-events: auto;
+      }
 
       @include media-down(sm) {
         .view-mode-controls.right {
@@ -448,6 +454,7 @@ onKeyStroke('Escape', (e) => {
         height: 100%;
         overflow-y: auto;
         overscroll-behavior: contain;
+        padding-top: 40px;
         padding-left: 8px;
         padding-bottom: 32px;
 
@@ -490,10 +497,6 @@ onKeyStroke('Escape', (e) => {
   .kit-divider {
     flex-grow: 1;
     margin-left: 120px;
-  }
-
-  .is-full-screen & .kit-divider {
-    margin-left: 0;
   }
 
   &.is-parallel-mode::before {

@@ -2,6 +2,7 @@ import type { ImageMetadata } from '~/repositories/image.repository'
 import exifr from 'exifr'
 import sharp from 'sharp'
 import { rgbaToThumbHash } from 'thumbhash'
+import { stripMetadataNulls } from './image-metadata-json'
 import { extractPhotoRating } from './photo-rating'
 
 type ExtractedImageData = Omit<ImageMetadata, 'variants'>
@@ -163,7 +164,7 @@ export async function extractAndStructureMetadata(fileBuffer: Buffer): Promise<P
     structuredMeta.width = isRotated ? sharpMeta.height : sharpMeta.width
     structuredMeta.height = isRotated ? sharpMeta.width : sharpMeta.height
 
-    structuredMeta.metadata = {
+    structuredMeta.metadata = stripMetadataNulls({
       thumbhash: thumbhash || undefined,
       rating: extractPhotoRating(ratingData),
       timezoneOffset: parseTimezoneOffset(offset),
@@ -215,7 +216,7 @@ export async function extractAndStructureMetadata(fileBuffer: Buffer): Promise<P
         city: exifData.City,
         country: exifData.Country,
       },
-    }
+    })
 
     return {
       metadata: structuredMeta,
