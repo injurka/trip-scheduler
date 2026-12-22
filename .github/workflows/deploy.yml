@@ -11,14 +11,12 @@ env:
   SERVER_IMAGE: ghcr.io/injurka/trip-scheduler-server
 
 jobs:
-  # ─── JOB 1: Сборка и пуш клиента ───────────────────────────────
   build-client:
+    name: Docker (Client)
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    outputs:
-      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,8 +54,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ─── JOB 2: Сборка и пуш сервера ───────────────────────────────
   build-server:
+    name: Docker (Server)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -96,15 +94,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ─── JOB 3: Создание draft-релиза ──────────
   create-release:
+    name: Draft release
     runs-on: ubuntu-latest
-    needs: [build-client, build-server]
     permissions:
       contents: write
     outputs:
       release_id: ${{ steps.create.outputs.id }}
-      upload_url: ${{ steps.create.outputs.upload_url }}
     steps:
       - name: Create draft release
         id: create
@@ -118,8 +114,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # ─── JOB 4: Сборка Linux (.deb + AppImage) + Windows ──────
   build-tauri:
+    name: Tauri (${{ matrix.os }})
     needs: [create-release]
     permissions:
       contents: write
@@ -127,14 +123,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: ubuntu-22.04
+          - os: Linux
+            platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             bundles: deb,appimage
-            args: '--target x86_64-unknown-linux-gnu --bundles deb,appimage'
-          - platform: windows-latest
+          - os: Windows
+            platform: windows-latest
             target: x86_64-pc-windows-msvc
             bundles: nsis
-            args: '--target x86_64-pc-windows-msvc --bundles nsis'
     runs-on: ${{ matrix.platform }}
 
     steps:
@@ -164,7 +160,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -198,10 +194,10 @@ jobs:
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           projectPath: apps/native
-          args: ${{ matrix.args }}
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
-  # ─── JOB 5: Сборка Android APK ─────────────────────────
   build-android:
+    name: Android (APK)
     needs: [create-release]
     permissions:
       contents: write
@@ -361,16 +357,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # ─── JOB 6: Обновление Portainer Stack ─────────────────────
   deploy-portainer:
     name: Deploy to Portainer
     runs-on: ubuntu-latest
-    needs:
-      - build-client
-      - build-server
-      - create-release
-      - build-tauri
-      - build-android
+    needs: [build-client, build-server]
 
     steps:
       - name: Update Portainer Stack
