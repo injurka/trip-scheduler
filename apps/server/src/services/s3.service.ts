@@ -279,7 +279,6 @@ class S3Service {
   async getObjectStream(
     key: string,
     range?: string,
-    options?: { throwOnMissing?: boolean },
   ): Promise<{
     stream: ReadableStream<Uint8Array>
     contentType: string
@@ -312,7 +311,7 @@ class S3Service {
       }
     }
     catch (error) {
-      if (!options?.throwOnMissing && isMissingObject(error)) {
+      if (isMissingObject(error)) {
         return null
       }
       throw error
