@@ -15,6 +15,8 @@ import { useTripClock } from '../../composables/use-trip-clock'
 import { useTripPermissions } from '../../composables/use-trip-permissions'
 import DayActivitiesList from './list.vue'
 
+const route = useRoute()
+const router = useRouter()
 const { plan, ui } = useModuleStore(['plan', 'ui'])
 const { schedule, localTimeLabel } = useTripClock()
 const { canEdit } = useTripPermissions()
@@ -68,6 +70,20 @@ watch(() => ui.quickAction, (action) => {
   setViewMode('template')
   quickOpen.value = true
 }, { immediate: true })
+watchPostEffect((onCleanup) => {
+  const { day, activity } = route.query
+
+  if (typeof activity !== 'string' || day !== getSelectedDay.value?.id || !allActivityIds.value.includes(activity))
+    return
+
+  // Let the day change reset the scroll position before focusing the card.
+  const frame = requestAnimationFrame(() => {
+    if (scrollToActivity(activity))
+      void router.replace({ query: { ...route.query, activity: undefined } })
+  })
+
+  onCleanup(() => cancelAnimationFrame(frame))
+})
 
 function formatRelativeMinutes(diffMinutes: number): string {
   const abs = Math.max(0, Math.round(diffMinutes))
@@ -84,13 +100,15 @@ function scrollToActivity(activityId: string) {
   const el = document.getElementById(`activity-${activityId}`)
 
   if (!el)
-    return
+    return false
 
   el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   el.classList.add('highlight-pulse')
   setTimeout(() => {
     el.classList.remove('highlight-pulse')
   }, 1800)
+
+  return true
 }
 function toggleWhatsNextWidget() {
   if (showWhatsNextWidget.value) {

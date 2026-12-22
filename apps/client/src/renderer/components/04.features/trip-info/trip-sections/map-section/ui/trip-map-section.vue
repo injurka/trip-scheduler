@@ -36,10 +36,12 @@ interface TimelineActivity {
 
 const props = defineProps<Props>()
 
+const router = useRouter()
 const isMobile = useMediaQuery('(max-width: 768px)')
 const isSmallScreen = useMediaQuery('(max-width: 1200px)')
 const isLargeScreen = useMediaQuery('(min-width: 1920px)')
 const useRoadRoutes = useRoadRoutesPreference()
+const showActivityLabels = useStorage('trip-map:activity-labels', true)
 const showMetro = useStorage('trip-map:metro', true)
 const {
   rides,
@@ -56,7 +58,6 @@ const { isFullscreen: isNativeFullscreen, isSupported: isFullscreenSupported, to
 
 const isCustomFullscreen = ref(false)
 const mapController = shallowRef<ReturnType<typeof useGeolocationMap>>()
-
 const selectedDayId = ref('all')
 const selectedItemId = ref<string | null>(null)
 const isRoutingExpanded = ref(false)
@@ -67,8 +68,8 @@ const detailsPanelRef = ref<HTMLElement | null>(null)
 const detailsWidth = ref(480)
 const detailsHeight = ref<number>()
 const isDetailsResizing = ref(false)
+let previousView: { center: [number, number], zoom: number, bearing: number, pitch: number } | undefined
 
-const showRoutingSettings = computed(() => !isMobile.value || isRoutingExpanded.value)
 const isFullscreen = computed(() => isNativeFullscreen.value || isCustomFullscreen.value)
 const dayOptions = computed(() => {
   const options: Array<{ value: string, label: string, dayNumber: number | null }> = [{ value: 'all', label: 'Все дни', dayNumber: null }]
@@ -163,6 +164,10 @@ const selectedActivity = computed(() => {
 
   return day?.activities.find(a => a.id === geoSection.activityId) || null
 })
+const activityDayId = computed(() => selectedRide.value?.dayId
+  ?? props.days.find(day => day.activities.some(activity => activity.id === selectedActivity.value?.id))?.id)
+const isActivityDayOnly = computed(() => selectedDayId.value === activityDayId.value)
+const dayFilterLabel = computed(() => isActivityDayOnly.value ? 'Показать все дни' : 'Показать только день активности')
 const detailsPanelStyle = computed(() => {
   if (isLargeScreen.value)
     return { width: `${detailsWidth.value}px` }
@@ -196,7 +201,22 @@ const geolocationMapPoints = computed<MapPoint[]>(() => {
 
   const stations = visibleRides.value.flatMap(ride => ride.route.points)
 
-  return [...filteredPoints.value, ...routePoints, ...stations]
+  const points = [...filteredPoints.value, ...routePoints]
+
+  if (!showActivityLabels.value)
+    return [...points, ...stations]
+
+  const titles = new Map<string, string>()
+
+  for (const { section, activityTitle, dayId } of allGeoSections.value) {
+    if (selectedDayId.value !== 'all' && selectedDayId.value !== dayId)
+      continue
+
+    for (const point of [...section.points, ...section.routes.flatMap(route => route.points)])
+      titles.set(point.id, activityTitle.trim())
+  }
+
+  return [...points.map(point => ({ ...point, activityLabel: titles.get(point.id) })), ...stations]
 })
 const routingStatus = computed(() => {
   if (isRouting.value)
@@ -208,7 +228,7 @@ const routingStatus = computed(() => {
   return ''
 })
 
-watch([selectedDayId, showMetro], () => {
+watch(showMetro, () => {
   selectedItemId.value = null
 })
 // The catalog and the map load independently. Fit after both are ready,
@@ -223,6 +243,77 @@ watch([mapController, selectedDayId, () => visibleRides.value.length, () => pend
   }
 }, { flush: 'post' })
 
+function selectSidebarDay() {
+  previousView = undefined
+  selectedItemId.value = null
+}
+async function toggleActivityDay() {
+  const controller = mapController.value
+  const map = controller?.mapInstance.value
+  const day = activityDayId.value
+
+  if (!day || !map || !controller)
+    return
+
+  map.stop()
+
+  if (isActivityDayOnly.value) {
+    selectedDayId.value = 'all'
+
+    if (previousView)
+      map.easeTo({ ...previousView, duration: 400 })
+
+    previousView = undefined
+
+    return
+  }
+
+  previousView = {
+    center: map.getCenter().toArray(),
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+  }
+  selectedDayId.value = day
+  await nextTick()
+
+  const panel = detailsPanelRef.value
+
+  if (!panel || selectedDayId.value !== day)
+    return
+
+  controller.fitToContent(geolocationMapPoints.value, geolocationMapRoutes.value, {
+    padding: getDayPadding(map.getContainer(), panel),
+    maxZoom: 16,
+  })
+}
+
+function getDayPadding(container: HTMLElement, panel: HTMLElement) {
+  const { clientWidth, clientHeight } = container
+  const left = isSidebarVisible.value ? sidebarWidth.value + 36 : 32
+  const right = isLargeScreen.value ? panel.offsetWidth + 136 : 56
+  const bottom = isLargeScreen.value ? 32 : panel.offsetHeight + 84
+
+  return {
+    left,
+    right: Math.max(16, Math.min(right, clientWidth - left - 64)),
+    top: 48,
+    bottom: Math.max(16, Math.min(bottom, clientHeight - 112)),
+  }
+}
+
+async function openActivityDay() {
+  const day = activityDayId.value
+  const activity = selectedActivity.value?.id
+
+  if (!day)
+    return
+
+  if (isFullscreen.value)
+    await handleToggleFullscreen()
+
+  await router.push({ query: { day, view: 'plan', activity } })
+}
 function withRouteColor(point: MapPoint, route: MapRoute): MapPoint {
   return { ...point, style: { ...point.style, color: getRouteColor(route) } }
 }
@@ -383,6 +474,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 :icon="isMobile ? 'mdi:calendar-outline' : undefined"
                 :clearable="false"
                 size="sm"
+                @update:model-value="selectSidebarDay"
               >
                 <template #item="{ item }">
                   <div class="day-option-content">
@@ -394,7 +486,6 @@ function focusOnItem(item: MapPoint | MapRoute) {
                 </template>
               </KitSelectWithSearch>
               <KitBtn
-                v-if="isMobile"
                 :variant="isRoutingExpanded ? 'tonal' : 'text'"
                 :color="isRoutingExpanded ? 'primary' : 'secondary'"
                 size="sm"
@@ -415,15 +506,19 @@ function focusOnItem(item: MapPoint | MapRoute) {
               />
             </div>
             <div class="sidebar-routing">
-              <label v-if="showRoutingSettings" class="road-route-switch">
+              <label v-if="isRoutingExpanded" class="road-route-switch">
                 <span>По дорогам и тропам</span>
                 <KitSwitch v-model="useRoadRoutes" size="sm" />
               </label>
-              <label v-if="showRoutingSettings && hasMetro" class="road-route-switch metro-switch">
+              <label v-if="isRoutingExpanded" class="road-route-switch">
+                <span>Названия активностей</span>
+                <KitSwitch v-model="showActivityLabels" size="sm" />
+              </label>
+              <label v-if="isRoutingExpanded && hasMetro" class="road-route-switch metro-switch">
                 <span>Метро</span>
                 <KitSwitch v-model="showMetro" size="sm" />
               </label>
-              <div v-if="showMetro && hasMetro && (showRoutingSettings || pending.size || hasError || incomplete)" class="metro-status" role="status">
+              <div v-if="showMetro && hasMetro && (isRoutingExpanded || pending.size || hasError || incomplete)" class="metro-status" role="status">
                 <div v-if="pending.size" class="routing-note">
                   Загружаем станции…
                 </div>
@@ -440,7 +535,7 @@ function focusOnItem(item: MapPoint | MapRoute) {
                   Линии метро показаны схематично
                 </div>
               </div>
-              <div v-if="routingStatus && (showRoutingSettings || isRouting || !isOnline)" class="routing-note" role="status">
+              <div v-if="routingStatus && (isRoutingExpanded || isRouting || !isOnline)" class="routing-note" role="status">
                 <span>{{ routingStatus }}</span>
                 <span v-if="isRouting" class="routing-count">{{ completed }} / {{ total }}</span>
               </div>
@@ -525,6 +620,23 @@ function focusOnItem(item: MapPoint | MapRoute) {
             :style="detailsPanelStyle"
           >
             <div class="details-resizer" @mousedown.prevent="startDetailsResize" />
+            <div v-if="activityDayId" class="activity-day-actions">
+              <KitBtn
+                :icon="isActivityDayOnly ? 'mdi:calendar-check' : 'mdi:calendar-filter-outline'"
+                :color="isActivityDayOnly ? 'primary' : 'secondary'"
+                :aria-label="dayFilterLabel"
+                :title="dayFilterLabel"
+                :aria-pressed="isActivityDayOnly"
+                @click="toggleActivityDay"
+              />
+              <KitBtn
+                icon="mdi:calendar-arrow-right"
+                color="secondary"
+                aria-label="Открыть план дня"
+                title="Открыть план дня"
+                @click="openActivityDay"
+              />
+            </div>
             <TripMapDetailsItem
               :key="selectedActivity.id"
               :activity="selectedActivity"
@@ -874,7 +986,6 @@ function focusOnItem(item: MapPoint | MapRoute) {
   max-height: min(45%, 360px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-l);
   background: var(--bg-primary-color);
@@ -888,6 +999,37 @@ function focusOnItem(item: MapPoint | MapRoute) {
     max-width: none;
     max-height: calc(100% - 24px);
   }
+}
+
+.activity-day-actions {
+  display: flex;
+  gap: 8px;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+
+  > button {
+    box-sizing: border-box;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: var(--s-xl);
+
+    &:not([aria-pressed='true']) {
+      background-color: var(--bg-primary-color);
+      color: var(--fg-primary-color);
+    }
+  }
+}
+
+.details-panel.is-side-panel .activity-day-actions {
+  flex-direction: column;
+  bottom: auto;
+  top: 0;
+  left: auto;
+  right: calc(100% + 8px);
 }
 
 .details-resizer {

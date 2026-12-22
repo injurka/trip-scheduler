@@ -3,7 +3,7 @@ import type { Coordinate, GeolocationMapOptions, MapPoint, MapRoute, TransportMo
 import type { TileSourceId } from '~/shared/lib/map-styles-sources'
 import * as maplibregl from 'maplibre-gl'
 import { onUnmounted, readonly, ref, watch } from 'vue'
-import { useBaseMap } from '~/components/01.kit/kit-map'
+import { getAvailableFont, useBaseMap } from '~/components/01.kit/kit-map'
 import { useToast } from '~/shared/composables/use-toast'
 import { getMapStyle } from '~/shared/lib/map-styles-sources'
 import {
@@ -321,6 +321,7 @@ export function useGeolocationMap() {
         properties: {
           id: point.id,
           color: point.style?.color || POINT_TYPE_COLORS[point.type] || '#3498db',
+          activityLabel: point.activityLabel || '',
           station: point.stationRole ?? '',
           type: point.type,
         },
@@ -395,6 +396,27 @@ export function useGeolocationMap() {
     }
     else {
       map.addSource(STATIC_POINTS_SOURCE_ID, { type: 'geojson', data: points })
+      map.addLayer({
+        id: 'static-activity-labels',
+        type: 'symbol',
+        source: STATIC_POINTS_SOURCE_ID,
+        filter: ['!=', ['get', 'activityLabel'], ''],
+        layout: {
+          'text-field': ['get', 'activityLabel'],
+          'text-font': getAvailableFont(map),
+          'text-size': ['interpolate', ['linear'], ['zoom'], 5, 11, 13, 13, 17, 15],
+          'text-padding': ['step', ['zoom'], 24, 10, 12, 14, 5],
+          'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 1.25,
+          'text-justify': 'auto',
+          'text-max-width': 12,
+        },
+        paint: {
+          'text-color': '#17263b',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 2,
+        },
+      })
       map.addLayer({
         id: STATIC_POINTS_LAYER_ID,
         type: 'circle',
@@ -1159,8 +1181,11 @@ export function useGeolocationMap() {
     return true
   }
 
-  function flyToSingleCoordinate(map: MapLibreMap, bounds: CoordinateBounds, options?: { maxZoom?: number, duration?: number }): boolean {
+  function flyToSingleCoordinate(map: MapLibreMap, bounds: CoordinateBounds, options?: Parameters<typeof getMapFitOptions>[0]): boolean {
+    const { left, right, top, bottom } = getBoundsPadding(options?.padding)
+
     map.flyTo({
+      offset: [(left - right) / 2, (top - bottom) / 2],
       center: [bounds.minLng, bounds.minLat],
       zoom: Math.min(options?.maxZoom ?? 13.5, 13.5),
       duration: options?.duration !== undefined ? options.duration : 400,

@@ -5,14 +5,14 @@ import { resolveApiUrl } from '~/shared/lib/url'
 import { createMarkerElement } from '~/shared/services/geo'
 import { useBaseMap } from './use-base-map'
 
-function getAvailableFont(map: maplibregl.Map): string[] {
+export function getAvailableFont(map: maplibregl.Map): string[] {
   const layers = map.getStyle()?.layers || []
 
   for (const layer of layers) {
     if (layer.type === 'symbol' && layer.layout && 'text-font' in layer.layout) {
       const font = (layer.layout as Record<string, unknown>)['text-font']
 
-      if (Array.isArray(font) && font.length) {
+      if (Array.isArray(font) && font.length && font.every(item => typeof item === 'string')) {
         return font
       }
     }

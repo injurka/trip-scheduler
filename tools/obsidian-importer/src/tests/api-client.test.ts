@@ -127,3 +127,12 @@ describe('trip creation during a gateway outage', () => {
     expect(calls).toBe(2)
   })
 })
+
+it('reports a missing target trip without assuming a missing API route', async () => {
+  const api = new ApiClient('http://api.test', {
+    fetch: async () => jsonResponse({ error: 'Not Found' }, 404),
+  })
+  await expect(api.getTripById('trip-1')).rejects.toThrow('Путешествие trip-1 не найдено или недоступно')
+  await expect(api.getTripDetails('trip-1')).rejects.toThrow('--trip-id')
+  await expect(api.getTrips()).rejects.toThrow('Сервер не нашёл маршрут GET /trips')
+})

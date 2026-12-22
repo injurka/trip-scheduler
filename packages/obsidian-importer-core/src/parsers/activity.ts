@@ -2,13 +2,41 @@ import type { ActivityPayload } from '../types'
 import { stableId } from '../lib/stable-id'
 import { extractTransportBlocks } from './transport'
 
-export function inferActivityTag(title: string, content: string): ActivityPayload['tag'] {
-  const text = `${title} ${content}`.toLowerCase()
+// Keep URLs, gallery data and map labels out of the lexical classifier.
+function narrativeText(content: string): string {
+  return content
+    .replace(/^\s*\x60{3}gallery\s*$[\s\S]*?^\s*\x60{3}\s*$/gm, '')
+    .replace(/^.*(?:_Маршрут на карте|_Ссылка на локацию_|_Хайкинг-трек_).*$/gim, '')
+    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>|https?:\/\/\S+/gi, '')
+}
 
-  if (/перелет|аэропорт|авиа|вылет|прилет|klia|рейс|поезд|метро|mrt|thsr|tra|трансфер|экспресс|такси|grab|uber|автобус|паром|шаттл|канатная дорога|gondola|поездка|дорог/.test(text)) {
+export function explicitActivityTag(title: string): ActivityPayload['tag'] | undefined {
+  const action = title.replace(/^[^\p{L}\d]+/u, '')
+  if (/^(?:пешком|прогулка|пеший переход|хайкинг)(?:\s|$)/i.test(action))
+    return 'walk'
+  if (/^(?:поезд|метро|автобус|трамвай|синкансэн|фуникулёр|круиз|канатная дорога|перел[её]т|прил[её]т|трансфер)(?:\s|$)/i.test(action))
+    return 'transport'
+  if (/^(?:завтрак|обед|ужин|кофе)(?:\s|$)/i.test(action) && !/\sи\s/i.test(action))
+    return 'food'
+}
+
+export function inferActivityTag(title: string, content: string): ActivityPayload['tag'] {
+  const action = explicitActivityTag(title)
+  if (action)
+    return action
+  const heading = classifyText(title.toLowerCase())
+  if (heading !== 'activity')
+    return heading
+  if (/_Маршрут на карте \(пешком\)_|_Хайкинг-трек_/.test(content) && !/travelmode=(?:transit|driving|bicycling)/i.test(content))
+    return 'walk'
+  return classifyText(narrativeText(content).toLowerCase())
+}
+
+function classifyText(text: string): ActivityPayload['tag'] {
+  if (/перел[её]т|аэропорт|авиа|вылет|прил[её]т|klia|рейс|поезд|метро|mrt|thsr|\btra\b|трансфер|экспресс|такси|grab|uber|автобус|паром|шаттл|канатная дорога|gondola|поездка|дорог/.test(text)) {
     return 'transport'
   }
-  if (/завтрак|обед|ужин|стритфуд|еда|кулинар|лапша|рис|наси лемак|дамплинг|сяолонгбао|кофе|чай|дегустация|ресторан|кафе|бистро|рынок|на ночном рынке|ночной рынок|бар|коктейль|пиво|мороженое/.test(text)) {
+  if (/завтрак|обед|ужин|стритфуд|еда|кулинар|лапша|(?:^|\s)рис(?:\s|$)|наси лемак|дамплинг|сяолонгбао|кофе|чай|дегустация|ресторан|кафе|бистро|рынок|на ночном рынке|ночной рынок|(?:^|\s)бар(?:\s|$)|коктейль|пиво|мороженое/.test(text)) {
     return 'food'
   }
   if (/прогулка|хайкинг|пешком|подъем|треккинг|набережная|аллея|переход|тропа|велопрогулка|велосипед/.test(text)) {

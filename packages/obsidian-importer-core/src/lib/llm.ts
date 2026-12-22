@@ -1,7 +1,7 @@
 import type { ActivityPayload } from '../types'
 import { process } from '#platform'
 import { getConfig } from '../config/loader'
-import { dedentText } from '../parsers/activity'
+import { dedentText, explicitActivityTag } from '../parsers/activity'
 import { stableId } from './stable-id'
 
 const ACTIVITY_TAGS = ['transport', 'walk', 'food', 'attraction', 'relax', 'activity'] as const
@@ -35,7 +35,9 @@ export function mergeLlmActivitiesWithRawMarkdown(
     if (matchedLlm) {
       merged.push({
         ...raw,
-        tag: matchedLlm.tag || raw.tag,
+        tag: raw.sections?.some(section => section.type === 'metro' || section.type === 'bus')
+          ? 'transport'
+          : explicitActivityTag(raw.title) || matchedLlm.tag || raw.tag,
         sections: raw.sections && raw.sections.length > 0 ? raw.sections : matchedLlm.sections,
       })
     }

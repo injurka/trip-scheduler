@@ -14,6 +14,7 @@ export interface MarkerStyle {
 }
 
 export interface MapPoint {
+  activityLabel?: string
   id: string
   coordinates: Coordinate
   type: PointType

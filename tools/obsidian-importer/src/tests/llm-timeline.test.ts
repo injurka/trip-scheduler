@@ -17,3 +17,19 @@ it('retains LLM generation when a note has no explicit timeline', () => {
   const generated = [{ title: 'Walk', startTime: '10:00', endTime: '11:00', tag: 'walk' as const }]
   expect(mergeLlmActivitiesWithRawMarkdown(generated, [])).toEqual(generated)
 })
+
+it('keeps walks, meals and rail separate even with nearby food and travelmode URLs', () => {
+  const raw = parseActivitiesFromMarkdown([
+    '* **10:00 - 10:15** — К причалу:',
+    '    * _Маршрут на карте (пешком)_: [Google Maps: A → B](https://www.google.com/maps/dir/35,139/35.1,139/?travelmode=walking)',
+    '* **10:15 - 10:30** — Пешком к рынку:',
+    '    * Пройди мимо кафе к метро.',
+    '* **10:30 - 11:10** — Обед у метро:',
+    '    * После еды проверь расписание.',
+    '* **11:10 - 12:00** — Поезд TRA до вокзала:',
+    '    * Возьми кофе с собой.',
+  ].join('\n'))
+  expect(raw.map(a => a.tag)).toEqual(['walk', 'walk', 'food', 'transport'])
+  const generated = raw.map(a => ({ ...a, tag: 'food' as const }))
+  expect(mergeLlmActivitiesWithRawMarkdown(generated, raw).slice(1).map(a => a.tag)).toEqual(['walk', 'food', 'transport'])
+})

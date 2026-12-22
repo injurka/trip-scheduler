@@ -134,8 +134,12 @@ export class ApiClient {
             }
             throw new ApiHttpError(`HTTP 404 · ${endpoint} — шлюз не нашёл маршрут API. Проверьте API_URL и доступность сервера.`, 404)
           }
-          if (response.status === 404 && (text.trim() === 'Not Found' || (isRecord(data) && data.error === 'Not Found')))
+          if (response.status === 404 && (text.trim() === 'Not Found' || (isRecord(data) && data.error === 'Not Found'))) {
+            const trip = method === 'GET' && path.match(/^\/trips\/([^/?]+)(?:\/details)?$/)
+            if (trip)
+              throw new ApiHttpError(`Путешествие ${trip[1]} не найдено или недоступно (HTTP 404). Проверьте --trip-id, аккаунт и адрес API.`, 404)
             throw new ApiHttpError(`Сервер не нашёл маршрут ${method} ${path.split('?')[0]} (HTTP 404).`, 404)
+          }
           const issues: ValidationIssue[] = isRecord(data) && Array.isArray(data.issues)
             ? data.issues.filter((issue): issue is ValidationIssue => isRecord(issue) && (issue.message === undefined || typeof issue.message === 'string') && (issue.code === undefined || typeof issue.code === 'string') && (issue.path === undefined || (Array.isArray(issue.path) && issue.path.every(part => typeof part === 'string' || typeof part === 'number'))))
             : []
