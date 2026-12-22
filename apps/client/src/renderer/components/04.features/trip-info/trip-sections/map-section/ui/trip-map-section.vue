@@ -123,7 +123,7 @@ const timelineActivities = computed<TimelineActivity[]>(() => props.days.flatMap
         ...section.points.map(point => ({ item: point, type: 'point' as const })),
         ...section.routes.flatMap(route => [
           { item: { ...route, color: getRouteColor(route) }, type: 'route' as const },
-          ...route.points.map(point => ({ item: withRouteColor(point, route), type: 'point' as const })),
+          ...route.points.filter(point => point.type !== 'connect').map(point => ({ item: withRouteColor(point, route), type: 'point' as const })),
         ]),
       ])
 
@@ -195,9 +195,10 @@ const mapCenter = computed((): [number, number] => {
 
   return [37.6176, 55.7558] // Moscow
 })
+
 const geolocationMapPoints = computed<MapPoint[]>(() => {
   const routePoints = filteredRoutes.value.flatMap(route =>
-    route.points.map(point => withRouteColor(point, route)))
+    route.points.filter(point => point.type !== 'connect').map(point => withRouteColor(point, route)))
 
   const stations = visibleRides.value.flatMap(ride => ride.route.points)
 
@@ -212,8 +213,13 @@ const geolocationMapPoints = computed<MapPoint[]>(() => {
     if (selectedDayId.value !== 'all' && selectedDayId.value !== dayId)
       continue
 
-    for (const point of [...section.points, ...section.routes.flatMap(route => route.points)])
+    for (const point of section.points)
       titles.set(point.id, activityTitle.trim())
+
+    for (const route of section.routes) {
+      for (const point of route.points)
+        titles.set(point.id, stationLabel(route, point) || activityTitle.trim())
+    }
   }
 
   return [...points.map(point => ({ ...point, activityLabel: titles.get(point.id) })), ...stations]
@@ -314,6 +320,11 @@ async function openActivityDay() {
 
   await router.push({ query: { day, view: 'plan', activity } })
 }
+function stationLabel(route: MapRoute, point: MapPoint) {
+  if (route.transportMode === 'transit' || route.transportMode === 'cable')
+    return point.address !== route.title ? point.address : undefined
+}
+
 function withRouteColor(point: MapPoint, route: MapRoute): MapPoint {
   return { ...point, style: { ...point.style, color: getRouteColor(route) } }
 }

@@ -326,6 +326,66 @@ describe('enricher: gpx tracks', () => {
     expect(res.sections?.some(s => s.type === 'geolocation')).toBe(false)
   })
 
+  it.each(['cable', 'ropeway', 'funicular'])('normalizes %s and keeps explicit two-station geometry', (type) => {
+    const xml = `<gpx><trk><type>${type}</type><trkseg><trkpt lat="5" lon="100"/><trkpt lat="5.01" lon="100.01"/></trkseg></trk></gpx>`
+    expect(parseGpxContent(xml)?.transit).toEqual({ transportMode: 'cable', color: '#C2410C', isDirect: false })
+    expect(parseGpxContent(xml.replace('</type>', ':schematic</type>'))?.transit?.isDirect).toBe(true)
+  })
+
+  it('keeps walks, rail and schematic transfers in source order without routing trains on roads', async () => {
+    const { dir } = makeGpxFile('walk.gpx')
+    for (const type of ['train', 'ropeway:schematic']) {
+      writeFileSync(join(dir, `${type.split(':')[0]}.gpx`), SAMPLE_GPX.replace('<trkseg>', `<type>${type}</type><trkseg>`))
+    }
+    const text = [
+      '_Маршрут на карте (пешком)_: [Google Maps: A → B](https://www.google.com/maps/dir/23.91,121.5/23.922278,121.507955/?travelmode=walking)',
+      '_GPX-трек_: [[train.gpx|Поезд]]',
+      '_Маршрут на карте (пешком)_: [Google Maps: C → D](https://www.google.com/maps/dir/23.922673,121.508426/23.93,121.51/?travelmode=walking)',
+      '_GPX-трек_: [[ropeway.gpx|Канатная дорога]]',
+    ].join('\n')
+    const result = await enrichActivityWithMediaAndLocation({
+      startTime: '09:00',
+      endTime: '10:00',
+      title: 'Переезд',
+      tag: 'transport',
+      sections: [{ id: 'desc', type: 'description', text }],
+    }, new Map(), null, null, new Map(), new Map(), { geocode: false, gpxIndex: buildGpxIndex(dir) })
+    const map = result.sections?.find(section => section.type === 'geolocation')
+    assert(map)
+    expect(map.routes.map(r => r.transportMode)).toEqual(['foot', 'transit', 'foot', 'cable'])
+    expect(map.routes[1].geometry).toHaveLength(3)
+    expect(map.routes[1].distance).toBeGreaterThan(0)
+    expect(map.routes[3].isDirect).toBe(true)
+    expect(map.routes[3].distance).toBeUndefined()
+    expect(map.routes[1].color).not.toBe(map.routes[3].color)
+    expect(parseGpxContent(SAMPLE_GPX.replace('<ele>', '<type>train</type><ele>'))?.transit).toBeUndefined()
+  })
+
+  it('distinguishes repeated visits on a loop and the same route on different days', async () => {
+    const route = async (dayDate: string) => {
+      const result = await enrichActivityWithMediaAndLocation({
+        startTime: '09:00',
+        endTime: '10:00',
+        title: 'Пешком',
+        tag: 'walk',
+        sections: [{
+          id: 'desc',
+          type: 'description',
+          text: '_Маршрут на карте (пешком)_: [Google Maps: A → B → A](https://www.google.com/maps/dir/35.1,135.2/35.2,135.3/35.1,135.2/?travelmode=walking)',
+        }],
+      }, new Map(), null, null, new Map(), new Map(), { geocode: false, dayDate })
+      const section = result.sections?.find(s => s.type === 'geolocation')
+      assert(section)
+      return section.routes[0]
+    }
+    const first = await route('2027-10-01')
+    expect(new Set(first.points.map(p => p.id)).size).toBe(3)
+    expect(await route('2027-10-01')).toEqual(first)
+    const second = await route('2027-10-02')
+    expect(second.id).not.toBe(first.id)
+    expect(second.points[0].id).not.toBe(first.points[0].id)
+  })
+
   it('parses gpx files from disk', () => {
     const { filePath } = makeGpxFile('chinan.gpx')
     const track = parseGpxFile(filePath)

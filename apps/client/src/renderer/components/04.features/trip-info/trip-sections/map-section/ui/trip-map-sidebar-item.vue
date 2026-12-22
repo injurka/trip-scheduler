@@ -9,6 +9,7 @@ interface Props {
   active?: boolean
 }
 const props = defineProps<Props>()
+const isCable = computed(() => 'transportMode' in props.item && props.item.transportMode === 'cable')
 
 const itemIcon = computed(() => {
   if (props.type === 'point') {
@@ -28,6 +29,9 @@ const itemIcon = computed(() => {
 
   if ('isMetro' in props.item && props.item.isMetro)
     return 'mdi:subway-variant'
+
+  if (isCable.value)
+    return 'mdi:gondola'
 
   if ('isDirect' in props.item && props.item.isDirect)
     return 'mdi:vector-line'
@@ -57,6 +61,9 @@ const itemSubtitle = computed(() => {
 
   if ('isMetro' in props.item && props.item.isMetro)
     return 'Метро'
+
+  if (isCable.value)
+    return 'Канатный транспорт'
 
   if ('points' in props.item && props.item.points)
     return `${props.item.points.length} тчк.`

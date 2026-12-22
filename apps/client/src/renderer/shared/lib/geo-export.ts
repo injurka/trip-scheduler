@@ -28,7 +28,7 @@ export function exportRouteToGpx(route: MapRoute): void {
   const gpxData = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Trip Scheduler" xmlns="http://www.topografix.com/GPX/1/1">
   <trk>
-    <name>${title}</name>
+    <name>${title}</name>${route.transportMode === 'cable' ? `\n    <type>cable${route.isDirect ? ':schematic' : ''}</type>` : ''}
     <trkseg>
 ${trkpts}
     </trkseg>

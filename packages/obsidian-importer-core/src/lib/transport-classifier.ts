@@ -38,7 +38,7 @@ interface TransportRule {
 const TRANSPORT_RULES: TransportRule[] = [
   { pattern: (t, s) => /паром|ferry|⛴|корабл|судно/i.test(t) || /паром|ferry|⛴/i.test(s), type: 'other', icon: 'mdi:ferry', kind: 'ferry' },
   { pattern: t => /катер|лодк|boat|⛵|парусник/i.test(t), type: 'other', icon: 'mdi:sail-boat', kind: 'boat' },
-  { pattern: t => /канатн|фуникул|подъ[её]мник|cable.?car|ropeway|gondola|🚠|🚡/i.test(t), type: 'other', icon: 'mdi:gondola', kind: 'cablecar' },
+  { pattern: t => /канатн|фуникул|наклонн[а-я]+ лифт|подъ[её]мник|cable.?car|funicular|ropeway|gondola|🚠|🚡/i.test(t), type: 'other', icon: 'mdi:gondola', kind: 'cablecar' },
   { pattern: t => /электробайк|электровелосипед|велосипед|самокат|bicycle|e-?bike|🚲|🛴/i.test(t), type: 'other', icon: 'mdi:bike', kind: 'bike' },
   { pattern: t => /пешк|пеший|пешком|🚶/i.test(t), type: 'other', icon: 'mdi:walk', kind: 'pedestrian' },
   { pattern: t => /автобус|bus|🚌/i.test(t), type: 'car', icon: 'mdi:bus', kind: 'bus' },

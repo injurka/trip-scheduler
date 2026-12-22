@@ -27,7 +27,7 @@ export interface MapPoint {
   externalUrl?: string | null
 }
 
-export type TransportMode = 'foot' | 'bike' | 'car' | 'transit'
+export type TransportMode = 'foot' | 'bike' | 'car' | 'transit' | 'cable'
 
 export interface MapRoute {
   id: string

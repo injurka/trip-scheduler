@@ -38,6 +38,7 @@ const transportModes: Array<{ mode: TransportMode, icon: string, label: string }
   { mode: 'bike', icon: 'mdi:bicycle', label: 'Велосипед' },
   { mode: 'car', icon: 'mdi:car', label: 'Авто' },
   { mode: 'transit', icon: 'mdi:bus', label: 'Общественный транспорт' },
+  { mode: 'cable', icon: 'mdi:gondola', label: 'Канатный транспорт' },
 ]
 
 function toggleRoute(routeId: string) {
@@ -74,16 +75,7 @@ function formatDuration(duration?: number): string {
 }
 
 function getTransportIcon(mode?: TransportMode): string {
-  if (mode === 'transit')
-    return 'mdi:bus'
-
-  if (mode === 'car')
-    return 'mdi:car'
-
-  if (mode === 'bike')
-    return 'mdi:bicycle'
-
-  return 'mdi:walk'
+  return transportModes.find(item => item.mode === mode)?.icon ?? 'mdi:walk'
 }
 
 function handleTransportChange(route: MapRoute, mode: TransportMode) {
@@ -159,6 +151,8 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
                 <button
                   type="button"
                   class="transport-btn"
+                  :aria-label="tm.label"
+                  :aria-pressed="(route.transportMode || 'foot') === tm.mode"
                   :class="{ 'is-active': (route.transportMode || 'foot') === tm.mode }"
                   @click="handleTransportChange(route, tm.mode)"
                 >
@@ -169,7 +163,7 @@ function getDecoratedRoutePoints(route: MapRoute): MapPoint[] {
 
             <div class="route-metrics">
               <a
-                v-if="route.transportMode === 'transit' && route.points.find(p => p.externalUrl)?.externalUrl"
+                v-if="(route.transportMode === 'transit' || route.transportMode === 'cable') && route.points.find(p => p.externalUrl)?.externalUrl"
                 class="route-map-link"
                 :href="route.points.find(p => p.externalUrl)?.externalUrl || undefined"
                 target="_blank"

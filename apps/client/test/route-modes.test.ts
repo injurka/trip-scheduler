@@ -66,6 +66,26 @@ describe('route mode changes', () => {
     expect(reloaded.routes.value[0].duration).toBe(600)
   })
 
+  it('connects cable stations locally and preserves an imported track on reload', async () => {
+    const request = mock(async () => response(999))
+    globalThis.fetch = Object.assign(request, { preconnect: originalFetch.preconnect })
+    const state = useGeolocationRoutes(ref(undefined))
+    await state.setInitialRoutes([{
+      id: 'a',
+      title: 'Lift',
+      transportMode: 'cable',
+      points,
+      isVisible: true,
+    }])
+    const first = state.routes.value[0]!
+    expect(first.geometry).toEqual(points.map(p => p.coordinates))
+    expect([first.isDirect, first.distance, first.duration]).toEqual([true, 0, 0])
+    await state.setInitialRoutes([{ ...state.routes.value[0]!, isDirect: false, geometry: [points[0]!.coordinates, [121.54, 25.11], points[1]!.coordinates] }])
+    expect(state.routes.value[0]!.geometry).toHaveLength(3)
+    expect(state.routes.value[0]!.isDirect).toBe(false)
+    expect(request).not.toHaveBeenCalled()
+  })
+
   it('does not calculate transit with a cycling or walking provider', async () => {
     const fetchMock = mock(async () => response(999))
     globalThis.fetch = Object.assign(fetchMock, { preconnect: originalFetch.preconnect })

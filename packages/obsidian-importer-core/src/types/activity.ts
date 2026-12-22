@@ -42,7 +42,9 @@ export interface GeolocationRoute {
   id: string
   title: string
   points: GeolocationPoint[]
-  transportMode: 'foot' | 'bike' | 'car' | 'transit'
+  transportMode: 'foot' | 'bike' | 'car' | 'transit' | 'cable'
+  color?: string
+  isDirect?: boolean
   geometry?: [number, number][]
   distance?: number
   duration?: number

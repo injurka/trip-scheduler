@@ -52,6 +52,31 @@ afterEach(() => {
   setForcedOffline(false)
 })
 
+test('cable tracks keep straight confirmed lines distinct from diagrams without road requests', async () => {
+  const request = mock(async () => Response.error())
+  globalThis.fetch = Object.assign(request, { preconnect: originalFetch.preconnect })
+  const cable: MapRoute = {
+    ...route,
+    color: '#B45309',
+    transportMode: 'cable',
+    geometry: route.points.map(p => p.coordinates),
+    isDirect: false,
+  }
+  const days = [geo([cable, { ...cable, id: 'back', isDirect: true }])]
+  const groups = await prepareMapGroups(
+    days,
+    [],
+    [],
+    options,
+  )
+  expect(groups[0]!.routes.map(r => r.isDirect)).toEqual([false, true])
+  expect(request).not.toHaveBeenCalled()
+  const kmz = unzipSync(buildKmz(trip, groups, 'earth'))
+  const text = strFromU8(kmz['doc.kml']!)
+  expect(text).toContain('Канатный транспорт')
+  expect(text).toContain('ff0c41c2')
+})
+
 test('both KMZ files use calculated roads once per unique path, preserve GPX and never reroute transit', async () => {
   const request = mock(async () => Response.json({
     code: 'Ok',
@@ -143,7 +168,9 @@ test('offline export keeps metro stations and colors, resolves IATA locally and 
 
 test('offline fallback is labelled, malformed paths are reported and cancellation prevents export', async () => {
   setForcedOffline(true)
-  const days = [geo([route, { ...route, id: 'broken', points: [], geometry: [[181, 3], [0, 0]] }])]
+  // Use a path not already stored by the online export test.
+  const uncached = { ...route, points: [...route.points].reverse() }
+  const days = [geo([uncached, { ...route, id: 'broken', points: [], geometry: [[181, 3], [0, 0]] }])]
   const groups = await prepareMapGroups(
     days,
     [],

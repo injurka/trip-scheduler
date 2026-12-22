@@ -38,7 +38,7 @@ function isTransitModeRejected(error: unknown): boolean {
 function hasTransitRoute(sections: ActivityPayload['sections']): boolean {
   return (sections ?? []).some(section =>
     section.type === 'geolocation'
-    && section.routes.some(route => route?.transportMode === 'transit'),
+    && section.routes.some(route => route?.transportMode === 'transit' || route?.transportMode === 'cable'),
   )
 }
 

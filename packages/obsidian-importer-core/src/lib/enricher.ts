@@ -238,6 +238,7 @@ export function getCalloutMetadata(type: string, rawTitle?: string): { title: st
 }
 
 interface GeolocationSectionParams {
+  dayDate?: string
   act: ActivityPayload
   description: string
   locations: ExtractedLocation[]
@@ -312,6 +313,8 @@ function locationIdentityKeys(loc: ExtractedLocation, cityVariants: string[]): s
 
 async function buildGeolocationSection(params: GeolocationSectionParams): Promise<ActivitySectionGeolocation | null> {
   const { act, description, locations, gpxReferences, geoCache, shouldGeocode, locationContext, cities = [], cityAliases, multiCity = false, gpxIndex, notify } = params
+  // The trip map selects by ID across all days, including repeated commutes.
+  const mapKey = params.dayDate ? [params.dayDate, act.startTime] : [act.startTime]
   if (locations.length === 0 && gpxReferences.length === 0)
     return null
 
@@ -422,7 +425,7 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
       }
       const pts = routeGroups.get(routeName)!
       pts.push({
-        id: stableId('activity-map-point', act.startTime, routeName, coordinates.join(',')),
+        id: stableId('activity-map-point', ...mapKey, routeName, pts.length, coordinates.join(',')),
         coordinates,
         type: loc.pointType || 'via',
         address: loc.pointType === 'connect' ? undefined : (displayName || undefined),
@@ -443,7 +446,7 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
         const pts = routeGroups.get(routeName)!
         const pointType: GeolocationPoint['type'] = ptIndex === 1 ? 'start' : 'via'
         pts.push({
-          id: stableId('activity-map-point', act.startTime, routeName, ptIndex, coordinates.join(',')),
+          id: stableId('activity-map-point', ...mapKey, routeName, ptIndex, coordinates.join(',')),
           coordinates,
           type: pointType,
           address: routeName,
@@ -458,7 +461,7 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
         if (duplicatePoint)
           continue
         mapPoints.push({
-          id: stableId('activity-map-point', act.startTime, displayName || loc.name, coordinates.join(',')),
+          id: stableId('activity-map-point', ...mapKey, displayName || loc.name, coordinates.join(',')),
           coordinates,
           type: 'poi',
           address: displayName || loc.name,
@@ -492,11 +495,14 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
         }
       })
       const isBike = /вело|bike/i.test(routeName) || pts.some(p => p.isBike)
+      const url = pts.find(p => p.externalUrl)?.externalUrl ?? ''
+      const transportMode = extractLabeledRouteMode(description, url) || extractRouteTransportMode(url) || (isBike ? 'bike' : 'foot')
       routes.push({
-        id: stableId('activity-route', act.startTime, routeName),
+        id: stableId('activity-route', ...mapKey, routeName),
         title: routeName,
         points: orderedPts,
-        transportMode: extractLabeledRouteMode(description, pts.find(p => p.externalUrl)?.externalUrl || '') || extractRouteTransportMode(pts.find(p => p.externalUrl)?.externalUrl || undefined) || (isBike ? 'bike' : 'foot'),
+        transportMode,
+        ...(transportMode === 'cable' ? { geometry: orderedPts.map(p => p.coordinates), isDirect: true } : {}),
         isVisible: true,
         isFetching: false,
       })
@@ -514,6 +520,8 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
     }
   }
 
+  // A transfer can sit between two walking links in the same activity.
+  const positions = new Map(routes.map(route => [route.id, description.indexOf(route.points[0]?.externalUrl || '')]))
   // Build route objects for attached GPX tracks (full geometry, no geocoding)
   for (const ref of gpxReferences) {
     const filePath = gpxIndex ? resolveGpxFile(ref.fileName, gpxIndex) : null
@@ -529,25 +537,27 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
     const title = ref.label || track.name || ref.fileName.replace(/\.gpx$/i, '')
     for (const landmark of track.landmarks) {
       mapPoints.push({
-        id: stableId('activity-map-point', act.startTime, ref.fileName, 'landmark', landmark.name, landmark.coordinates.join(',')),
+        id: stableId('activity-map-point', ...mapKey, ref.fileName, 'landmark', landmark.name, landmark.coordinates.join(',')),
         coordinates: landmark.coordinates,
         type: 'poi',
         address: landmark.name,
       })
     }
+    const id = stableId('activity-route', ...mapKey, 'gpx', ref.fileName)
+    positions.set(id, description.indexOf(ref.rawText))
     routes.push({
-      id: stableId('activity-route', act.startTime, 'gpx', ref.fileName),
+      id,
       title,
       points: track.checkpoints.map((point, index) => ({
         id: point.type === 'via' || point.type === 'connect'
-          ? stableId('activity-map-point', act.startTime, ref.fileName, point.type, index, point.name, point.coordinates.join(','))
-          : stableId('activity-map-point', act.startTime, ref.fileName, point.type),
+          ? stableId('activity-map-point', ...mapKey, ref.fileName, point.type, index, point.name, point.coordinates.join(','))
+          : stableId('activity-map-point', ...mapKey, ref.fileName, point.type),
         coordinates: point.coordinates,
         type: point.type,
         address: point.name,
       })),
-      transportMode: ref.isBike ? 'bike' : 'foot',
-      distance: Math.round(track.distance),
+      ...(track.transit ?? { transportMode: ref.isBike ? 'bike' : 'foot' }),
+      ...(!track.transit?.isDirect ? { distance: Math.round(track.distance) } : {}),
       ...(track.duration !== undefined ? { duration: track.duration } : {}),
       geometry: track.coordinates,
       isVisible: true,
@@ -555,7 +565,14 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
     })
   }
 
-  return makeMapSection(act, mapPoints, routes)
+  if (gpxReferences.length)
+    routes.sort((a, b) => (positions.get(a.id) ?? 0) - (positions.get(b.id) ?? 0))
+
+  // The Obsidian map embed often repeats the upper station of a cable ride.
+  const cableStops = routes.filter(r => r.transportMode === 'cable').flatMap(r => r.points)
+  const places = mapPoints.filter(p => p.address !== 'Локация на карте' || p.comment
+    || !cableStops.some(stop => stop.coordinates[0] === p.coordinates[0] && stop.coordinates[1] === p.coordinates[1]))
+  return makeMapSection(act, places, routes)
 }
 
 export function makeMapSection(
@@ -808,6 +825,7 @@ export async function enrichActivityWithMediaAndLocation(
 
   // 4. Process Locations -> Geolocation Section ("Локация")
   const geoSection = await buildGeolocationSection({
+    dayDate: options.dayDate,
     act,
     description: accumulatedDescription,
     locations: extractedLocations,

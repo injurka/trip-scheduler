@@ -11,7 +11,17 @@ export interface GpxReference {
   rawText: string
 }
 
+const transitColors = {
+  train: '#1D4ED8',
+  subway: '#7C3AED',
+  tram: '#BE185D',
+  cable: '#C2410C',
+  ferry: '#037C92',
+  bus: '#92400E',
+}
+
 export interface ParsedGpxTrack {
+  transit?: { transportMode: 'transit' | 'cable', color: string, isDirect: boolean }
   name: string | null
   /** [lon, lat] */
   coordinates: Array<[number, number]>
@@ -261,7 +271,20 @@ export function parseGpxContent(content: string): ParsedGpxTrack | null {
       duration = seconds
   }
 
-  return { name, coordinates: points, distance, duration, ...buildCheckpoints(coordinates, landmarks) }
+  // Read only the track header. A station's <type> does not describe the journey.
+  const header = content.match(/<(?:trk|rte)\b[^>]*>([\s\S]*?)(?=<(?:trkseg|trkpt|rtept|extensions)\b)/i)?.[1]
+  const kind = header?.match(/<type>\s*([a-z]+)(:schematic)?\s*<\/type>/i)
+  const rawMode = kind?.[1].toLowerCase()
+  const mode = rawMode === 'funicular' || rawMode === 'ropeway' ? 'cable' : rawMode
+  const color = mode && Object.hasOwn(transitColors, mode) ? transitColors[mode as keyof typeof transitColors] : undefined
+  return {
+    name,
+    coordinates: points,
+    distance,
+    duration,
+    ...buildCheckpoints(coordinates, landmarks),
+    ...(color ? { transit: { transportMode: mode === 'cable' ? 'cable' : 'transit', color, isDirect: Boolean(kind?.[2]) } } : {}),
+  }
 }
 
 export function parseGpxFile(filePath: string): ParsedGpxTrack | null {

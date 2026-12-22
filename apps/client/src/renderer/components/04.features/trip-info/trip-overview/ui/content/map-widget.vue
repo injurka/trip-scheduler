@@ -7,6 +7,7 @@ import { Icon } from '@iconify/vue'
 import { useFullscreen } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { isValidCoordinate } from '~/shared/services/geo'
 
@@ -65,6 +66,8 @@ async function initMapData() {
     })
 
     props.routes.forEach((r) => {
+      const color = r.transportMode === 'cable' ? getRouteColor(r) : r.color
+
       if (r.isVisible !== false) {
         routes.push({
           id: r.id,
@@ -83,7 +86,7 @@ async function initMapData() {
               coordinates: [lon, lat],
             }
           }),
-          color: r.color || '#4A90E2',
+          color: color || '#4A90E2',
           transportMode: r.transportMode,
           distance: r.distance,
           duration: r.duration,
@@ -109,7 +112,7 @@ async function initMapData() {
                 id: rp.id,
                 coordinates: [lon, lat],
                 type: rp.type || 'via',
-                style: rp.style?.color ? rp.style : { ...rp.style, color: r.color },
+                style: rp.style?.color ? rp.style : { ...rp.style, color },
                 comment: rp.comment,
                 address: rp.address,
               })

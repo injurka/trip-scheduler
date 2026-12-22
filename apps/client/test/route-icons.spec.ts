@@ -34,19 +34,18 @@ describe('route transport icons', () => {
       },
     })
     expect(wrapper.get('.route-mode-icon').attributes('data-icon')).toBe('mdi:walk')
-    expect(wrapper.findAll('.transport-btn')).toHaveLength(3)
-    const modes = ['foot', 'bike', 'car'] as const
-    const icons = ['mdi:walk', 'mdi:bicycle', 'mdi:car']
+    const modes = ['foot', 'bike', 'car', 'transit', 'cable'] as const
+    const icons = ['mdi:walk', 'mdi:bicycle', 'mdi:car', 'mdi:bus', 'mdi:gondola']
+    expect(wrapper.findAll('.transport-btn')).toHaveLength(modes.length)
 
-    for (const index of [2, 1, 0]) {
+    for (const index of [2, 1, 3, 0, 4]) {
       await wrapper.findAll('.transport-btn')[index].trigger('click')
       expect(route.transportMode).toBe(modes[index])
       expect(wrapper.get('.route-mode-icon').attributes('data-icon')).toBe(icons[index])
     }
 
-    await wrapper.findAll('.transport-btn')[2].trigger('click')
     await wrapper.setProps({ readonly: true })
-    expect(wrapper.get('.route-mode-icon').attributes('data-icon')).toBe('mdi:car')
+    expect(wrapper.get('.route-mode-icon').attributes('data-icon')).toBe('mdi:gondola')
     expect(wrapper.find('.transport-switcher').exists()).toBe(false)
     wrapper.unmount()
   })

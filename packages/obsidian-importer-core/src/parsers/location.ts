@@ -332,9 +332,11 @@ export function extractRouteTransportMode(url = ''): 'foot' | 'bike' | 'car' | '
 }
 
 /** Explicit route labels override the mode encoded in the map URL. */
-export function extractLabeledRouteMode(text: string, url: string): 'foot' | 'bike' | 'car' | 'transit' | undefined {
+export function extractLabeledRouteMode(text: string, url: string): 'foot' | 'bike' | 'car' | 'transit' | 'cable' | undefined {
   const line = text.split('\n').find(line => line.includes(url))
   const label = line?.match(/Маршрут на карте\s*\(([^)]+)\)/i)?.[1]?.trim().toLowerCase()
+  if (label && ['канатный транспорт', 'канатная дорога', 'фуникулёр', 'фуникулер', 'наклонный лифт', 'подъёмник', 'подъемник', 'cable'].includes(label))
+    return 'cable'
   if (label === 'пешком')
     return 'foot'
   if (label === 'велосипед')

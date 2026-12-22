@@ -88,3 +88,8 @@ test('hides an orphan metro entrance without dropping the actual walk or a landm
   expect(result).toEqual({ ...geo, title: walk.title, points: [park], routes: [walk] })
   expect(geo.points).toHaveLength(1)
 })
+
+test('imported rail and cable routes keep their colors alongside metro routes', () => {
+  expect(getRouteColor({ transportMode: 'transit', color: '#C2410C' })).toBe('#C2410C')
+  expect(getRouteColor({ transportMode: 'transit' })).toBe('#7C3AED')
+})

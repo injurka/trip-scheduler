@@ -2,7 +2,7 @@ import Polyline from '@mapbox/polyline'
 import { onlineFetch } from '~/shared/lib/connectivity'
 import { usePrivateOsrm } from './routing-provider'
 
-export type RoutingTransportMode = 'foot' | 'bike' | 'car' | 'walk' | 'transit'
+export type RoutingTransportMode = 'foot' | 'bike' | 'car' | 'walk' | 'transit' | 'cable'
 
 export interface CalculatedRoute {
   geometry: [number, number][]
@@ -186,7 +186,7 @@ class RoutingService {
     this.abortRouteRequest(routeId)
 
     // No timetable provider: preserve waypoints without inventing a bus route or ETA.
-    if (mode === 'transit')
+    if (['transit', 'cable'].includes(mode))
       return { geometry: coords, distance: 0, duration: 0, isDirect: true }
 
     const privateOsrm = usePrivateOsrm.value

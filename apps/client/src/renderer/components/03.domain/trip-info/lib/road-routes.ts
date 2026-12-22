@@ -17,7 +17,7 @@ export function usableGeometry(coords?: Coordinate[]): coords is Coordinate[] {
 export function getRoutingInput(route: MapRoute) {
   const mode = route.transportMode ?? 'foot'
 
-  if (mode === 'transit' || (!route.isDirect && usableGeometry(route.geometry)))
+  if (mode === 'transit' || mode === 'cable' || (!route.isDirect && usableGeometry(route.geometry)))
     return null
 
   const coordinates = route.points.map(point => point.coordinates)

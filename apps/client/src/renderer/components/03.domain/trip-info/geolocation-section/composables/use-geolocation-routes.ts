@@ -237,6 +237,9 @@ export function useGeolocationRoutes(mapApiRef: Ref<GeolocationMapApi | undefine
     if (!route)
       return
 
+    if (route.transportMode === 'cable' || mode === 'cable')
+      delete route.color
+
     route.transportMode = mode
     route.geometry = []
     route.distance = 0

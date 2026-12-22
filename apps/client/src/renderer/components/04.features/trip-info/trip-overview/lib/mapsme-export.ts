@@ -129,7 +129,13 @@ function pointKml(point: ExportPoint, dayStyle: string | undefined, photo?: stri
   return `<Placemark><name>${name}</name>${info}${style}${data}<Point><coordinates>${point.coordinates.slice(0, 2).join(',')}</coordinates></Point></Placemark>`
 }
 
-const modes = { foot: 'Пешком', bike: 'Велосипед', car: 'Автомобиль', transit: 'Транспорт' }
+const modes = {
+  foot: 'Пешком',
+  bike: 'Велосипед',
+  car: 'Автомобиль',
+  transit: 'Транспорт',
+  cable: 'Канатный транспорт',
+}
 
 function routeKml(
   route: ExportRoute,
@@ -142,7 +148,7 @@ function routeKml(
   if (!coords || coords.length < 2 || !coords.every(isValidCoordinate))
     return ''
 
-  const color = hexToKmlColor(route.color || getRouteColor(route))
+  const color = hexToKmlColor(route.transportMode === 'cable' ? getRouteColor(route) : route.color || getRouteColor(route))
   const id = `route-style-${color}`
   styles.set(id, `<Style id="${id}"><LineStyle><color>${color}</color><width>5</width></LineStyle></Style>`)
   const name = xml((route.isDirect ? 'Схема · ' : '') + (route.title || 'Маршрут'))

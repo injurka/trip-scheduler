@@ -29,6 +29,17 @@ describe('Google directions transport modes', () => {
     expect(descriptions.map(section => section.text).join('')).toBe('Ожидание и поездка.')
   })
 
+  it('keeps cable stations in order instead of routing on roads', async () => {
+    const activity = parseActivitiesFromMarkdown(`* **10:00 - 10:10** — Наклонный лифт вверх:
+    * _Маршрут на карте (канатный транспорт)_: [Google Maps: A → B → C](https://www.google.com/maps/dir/5,100/5.1,100.1/5.2,100.2/?travelmode=walking)<iframe src="https://maps.google.com/maps?q=5.2,100.2&output=embed"></iframe>`)[0]
+    const result = await enrichActivityWithMediaAndLocation(activity, new Map(), null, null, new Map(), new Map(), { geocode: false })
+    expect(result.tag).toBe('transport')
+    const geo = result.sections?.find(section => section.type === 'geolocation')
+    assert(geo)
+    expect(geo.points).toHaveLength(0)
+    expect(geo.routes[0]).toMatchObject({ transportMode: 'cable', isDirect: true, geometry: [[100, 5], [100.1, 5.1], [100.2, 5.2]] })
+  })
+
   it('gives the explicit query mode priority and ignores map-layer markers', () => {
     expect(extractRouteTransportMode('https://www.google.com/maps/dir/A/B/data=!3e2?travelmode=driving')).toBe('car')
     expect(extractRouteTransportMode('https://www.google.com/maps/dir/A/B/am=t/data=!1e3')).toBeUndefined()
