@@ -159,3 +159,22 @@ describe('useImageViewerUi - download', () => {
     expect(ui.isDownloading.value).toBe(false)
   })
 })
+
+it('shows only stored dimensions without resolving additional files', () => {
+  const resolveUrl = vi.fn((url: string) => url)
+  const currentImage = ref<ImageViewerImage>({
+    url: 'original.jpg',
+    meta: { width: 3024, height: 4032, variantDimensions: { small: { width: 400, height: 533 } } },
+    variants: { small: 'preview.webp', medium: 'legacy.webp' },
+  })
+  const ui = useImageViewerUi({ currentImage, containerRef: ref(null), thumbnailsRef: ref(null), resolveUrl })
+  resolveUrl.mockClear()
+  expect(ui.qualityItems.value.map(item => item.label)).toEqual([
+    'Быстрый просмотр (400×533)',
+    'Стандартное',
+    'Оригинал (3024×4032)',
+  ])
+  expect(resolveUrl).not.toHaveBeenCalled()
+  currentImage.value = { url: 'other.jpg' }
+  expect(ui.qualityItems.value[0]?.label).toBe('Оригинал')
+})

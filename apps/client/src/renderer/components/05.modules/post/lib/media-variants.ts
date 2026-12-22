@@ -9,3 +9,11 @@ export function getPostMediaVariants(media: PostMedia): Record<string, string> {
     ...(media.variants && typeof media.variants === 'object' ? media.variants : {}),
   }
 }
+
+export function getPostViewerMeta(media: PostMedia) {
+  return {
+    ...media.metadata,
+    width: media.width ?? media.metadata?.width,
+    height: media.height ?? media.metadata?.height,
+  }
+}

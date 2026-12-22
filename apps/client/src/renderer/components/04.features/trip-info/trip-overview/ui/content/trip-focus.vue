@@ -5,7 +5,6 @@ import type { TripSectionType } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { extractActivityLocation, openActivityMapRoute } from '~/components/03.domain/trip-info/lib/activity-location'
-import { daySchedule, localClock } from '~/components/03.domain/trip-info/lib/schedule'
 import { minutesToTime } from '~/shared/lib/date-time'
 import { useTripClock } from '../../../composables/use-trip-clock'
 import { useModuleStore } from '../../../composables/use-trip-info-module'
@@ -16,28 +15,16 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ download: [] }>()
 
 const { plan, sections } = useModuleStore(['plan', 'sections'])
-const { today, tripClock, now, zones } = useTripClock()
+const { today, tripClock, live } = useTripClock()
 const router = useRouter()
 
 const downloadLabel = computed(() => props.downloading ? 'Загрузка…' : props.cached ? 'Сохранено офлайн · Обновить' : 'Скачать для поездки')
 const days = computed(() => plan.calendarDays)
 const last = computed(() => days.value.at(-1))
 const finished = computed(() => plan.trip?.status === 'completed' || (!!last.value?.date && last.value.date.slice(0, 10) < tripClock.value.date && !today.value))
-const clock = computed(() => today.value ? localClock(now.value, zones.value.get(today.value.id)) : tripClock.value)
-const current = computed(() => {
-  for (const day of days.value) {
-    if (!day.date || Math.abs(Date.parse(day.date.slice(0, 10)) - Date.parse(clock.value.date)) > 86400000)
-      continue
-
-    const active = daySchedule(day.date, day.activities, localClock(now.value, zones.value.get(day.id))).current
-
-    if (active)
-      return active
-  }
-
-  return undefined
-})
-const next = computed(() => today.value && daySchedule(today.value.date, today.value.activities, clock.value).next)
+const clock = computed(() => live.value?.schedule.clock ?? tripClock.value)
+const current = computed(() => live.value?.schedule.current)
+const next = computed(() => live.value?.schedule.next)
 const focus = computed(() => current.value ?? next.value)
 const booking = computed(() => {
   const block = focus.value?.sections?.find(section => section.type === 'booking')

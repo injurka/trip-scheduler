@@ -1,6 +1,6 @@
 import type { tripImagePlacementEnum } from '../../db/schema'
 import type { DocumentMetadata, TripDocument } from '~/models/image'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { createTRPCError } from '~/lib/trpc'
 
@@ -210,6 +210,9 @@ export const imageRepository = {
 
     return await db.query.tripImages.findMany({
       where: inArray(tripImages.tripId, tripIds),
+      extras: {
+        metadata: sql`jsonb_strip_nulls(jsonb_build_object('variantDimensions', ${tripImages.metadata}->'variantDimensions'))`.as('metadata'),
+      },
       with: {
         trip: {
           columns: {

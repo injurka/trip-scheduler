@@ -70,6 +70,16 @@ describe('post media ownership and draft recovery', () => {
     await store.savePost(true, 'draft')
     expect((update.mock.calls[0][0]).data.elements).toEqual([])
   })
+  it('persists and explicitly removes the activity track on update', async () => {
+    const store = usePostDraftStore()
+    store.createdServerId = 'server-post'
+    store.post.statsDetail.activityTrack = [[[48, 54], [49, 55]]]
+    await store.savePost(true, 'draft')
+    expect(update.mock.calls[0][0].data.statsDetail?.activityTrack).toEqual([[[48, 54], [49, 55]]])
+    store.post.statsDetail.activityTrack = null
+    await store.savePost(true, 'draft')
+    expect(update.mock.calls[1][0].data.statsDetail?.activityTrack).toBeNull()
+  })
   it('saves gallery references without uploading the files again', async () => {
     const store = usePostDraftStore()
     const media = await store.uploadSingleMedia(new File([''], 'IMG_20261104_090000.jpg'))
@@ -113,6 +123,19 @@ describe('post media ownership and draft recovery', () => {
     await store.refreshMedia()
     expect(store.post.media).toHaveLength(2)
     expect(JSON.parse(JSON.stringify(store.post.stages[0].blocks[0]))).toMatchObject({ images: [{ ...old, variants: { small: 'small.webp' } }] })
+  })
+  it('preserves local order and privacy on reopen and saves the reordered ids', async () => {
+    const store = usePostDraftStore()
+    store.createdServerId = 'server-post'
+    const first = { id: 'a', type: 'image' as const, url: 'a.jpg' }
+    const second = { ...first, id: 'b', url: 'b.jpg' }
+    store.post.media = [{ ...second, isPrivate: true }, first]
+    store.isDirty = true
+    getById.mockResolvedValueOnce({ media: [first, { ...second, isPrivate: false, variants: { small: 'b.webp' } }, { ...first, id: 'c' }] })
+    await store.refreshMedia()
+    expect(store.post.media[0]).toMatchObject({ id: 'b', isPrivate: true, variants: { small: 'b.webp' } })
+    await store.savePost(true, 'draft')
+    expect(update.mock.calls[0][0].data.mediaIds).toEqual(['b', 'a', 'c'])
   })
   it('keeps the draft after a failed delete and clears it only after server success', async () => {
     const store = usePostDraftStore()

@@ -27,6 +27,9 @@ import { writeImportReport } from '../lib/report'
 import { getErrorMessage } from '../lib/value-guards'
 import { parseActivitiesFromMarkdown } from '../parsers/activity'
 import { parseObsidianTripFolder } from '../parsers/vault'
+import { browsePlan } from '../tui/itinerary'
+import { withProgress } from '../tui/progress'
+import { configureTui } from '../tui/screen'
 import {
   printValidationReport,
   resolveValidationScopeContext,
@@ -133,6 +136,7 @@ function printPlanPreview(plan: ImportPlan, options: { detailed: boolean, savedP
 export async function runImport(): Promise<void> {
   loadEnvIfAvailable()
   const cliOptions = parseCliArgs()
+  configureTui(!!(cliOptions.nonInteractive || cliOptions.plain))
   loadImporterConfig(cliOptions.configPath)
 
   if (cliOptions.prepare && cliOptions.apply)
@@ -301,6 +305,8 @@ export async function runImport(): Promise<void> {
     importDocuments,
     useLlm,
     selectedModel,
+    cacheOnly,
+    force,
   } = await promptForInteractiveOptions(cliOptions, tripData, { prepareOnly: mode === 'prepare' })
 
   const hasDirectLlmKey = !!(process.env.AI_HUBMIX_KEY || process.env.OPENAI_API_KEY)
@@ -308,7 +314,7 @@ export async function runImport(): Promise<void> {
   const documentsCount = tripData.documents?.length || 0
   const metaBadgesCount = tripData.days.reduce((acc, day) => acc + day.meta.length, 0)
   const llmKeyWarning = importActivities && useLlm && !hasDirectLlmKey
-    ? '⚠ Ключ AI_HUBMIX/OPENAI_API_KEY не задан: LLM-разметка пропускается, будет использован встроенный парсер таймлайна.'
+    ? '⚠ Ключ AI_HUBMIX/OPENAI_API_KEY не задан: Для дней без кеша будет использован встроенный парсер.'
     : undefined
 
   if (cliOptions.dryRun) {
@@ -453,7 +459,7 @@ export async function runImport(): Promise<void> {
 
   // Подготовка: LLM, геокодинг и сборка активностей — без записи в Trip Scheduler
   console.log(`\n${colors.dim}🧩 Подготовка импорта: LLM, геокодинг и сборка активностей (без записи на сервер)...${colors.reset}`)
-  const plan = await buildImportPlan(targetDir, {
+  const plan = await withProgress(tripData.title, tripData.days.length, true, ({ onLog, onDay }) => buildImportPlan(targetDir, {
     tripData,
     modules: {
       tripMeta: importTripMeta,
@@ -466,6 +472,8 @@ export async function runImport(): Promise<void> {
     },
     useLlm,
     llmModel: selectedModel,
+    cacheOnly,
+    forceDays: force,
     geocode: cliOptions.geocode,
     uploadImages: cliOptions.uploadImages,
     status: cliOptions.status,
@@ -473,8 +481,9 @@ export async function runImport(): Promise<void> {
     cityAliases,
     cityIds,
     resolveMetro,
-    onLog: message => console.log(message),
-  })
+    onLog,
+    onDay,
+  }))
 
   let savedPlanPath: string | undefined
   try {
@@ -484,7 +493,8 @@ export async function runImport(): Promise<void> {
     console.warn(`\n${colors.yellow}⚠ Не удалось сохранить подготовленный план: ${getErrorMessage(error)}${colors.reset}`)
   }
 
-  printPlanPreview(plan, { detailed: mode === 'prepare', savedPlanPath })
+  const viewed = mode === 'prepare' && await browsePlan(plan, act => formatActivityBadges(act, plan.sections.bookings?.bookings ?? []))
+  printPlanPreview(plan, { detailed: mode === 'prepare' && !viewed, savedPlanPath })
 
   if (mode === 'prepare') {
     if (cliOptions.nonInteractive)
@@ -565,19 +575,20 @@ async function uploadPreparedPlan(plan: ImportPlan, api: ApiClient, cliOptions: 
     overwriteDays = targetSelection.overwriteDays
   }
 
-  const result = await applyImportPlan(plan, {
+  const result = await withProgress(plan.trip.title, plan.stats.activities, false, ({ onLog, activity }) => applyImportPlan(plan, {
     transport: api,
     targetTripId,
     overwriteDays,
-    onLog: message => console.log(message),
+    onLog,
     onActivity: (event) => {
+      activity(`День ${event.day.dayNumber} · ${event.activity.title}`, event.action === 'failed')
       const badges = formatActivityBadges({ ...event.activity, sections: event.sections }, plan.sections.bookings?.bookings ?? [])
       const action = event.action === 'updated' ? '↻' : event.action === 'created' ? '✔' : '⚠'
       const actionColor = event.action === 'failed' ? colors.yellow : colors.green
       const errorText = event.error ? ` ${colors.yellow}⚠ ${event.error}${colors.reset}` : ''
-      console.log(`    ${actionColor}${action} [${event.activity.startTime}–${event.activity.endTime}]${colors.reset} [${event.activity.tag}] ${event.activity.title}${badges}${errorText}`)
+      onLog(`    ${actionColor}${action} [${event.activity.startTime}–${event.activity.endTime}]${colors.reset} [${event.activity.tag}] ${event.activity.title}${badges}${errorText}`)
     },
-  })
+  }))
 
   if (cliOptions.reportPath) {
     try {

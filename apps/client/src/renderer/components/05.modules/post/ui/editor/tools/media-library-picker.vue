@@ -9,6 +9,7 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitInput } from '~/components/01.kit/kit-input'
+import { useToast } from '~/shared/composables/use-toast'
 import { resolveApiUrl } from '~/shared/lib/url'
 import { readStoredTimelineMedia } from '../../../lib/media-timeline'
 import { getPostMediaVariants } from '../../../lib/media-variants'
@@ -40,7 +41,9 @@ const confirm = useConfirm()
 const { open, onChange } = useFileDialog({
   accept: 'image/*,video/*',
   multiple: true,
+  reset: true,
 })
+const touchScreen = useMediaQuery('(pointer: coarse)')
 const isCompactScreen = useMediaQuery('(max-width: 640px)')
 
 const compactCaptureDateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -63,6 +66,7 @@ const searchQuery = ref('')
 const mediaTypeFilter = ref<'all' | PostMedia['type']>('all')
 const previewMedia = ref<PostMedia | null>(null)
 const isPreviewOpen = ref(false)
+const isFileDrag = ref(false)
 const isProcessing = ref(false)
 const processedCount = ref(0)
 const totalToProcess = ref(0)
@@ -95,6 +99,7 @@ const displayedMedia = computed(() => {
 })
 const visibleMediaIds = computed(() => new Set(filteredMedia.value.map(media => media.id)))
 const hasActiveMediaFilters = computed(() => Boolean(searchQuery.value.trim()) || mediaTypeFilter.value !== 'all')
+const canReorder = computed(() => props.mode === 'manage' && !hasActiveMediaFilters.value && !isProcessing.value)
 const allVisibleMediaSelected = computed(() => filteredMedia.value.length > 0
   && filteredMedia.value.every(media => localSelectedIds.value.includes(media.id)))
 const imageCount = computed(() => post.value.media.filter(media => media.type === 'image').length)
@@ -118,6 +123,7 @@ watch(() => props.visible, (isOpen) => {
     void store.refreshMedia()
   }
   else {
+    isFileDrag.value = false
     isPreviewOpen.value = false
   }
 }, { immediate: true })
@@ -224,20 +230,55 @@ function handleTimeline() {
   emit('update:visible', false)
 }
 
-onChange(async (files) => {
-  if (!files || files.length === 0 || isProcessing.value)
+function handleDragOver(event: DragEvent) {
+  if (!event.dataTransfer?.types.includes('Files'))
+    return
+
+  event.preventDefault()
+  event.dataTransfer.dropEffect = isProcessing.value ? 'none' : 'copy'
+  isFileDrag.value = !isProcessing.value
+}
+function handleDragLeave(event: DragEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null))
+    isFileDrag.value = false
+}
+function handleDrop(event: DragEvent) {
+  isFileDrag.value = false
+
+  if (!event.dataTransfer?.types.includes('Files'))
+    return
+
+  event.preventDefault()
+  void uploadFiles(event.dataTransfer.files)
+}
+function getMediaFiles(files: FileList) {
+  const mediaFiles = Array.from(files).filter(file =>
+    /^(?:image|video)\//.test(file.type)
+    || (!file.type && /\.(?:jpe?g|png|gif|webp|avif|heic|heif|mp4|mov|webm|mkv|avi)$/i.test(file.name)))
+
+  if (mediaFiles.length !== files.length)
+    useToast().info('Пропущены файлы, которые не относятся к фото или видео.')
+
+  return mediaFiles
+}
+async function uploadFiles(files: FileList | null) {
+  if (!files?.length || isProcessing.value)
+    return
+
+  const mediaFiles = getMediaFiles(files)
+
+  if (!mediaFiles.length)
     return
 
   isProcessing.value = true
   emit('busy', true)
 
   try {
-    totalToProcess.value = files.length
+    clearMediaFilters()
+    totalToProcess.value = mediaFiles.length
     processedCount.value = 0
 
-    const filesArray = Array.from(files)
-
-    for (const file of filesArray) {
+    for (const file of mediaFiles) {
       const added = await store.uploadSingleMedia(file)
 
       if (added && (props.mode === 'select' || props.allowTimeline)) {
@@ -256,7 +297,9 @@ onChange(async (files) => {
     isProcessing.value = false
     emit('busy', false)
   }
-})
+}
+
+onChange(uploadFiles)
 </script>
 
 <template>
@@ -271,8 +314,19 @@ onChange(async (files) => {
     :persistent="true"
     @update:visible="!isProcessing && emit('update:visible', $event)"
   >
-    <div class="library-container" :class="{ 'is-empty': !post.media.length, 'is-fullscreen': isFullscreen }">
-      <div v-if="isProcessing" class="processing-overlay">
+    <div
+      class="library-container"
+      :class="{ 'is-empty': !post.media.length, 'is-fullscreen': isFullscreen }"
+      :aria-busy="isProcessing"
+      @dragover="handleDragOver"
+      @dragleave="handleDragLeave"
+      @drop="handleDrop"
+    >
+      <div v-if="isFileDrag" class="drop-overlay">
+        <Icon icon="mdi:image-multiple-outline" />
+        Отпустите, чтобы добавить фото и видео
+      </div>
+      <div v-if="isProcessing" class="processing-overlay" role="status">
         <Icon icon="mdi:loading" class="spin" />
         <p>Загрузка медиафайлов ({{ processedCount }} / {{ totalToProcess }})...</p>
       </div>
@@ -344,7 +398,7 @@ onChange(async (files) => {
       <div v-if="post.media.length === 0" class="empty-state">
         <span class="empty-symbol"><Icon icon="mdi:image-multiple-outline" /></span>
         <h3>Добавьте моменты путешествия</h3>
-        <p>Фото и видео можно собрать в галерею или распределить по таймлайну.</p>
+        <p>{{ touchScreen ? 'Выберите фото и видео на устройстве.' : 'Перетащите фото и видео сюда или выберите их на устройстве.' }}</p>
         <KitBtn icon="mdi:plus" :disabled="isProcessing" @click="open()">
           Выбрать фото и видео
         </KitBtn>
@@ -371,9 +425,13 @@ onChange(async (files) => {
         :list="displayedMedia"
         item-key="id"
         class="media-grid"
-        handle=".drag-handle"
-        :disabled="mode === 'select' || hasActiveMediaFilters"
-        @end="store.isDirty = true"
+        :class="{ reorderable: canReorder }"
+        :handle="touchScreen ? '.drag-handle' : '.drag-handle, .selection-overlay, .media-img'"
+        :disabled="!canReorder"
+        :force-fallback="true"
+        :fallback-tolerance="5"
+        ghost-class="media-ghost"
+        @change="store.isDirty = true"
       >
         <template #item="{ element: media }">
           <div
@@ -386,7 +444,12 @@ onChange(async (files) => {
             :title="[media.originalName, getMediaCaptureDateTime(media)].filter(Boolean).join(' · ')"
             @click="toggleSelection(media.id)"
           >
-            <div v-if="mode === 'manage' && !hasActiveMediaFilters" class="drag-handle" title="Перетащите, чтобы изменить порядок">
+            <div
+              v-if="canReorder"
+              class="drag-handle"
+              title="Перетащите, чтобы изменить порядок"
+              @click.stop
+            >
               <Icon icon="mdi:drag" />
             </div>
 
@@ -449,7 +512,14 @@ onChange(async (files) => {
         </template>
       </draggable>
 
-      <div class="footer-actions">
+      <div v-if="post.media.length && !touchScreen" class="media-hint">
+        Перетащите файлы сюда для загрузки.
+        <template v-if="mode === 'manage'">
+          {{ hasActiveMediaFilters ? 'Для сортировки сбросьте фильтры.' : 'Чтобы изменить порядок, перетащите миниатюру.' }}
+        </template>
+      </div>
+
+      <div v-if="post.media.length" class="footer-actions">
         <span class="library-status" role="status">
           {{ hasActiveMediaFilters ? `${filteredMedia.length} из ${post.media.length}` : `${post.media.length} файлов` }}
           <span v-if="localSelectedIds.length"> · выбрано {{ localSelectedIds.length }}</span>
@@ -489,6 +559,7 @@ onChange(async (files) => {
       :visible="isPreviewOpen"
       :title="previewMedia?.originalName || 'Просмотр медиа'"
       :max-width="1100"
+      fullscreenable
       @update:visible="isPreviewOpen = $event"
     >
       <div class="video-preview-content">
@@ -537,6 +608,7 @@ onChange(async (files) => {
     height: auto;
   }
 }
+.drop-overlay,
 .processing-overlay {
   position: absolute;
   inset: 0;
@@ -556,6 +628,26 @@ onChange(async (files) => {
     animation: spin 1s linear infinite;
     margin-bottom: 1rem;
   }
+}
+
+.drop-overlay {
+  pointer-events: none;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  border: 2px dashed var(--fg-accent-color);
+  border-radius: var(--r-m);
+
+  svg {
+    font-size: 36px;
+    color: var(--fg-accent-color);
+  }
+}
+
+.media-hint {
+  padding: 8px 2px 2px;
+  font-size: 12px;
+  color: var(--fg-secondary-color);
 }
 
 @keyframes spin {
@@ -633,10 +725,12 @@ onChange(async (files) => {
   font-size: 11px;
 }
 .media-grid {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 6px;
   overflow-y: auto;
@@ -687,8 +781,22 @@ onChange(async (files) => {
   pointer-events: none;
   z-index: 2;
 }
+.media-ghost {
+  opacity: 0.35;
+  outline: 2px dashed var(--fg-accent-color);
+}
+
+.reorderable .selection-overlay,
+.reorderable .media-img {
+  cursor: grab;
+}
+
 .media-card {
+  isolation: isolate;
+  user-select: none;
   position: relative;
+  width: 100%;
+  box-sizing: border-box;
   aspect-ratio: 1;
   min-width: 0;
   border-radius: var(--r-s);
@@ -775,15 +883,19 @@ onChange(async (files) => {
   left: 50%;
   transform: translateX(-50%);
   cursor: grab;
+  touch-action: none;
   &:active {
     cursor: grabbing;
   }
 }
 .media-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
 .selection-overlay {
+  z-index: 1;
   border: none;
   cursor: pointer;
   position: absolute;
@@ -816,14 +928,15 @@ onChange(async (files) => {
   }
 }
 .empty-state {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   text-align: center;
   gap: 12px;
   min-height: 0;
-  padding: 20px 16px;
+  padding: clamp(20px, 6vh, 60px) 16px;
   overflow-y: auto;
   border: 1px dashed var(--border-secondary-color);
   border-radius: var(--r-m);
@@ -929,8 +1042,22 @@ onChange(async (files) => {
     min-height: 44px;
   }
   .empty-state {
-    min-height: 180px;
+    min-height: 0;
     padding: 12px;
+  }
+}
+
+@media (max-height: 520px) {
+  .library-container {
+    overflow-y: auto;
+  }
+  .media-grid,
+  .no-results {
+    flex-shrink: 0;
+    min-height: 150px;
+  }
+  .media-hint {
+    display: none;
   }
 }
 

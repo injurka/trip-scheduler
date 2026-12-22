@@ -41,7 +41,7 @@ export const postService = {
       url,
       originalName,
       sizeBytes,
-      metadata,
+      metadata: { ...metadata, variantDimensions: metadata.metadata?.variantDimensions },
       type: metadata?.mediaType === 'video' ? 'video' : 'image',
       isPrivate: metadata?.isPrivate === true || false,
       variants: metadata?.variants || {},

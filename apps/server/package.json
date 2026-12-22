@@ -33,6 +33,7 @@
     "@hono/swagger-ui": "^0.6.1",
     "@hono/trpc-server": "^0.4.2",
     "@injurka/finance-contract": "workspace:*",
+    "@injurka/obsidian-importer-core": "workspace:*",
     "@injurka/trip-calendar": "workspace:*",
     "@injurka/type-utils": "workspace:*",
     "@limiteddissolve/obsidian-importer": "workspace:*",

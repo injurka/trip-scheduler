@@ -130,6 +130,7 @@ export interface Trip {
   descriptionShort: string | null
   startDate: string
   endDate: string
+  timeZone?: string | null
   cityRefs?: TripCityRef[]
   status: TripStatus
   budget: number | null

@@ -42,6 +42,7 @@ const viewerImages = computed(() => {
   return props.images.map(img => ({
     url: img.sources.original,
     variants: img.sources,
+    meta: { width: img.width, height: img.height, variantDimensions: img.variantDimensions },
   }))
 })
 

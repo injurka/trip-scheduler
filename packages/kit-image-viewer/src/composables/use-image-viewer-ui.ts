@@ -32,11 +32,11 @@ const DEFAULT_QUALITY_ORDER = [
 const DEFAULT_QUALITY_LABELS: Record<string, string> = {
   'thumbnail': 'Миниатюра',
   'thumb': 'Миниатюра',
-  'small': 'Small (Превью)',
+  'small': 'Быстрый просмотр',
   'preview': 'Предпросмотр',
-  'medium': 'Medium (720p)',
+  'medium': 'Стандартное',
   'hd': 'HD (720p)',
-  'large': 'Large (1080p)',
+  'large': 'Высокое',
   'fhd': 'Full HD (1080p)',
   '2k': '2K (QHD)',
   '4k': '4K (Ultra HD)',
@@ -113,10 +113,12 @@ export function useImageViewerUi(options: UseImageViewerUiOptions) {
 
     return sortedKeys.map((key) => {
       const label = qualityLabels?.[key] || DEFAULT_QUALITY_LABELS[key] || (key.charAt(0).toUpperCase() + key.slice(1))
+      const size = key === 'original' ? image.meta : image.meta?.variantDimensions?.[key]
+      const resolution = size?.width && size.height ? ` (${size.width}×${size.height})` : ''
       const icon = DEFAULT_QUALITY_ICONS[key] || 'mdi:image-outline'
       return {
         value: key as ImageQuality,
-        label,
+        label: label + resolution,
         icon,
         available: true,
       }

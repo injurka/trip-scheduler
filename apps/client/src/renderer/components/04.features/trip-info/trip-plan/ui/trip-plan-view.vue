@@ -9,7 +9,6 @@ import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { extractActivityLocation, openActivityMapRoute } from '~/components/03.domain/trip-info/lib/activity-location'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useFullscreenBackground } from '~/shared/composables/use-fullscreen-background'
-import { timeToMinutes } from '~/shared/lib/date-time'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { EActivityStatus, EActivityTag } from '~/shared/types/models/activity'
 import { useTripClock } from '../../composables/use-trip-clock'
@@ -17,7 +16,7 @@ import { useTripPermissions } from '../../composables/use-trip-permissions'
 import DayActivitiesList from './list.vue'
 
 const { plan, ui } = useModuleStore(['plan', 'ui'])
-const { schedule } = useTripClock()
+const { schedule, localTimeLabel } = useTripClock()
 const { canEdit } = useTripPermissions()
 
 const quickOpen = ref(false)
@@ -36,7 +35,6 @@ const allActivityIds = computed(() => getActivitiesForSelectedDay.value.map((a: 
 const allRouteBlocksCollapsed = computed(() => areAllActivitiesCollapsed.value(allActivityIds.value))
 const collapseRouteIcon = computed(() => allRouteBlocksCollapsed.value ? 'mdi:chevron-double-down' : 'mdi:chevron-double-up')
 const isSelectedDayToday = computed(() => schedule.value.today)
-const currentMinutes = computed(() => schedule.value.minutes)
 const currentActivity = computed(() => schedule.value.current)
 const nextActivity = computed(() => schedule.value.today ? schedule.value.next : schedule.value.current ? undefined : schedule.value.first)
 const showWhatsNextWidget = computed(() => {
@@ -81,25 +79,6 @@ function formatRelativeMinutes(diffMinutes: number): string {
   const mins = abs % 60
 
   return mins > 0 ? `${hours} ч ${mins} мин` : `${hours} ч`
-}
-function getCurrentActivityRemainingText(activity: IActivity): string {
-  const startMin = timeToMinutes(activity.startTime)
-  const rawEndMin = timeToMinutes(activity.endTime)
-  const endMin = rawEndMin >= startMin ? rawEndMin : rawEndMin + 24 * 60
-  const remaining = Math.max(0, endMin - currentMinutes.value)
-
-  return `ещё ${formatRelativeMinutes(remaining)}`
-}
-function getNextActivityWaitText(activity: IActivity): string | null {
-  if (!isSelectedDayToday.value)
-    return null
-
-  const wait = timeToMinutes(activity.startTime) - currentMinutes.value
-
-  if (wait <= 0)
-    return null
-
-  return `через ${formatRelativeMinutes(wait)}`
 }
 function scrollToActivity(activityId: string) {
   const el = document.getElementById(`activity-${activityId}`)
@@ -296,7 +275,11 @@ onKeyStroke('Escape', (e) => {
             <div class="card-top">
               <span class="status-pill is-current">Сейчас</span>
               <span class="time-range">{{ currentActivity.startTime }} – {{ currentActivity.endTime }}</span>
-              <span class="remaining-pill">{{ getCurrentActivityRemainingText(currentActivity) }}</span>
+              <span class="remaining-pill">ещё {{ formatRelativeMinutes(schedule.remaining) }}</span>
+            </div>
+            <div class="card-location">
+              <Icon icon="mdi:clock-outline" />
+              {{ localTimeLabel(currentActivity.id) }}
             </div>
             <div class="card-title">
               {{ currentActivity.title }}
@@ -332,9 +315,13 @@ onKeyStroke('Escape', (e) => {
             <div class="card-top">
               <span class="status-pill is-next">Далее</span>
               <span class="time-range">{{ nextActivity.startTime }} – {{ nextActivity.endTime }}</span>
-              <span v-if="getNextActivityWaitText(nextActivity)" class="remaining-pill">
-                {{ getNextActivityWaitText(nextActivity) }}
+              <span v-if="schedule.wait" class="remaining-pill">
+                через {{ formatRelativeMinutes(schedule.wait) }}
               </span>
+            </div>
+            <div class="card-location">
+              <Icon icon="mdi:clock-outline" />
+              {{ localTimeLabel(nextActivity.id) }}
             </div>
             <div class="card-title">
               {{ nextActivity.title }}

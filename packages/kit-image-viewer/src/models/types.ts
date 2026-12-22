@@ -46,6 +46,7 @@ export interface ImageMetadataIptc {
 }
 
 export interface ImageMetadata {
+  variantDimensions?: Record<string, { width: number, height: number }>
   timezoneOffset?: number
   thumbhash?: string
   camera?: ImageMetadataCamera

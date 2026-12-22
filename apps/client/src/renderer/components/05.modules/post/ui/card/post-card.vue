@@ -2,23 +2,23 @@
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { PostDetail, PostMedia } from '~/shared/types/models/post'
 import { Icon } from '@iconify/vue'
-import { useTimeAgo } from '@vueuse/core'
+import { useTimeAgoIntl } from '@vueuse/core'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
-import { getPostMediaVariants } from '~/components/05.modules/post/lib/media-variants'
+import { getPostMediaVariants, getPostViewerMeta } from '~/components/05.modules/post/lib/media-variants'
 import { useRequest } from '~/plugins/request'
 import { useToast } from '~/shared/composables/use-toast'
 
 interface Props {
   post: PostDetail
+  gallery?: boolean
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
-  (e: 'clickLocation', location: unknown): void
   (e: 'clickCard', id: string): void
   (e: 'toggleLike', id: string): void
   (e: 'toggleSave', id: string): void
@@ -27,7 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const authStore = useAppStore('auth')
-const timeAgo = useTimeAgo(new Date(props.post.createdAt))
+const timeAgo = useTimeAgoIntl(() => props.post.createdAt, { locale: 'ru' })
 const { isOpen, open, currentIndex } = useImageViewer()
 
 const { user } = storeToRefs(authStore)
@@ -38,14 +38,33 @@ const menuItems: KitDropdownItem[] = [
   { label: 'Удалить', value: 'delete', icon: 'mdi:trash-can-outline', isDestructive: true },
 ]
 
+const location = computed(() => [props.post.city, props.post.country].filter(Boolean).join(', '))
 const accessibleMedia = computed(() => props.post.media.filter(media => media.hasAccess !== false))
-const previewMedia = computed(() => {
+const coverPhotos = computed(() => {
   const photos = accessibleMedia.value.filter(media => media.type === 'image')
   const ids = props.post.statsDetail?.coverMediaIds
-  const selected = ids?.flatMap(id => photos.filter(media => media.id === id)) || []
+  const selected = Array.from(new Set(ids)).flatMap(id => photos.filter(media => media.id === id))
+
+  if (props.gallery && ids)
+    return selected.length ? selected.slice(0, 5) : photos.slice(0, 1)
 
   return (selected.length ? selected : photos).slice(0, 5)
 })
+const previewMedia = computed(() => props.gallery ? coverPhotos.value.slice(0, 1) : coverPhotos.value)
+const thumbnails = computed(() => props.gallery ? coverPhotos.value.slice(1) : [])
+const coverRatio = computed(() => {
+  const cover = previewMedia.value[0]
+
+  if (!cover)
+    return 0
+
+  const width = cover.width || cover.metadata?.width
+  const height = cover.height || cover.metadata?.height
+
+  return width && height ? width / height : 0
+})
+const wideCover = computed(() => coverRatio.value >= 1.4)
+const galleryRatio = computed(() => coverRatio.value || 'var(--fallback-ratio, 1)')
 const viewerImages = computed(() => galleryMedia.value.map((media) => {
   const variants = getPostMediaVariants(media)
 
@@ -56,7 +75,7 @@ const viewerImages = computed(() => galleryMedia.value.map((media) => {
     variants: media.type === 'video'
       ? { ...variants, small: variants.poster || variants.small, medium: variants.poster || variants.medium, large: variants.web || media.url }
       : variants,
-    meta: { ...media.metadata, imageId: media.id },
+    meta: { ...getPostViewerMeta(media), imageId: media.id },
   }
 }))
 const isOwner = computed(() => !!user.value && user.value.id === props.post.user.id)
@@ -80,7 +99,7 @@ const formattedDuration = computed(() => {
   return `${hours} ч.`
 })
 
-async function openGallery() {
+async function openGallery(mediaId?: string) {
   if (isGalleryLoading.value)
     return
 
@@ -107,7 +126,8 @@ async function openGallery() {
       return
     }
 
-    open(viewerImages.value, 0)
+    const index = galleryMedia.value.findIndex(media => media.id === mediaId)
+    open(viewerImages.value, Math.max(0, index))
   }
   finally {
     isGalleryLoading.value = false
@@ -119,27 +139,15 @@ function handleMenuAction(action: string) {
   else if (action === 'delete')
     emit('delete', props.post.id)
 }
-function getMainImgUrl(media: PostMedia) {
-  if (media.hasAccess === false)
-    return ''
-
+function getMainImgUrl(media: PostMedia, index: number) {
   const variants = getPostMediaVariants(media)
 
-  if (media.type === 'video') {
-    return ''
-  }
-
-  return variants?.medium || media.url
-}
-function onClickLocation() {
-  const { city, country, latitude, longitude } = props.post
-
-  emit('clickLocation', { city, country, lat: latitude, lng: longitude })
+  return (index === 0 && variants.large) || variants.medium || media.url
 }
 </script>
 
 <template>
-  <article class="post-card" @click="$emit('clickCard', post.id)">
+  <article class="post-card" :class="{ gallery }" @click="$emit('clickCard', post.id)">
     <header class="card-header">
       <div class="author-info">
         <KitAvatar :src="post.user.avatarUrl" :name="post.user.name" size="32" />
@@ -150,11 +158,10 @@ function onClickLocation() {
       </div>
 
       <div class="header-actions" @click.stop>
-        <button class="location-badge" @click.stop="onClickLocation">
+        <span v-if="location" class="location-badge" :title="location">
           <Icon icon="mdi:map-marker-outline" />
-          <span>{{ post.country }}</span>
-        </button>
-        <div class="spacer" />
+          <span>{{ location }}</span>
+        </span>
 
         <KitDropdown
           v-if="isOwner"
@@ -167,17 +174,17 @@ function onClickLocation() {
               variant="text"
               size="xs"
               icon="mdi:dots-horizontal"
-              class="more-btn"
+              aria-label="Действия с постом"
             />
           </template>
         </KitDropdown>
       </div>
     </header>
 
-    <div class="media-zone">
-      <div v-if="previewMedia.length" class="photo-collage" :class="`photos-${previewMedia.length}`">
+    <div v-if="post.media.length" class="media-zone" :class="{ compact: !previewMedia.length }">
+      <div v-if="previewMedia.length" class="photo-collage" :class="[`photos-${previewMedia.length}`, { wide: wideCover }]">
         <button
-          v-for="media in previewMedia"
+          v-for="(media, index) in previewMedia"
           :key="media.id"
           class="collage-tile"
           type="button"
@@ -185,7 +192,7 @@ function onClickLocation() {
           @click.stop="emit('clickCard', post.id)"
         >
           <KitImage
-            :src="getMainImgUrl(media)"
+            :src="getMainImgUrl(media, index)"
             :thumbhash="getPostMediaVariants(media).thumbhash"
             :alt="media.originalName || post.title"
             object-fit="cover"
@@ -195,6 +202,25 @@ function onClickLocation() {
       </div>
       <div v-else class="no-media">
         <Icon :icon="accessibleMedia.length ? 'mdi:video-outline' : post.media.length ? 'mdi:lock-outline' : 'mdi:image-off-outline'" />
+      </div>
+      <div v-if="thumbnails.length" class="cover-stack">
+        <button
+          v-for="(photo, index) in thumbnails"
+          :key="photo.id"
+          type="button"
+          class="cover-thumbnail"
+          :disabled="isGalleryLoading"
+          :aria-label="`Открыть фото ${index + 2} обложки в галерее`"
+          @click.stop="openGallery(photo.id)"
+        >
+          <KitImage
+            :src="getPostMediaVariants(photo).small || getMainImgUrl(photo, index + 1)"
+            :thumbhash="getPostMediaVariants(photo).thumbhash"
+            alt=""
+            object-fit="cover"
+          />
+          <Icon v-if="photo.isPrivate" icon="mdi:lock" class="private-icon" />
+        </button>
       </div>
       <KitBtn
         v-if="accessibleMedia.length"
@@ -207,29 +233,27 @@ function onClickLocation() {
         aria-label="Открыть все фото и видео поста"
         @click.stop="openGallery()"
       >
-        {{ isGalleryLoading ? 'Загрузка…' : 'Галерея' }}
+        {{ accessibleMedia.length }}
       </KitBtn>
-
-      <div class="info-overlay">
-        <div class="title-row">
-          <h3 class="post-title">
-            {{ post.title }}
-          </h3>
-        </div>
-      </div>
     </div>
 
-    <div v-if="post.city || post.tags.length" class="tags-actions-row">
-      <div class="tags-scroll">
-        <div v-if="post.city" class="tag city-tag">
-          <Icon icon="mdi:map-marker" />
-          <span>{{ post.city }}</span>
-        </div>
+    <div class="story">
+      <h3 class="post-title">
+        <button type="button" @click.stop="emit('clickCard', post.id)">
+          {{ post.title || 'Без названия' }}
+        </button>
+      </h3>
+      <p v-if="post.description?.trim()" class="description">
+        {{ post.description }}
+      </p>
+    </div>
 
+    <div v-if="post.tags.length" class="tags-actions-row">
+      <div class="tags-scroll">
         <span
           v-for="tag in post.tags"
           :key="tag"
-          class="tag simple-tag"
+          class="tag"
         >
           #{{ tag }}
         </span>
@@ -284,17 +308,16 @@ function onClickLocation() {
 
 <style scoped lang="scss">
 .post-card {
-  background-color: var(--bg-secondary-color);
+  background: color-mix(in srgb, var(--bg-primary-color) 85%, var(--bg-secondary-color));
   border-radius: var(--r-l);
   overflow: hidden;
-  box-shadow: var(--s-m);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 6%);
   display: flex;
   flex-direction: column;
   position: relative;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  border: 1px solid var(--border-secondary-color);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+  border: 1px solid color-mix(in srgb, var(--border-secondary-color) 65%, transparent);
   content-visibility: auto;
   contain-intrinsic-size: auto 650px;
 
@@ -309,10 +332,11 @@ function onClickLocation() {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background-color: var(--bg-secondary-color);
+  gap: 8px;
 }
 
 .author-info {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -324,6 +348,7 @@ function onClickLocation() {
   }
 
   .meta {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     line-height: 1.2;
@@ -343,6 +368,8 @@ function onClickLocation() {
 
 .header-actions {
   margin-left: auto;
+  max-width: 55%;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -352,56 +379,105 @@ function onClickLocation() {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
-  border-radius: var(--r-full);
-  background-color: var(--bg-tertiary-color);
+  min-width: 0;
   color: var(--fg-secondary-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: background 0.2s;
+  font-size: 0.85rem;
 
-  &:hover {
-    background-color: var(--bg-hover-color);
-    color: var(--fg-primary-color);
+  .iconify {
+    flex-shrink: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.author-name,
+.location-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery {
+  content-visibility: visible;
+
+  .media-zone:not(.compact) {
+    aspect-ratio: clamp(0.75, v-bind(galleryRatio), 1.6);
+  }
+
+  .post-title {
+    font-size: 1.2rem;
+  }
+
+  .description {
+    -webkit-line-clamp: 2;
   }
 }
 
 .media-zone {
   position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
+  margin: 0 10px;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
-  background-color: #1a1a1a;
+  border-radius: var(--r-m);
+  background: var(--bg-secondary-color);
+
+  &.compact {
+    aspect-ratio: auto;
+    height: 96px;
+  }
+
+  @media (max-width: 540px) {
+    aspect-ratio: 4 / 3;
+    margin: 0 6px;
+  }
 }
 
 .photo-collage {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 3px;
   height: 100%;
+  gap: 3px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+
   &.photos-1 {
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
   }
-  &.photos-2 {
-    grid-template-rows: 1fr;
-  }
-  &.photos-3 .collage-tile:first-child {
-    grid-row: span 2;
-  }
+
+  &.photos-3,
+  &.photos-4,
   &.photos-5 {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    .collage-tile {
-      grid-column: span 2;
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+
+    .collage-tile:first-child {
+      grid-row: 1 / -1;
     }
-    .collage-tile:nth-child(-n + 2) {
-      grid-column: span 3;
+
+    &.wide {
+      grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+      grid-template-rows: 2fr 1fr;
+
+      .collage-tile:first-child {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
     }
+  }
+
+  &.photos-3 {
+    --columns: 2;
+  }
+
+  &.photos-4 {
+    --columns: 3;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  &.photos-5 {
+    --columns: 4;
+    grid-template-columns: 2fr 1fr 1fr;
   }
 }
+
 .collage-tile {
   position: relative;
   min-width: 0;
@@ -416,6 +492,16 @@ function onClickLocation() {
     width: 100%;
     height: 100%;
   }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :deep(.kit-image-wrapper) {
+      transition: transform 350ms ease;
+    }
+
+    &:hover :deep(.kit-image-wrapper) {
+      transform: scale(1.035);
+    }
+  }
+
   &:focus-visible {
     outline: 3px solid var(--fg-accent-color);
     outline-offset: -3px;
@@ -423,14 +509,74 @@ function onClickLocation() {
 }
 .private-icon {
   position: absolute;
+  z-index: 4;
+  filter: drop-shadow(0 1px 2px #222);
   top: 8px;
   right: 8px;
   color: white;
 }
+.cover-stack {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+}
+
+.cover-thumbnail {
+  position: relative;
+  width: clamp(52px, 4vw, 66px);
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid white;
+  border-radius: 10px;
+  background: var(--bg-secondary-color);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  cursor: pointer;
+  transform: rotate(4deg);
+
+  & + & {
+    margin-left: -10px;
+  }
+
+  &:nth-child(odd) {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+
+  :deep(.kit-image-wrapper),
+  :deep(.kit-image-container) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .private-icon {
+    top: 3px;
+    left: 3px;
+    font-size: 13px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 180ms ease;
+  }
+
+  &:hover,
+  &:focus-visible {
+    z-index: 1;
+    transform: translateY(-7px) scale(1.12);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--fg-accent-color);
+    outline-offset: 2px;
+  }
+}
+
 .gallery-button.kit-btn {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  left: 10px;
+  bottom: 10px;
   z-index: 16;
   height: 32px;
   min-width: 48px;
@@ -467,43 +613,49 @@ function onClickLocation() {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--fg-tertiary-color);
   font-size: 48px;
   width: 100%;
   height: 100%;
 }
 
-.info-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 40px 90px 12px;
-  padding-left: 16px;
-  pointer-events: none;
-  background: linear-gradient(to top, var(--bg-tertiary-color) 0%, transparent 80%);
-  color: white;
-  pointer-events: none;
-  z-index: 15;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.story {
+  padding: 16px 18px 0;
+  overflow-wrap: anywhere;
 }
 
 .post-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
   font-weight: 700;
-  line-height: 1.3;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: var(--fg-primary-color);
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+}
+
+.description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 6px 0 0;
+  line-height: 1.55;
+  color: var(--fg-secondary-color);
 }
 
 .tags-actions-row {
-  padding: 12px 16px 8px;
-  border-bottom: 1px solid var(--border-secondary-color);
+  padding: 10px 18px 0;
 }
 
 .tags-scroll {
@@ -518,25 +670,8 @@ function onClickLocation() {
 
 .tag {
   font-size: 0.8rem;
-  padding: 4px 10px;
-  border-radius: var(--r-s);
   white-space: nowrap;
   font-weight: 500;
-}
-
-.city-tag {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
-  background-color: var(--bg-primary-color);
-  color: var(--fg-primary-color);
-  border: 1px solid var(--border-primary-color);
-  font-weight: 700;
-}
-
-.simple-tag {
-  background-color: var(--bg-tertiary-color);
   color: var(--fg-secondary-color);
 }
 
@@ -551,7 +686,7 @@ function onClickLocation() {
 }
 
 .insight-icon {
-  color: var(--post-card-accent);
+  color: var(--fg-accent-color);
   font-size: 1.2rem;
   margin-top: 2px;
   flex-shrink: 0;
@@ -566,7 +701,9 @@ function onClickLocation() {
 }
 
 .card-footer {
-  padding: 8px 16px 16px;
+  padding: 10px 12px;
+  gap: 4px;
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -613,30 +750,9 @@ function onClickLocation() {
   gap: 8px;
   font-size: 0.8rem;
   color: var(--fg-secondary-color);
+  padding: 0 6px;
   .divider {
     opacity: 0.5;
-  }
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   }
 }
 </style>

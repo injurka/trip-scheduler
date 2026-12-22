@@ -27,6 +27,7 @@ ${colors.bright}ОПЦИИ:${colors.reset}
   --plan <path>             Путь к файлу плана импорта (по умолч.: .cache/plans/<slug>.plan.json)
   --dry-run                 Режим предпросмотра без отправки запросов в базу (с отчётом по геокоду)
   --cache-stats             Показать размеры и число записей файлов кеша
+  --plain                   Обычный CLI без OpenTUI
   --clear-cache [kind]      Очистить кеш: geocode | llm | images | all (по умолч.: all)
   --report <path>           Сохранить JSON-отчёт импорта (создано/обновлено/ошибки/статистика)
   -v, --validate            Режим валидации хранилища (диагностика структуры, предупреждения, упущенные данные)
@@ -68,6 +69,9 @@ export function parseCliArgs(args = process.argv.slice(2)): CliOptions {
     if (arg === '-h' || arg === '--help') {
       printHelp()
       process.exit(0)
+    }
+    else if (arg === '--plain') {
+      options.plain = true
     }
     else if (arg === '-d' || arg === '--dir') {
       options.dir = readValue()

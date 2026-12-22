@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const ImageMetadataSchema = z.object({
+  variantDimensions: z.record(z.string(), z.object({ width: z.number().int().positive(), height: z.number().int().positive() })).optional(),
   variants: z.record(z.string(), z.string()).optional(),
   capturedAt: z.string().optional(),
   metadata: z.object({ capturedAt: z.string().optional() }).optional(),

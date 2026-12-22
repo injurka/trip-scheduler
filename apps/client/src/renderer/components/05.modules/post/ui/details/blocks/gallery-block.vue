@@ -164,6 +164,7 @@ function handleItemClick(img: PostMedia, e: Event) {
             v-if="img.type === 'video'"
             :src="getPostMediaVariants(img).web || img.url"
             :poster="getOptimizedUrl(img)"
+            :thumbhash="getPostMediaVariants(img).thumbhash"
             :alt="img.originalName || 'Видео'"
           />
           <KitImage
@@ -213,6 +214,7 @@ function handleItemClick(img: PostMedia, e: Event) {
               v-if="img.type === 'video'"
               :src="getPostMediaVariants(img).web || img.url"
               :poster="getOptimizedUrl(img)"
+              :thumbhash="getPostMediaVariants(img).thumbhash"
               :alt="img.originalName || 'Видео'"
             />
             <KitImage
@@ -252,6 +254,7 @@ function handleItemClick(img: PostMedia, e: Event) {
             v-if="img.type === 'video'"
             :src="getPostMediaVariants(img).web || img.url"
             :poster="getOptimizedUrl(img)"
+            :thumbhash="getPostMediaVariants(img).thumbhash"
             :alt="img.originalName || 'Видео'"
           />
           <KitImage

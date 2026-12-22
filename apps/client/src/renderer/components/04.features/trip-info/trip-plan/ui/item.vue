@@ -17,6 +17,7 @@ import { Time } from '@internationalized/date'
 import { onClickOutside } from '@vueuse/core'
 import { v4 as uuidv4 } from 'uuid'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
+import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { activityTagIcons, activityTagLabels, getTagInfo } from '~/components/03.domain/trip-info/lib/helpers'
@@ -61,8 +62,7 @@ const emit = defineEmits<{
 
 const confirm = useConfirm()
 const { available, openExpense } = useQuickExpense()
-
-const store = useModuleStore(['ui'])
+const store = useModuleStore(['ui', 'plan'])
 
 const SelectBookingDialog = lazyComponent(() => import('./dialogs/select-booking-dialog.vue'))
 const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
@@ -72,6 +72,7 @@ const isAiEditing = ref(false)
 const isSelectBookingOpen = ref(false)
 const timeEditorRef = ref<HTMLElement | null>(null)
 const activityTitle = ref(props.activity.title)
+const editingZone = ref<string | null>(null)
 const editingStartTime = shallowRef<Time | null>(null)
 const editingEndTime = shallowRef<Time | null>(null)
 const expandedSections = ref<Record<string, Record<string, boolean>>>({})
@@ -91,6 +92,18 @@ const tagOptions = Object.values(EActivityTag).map(tag => ({
   icon: activityTagIcons[tag],
 }))
 
+const zoneOptions = computed(() => {
+  const cities = (store.plan.trip?.cityRefs ?? []).filter(city => city.timezone)
+  const zones = new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])
+
+  if (props.activity.timeZone)
+    zones.add(props.activity.timeZone)
+
+  return [
+    ...cities.map(city => ({ label: `${city.name} · ${city.timezone}`, value: `city:${city.id}` })),
+    ...Array.from(zones, zone => ({ label: zone, value: zone })),
+  ]
+})
 const isReadOnly = computed(() => isViewMode.value || !!props.isPreviewMode)
 
 const hasRenderedSections = ref(!props.isCollapsed || !isReadOnly.value)
@@ -272,6 +285,7 @@ function editTime() {
   if (isReadOnly.value)
     return
 
+  editingZone.value = props.activity.timeZone ?? (props.activity.cityId ? `city:${props.activity.cityId}` : null)
   isTimeEditing.value = true
   editingStartTime.value = parseTime(props.activity.startTime)
   editingEndTime.value = parseTime(props.activity.endTime)
@@ -280,15 +294,14 @@ function saveTimeChanges() {
   if (!isTimeEditing.value)
     return
 
-  const startHour = (editingStartTime.value?.hour ?? 0).toString().padStart(2, '0')
-  const startMinute = (editingStartTime.value?.minute ?? 0).toString().padStart(2, '0')
-  const endHour = (editingEndTime.value?.hour ?? 0).toString().padStart(2, '0')
-  const endMinute = (editingEndTime.value?.minute ?? 0).toString().padStart(2, '0')
-
-  const newStartTime = `${startHour}:${startMinute}`
-  const newEndTime = `${endHour}:${endMinute}`
-
-  updateActivity({ startTime: newStartTime, endTime: newEndTime })
+  const formatTime = (time: Time | null) => (time ?? new Time()).toString().slice(0, 5)
+  const city = editingZone.value?.startsWith('city:')
+  updateActivity({
+    startTime: formatTime(editingStartTime.value),
+    endTime: formatTime(editingEndTime.value),
+    cityId: city ? editingZone.value!.slice(5) : null,
+    timeZone: city ? null : editingZone.value,
+  })
   isTimeEditing.value = false
 }
 function cancelTimeEditing() {
@@ -541,6 +554,14 @@ onClickOutside(timeEditorRef, saveTimeChanges)
             <KitTimeField v-model="editingStartTime" />
             <span class="time-separator">-</span>
             <KitTimeField v-model="editingEndTime" />
+            <KitSelectWithSearch
+              :model-value="editingZone"
+              :items="zoneOptions"
+              size="sm"
+              placeholder="Часовой пояс автоматически"
+              label="Город или часовой пояс"
+              @update:model-value="editingZone = typeof $event === 'string' ? $event : null"
+            />
           </div>
           <div v-else class="time-display" @click="editTime">
             <div class="time-display-preview">
@@ -1209,6 +1230,7 @@ onClickOutside(timeEditorRef, saveTimeChanges)
       }
       .time-editor {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 4px;
       }

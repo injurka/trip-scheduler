@@ -10,6 +10,7 @@ import { authController } from './api/auth.controller'
 import { calendarController } from './api/calendar.controller'
 import { imageController } from './api/image.controller'
 import { llmController } from './api/llm.controller'
+import { obsidianController } from './api/obsidian.controller'
 import {
   abortMultipartUploadController,
   completeMultipartUploadController,
@@ -107,6 +108,7 @@ class Server {
       .post('/upload/multipart/abort', abortMultipartUploadController)
       .route('/auth', authController)
       .route('/llm', llmController)
+      .route('/obsidian', obsidianController)
       .route('/calendar', calendarController)
       .route('/trips', calendarController)
 
@@ -141,7 +143,7 @@ class Server {
         return next()
       }
 
-      const rawUrl = c.req.url
+      const rawUrl = c.req.url.replace(/^(https?:\/\/[^/]+)\/api\/rest\//, '$1/')
       const safeUrl = rawUrl.startsWith('http') ? rawUrl : `http://localhost${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
       const safeReq = new Request(safeUrl, c.req.raw)
 

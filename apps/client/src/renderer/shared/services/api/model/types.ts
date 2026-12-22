@@ -41,6 +41,7 @@ export interface NoteImageUsageRef {
 }
 
 export interface NoteImageUsage {
+  variantDimensions?: Record<string, { width: number, height: number }>
   id: string
   width?: number | null
   height?: number | null

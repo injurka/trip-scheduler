@@ -315,6 +315,8 @@ export const days = pgTable('days', {
 
 export const activities = pgTable('activities', {
   id: uuid('id').primaryKey(),
+  timeZone: text('time_zone'),
+  cityId: text('city_id'),
   startTime: text('start_time').notNull(),
   endTime: text('end_time').notNull(),
   title: text('title').notNull(),

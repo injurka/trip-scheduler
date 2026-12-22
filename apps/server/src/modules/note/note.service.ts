@@ -100,6 +100,7 @@ export const noteService = {
       }
       return {
         id: img.id,
+        variantDimensions: img.variantDimensions ?? undefined,
         width: img.width,
         height: img.height,
         sources,

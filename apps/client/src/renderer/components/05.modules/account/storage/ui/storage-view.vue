@@ -133,6 +133,9 @@ const viewerImages = computed<ImageViewerImage[]>(() => {
     caption: file.trip ? `Из путешествия: ${file.trip.title}` : 'Без путешествия',
     mediaType: isVideo(file) ? 'video' : 'image',
     meta: {
+      ...file.metadata,
+      width: file.width,
+      height: file.height,
       imageId: file.id,
       latitude: file.latitude,
       longitude: file.longitude,

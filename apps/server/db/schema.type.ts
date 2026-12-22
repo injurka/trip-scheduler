@@ -158,6 +158,7 @@ export type PostElementContent
     | PostContentBlockRoute
 
 export interface PostStatsDetail {
+  activityTrack?: [number, number][][] | null
   coverMediaIds?: string[]
   views: number
   duration: number

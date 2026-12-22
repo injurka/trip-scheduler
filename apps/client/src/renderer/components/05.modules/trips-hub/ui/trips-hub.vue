@@ -4,6 +4,7 @@ import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { ViewSwitcherItem } from '~/components/01.kit/kit-view-switcher'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import type { TripStatus } from '~/shared/types/models/trip'
+import { useStorage } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
@@ -19,8 +20,9 @@ import UnauthorizedPlaceholder from './list-trip/states/unauthorized-placeholder
 import TripCard from './list-trip/trip-card/card-item.vue'
 import CreateAiTripFlow from './new-trip/create-ai-trip-flow.vue'
 import CreateTripFlow from './new-trip/create-trip-flow.vue'
+import ObsidianTripFlow from './new-trip/obsidian-trip-flow.vue'
 
-type CreateOption = 'manual' | 'ai'
+type CreateOption = 'manual' | 'ai' | 'import'
 
 const emit = defineEmits<{
   (e: 'update:hasError', value: boolean): void
@@ -30,11 +32,14 @@ const router = useRouter()
 const tripsHub = useTripsHub()
 const authStore = useAuthStore()
 const { mdAndUp, smAndDown } = useDisplay()
+const incomplete = useStorage<string[]>(computed(() => `obsidian-incomplete:${authStore.user?.id}`), [])
 
 const isAiModalOpen = ref(false)
+const isImportOpen = ref(false)
 const createOptions: Array<{ value: CreateOption, label: string, icon: string }> = [
   { value: 'manual', label: 'Вручную', icon: 'mdi:pencil-outline' },
   { value: 'ai', label: 'Сгенерировать', icon: 'mdi:auto-fix' },
+  { value: 'import', label: 'Импорт из Obsidian', icon: 'mdi:folder-multiple-outline' },
 ]
 const { isAuthenticated } = storeToRefs(authStore)
 const tabItems: ViewSwitcherItem<TripsHubTab>[] = [
@@ -95,7 +100,9 @@ function onAiTripCreated(tripId: string) {
   router.push(AppRoutePaths.Trip.Info(tripId))
 }
 function onCreateOptionSelected(option: CreateOption) {
-  if (option === 'ai')
+  if (option === 'import')
+    isImportOpen.value = true
+  else if (option === 'ai')
     isAiModalOpen.value = true
   else
     tripsHub.openCreateModal()
@@ -136,6 +143,14 @@ onMounted(() => {
       </KitDropdown>
     </div>
 
+    <KitBtn
+      v-if="isAuthenticated && incomplete.length && !isImportOpen"
+      variant="tonal"
+      icon="mdi:folder-open-outline"
+      @click="isImportOpen = true"
+    >
+      Незавершённый импорт Obsidian · Продолжить или удалить
+    </KitBtn>
     <Transition name="slide-fade">
       <TripCard
         v-if="tripsHub.currentActiveTrip.value && currentTab === 'my'"
@@ -224,6 +239,12 @@ onMounted(() => {
     </div>
 
     <CreateTripFlow />
+    <ObsidianTripFlow
+      v-if="isImportOpen"
+      v-model:visible="isImportOpen"
+      @created="onAiTripCreated"
+      @deleted="tripsHub.fetchTrips(true)"
+    />
     <CreateAiTripFlow
       v-model:visible="isAiModalOpen"
       @created="onAiTripCreated"

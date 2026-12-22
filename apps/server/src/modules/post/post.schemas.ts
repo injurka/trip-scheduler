@@ -65,7 +65,14 @@ export const PostElementContentSchema = z.discriminatedUnion('type', [
   PostContentBlockRouteSchema,
 ])
 
+const trackCoordinate = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])
+export const PostActivityTrackSchema = z.array(z.array(trackCoordinate).min(2).max(10000))
+  .min(1)
+  .max(500)
+  .refine(lines => lines.reduce((count, line) => count + line.length, 0) <= 10000, 'Слишком много точек трека')
+
 export const PostStatsDetailSchema = z.object({
+  activityTrack: PostActivityTrackSchema.nullable().optional(),
   coverMediaIds: z.array(z.string().uuid()).max(5).optional(),
   views: z.number().default(0),
   duration: z.number().default(0),

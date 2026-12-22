@@ -118,6 +118,15 @@ export const ActivitySectionSchema = z.discriminatedUnion('type', [
 
 export const ActivitySchema = z.object({
   id: z.string(),
+  timeZone: z.string().min(1).max(100).refine((timeZone) => {
+    try {
+      return !!new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone
+    }
+    catch {
+      return false
+    }
+  }).nullish(),
+  cityId: z.string().min(1).max(200).nullish(),
   startTime: z.string(),
   endTime: z.string(),
   title: z.string(),
@@ -130,6 +139,8 @@ export const ActivitySchema = z.object({
 export const CreateActivityInputSchema = ActivitySchema.pick({
   dayId: true,
   title: true,
+  timeZone: true,
+  cityId: true,
   startTime: true,
   endTime: true,
   tag: true,

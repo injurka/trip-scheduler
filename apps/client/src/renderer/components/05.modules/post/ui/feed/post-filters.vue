@@ -46,6 +46,7 @@ watchDebounced(() => filters.value.search, () => {
           size="sm"
         />
       </div>
+      <slot />
     </div>
   </div>
 </template>
@@ -71,6 +72,7 @@ watchDebounced(() => filters.value.search, () => {
 }
 
 .search-box {
+  min-width: 0;
   flex: 1;
 }
 

@@ -74,6 +74,9 @@ onClickOutside(dropdownRef, () => {
   top: 100%;
   z-index: 20;
   min-width: 180px;
+  width: max-content;
+  max-width: min(300px, 55vw);
+  box-sizing: border-box;
   background: var(--bg-tertiary-color, #222222);
   border: 1px solid var(--border-primary-color, rgba(255, 255, 255, 0.15));
   border-radius: var(--r-m, 10px);

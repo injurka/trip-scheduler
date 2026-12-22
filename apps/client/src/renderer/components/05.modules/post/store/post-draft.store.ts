@@ -19,6 +19,31 @@ import { EPostRequestKeys } from './post.store'
 
 type ClientPostMedia = PostMedia & { file?: File }
 
+// Keep unsaved sorting and privacy choices while refreshing server thumbnails.
+function mergeRefreshedMedia(
+  current: PostMedia[],
+  remote: PostMedia[],
+  beforeIds: Set<string>,
+  dirty: boolean,
+) {
+  const remaining = new Map(remote.map(media => [media.id, media]))
+  const local: PostMedia[] = []
+
+  for (const media of current) {
+    const fresh = remaining.get(media.id)
+
+    if (fresh && dirty) {
+      local.push({ ...fresh, isPrivate: media.isPrivate ?? fresh.isPrivate })
+      remaining.delete(media.id)
+    }
+    else if (!fresh && !beforeIds.has(media.id)) {
+      local.push(media)
+    }
+  }
+
+  return dirty ? [...local, ...remaining.values()] : [...remote, ...local]
+}
+
 export interface AiGeneratedBlock {
   type: 'text' | 'location' | 'route'
   content?: string | null
@@ -88,7 +113,7 @@ function buildCreatePostPayload(post: PostDetail): CreatePostInput {
     longitude: post.longitude ?? undefined,
     tags: toRaw(post.tags) || [],
     status: 'draft',
-    statsDetail: { duration: post.statsDetail?.duration || 0, coverMediaIds: post.statsDetail?.coverMediaIds },
+    statsDetail: { duration: post.statsDetail?.duration || 0, coverMediaIds: post.statsDetail?.coverMediaIds, activityTrack: post.statsDetail?.activityTrack },
   }
 }
 
@@ -144,7 +169,7 @@ function toAiTimelineStage(stage: AiGeneratedStage, index: number): TimelineStag
   }
 }
 
-function serializeTimelineBlock(block: TimelineBlock) {
+function serializeTimelineBlock(block: TimelineBlock): PostDetail['elements'][number]['content'][number] {
   switch (block.type) {
     case 'text':
       return { id: block.id, type: 'markdown' as const, text: block.content || '' }
@@ -194,7 +219,7 @@ function toPostElement(stage: TimelineStage, index: number) {
   }
 }
 
-function buildPostElements(stages: TimelineStage[]) {
+export function buildPostElements(stages: TimelineStage[]) {
   return stages
     .filter(stage => stage.blocks.length > 0 || stage.title !== 'Начало' || stage.time)
     .map(toPostElement)
@@ -216,7 +241,7 @@ function buildUpdatePostPayload(
     longitude: post.longitude ?? undefined,
     tags: toRaw(post.tags) || [],
     status: publishStatus,
-    statsDetail: { duration: post.statsDetail.duration || 0, coverMediaIds: post.statsDetail.coverMediaIds },
+    statsDetail: { duration: post.statsDetail.duration || 0, coverMediaIds: post.statsDetail.coverMediaIds, activityTrack: post.statsDetail.activityTrack },
     mediaIds: post.media.map(media => media.id),
     mediaPrivacy,
     whitelistUserIds: (post.whitelist || []).map(user => user.id),
@@ -451,9 +476,12 @@ export const usePostDraftStore = defineStore('post-draft', {
             return
 
           const remote = data.media || []
-          const remoteIds = new Set(remote.map(media => media.id))
-          const concurrentUploads = this.post.media.filter(media => !beforeIds.has(media.id) && !remoteIds.has(media.id))
-          this.post.media = [...remote, ...concurrentUploads]
+          this.post.media = mergeRefreshedMedia(
+            this.post.media,
+            remote,
+            beforeIds,
+            this.isDirty,
+          )
 
           for (const stage of this.post.stages || []) {
             for (const block of stage.blocks) {

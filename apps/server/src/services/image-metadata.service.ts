@@ -40,9 +40,10 @@ function parseTimezoneOffset(offsetString: string | undefined): number | undefin
 /**
  * Генерирует несколько оптимизированных версий изображения в формате WebP.
  * @param fileBuffer - Буфер исходного изображения.
- * @returns Объект, где ключ - название варианта (small, medium), а значение - буфер.
+ * @returns Буферы и фактические размеры созданных версий.
  */
-export async function generateImageVariants(fileBuffer: Buffer): Promise<Record<string, Buffer>> {
+export async function generateImageVariants(fileBuffer: Buffer) {
+  const variantDimensions: Record<string, { width: number, height: number }> = {}
   const variants: Record<string, Buffer> = {}
   const image = sharp(fileBuffer).rotate()
   const metadata = await image.metadata()
@@ -53,15 +54,17 @@ export async function generateImageVariants(fileBuffer: Buffer): Promise<Record<
   for (const [name, config] of Object.entries(IMAGE_VARIANTS_CONFIG)) {
     // Не создаем вариант, если он будет больше или равен по ширине оригиналу
     if (effectiveWidth && effectiveWidth > config.width) {
-      variants[name] = await image
+      const { data, info } = await image
         .clone() // Важно клонировать, чтобы операции не влияли друг на друга
         .resize({ width: config.width })
         .webp({ quality: config.quality })
-        .toBuffer()
+        .toBuffer({ resolveWithObject: true })
+      variants[name] = data
+      variantDimensions[name] = { width: info.width, height: info.height }
     }
   }
 
-  return variants
+  return { variants, variantDimensions }
 }
 
 /**

@@ -1,0 +1,19 @@
+{
+  "name": "@injurka/obsidian-importer-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "imports": {
+    "#platform": {
+      "browser": "./src/browser.ts",
+      "default": "./src/node.ts"
+    }
+  },
+  "dependencies": {
+    "path-browserify": "1.0.1",
+    "@noble/hashes": "1.8.0"
+  }
+}

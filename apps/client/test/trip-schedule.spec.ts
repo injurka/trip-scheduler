@@ -1,7 +1,7 @@
 import type { Activity } from '../src/renderer/shared/types/models/activity'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { applySchedule, conflicts, daySchedule, localClock, reorder, scheduleChanges } from '../src/renderer/components/03.domain/trip-info/lib/schedule'
+import { activityZone, applySchedule, conflicts, daySchedule, dayTimeZone, localClock, reorder, scheduleChanges, scheduleSlots } from '../src/renderer/components/03.domain/trip-info/lib/schedule'
 import { useDayNotesStore } from '../src/renderer/components/04.features/trip-info/trip-plan/store/day-notes.store'
 
 function event(
@@ -41,9 +41,39 @@ describe('day schedule', () => {
     const flight = event('night', '23:00', '01:00')
     const clock = localClock(new Date('2026-12-17T16:30:00Z'), 'Asia/Singapore')
     expect(clock).toMatchObject({ date: '2026-12-18', minutes: 30 })
-    expect(daySchedule('2026-12-17', [flight], clock).current).toBe(flight)
-    expect(daySchedule('2026-12-17', [flight], { ...clock, minutes: 60 }).current).toBeUndefined()
-    expect(daySchedule(clock.date, [lunch, walk, { ...rest, status: 'completed' }], { ...clock, minutes: 540 })).toMatchObject({ current: walk, next: lunch })
+    expect(daySchedule(
+      '2026-12-17',
+      scheduleSlots(
+        '2026-12-17',
+        [flight],
+        [],
+        clock.zone,
+      ),
+      new Date('2026-12-17T16:30Z'),
+      clock.zone,
+    ).current).toBe(flight)
+    expect(daySchedule(
+      '2026-12-17',
+      scheduleSlots(
+        '2026-12-17',
+        [flight],
+        [],
+        clock.zone,
+      ),
+      new Date('2026-12-17T17:00Z'),
+      clock.zone,
+    ).current).toBeUndefined()
+    expect(daySchedule(
+      clock.date,
+      scheduleSlots(
+        clock.date,
+        [lunch, walk, { ...rest, status: 'completed' }],
+        [],
+        clock.zone,
+      ),
+      new Date('2026-12-18T01:00Z'),
+      clock.zone,
+    )).toMatchObject({ current: walk, next: lunch })
   })
 
   it('flags every nested overlap while ignoring skipped slots and exact boundaries', () => {
@@ -116,4 +146,118 @@ describe('day note queue', () => {
     expect(update).toHaveBeenLastCalledWith('a', { note: 'unsaved' })
     expect(store.status.size).toBe(0)
   })
+})
+
+const baliRide = event(
+  'ride',
+  '18:05',
+  '19:15',
+  {
+    sections: [{ type: 'geolocation', id: 'geo', points: [{ id: 'p', type: 'poi', coordinates: [115.44817, -8.73335] }], routes: [] }],
+  },
+)
+const baliDay = {
+  id: 'd1',
+  title: '',
+  description: '',
+  tripId: 'trip',
+  date: '2026-12-22',
+  activities: [baliRide, event('hotel', '19:15', '20:00')],
+}
+
+it('matches Broken Beach at 13:06 Moscow time', () => {
+  const clock = localClock(new Date('2026-12-22T13:06:00+03:00'), dayTimeZone(baliDay))
+  expect(clock).toMatchObject({ zone: 'Asia/Makassar', minutes: 1086 })
+  expect(daySchedule(
+    baliDay.date,
+    scheduleSlots(
+      baliDay.date,
+      baliDay.activities,
+      [],
+      clock.zone,
+    ),
+    new Date('2026-12-22T10:06Z'),
+    clock.zone,
+  )).toMatchObject({ current: baliRide, next: { id: 'hotel' }, remaining: 69, wait: 69 })
+})
+
+it('orders different local hours by instant and respects explicit overrides', () => {
+  const moscow = {
+    ...baliRide,
+    id: 'late',
+    startTime: '14:00',
+    endTime: '15:00',
+    timeZone: 'Europe/Moscow',
+  }
+  const slots = scheduleSlots(
+    baliDay.date,
+    [moscow, baliRide],
+    [],
+    'Europe/Moscow',
+  )
+  expect(daySchedule(
+    baliDay.date,
+    slots,
+    new Date('2026-12-22T10:06Z'),
+    'Europe/Moscow',
+  )).toMatchObject({
+    current: baliRide,
+    next: moscow,
+    wait: 54,
+    remaining: 69,
+  })
+})
+
+it('counts elapsed minutes through a daylight saving transition', () => {
+  const date = '2026-03-29'
+  const slots = scheduleSlots(
+    date,
+    [event('walk', '01:30', '03:30')],
+    [],
+    'Europe/Berlin',
+  )
+  expect(daySchedule(
+    date,
+    slots,
+    new Date('2026-03-29T00:45Z'),
+    'Europe/Berlin',
+  ).remaining).toBe(45)
+})
+
+it('uses city, day and trip fallbacks without overriding coordinates', () => {
+  const cities = [{
+    id: 'm',
+    name: 'Москва',
+    timezone: 'Europe/Moscow',
+    latitude: 55.75,
+    longitude: 37.61,
+    countryCode: 'RU',
+    countryId: null,
+    countryName: 'Россия',
+    regionName: null,
+    retired: false,
+    kind: 'settlement' as const,
+    position: 0,
+  }]
+  expect(activityZone({ ...baliRide, cityId: 'm' }, cities)).toBe('Asia/Makassar')
+  expect(activityZone({ ...baliDay.activities[1], cityId: 'm', timeZone: 'Bad/Zone' }, cities)).toBe('Europe/Moscow')
+  expect(dayTimeZone(baliDay, cities)).toBe('Asia/Makassar')
+  expect(dayTimeZone(null, [], 'Europe/Berlin')).toBe('Europe/Berlin')
+  expect(dayTimeZone(null, [], 'Bad/Zone')).toBeUndefined()
+})
+
+it('finds the destination day before device midnight', () => {
+  const slots = scheduleSlots(
+    baliDay.date,
+    [baliRide],
+    [],
+    'Europe/Moscow',
+  )
+  const result = daySchedule(
+    baliDay.date,
+    slots,
+    new Date('2026-12-21T16:01Z'),
+    'Europe/Moscow',
+  )
+  expect(result).toMatchObject({ today: true, next: baliRide, wait: 1084 })
 })

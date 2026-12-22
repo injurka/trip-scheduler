@@ -11,6 +11,7 @@ import {
   ListPostsInputSchema,
   ManageWhitelistUserInputSchema,
   PostSchema,
+  PostStatsDetailSchema,
   ToggleLikePostInputSchema,
   ToggleSavePostInputSchema,
   UpdateMediaPrivacyInputSchema,
@@ -20,7 +21,7 @@ import {
 import { postService } from './post.service'
 
 const PostListResponseSchema = z.object({
-  items: z.array(PostSchema),
+  items: z.array(PostSchema.extend({ statsDetail: PostStatsDetailSchema.omit({ activityTrack: true }) })),
   nextCursor: z.string().optional(),
 })
 

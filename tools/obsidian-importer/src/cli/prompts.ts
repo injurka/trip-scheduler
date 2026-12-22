@@ -9,6 +9,8 @@ import { AIHUBMIX_MODELS, DEFAULT_AIHUBMIX_MODEL } from '../config/constants'
 import { getConfig } from '../config/loader'
 import { plural } from '../lib/plural'
 import { discoverObsidianTravelFolders, normalizeVaultPath } from '../parsers/vault'
+import { review } from '../tui/review'
+import { choose } from '../tui/select'
 
 export async function promptForTargetDirectory(initialDir?: string): Promise<string> {
   let targetDir = initialDir
@@ -24,7 +26,7 @@ export async function promptForTargetDirectory(initialDir?: string): Promise<str
       }))
       choices.push({ title: '📁 Ввести путь вручную...', description: 'Указать абсолютный путь', value: 'custom' })
 
-      const resp = await prompts({
+      const resp = await choose({
         type: 'autocomplete',
         name: 'folder',
         message: 'Выберите папку путешествия из найденных в Obsidian Vault (начните вводить для поиска):',
@@ -78,7 +80,7 @@ export async function promptForGeoCity(label: string, candidates: ImportGeoPlace
   if (candidates.length === 0)
     return undefined
 
-  const response = await prompts({
+  const response = await choose({
     type: 'select',
     name: 'placeId',
     message: `Выберите соответствие для «${label}» (ничего не будет записано до разрешения всех городов):`,
@@ -93,7 +95,7 @@ export async function promptForGeoCity(label: string, candidates: ImportGeoPlace
 }
 
 export async function promptForExecutionMode(): Promise<'validate' | 'import' | 'prepare' | 'apply' | 'dry-run'> {
-  const resp = await prompts({
+  const resp = await choose({
     type: 'select',
     name: 'mode',
     message: 'Выберите режим работы с хранилищем Obsidian:',
@@ -162,8 +164,11 @@ export async function promptForInteractiveOptions(
   importDocuments: boolean
   useLlm: boolean
   selectedModel: string
+  cacheOnly?: boolean
+  force?: Set<number>
   confirmed: boolean
 }> {
+  let decision: Awaited<ReturnType<typeof review>>
   let importTripMeta = cliOptions.importTripMeta ?? true
   let importDays = cliOptions.importDays ?? true
   let importActivities = cliOptions.importActivities ?? true
@@ -185,16 +190,16 @@ export async function promptForInteractiveOptions(
       : '📁 Личные документы (файлов нет)'
 
     const choices = [
-      { title: `🚀 Основные данные путешествия («${tripData.title}»)`, value: 'meta', selected: true },
-      { title: `📅 Дни маршрута (${tripData.days.length} дн. с инфо-блоками day.meta)`, value: 'days', selected: true },
-      { title: `🧩 Блоки активностей (расписание с таймлайном, локациями и галереями)`, value: 'activities', selected: true },
-      { title: `📋 Чек-листы и списки сборов (${checklistTasksCount} ${plural(checklistTasksCount, 'задача', 'задачи', 'задач')})`, value: 'checklists', selected: true },
-      { title: `📝 Заметки и статьи (${tripData.sectionFolders.length} ${plural(tripData.sectionFolders.length, 'папка', 'папки', 'папок')}, ${tripData.rootNotes.length} ${plural(tripData.rootNotes.length, 'корневой файл', 'корневых файла', 'корневых файлов')})`, value: 'notes', selected: true },
-      { title: `📑 Разделы-вкладки (Бронирования, Финансы, Чек-листы, Заметки, Воспоминания, Документы)`, value: 'sections', selected: true },
-      { title: documentsTitle, value: 'documents', selected: documentsCount > 0 },
+      { title: `🚀 Основные данные путешествия («${tripData.title}»)`, compact: `Основные данные`, value: 'meta', selected: true },
+      { title: `📅 Дни маршрута (${tripData.days.length} дн. с инфо-блоками day.meta)`, compact: `Дни маршрута · ${tripData.days.length}`, value: 'days', selected: true },
+      { title: `🧩 Блоки активностей (расписание с таймлайном, локациями и галереями)`, compact: `Активности`, value: 'activities', selected: true },
+      { title: `📋 Чек-листы и списки сборов (${checklistTasksCount} ${plural(checklistTasksCount, 'задача', 'задачи', 'задач')})`, compact: `Чек-листы · ${checklistTasksCount}`, value: 'checklists', selected: true },
+      { title: `📝 Заметки и статьи (${tripData.sectionFolders.length} ${plural(tripData.sectionFolders.length, 'папка', 'папки', 'папок')}, ${tripData.rootNotes.length} ${plural(tripData.rootNotes.length, 'корневой файл', 'корневых файла', 'корневых файлов')})`, compact: `Заметки · ${tripData.sectionFolders.length} папок`, value: 'notes', selected: true },
+      { title: `📑 Разделы-вкладки (Бронирования, Финансы, Чек-листы, Заметки, Воспоминания, Документы)`, compact: `Разделы`, value: 'sections', selected: true },
+      { title: documentsTitle, compact: `Документы · ${documentsCount}`, value: 'documents', selected: documentsCount > 0 },
     ]
 
-    const modulesResp = await prompts({
+    const modulesResp = await choose({
       type: 'multiselect',
       name: 'modules',
       message: 'Выберите модули для импорта в Trip Scheduler:',
@@ -218,7 +223,7 @@ export async function promptForInteractiveOptions(
     importDocuments = selectedMods.includes('documents')
 
     if (importActivities) {
-      const modeResp = await prompts({
+      const modeResp = await choose({
         type: 'select',
         name: 'mode',
         message: 'Как генерировать блоки активностей внутри каждого дня?',
@@ -246,7 +251,7 @@ export async function promptForInteractiveOptions(
 
       if (useLlm && !cliOptions.llmModel) {
         const availableModels = getConfig().models || AIHUBMIX_MODELS
-        const modelResp = await prompts({
+        const modelResp = await choose({
           type: 'select',
           name: 'model',
           message: 'Выберите модель AIHubMix / OpenAI для обработки:',
@@ -279,14 +284,17 @@ export async function promptForInteractiveOptions(
     }
 
     if (!cliOptions.dryRun) {
-      const confirmResp = await prompts({
-        type: 'confirm',
-        name: 'value',
-        message: options.prepareOnly
-          ? 'Подготовить план импорта и показать полное расписание? (загрузка — отдельным шагом)'
-          : 'Начать создание и загрузку в Trip Scheduler?',
-        initial: true,
-      })
+      decision = await review(tripData, choices.filter(c => selectedMods.includes(c.value)).map(c => c.compact.split(' · ')[0]), importActivities && useLlm ? selectedModel : undefined, !!options.prepareOnly)
+      const confirmResp = decision
+        ? { value: decision.confirmed }
+        : await prompts({
+            type: 'confirm',
+            name: 'value',
+            message: options.prepareOnly
+              ? 'Подготовить план импорта и показать полное расписание? (загрузка — отдельным шагом)'
+              : 'Начать создание и загрузку в Trip Scheduler?',
+            initial: true,
+          })
 
       if (!confirmResp.value) {
         console.log(`${colors.yellow}Импорт отменен пользователем.${colors.reset}`)
@@ -306,6 +314,8 @@ export async function promptForInteractiveOptions(
     useLlm,
     selectedModel,
     confirmed: true,
+    cacheOnly: decision?.cacheOnly,
+    force: decision?.force,
   }
 }
 
@@ -332,7 +342,7 @@ export async function promptForPlanFile(plans: ImportPlanFileInfo[]): Promise<st
     value: 'custom',
   })
 
-  const resp = await prompts({
+  const resp = await choose({
     type: 'select',
     name: 'plan',
     message: 'Выберите подготовленный план импорта:',
@@ -414,7 +424,7 @@ export async function promptForTargetTrip(
     description: 'Указать UUID существующего путешествия',
   })
 
-  const selection = await prompts({
+  const selection = await choose({
     type: 'select',
     name: 'action',
     message: 'Куда импортировать данные?',
@@ -447,7 +457,7 @@ export async function promptForTargetTrip(
   }
 
   // Ask about days strategy
-  const daysResp = await prompts({
+  const daysResp = await choose({
     type: 'select',
     name: 'strategy',
     message: 'Как поступить с днями маршрута в существующем путешествии?',

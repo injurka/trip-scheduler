@@ -22,10 +22,11 @@ import { useToast } from '~/shared/composables/use-toast'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { MOCK_COUNTRY_DATA } from '../../data/countries'
 import { getPostMediaVariants } from '../../lib/media-variants'
-import { usePostDraftStore } from '../../store/post-draft.store'
+import { buildPostElements, usePostDraftStore } from '../../store/post-draft.store'
 import { EPostRequestKeys, usePostStore } from '../../store/post.store'
 import PostDetailsView from '../details/post-details-view.vue'
 import StageEditor from './stage-editor.vue'
+import ActivityTrackPicker from './tools/activity-track-picker.vue'
 import MediaLibraryPicker from './tools/media-library-picker.vue'
 import MediaTimelineImport from './tools/media-timeline-import.vue'
 import PostMapPicker from './tools/post-map-picker.vue'
@@ -46,7 +47,6 @@ const isPreviewMode = ref(false)
 const isPreviewMapPinned = ref(false)
 const activeSection = ref<'about' | 'story' | 'publish'>('about')
 const editorNavigation = ref<HTMLElement | null>(null)
-const editorStart = ref<HTMLElement | null>(null)
 const editorSections = [
   { id: 'about' as const, label: 'О посте', icon: 'mdi:text-box-outline' },
   { id: 'story' as const, label: 'Таймлайн', icon: 'mdi:timeline-outline' },
@@ -152,6 +152,7 @@ const formattedStartDate = computed(() => {
 const countryOptions = computed(() => MOCK_COUNTRY_DATA.map(c => ({ value: c.name.rus, label: c.name.rus, flag: c.flag })))
 const previewData = computed(() => ({
   ...post.value,
+  elements: buildPostElements(post.value.stages ?? []).map(element => ({ ...element, id: String(element.order) })),
   user: { id: 'me', name: 'Автор (Вы)', avatarUrl: '' },
   stats: post.value?.stats || { likes: 0, saves: 0, isLiked: false, isSaved: false },
 }))
@@ -160,8 +161,8 @@ watch(activeSection, () => {
   const navigation = editorNavigation.value
 
   // Reset the reading position when moving from a long section to another.
-  if (navigation && navigation.getBoundingClientRect().top <= Number.parseFloat(getComputedStyle(navigation).top) + 1)
-    editorStart.value?.scrollIntoView({ block: 'start' })
+  if (navigation && navigation.getBoundingClientRect().top < Number.parseFloat(getComputedStyle(navigation).scrollMarginTop))
+    navigation.scrollIntoView({ block: 'start' })
 }, { flush: 'pre' })
 
 watch(isPreviewMode, (isPreview) => {
@@ -559,7 +560,6 @@ onMounted(async () => {
       <PostDetailsView :post="previewData" :is-preview-mode="true" @map-pinned-change="handlePreviewMapPinnedChange" />
     </div>
     <div v-else-if="post" class="editor-container">
-      <div ref="editorStart" class="editor-start" aria-hidden="true" />
       <nav ref="editorNavigation" class="editor-navigation" aria-label="Разделы редактора">
         <div class="editor-tabs">
           <button
@@ -671,6 +671,11 @@ onMounted(async () => {
             </CalendarPopover>
           </div>
         </section>
+        <ActivityTrackPicker
+          :track="post.statsDetail.activityTrack"
+          :start-date="post.startDate"
+          @change="track => { post.statsDetail.activityTrack = track; store.isDirty = true }"
+        />
         <KitDisclosure
           label="Дополнительно"
           icon="mdi:tune-variant"
@@ -1002,7 +1007,6 @@ onMounted(async () => {
 <style scoped lang="scss">
 .editor-page {
   --editor-width: 960px;
-  --editor-top: calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px));
   min-width: 0;
   padding-inline: 12px;
   color: var(--fg-primary-color);
@@ -1041,17 +1045,9 @@ onMounted(async () => {
   margin: 0 auto;
   min-width: 0;
 }
-.editor-start {
-  scroll-margin-top: var(--editor-top);
-}
 .editor-navigation {
-  position: sticky;
-  top: var(--editor-top);
-  z-index: 21;
-  padding: 6px 0;
+  scroll-margin-top: calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px));
   margin-bottom: 16px;
-  background: var(--bg-primary-color);
-  border-bottom: 1px solid var(--border-secondary-color);
 }
 .editor-tabs {
   display: grid;

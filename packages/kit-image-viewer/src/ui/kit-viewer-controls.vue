@@ -35,9 +35,9 @@ const emit = defineEmits<{
 }>()
 
 const defaultQualityOptions: KitViewerDropdownItem<ImageQuality>[] = [
-  { value: 'small', label: 'Small', icon: 'mdi:image-size-select-small' },
-  { value: 'medium', label: 'Medium', icon: 'mdi:image-size-select-small' },
-  { value: 'large', label: 'Large', icon: 'mdi:image-size-select-large' },
+  { value: 'small', label: 'Быстрый просмотр', icon: 'mdi:image-size-select-small' },
+  { value: 'medium', label: 'Стандартное', icon: 'mdi:image-size-select-small' },
+  { value: 'large', label: 'Высокое', icon: 'mdi:image-size-select-large' },
   { value: 'original', label: 'Оригинал', icon: 'mdi:image-size-select-actual' },
 ]
 

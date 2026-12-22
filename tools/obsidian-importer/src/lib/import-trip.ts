@@ -4,6 +4,7 @@ import type { GeoCache } from './geocode'
 import type { ImportSectionContent } from './section-content'
 import type { ImportGeoPlace, ImportGeoResolution, ImportTripSection, Transport } from './transport'
 import process from 'node:process'
+import { indexNoteImages, renderNoteImages } from '@injurka/obsidian-importer-core/lib/note-images'
 import { DEFAULT_TRIP_SECTIONS } from '../config/constants'
 import { isTripMediaRootDirName } from '../config/paths'
 import { parseActivitiesFromMarkdown, stripFrontmatter } from '../parsers/activity'
@@ -241,10 +242,13 @@ export async function importTripFolderCore(
     const imageIndex = uploadImages ? buildImageIndex(targetDir, privateDocumentPaths) : new Map<string, string>()
     const gpxIndex = buildGpxIndex(targetDir)
 
+    const noteFolders = tripData.sectionFolders.filter(folder => !isTripMediaRootDirName(folder.folderName))
+    const notePaths = indexNoteImages(importNotes ? [...tripData.rootNotes, ...noteFolders.flatMap(folder => folder.files)] : [], imageIndex)
+
     // Pre-upload trip images concurrently with caching
     if (uploadImages && transport.uploadImage) {
       const uploader = { uploadImage: transport.uploadImage.bind(transport) }
-      const tripImagePaths = collectTripImagePaths(tripData, imageIndex)
+      const tripImagePaths = [...new Set([...collectTripImagePaths(tripData, imageIndex), ...notePaths.values()])]
       await batchUploadTripImages(
         createdTrip.id,
         tripImagePaths,
@@ -404,7 +408,6 @@ export async function importTripFolderCore(
     }
 
     // 4. Notes
-    const noteFolders = tripData.sectionFolders.filter(folder => !isTripMediaRootDirName(folder.folderName))
     if (importNotes && (noteFolders.length > 0 || tripData.rootNotes.length > 0)) {
       progress?.('notes', 'Импорт структуры заметок')
 
@@ -427,7 +430,7 @@ export async function importTripFolderCore(
 
               await transport.updateNote(noteRecord.id, {
                 title: file.title,
-                content: file.content,
+                content: renderNoteImages(file.content, notePaths, uploadCache),
               })
               notesCreated++
             }
@@ -452,7 +455,7 @@ export async function importTripFolderCore(
           })
           await transport.updateNote(noteRecord.id, {
             title: rootNote.title,
-            content: rootNote.content,
+            content: renderNoteImages(rootNote.content, notePaths, uploadCache),
           })
           notesCreated++
         }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { ScheduleInputSchema } from './activity.schemas'
+import { ActivitySchema, CreateActivityInputSchema, ScheduleInputSchema } from './activity.schemas'
 
 const before = { startTime: '23:50', endTime: '00:20', status: 'none' } as const
 const dayId = crypto.randomUUID()
@@ -20,4 +20,11 @@ describe('activity.reschedule', () => {
       expect(ScheduleInputSchema.safeParse({ dayId, changes: [row] }).success).toBe(false)
     }
   })
+})
+
+it('accepts a city or explicit zone, allows clearing, and rejects invalid zones', () => {
+  const activity = { ...before, title: 'Ride', dayId, cityId: 'bali', timeZone: 'Asia/Makassar' }
+  expect(CreateActivityInputSchema.parse(activity)).toMatchObject({ cityId: 'bali', timeZone: 'Asia/Makassar' })
+  expect(ActivitySchema.parse({ ...activity, id: change.id, timeZone: null, cityId: null })).toMatchObject({ cityId: null, timeZone: null })
+  expect(CreateActivityInputSchema.safeParse({ ...activity, timeZone: 'Invalid/Place' }).success).toBe(false)
 })

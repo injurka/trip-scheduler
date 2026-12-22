@@ -82,7 +82,7 @@ export function useTripInfoLayout() {
     return store.plan.days.find(day => day.id === last) ?? today.value ?? store.plan.days[0]
   }
 
-  async function selectSection(id: string, preferToday = false) {
+  async function selectSection(id: string, preferToday = true) {
     isDrawerOpen.value = false
     isLayoutDropdownOpen.value = false
     isHeaderDropdownOpen.value = false

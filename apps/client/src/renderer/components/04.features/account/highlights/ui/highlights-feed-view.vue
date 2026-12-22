@@ -2,6 +2,7 @@
 import type { IImageViewerImageMeta, ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { Highlight } from '~/shared/types/models/user'
 import { Icon } from '@iconify/vue'
+import { isRecord } from '@injurka/type-utils'
 import { computed, onMounted, ref, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitImageViewer } from '~/components/01.kit/kit-image-viewer'
@@ -65,6 +66,7 @@ const viewerImages = computed<ImageViewerImage[]>(() =>
     caption: item.comment || null,
     variants: item.variants as Record<string, string> | undefined,
     meta: {
+      ...(isRecord(item.metadata) ? item.metadata : {}),
       latitude: item.latitude ?? null,
       longitude: item.longitude ?? null,
       takenAt: item.takenAt ?? null,

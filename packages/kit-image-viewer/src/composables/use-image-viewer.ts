@@ -1,6 +1,6 @@
 import type { ImageViewerImage, ImageViewerOptions } from '../models/types'
 import { tryOnUnmounted } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 const IMAGE_VIEWER_HISTORY_KEY = '__tripSchedulerImageViewer'
 
@@ -23,8 +23,6 @@ export function useImageViewer(options: ImageViewerOptions = {}) {
   const hasMultipleImages = computed(() => images.value.length > 1)
   const canZoomIn = computed(() => true)
   const canZoomOut = computed(() => true)
-
-  let originalOverflow = ''
 
   function isViewerHistoryEntry(state: unknown): boolean {
     return !!state && typeof state === 'object' && (state as Record<string, unknown>)[IMAGE_VIEWER_HISTORY_KEY] === true
@@ -83,24 +81,9 @@ export function useImageViewer(options: ImageViewerOptions = {}) {
     }
   }
 
-  watch(isOpen, (value) => {
-    if (typeof document === 'undefined')
-      return
-    if (value) {
-      originalOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-    }
-    else {
-      document.body.style.overflow = originalOverflow
-    }
-  })
-
   tryOnUnmounted(() => {
     if (typeof window !== 'undefined') {
       window.removeEventListener('popstate', handlePopState)
-    }
-    if (typeof document !== 'undefined' && originalOverflow !== undefined) {
-      document.body.style.overflow = originalOverflow
     }
   })
 

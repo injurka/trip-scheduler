@@ -80,6 +80,7 @@ const heroVideoPoster = computed(() => {
         v-if="heroMedia?.type === 'video'"
         :src="heroVideoUrl"
         :poster="heroVideoPoster"
+        :thumbhash="getPostMediaVariants(heroMedia).thumbhash"
         :alt="heroMedia.originalName || 'Видео'"
       />
       <KitImage

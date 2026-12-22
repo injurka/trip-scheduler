@@ -46,11 +46,12 @@ describe('server thumbhash generation', () => {
       },
     }).withMetadata({ orientation: 6 }).jpeg().toBuffer()
 
-    const variants = await generateImageVariants(orientedImage)
+    const { variants, variantDimensions } = await generateImageVariants(orientedImage)
     expect(variants.small).toBeDefined()
 
     const smallMeta = await sharp(variants.small).metadata()
     // Small variant was resized to width 400. Because it was rotated, height should be > width (portrait).
+    expect(variantDimensions).toEqual({ small: { width: smallMeta.width, height: smallMeta.height } })
     expect(smallMeta.width).toBe(400)
     expect(smallMeta.height).toBeGreaterThan(400)
   })

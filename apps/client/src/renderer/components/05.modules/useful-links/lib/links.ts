@@ -365,6 +365,73 @@ export const SERVICE_LINKS: ServiceLink[] = [
     tags: ['Корея', 'карта', 'оплата', 'T-money'],
   },
 
+  // --- MALAYSIA ---
+  {
+    id: 'mdac',
+    name: 'Malaysia Digital Arrival Card (MDAC)',
+    url: 'https://imigresen-online.imi.gov.my/mdac/main',
+    description: 'Официальная форма для заполнения и проверки электронной карты прибытия в Малайзию.',
+    categories: ['info'],
+    countries: ['malaysia'],
+    popularIn: ['malaysia'],
+  },
+  {
+    id: 'ktmb',
+    name: 'KTMB',
+    url: 'https://online.ktmb.com.my/',
+    description: 'Билеты на междугородние поезда ETS и на Shuttle Tebrau, который соединяет Джохор-Бару с Вудлендсом.',
+    categories: ['transport'],
+    countries: ['malaysia'],
+    popularIn: ['malaysia'],
+  },
+  {
+    id: 'myrapid',
+    name: 'MyRapid',
+    url: 'https://myrapid.com.my/',
+    description: 'Схемы линий, автобусные маршруты и сообщения об изменениях в работе Rapid KL.',
+    categories: ['transport', 'maps'],
+    countries: ['malaysia'],
+    popularIn: ['malaysia'],
+  },
+
+  // --- SINGAPORE ---
+  {
+    id: 'sg-arrival-card',
+    name: 'SG Arrival Card (ICA)',
+    url: 'https://www.ica.gov.sg/enter-transit-depart/entering-singapore/sg-arrival-card',
+    description: 'Условия въезда, исключения и ссылка на бесплатную подачу карты прибытия в Сингапур.',
+    categories: ['info'],
+    countries: ['singapore'],
+    popularIn: ['singapore'],
+  },
+  {
+    id: 'simplygo',
+    name: 'SimplyGo',
+    url: 'https://www.simplygo.com.sg/',
+    description: 'Способы оплаты проезда в метро и автобусах, транспортные карты EZ-Link и тарифы.',
+    categories: ['payment', 'transport'],
+    countries: ['singapore'],
+    popularIn: ['singapore'],
+  },
+  {
+    id: 'lta-mrt',
+    name: 'LTA · MRT и LRT',
+    url: 'https://www.lta.gov.sg/content/ltagov/en/map/train.html',
+    description: 'Интерактивная схема метро Сингапура с линиями, станциями и пересадками.',
+    categories: ['transport', 'maps'],
+    countries: ['singapore'],
+    popularIn: ['singapore'],
+  },
+  {
+    id: 'onemap',
+    name: 'OneMap',
+    url: 'https://www.onemap.gov.sg/',
+    description: 'Карта Сингапура с поиском по адресу и почтовому индексу, пешеходными маршрутами и общественным транспортом.',
+    categories: ['maps'],
+    countries: ['singapore'],
+    popularIn: ['singapore'],
+  },
+
   // --- GRAB ---
   {
     id: 'grab',
@@ -372,8 +439,8 @@ export const SERVICE_LINKS: ServiceLink[] = [
     url: 'https://www.grab.com/',
     description: 'Супер-апп №1 в Юго-Восточной Азии: такси, байк-такси, доставка еды GrabFood и безналичная оплата GrabPay.',
     categories: ['transport', 'food', 'payment'],
-    countries: ['thailand', 'vietnam', 'indonesia', 'global'],
-    popularIn: ['thailand', 'vietnam', 'indonesia'],
+    countries: ['thailand', 'vietnam', 'malaysia', 'singapore', 'indonesia', 'global'],
+    popularIn: ['thailand', 'vietnam', 'malaysia', 'singapore', 'indonesia'],
     recommended: true,
     countryNotes: {
       thailand: 'Основное приложение для передвижения по Бангкоку, Пхукету, Самуи и Чиангмаю.',
@@ -404,7 +471,7 @@ export const SERVICE_LINKS: ServiceLink[] = [
     url: 'https://12go.asia/',
     description: 'Главный транспортный агрегатор Азии: бронирование паромов между островами, поездов, слипбасов и микроавтобусов.',
     categories: ['transport'],
-    countries: ['thailand', 'vietnam', 'indonesia', 'global'],
+    countries: ['thailand', 'vietnam', 'malaysia', 'singapore', 'indonesia', 'global'],
     popularIn: ['thailand', 'vietnam'],
     recommended: true,
     countryNotes: {

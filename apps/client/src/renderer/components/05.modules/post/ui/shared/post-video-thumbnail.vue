@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useIntersectionObserver } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
+import { getThumbHashDataUrl } from '~/shared/lib/thumbhash'
 import { resolveApiUrl } from '~/shared/lib/url'
 
 interface Props {
   src: string
+  thumbhash?: string
   poster?: string
   alt?: string
 }
@@ -14,12 +17,17 @@ const props = withDefaults(defineProps<Props>(), {
   alt: 'Видео',
 })
 
+const container = ref<HTMLElement | null>(null)
+const nearby = ref(typeof IntersectionObserver === 'undefined')
 const frameReady = ref(false)
 const posterFailed = ref(false)
 const videoFailed = ref(false)
 
+const preview = computed(() => getThumbHashDataUrl(props.thumbhash || null))
 const videoUrl = computed(() => resolveApiUrl(props.src))
 const posterUrl = computed(() => props.poster && !posterFailed.value ? resolveApiUrl(props.poster) : '')
+const showVideo = computed(() =>
+  videoUrl.value && !posterUrl.value && !videoFailed.value && (nearby.value || frameReady.value))
 
 watch(() => [props.src, props.poster], () => {
   frameReady.value = false
@@ -27,35 +35,19 @@ watch(() => [props.src, props.poster], () => {
   videoFailed.value = false
 })
 
-function seekToRandomFrame(event: Event) {
-  const video = event.currentTarget as HTMLVideoElement
-  const duration = video.duration
-
-  if (!Number.isFinite(duration) || duration <= 0)
-    return
-
-  const previewTime = duration <= 1
-    ? duration / 2
-    : duration * (0.1 + Math.random() * 0.8)
-
-  try {
-    video.currentTime = previewTime
-  }
-  catch {
-    frameReady.value = video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
-  }
-}
-
-function handleLoadedData(event: Event) {
-  const video = event.currentTarget as HTMLVideoElement
-
-  if (!video.seeking)
-    frameReady.value = true
-}
+useIntersectionObserver(container, ([entry]) => {
+  nearby.value = !!entry?.isIntersecting
+}, { rootMargin: '400px' })
 </script>
 
 <template>
-  <div class="post-video-thumbnail" :aria-label="alt">
+  <div ref="container" class="post-video-thumbnail" :aria-label="alt">
+    <img
+      v-if="preview && !frameReady"
+      :src="preview"
+      alt=""
+      class="video-poster"
+    >
     <img
       v-if="posterUrl"
       :src="posterUrl"
@@ -66,7 +58,7 @@ function handleLoadedData(event: Event) {
     >
 
     <video
-      v-if="videoUrl && !posterUrl && !videoFailed"
+      v-if="showVideo"
       :key="videoUrl"
       :src="videoUrl"
       :aria-label="alt"
@@ -74,10 +66,8 @@ function handleLoadedData(event: Event) {
       :class="{ 'is-ready': frameReady }"
       muted
       playsinline
-      preload="metadata"
-      @loadedmetadata="seekToRandomFrame"
-      @loadeddata="handleLoadedData"
-      @seeked="frameReady = true"
+      :preload="frameReady ? 'none' : 'auto'"
+      @loadeddata="frameReady = true"
       @error="videoFailed = true"
     />
 

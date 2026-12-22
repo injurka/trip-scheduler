@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { db } from 'db'
 import { postMedia, tripImages } from 'db/schema'
 import { eq } from 'drizzle-orm'
+import { measureDbQuery } from '~/lib/db-monitoring'
 import { generateThumbHash } from './image-metadata.service'
 import { s3Service } from './s3.service'
 import { trackPendingPostUpload } from './storage-cleanup.service'
@@ -70,12 +71,12 @@ class VideoProcessingService {
   /**
    * Генерирует WebP постер из кадра видео
    */
-  async generatePoster(inputPath: string, outputPath: string): Promise<void> {
+  async generatePoster(inputPath: string, outputPath: string, duration = 0): Promise<void> {
     // Делаем снимок на 1-й секунде (или 0, если видео короче 1 сек)
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss',
-      '00:00:01',
+      duration > 1 ? '1' : '0',
       '-i',
       inputPath,
       '-vframes',
@@ -180,16 +181,24 @@ class VideoProcessingService {
       let posterS3Key: string | undefined
       let posterThumbhash: string | null = null
       try {
-        await this.generatePoster(inputPath, posterPath)
+        await this.generatePoster(inputPath, posterPath, meta.duration)
         const posterBuffer = await fs.readFile(posterPath)
         posterThumbhash = await generateThumbHash(posterBuffer)
         const dirName = path.dirname(s3Key)
         const baseName = path.basename(s3Key, ext)
-        posterS3Key = `${dirName}/${baseName}-poster.webp`
-        await s3Service.uploadFile(posterS3Key, posterBuffer, 'image/webp')
+        const key = `${dirName}/${baseName}-poster.webp`
+        await s3Service.uploadFile(key, posterBuffer, 'image/webp')
+        posterS3Key = key
       }
       catch (posterErr) {
         console.warn(`[VideoProcessing] Ошибка генерации постера:`, posterErr)
+      }
+
+      // Отдаём обложку, пока FFmpeg перекодирует ролик.
+      if (posterS3Key) {
+        await this.saveVariants(imageId, meta, posterS3Key, posterThumbhash).catch((err) => {
+          console.warn('[VideoProcessing] Не удалось сохранить обложку до перекодирования:', err)
+        })
       }
 
       // 4. Генерируем web-оптимизированное видео
@@ -198,16 +207,39 @@ class VideoProcessingService {
         await this.transcodeWebOptimized(inputPath, webVideoPath)
         const dirName = path.dirname(s3Key)
         const baseName = path.basename(s3Key, ext)
-        webVideoS3Key = `${dirName}/${baseName}-web.mp4`
+        const key = `${dirName}/${baseName}-web.mp4`
 
         const webBuffer = await fs.readFile(webVideoPath)
-        await s3Service.uploadFile(webVideoS3Key, webBuffer, 'video/mp4')
+        await s3Service.uploadFile(key, webBuffer, 'video/mp4')
+        webVideoS3Key = key
       }
       catch (transcodeErr) {
         console.warn(`[VideoProcessing] Ошибка перекодирования web видео:`, transcodeErr)
       }
 
       // 5. Обновляем запись в БД
+      await this.saveVariants(imageId, meta, posterS3Key, posterThumbhash, webVideoS3Key)
+    }
+    catch (err) {
+      console.error(`[VideoProcessing] Ошибка фоновой обработки видео imageId=${imageId}:`, err)
+    }
+    finally {
+      // Удаляем временную папку
+      try {
+        await fs.rm(tmpDir, { recursive: true, force: true })
+      }
+      catch { }
+    }
+  }
+
+  private async saveVariants(
+    imageId: string,
+    meta: VideoMetadata,
+    posterS3Key: string | undefined,
+    posterThumbhash: string | null,
+    webVideoS3Key?: string,
+  ) {
+    return measureDbQuery('videoMedia', 'update', async () => {
       const existingTripImage = await db.query.tripImages.findFirst({
         where: eq(tripImages.id, imageId),
       })
@@ -229,7 +261,7 @@ class VideoProcessingService {
           duration: meta.duration,
           codec: meta.codec,
           bitrate: meta.bitrate,
-          processed: true,
+          processed: Boolean(newVariants.poster && newVariants.web),
         }
 
         await db.update(tripImages)
@@ -263,7 +295,7 @@ class VideoProcessingService {
             duration: meta.duration,
             codec: meta.codec,
             bitrate: meta.bitrate,
-            processed: true,
+            processed: Boolean(newVariants.poster && newVariants.web),
           }
 
           await db.update(postMedia)
@@ -276,17 +308,7 @@ class VideoProcessingService {
             .where(eq(postMedia.id, imageId))
         }
       }
-    }
-    catch (err) {
-      console.error(`[VideoProcessing] Ошибка фоновой обработки видео imageId=${imageId}:`, err)
-    }
-    finally {
-      // Удаляем временную папку
-      try {
-        await fs.rm(tmpDir, { recursive: true, force: true })
-      }
-      catch { }
-    }
+    })
   }
 }
 

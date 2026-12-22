@@ -145,6 +145,9 @@ export const noteRepository = {
           width: true,
           height: true,
         },
+        extras: {
+          variantDimensions: sql<Record<string, { width: number, height: number }> | null>`${tripImages.metadata}->'variantDimensions'`.as('variant_dimensions'),
+        },
         with: {
           noteImages: {
             with: {

@@ -178,7 +178,9 @@ export class ImageUploadService {
             ...(metaResult.metadata?.metadata || {}),
             ...ctx.customMetadata,
           }
-          variants = await generateImageVariants(ctx.buffer)
+          const generated = await generateImageVariants(ctx.buffer)
+          variants = generated.variants
+          metadata.metadata.variantDimensions = generated.variantDimensions
         }
       }
       catch (e) {
@@ -411,7 +413,7 @@ export class ImageUploadService {
 
       const fileBuffer = Buffer.isBuffer(s3Res.buffer) ? s3Res.buffer : Buffer.from(s3Res.buffer)
       const metaResult = prepared?.extracted ?? await extractAndStructureMetadata(fileBuffer)
-      const variants = await generateImageVariants(fileBuffer)
+      const { variants, variantDimensions } = await generateImageVariants(fileBuffer)
 
       const dirName = path.dirname(s3Key)
       const ext = path.extname(s3Key)
@@ -459,6 +461,7 @@ export class ImageUploadService {
                 metadata: {
                   ...currentMeta,
                   ...(metadataResult?.metadata || {}),
+                  variantDimensions,
                   ...(resolvedThumbhash ? { thumbhash: resolvedThumbhash } : {}),
                 },
               })
@@ -482,6 +485,7 @@ export class ImageUploadService {
               metadata: {
                 ...currentMeta,
                 ...(metaResult.metadata?.metadata || {}),
+                variantDimensions,
                 ...(resolvedThumbhash ? { thumbhash: resolvedThumbhash } : {}),
               },
             })

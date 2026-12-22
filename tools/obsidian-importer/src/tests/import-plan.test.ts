@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { expect, test } from 'bun:test'
-import { applyImportPlan, buildImportPlan, getDefaultPlanPath, loadImportPlan, saveImportPlan } from '../lib/import-plan'
+import { applyImportPlan, buildImportPlan, collectPlanImagePaths, getDefaultPlanPath, loadImportPlan, saveImportPlan } from '../lib/import-plan'
 
 function createVaultFixture(withGallery: boolean): { directory: string, imagePath: string } {
   const directory = mkdtempSync(join(tmpdir(), 'import-plan-'))
@@ -58,6 +58,13 @@ test('buildImportPlan собирает план без записи, applyImport
     const restored = loadImportPlan(planPath)
     expect(restored.days[0]!.activities[0]!.sections?.length).toBe(activity!.sections?.length)
 
+    const notePath = join(directory, 'note.jpg')
+    writeFileSync(notePath, 'photo')
+    const content = 'Before\n\n```gallery\ntitle: Park\nimages: ["note.jpg", "park.jpg"]\n```\n\nAfter'
+    plan.notes.rootNotes.push({ title: 'Root', content })
+    plan.notes.folders.push({ folderName: 'Guide', files: [{ title: 'Visit', content }] })
+    expect(collectPlanImagePaths(plan).filter(path => path === notePath)).toEqual([notePath])
+    const notes: string[] = []
     const uploads: string[] = []
     const activities: Array<ActivityPayload & { dayId: string }> = []
     const sections: ImportTripSection[] = []
@@ -86,7 +93,7 @@ test('buildImportPlan собирает план без записи, applyImport
       },
       updateTripSection: async () => {},
       createNote: async (payload: { title: string }) => ({ id: `note-${payload.title}`, title: payload.title }),
-      updateNote: async () => {},
+      updateNote: async (_id: string, data: { content: string }) => { notes.push(data.content) },
       uploadImage: async (_tripId: string, filePath: string, placement?: string) => {
         uploads.push(`${placement}:${basename(filePath)}`)
         return `https://cdn.test/${basename(filePath)}`
@@ -108,6 +115,9 @@ test('buildImportPlan собирает план без записи, applyImport
     // Обложка и фото галереи уходят на сервер на этапе применения плана
     expect(uploads).toContain('route:cover.jpg')
     expect(uploads).toContain('route:park.jpg')
+    expect(uploads.filter(name => name.endsWith(':note.jpg'))).toHaveLength(1)
+    const rendered = 'Before\n\n**Park**\n\n![Park](https://cdn.test/note.jpg)\n\n![Park](https://cdn.test/park.jpg)\n\nAfter'
+    expect(notes.filter(value => value === rendered)).toHaveLength(2)
     expect(sections.length).toBe(6)
     expect(activities).toHaveLength(1)
     const uploadedGallery = activities[0]!.sections?.find((section): section is Extract<ActivitySection, { type: 'gallery' }> => section.type === 'gallery')
@@ -235,3 +245,37 @@ test('CLI: --prepare сохраняет план без записи, --apply з
     rmSync(directory, { recursive: true, force: true })
   }
 }, 20000)
+
+test('предпросмотр и подготовка одинаково учитывают модель, содержимое и режим без запросов', async () => {
+  const { previewDays } = await import('../tui/review')
+  const { computeDayLlmHash, saveLlmCache } = await import('../lib/cache')
+  const { parseObsidianTripFolder } = await import('../parsers/vault')
+  const previous = process.env.OBSIDIAN_IMPORTER_CACHE_DIR
+  const { directory } = createVaultFixture(false)
+  process.env.OBSIDIAN_IMPORTER_CACHE_DIR = join(directory, '.cache')
+  try {
+    const tripData = parseObsidianTripFolder(directory)
+    const day = tripData.days[0]
+    const options = { tripData, geocode: false, cacheOnly: true, llmModel: 'test' }
+    const first = await buildImportPlan(directory, options)
+    expect(first.stats.llm.fallback).toBe(1)
+    saveLlmCache(new Map([[computeDayLlmHash(day.rawContent, 'test'), {
+      date: new Date().toISOString(),
+      model: 'test',
+      activities: first.days[0].activities,
+    }]]))
+    tripData.days.push({ ...day, dayNumber: 2, rawContent: `${day.rawContent} edit` })
+    expect(previewDays(tripData.days, 'test').map(d => d.cached)).toEqual([true, false])
+    expect(previewDays(tripData.days, 'other').map(d => d.cached)).toEqual([false, false])
+    const progress: number[] = []
+    const plan = await buildImportPlan(directory, { ...options, onDay: event => progress.push(event.done) })
+    expect(progress).toEqual([0, 1, 2])
+    expect(plan.stats.llm).toEqual({ fromCache: 1, generated: 0, fallback: 1 })
+  }
+  finally {
+    if (previous === undefined)
+      delete process.env.OBSIDIAN_IMPORTER_CACHE_DIR
+    else process.env.OBSIDIAN_IMPORTER_CACHE_DIR = previous
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

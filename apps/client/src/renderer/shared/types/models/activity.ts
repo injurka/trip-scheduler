@@ -90,6 +90,8 @@ export interface Activity {
   id: string
   dayId: string
   title: string
+  timeZone?: string | null
+  cityId?: string | null
   startTime: string
   endTime: string
   //

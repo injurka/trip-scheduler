@@ -28,6 +28,8 @@
     "typecheck": "bunx tsc --noEmit"
   },
   "dependencies": {
+    "@injurka/obsidian-importer-core": "workspace:*",
+    "@opentui/core": "^0.9.19",
     "prompts": "^2.4.2"
   },
   "devDependencies": {

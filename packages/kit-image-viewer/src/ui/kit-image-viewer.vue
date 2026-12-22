@@ -536,19 +536,23 @@ watch(areControlsVisible, (visible) => {
     scrollThumbnailIntoView(props.currentIndex, 'auto')
 })
 
-let previousBodyOverflow: string | null = null
+watch(() => props.visible, (visible, _, onCleanup) => {
+  if (!visible || typeof document === 'undefined')
+    return
+
+  const { style } = document.body
+  const previousOverflow = style.overflow
+  style.overflow = 'hidden'
+  onCleanup(() => {
+    style.overflow = previousOverflow
+  })
+}, { immediate: true })
 
 watch(() => props.visible, (isVisible) => {
-  if (typeof document === 'undefined')
-    return
   if (isVisible) {
-    previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     scrollThumbnailIntoView(props.currentIndex, 'auto')
   }
   else {
-    document.body.style.overflow = previousBodyOverflow ?? ''
-    previousBodyOverflow = null
     resetTransform(false)
     closeMetadataPanel()
   }
@@ -657,8 +661,6 @@ useEventListener(typeof document !== 'undefined' ? document : null, 'keydown', (
 
 onUnmounted(() => {
   pauseVideo()
-  if (typeof document !== 'undefined')
-    document.body.style.overflow = ''
   loaderTimeouts.forEach(timer => clearTimeout(timer))
   loaderTimeouts.clear()
   imageElements.clear()

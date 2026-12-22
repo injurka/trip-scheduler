@@ -103,7 +103,7 @@ function resolveModelName(rawModel?: string): string {
   return (AI_MODELS as readonly string[]).find(m => rawModel.includes(m) || m.includes(rawModel)) || DEFAULT_AI_MODEL
 }
 
-async function recordUsage(userId: string, usage: TokenUsage | null, operation: string) {
+export async function recordUsage(userId: string, usage: TokenUsage | null, operation: string) {
   if (!usage || (usage.promptTokens <= 0 && usage.completionTokens <= 0))
     return
 

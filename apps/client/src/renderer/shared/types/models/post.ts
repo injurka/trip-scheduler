@@ -2,6 +2,7 @@ import type { RouterInput, RouterOutput } from '../trpc'
 import type { ImageMetadata } from './trip'
 
 export interface PostStatsDetail {
+  activityTrack?: [number, number][][] | null
   coverMediaIds?: string[]
   views: number
   duration: number

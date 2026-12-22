@@ -10,7 +10,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
-import { getPostMediaVariants } from '~/components/05.modules/post/lib/media-variants'
+import { trackRoutes } from '~/components/05.modules/post/lib/activity-track'
+import { getPostMediaVariants, getPostViewerMeta } from '~/components/05.modules/post/lib/media-variants'
 import { resolveApiUrl } from '~/shared/lib/url'
 import { isValidCoordinate } from '~/shared/services/geo'
 
@@ -42,6 +43,7 @@ const initialPos = ref({ x: 0, y: 0 })
 const isMapFullscreen = ref(false)
 const controller = shallowRef<ReturnType<typeof useGeolocationMap> | null>(null)
 const showPhotoPoints = ref(true)
+const showTrack = ref<boolean>()
 const mapBodyRef = ref<HTMLElement | null>(null)
 const photoMarkers: Marker[] = []
 let photoPopup: Popup | null = null
@@ -89,13 +91,18 @@ const mapPoints = computed<MapPoint[]>(() => {
     })
   })
 
+  const coordinates: [number, number] = [props.post.longitude, props.post.latitude]
+
+  if (!points.length && isValidCoordinate(coordinates) && coordinates.some(value => value !== 0))
+    points.push({ id: 'post-location', type: 'poi', coordinates, comment: props.post.title })
+
   return points
 })
 const mapRoutes = computed<MapRoute[]>(() => {
   const routes: MapRoute[] = []
   props.post.elements?.forEach((element, sIndex) => {
     element.content.forEach((block) => {
-      if (block.type === 'route' && block.route && block.route.geometry && block.route.geometry.length > 0) {
+      if (block.type === 'route' && block.route) {
         const styleConfig = getPointStyleConfig(sIndex, block.id)
         const routeColor = getRouteColor(sIndex, block.id)
 
@@ -132,7 +139,8 @@ const mapRoutes = computed<MapRoute[]>(() => {
           })
         })
 
-        const validGeometry: [number, number][] = (block.route.geometry as [number, number][]).filter(coord => isValidCoordinate(coord))
+        const path = (block.route.geometry ?? []).filter(coord => isValidCoordinate(coord))
+        const validGeometry = path.length >= 2 ? path : validBlockPoints.map(point => point.coordinates)
 
         if (validGeometry.length >= 2) {
           routes.push({
@@ -142,7 +150,7 @@ const mapRoutes = computed<MapRoute[]>(() => {
             geometry: validGeometry,
             color: routeColor,
             isVisible: true,
-            isDirect: false,
+            isDirect: path.length < 2,
           } as MapRoute)
         }
       }
@@ -181,7 +189,13 @@ const photos = computed(() => {
     return isValidCoordinate(coordinates) ? [{ photo, coordinates }] : []
   })
 })
+const recordedRoutes = computed(() => trackRoutes(props.post.statsDetail?.activityTrack ?? []))
+const noPostLocations = computed(() => !mapPoints.value.length && !mapRoutes.value.length && !photos.value.length)
+const trackActive = computed(() => recordedRoutes.value.length > 0 && (showTrack.value ?? noPostLocations.value))
 const mapCenter = computed((): [number, number] => {
+  if (trackActive.value)
+    return recordedRoutes.value[0].geometry![0]
+
   if (mapPoints.value.length > 0) {
     return mapPoints.value[0].coordinates
   }
@@ -203,11 +217,21 @@ const mapCenter = computed((): [number, number] => {
 const viewerImages = computed<ImageViewerImage[]>(() => photos.value.map(({ photo }) => ({
   url: photo.url,
   alt: photo.originalName || 'Фото',
-  meta: photo.metadata ?? undefined,
+  meta: getPostViewerMeta(photo),
   variants: getPostMediaVariants(photo),
 })))
 
-watch([() => props.focusRequest, () => props.focusBlockId, () => props.visible, () => props.pinned, isMapFullscreen, () => controller.value?.isMapLoaded.value], focusSelection, { flush: 'post' })
+watch(() => props.post.id, () => {
+  showTrack.value = undefined
+})
+watch(() => props.focusRequest, () => {
+  showTrack.value = false
+})
+watch([trackActive, recordedRoutes, () => controller.value?.isMapLoaded.value], (_, previous) => {
+  if (controller.value?.isMapLoaded.value && (trackActive.value || previous[0]))
+    controller.value.setStaticMapData([], trackActive.value ? recordedRoutes.value : [])
+}, { flush: 'post' })
+watch([trackActive, showPhotoPoints, () => props.focusRequest, () => props.focusBlockId, () => props.visible, () => props.pinned, isMapFullscreen, () => controller.value?.isMapLoaded.value], focusSelection, { flush: 'post' })
 watch([photos, showPhotoPoints, () => controller.value?.isMapLoaded.value], syncPhotoMarkers, { flush: 'post' })
 watch(() => props.visible, (val) => {
   if (val && !props.pinned) {
@@ -219,7 +243,9 @@ watch(() => props.visible, (val) => {
     }
   }
 
-  if (!val) {
+  if (!val && !props.pinned) {
+    clearPhotoMarkers()
+    controller.value = null
     isMapFullscreen.value = false
   }
 })
@@ -312,6 +338,17 @@ async function focusSelection() {
     return
 
   mapController.mapInstance.value?.resize()
+
+  if (trackActive.value) {
+    mapController.setActivePointId(null)
+    mapController.fitToContent([], recordedRoutes.value, { padding: 48, maxZoom: 16, duration: 0 })
+
+    return
+  }
+
+  focusPost(mapController)
+}
+function focusPost(mapController: ReturnType<typeof useGeolocationMap>) {
   const route = mapRoutes.value.find(route => route.id === props.focusBlockId)
   const point = mapPoints.value.find(point => point.id === props.focusBlockId)
   mapController.setActivePointId(point?.id ?? null)
@@ -321,7 +358,7 @@ async function focusSelection() {
   else if (point)
     mapController.fitToContent([point], [], { padding: 60, maxZoom: 15, duration: 500 })
   else
-    mapController.fitToContent([...mapPoints.value, ...photos.value.map(({ photo, coordinates }) => ({ id: `photo-${photo.id}`, type: 'poi' as const, coordinates }))], mapRoutes.value, { padding: 60, maxZoom: 15, duration: 0 })
+    mapController.fitToContent([...mapPoints.value, ...(showPhotoPoints.value ? photos.value : []).map(({ photo, coordinates }) => ({ id: `photo-${photo.id}`, type: 'poi' as const, coordinates }))], mapRoutes.value, { padding: 60, maxZoom: 15, duration: 0 })
 }
 function onMapReady(mapController: ReturnType<typeof useGeolocationMap>) {
   controller.value = mapController
@@ -426,6 +463,18 @@ onBeforeUnmount(() => {
           </div>
           <div class="header-actions">
             <button
+              v-if="recordedRoutes.length"
+              type="button"
+              class="action-btn photo-toggle"
+              :class="{ 'is-active': trackActive }"
+              :aria-pressed="trackActive"
+              aria-label="Трек активности"
+              :title="trackActive ? 'Скрыть трек активности' : 'Показать трек активности'"
+              @click="showTrack = !trackActive"
+            >
+              <Icon icon="mdi:map-marker-path" />
+            </button>
+            <button
               class="action-btn photo-toggle"
               :class="{ 'is-active': showPhotoPoints }"
               :aria-pressed="showPhotoPoints"
@@ -454,6 +503,18 @@ onBeforeUnmount(() => {
               <Icon icon="mdi:pin-off" />
             </button>
           </KitTooltip>
+          <button
+            v-if="recordedRoutes.length"
+            type="button"
+            class="unpin-floating-btn photo-toggle"
+            :class="{ 'is-active': trackActive }"
+            :aria-pressed="trackActive"
+            aria-label="Трек активности"
+            :title="trackActive ? 'Скрыть трек активности' : 'Показать трек активности'"
+            @click="showTrack = !trackActive"
+          >
+            <Icon icon="mdi:map-marker-path" />
+          </button>
           <KitTooltip text="Точки фото">
             <button
               class="unpin-floating-btn photo-toggle"
@@ -468,13 +529,14 @@ onBeforeUnmount(() => {
         </div>
 
         <div ref="mapBodyRef" class="map-body">
-          <div v-if="mapPoints.length === 0 && mapRoutes.length === 0 && photos.length === 0" class="empty-map">
+          <div v-if="noPostLocations && !recordedRoutes.length" class="empty-map">
             <p>В этом посте нет отмеченных локаций.</p>
           </div>
           <GeolocationMap
-            v-else
-            :points="mapPoints"
-            :routes="mapRoutes"
+            v-else-if="visible || pinned"
+            :points="trackActive ? [] : mapPoints"
+            :routes="trackActive ? [] : mapRoutes"
+            :auto-fit="false"
             mode="pan"
             :center="mapCenter"
             height="100%"
@@ -709,6 +771,8 @@ onBeforeUnmount(() => {
 
   &.is-active {
     border-color: var(--fg-accent-color);
+    color: var(--fg-accent-color);
+    background-color: var(--bg-primary-color);
   }
 }
 

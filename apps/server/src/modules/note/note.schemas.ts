@@ -1,6 +1,7 @@
 import { createSelectSchema } from 'drizzle-zod'
 import { z } from 'zod'
 import { tripNotes } from '~/../db/schema'
+import { ImageMetadataSchema } from '../image/image-metadata.schema'
 
 export const NoteImageSchema = z.object({
   id: z.string(),
@@ -51,6 +52,7 @@ export const ReorderNotesInputSchema = z.object({
 })
 
 export const NoteImageUsageSchema = z.object({
+  variantDimensions: ImageMetadataSchema.shape.variantDimensions,
   id: z.string(),
   width: z.number().nullable().optional(),
   height: z.number().nullable().optional(),
