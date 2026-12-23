@@ -10,7 +10,8 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui'
-import { computed, useId, watch } from 'vue'
+import { computed, inject, useId, watch } from 'vue'
+import { dialogContentCountKey } from '../composables/dialog-mount'
 import { useDialogHistory } from '../composables/use-dialog-history'
 
 interface Props {
@@ -43,8 +44,12 @@ const visible = defineModel<boolean>('visible', { required: true })
 const isFullscreen = defineModel<boolean>('fullscreen', { default: false })
 
 const dialogId = useId()
+const contentCount = inject(dialogContentCountKey, null)
 
 let returnFocus: HTMLElement | null = null
+
+// Keep the panel at its last size while the fullscreen model resets on close.
+const fullscreenLayout = computed<boolean>(previous => visible.value ? isFullscreen.value : previous ?? false)
 
 const maxWidthPx = computed(() => `${maxWidth}px`)
 
@@ -106,13 +111,18 @@ useDialogHistory(dialogId, visible, {
       <DialogOverlay class="dialog-overlay" />
       <DialogContent
         class="dialog-content-wrapper"
-        :class="[contentClass, { 'is-fullscreen': isFullscreen }]"
-        :style="{ maxWidth: isFullscreen ? 'none' : maxWidthPx }"
+        :class="[contentClass, { 'is-fullscreen': fullscreenLayout }]"
+        :style="{ maxWidth: fullscreenLayout ? 'none' : maxWidthPx }"
         @pointer-down-outside="handlePointerDownOutside"
         @open-auto-focus="handleOpenAutoFocus"
         @close-auto-focus="handleCloseAutoFocus"
       >
-        <div class="dialog-header" @dblclick="handleHeaderDblClick">
+        <div
+          class="dialog-header"
+          @vue:mounted="contentCount !== null && contentCount++"
+          @vue:unmounted="contentCount !== null && contentCount--"
+          @dblclick="handleHeaderDblClick"
+        >
           <slot v-if="$slots.header" name="header" />
           <template v-else>
             <div class="title-container">
@@ -184,7 +194,7 @@ useDialogHistory(dialogId, visible, {
     animation: overlay-show 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   &[data-state='closed'] {
-    animation: overlay-hide 200ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    animation: overlay-hide 200ms ease-in-out forwards;
   }
 }
 
@@ -226,11 +236,16 @@ useDialogHistory(dialogId, visible, {
     animation: content-warp-in 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   &[data-state='closed'] {
-    animation: content-warp-out 200ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    animation: content-warp-out 200ms ease-in-out forwards;
   }
 
   &.is-fullscreen {
-    animation: none !important;
+    &[data-state='open'] {
+      animation: overlay-show 200ms ease-out forwards;
+    }
+    &[data-state='closed'] {
+      animation: overlay-hide 200ms ease-in-out forwards;
+    }
     top: var(--visible-top, 0px) !important;
     left: 0 !important;
     right: 0 !important;
@@ -282,11 +297,10 @@ useDialogHistory(dialogId, visible, {
       animation: content-slide-up 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     &[data-state='closed'] {
-      animation: content-slide-down 200ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      animation: content-slide-down 200ms ease-in-out forwards;
     }
 
     &.is-fullscreen {
-      animation: none !important;
       max-height: var(--visible-height, 100dvh) !important;
       height: var(--visible-height, 100dvh) !important;
       border-top-left-radius: 0 !important;
@@ -436,15 +450,9 @@ useDialogHistory(dialogId, visible, {
   }
 }
 @keyframes content-warp-out {
-  from {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotateX(0) skewX(0);
-    filter: blur(0);
-  }
   to {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.85) rotateX(10deg) skewX(4deg);
-    filter: blur(8px);
+    transform: translate(-50%, -48%) scale(0.96);
   }
 }
 
@@ -466,6 +474,14 @@ useDialogHistory(dialogId, visible, {
   to {
     opacity: 0;
     transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-overlay[data-state],
+  .dialog-content-wrapper[data-state] {
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>

@@ -1,4 +1,5 @@
 import type { Coordinate, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
+import type { RoadMetrics } from '~/shared/services/geo/road-geometry-cache'
 import { promiseTimeout } from '@vueuse/core'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
@@ -54,7 +55,7 @@ async function fetchRoadGeometry(input: RoadInput, batchSignal: AbortSignal) {
     const result = await routingService.calculateRoute(input.coordinates, input.mode, signal)
 
     if (!signal.aborted && !result.isDirect && usableGeometry(result.geometry))
-      return result.geometry
+      return result
   }
   catch (error) {
     if (!signal.aborted)
@@ -64,19 +65,24 @@ async function fetchRoadGeometry(input: RoadInput, batchSignal: AbortSignal) {
 
 type RoadInput = NonNullable<ReturnType<typeof getRoutingInput>>
 
+function nextRoad(pending: Map<string, RoadInput>, priority?: (key: string) => boolean) {
+  return (priority && Array.from(pending.keys()).find(priority)) ?? pending.keys().next().value!
+}
 export async function resolveRoadGeometries(
   pending: Map<string, RoadInput>,
   geometries: Map<string, Coordinate[]>,
   signal: AbortSignal,
   allowFetch: boolean,
   progress: (completed: number, total: number) => void,
+  metrics?: Map<string, RoadMetrics>,
+  priority?: (key: string) => boolean,
 ) {
   progress(0, pending.size)
 
   if (!pending.size)
     return
 
-  const cached = await readRoadGeometries([...pending.keys()])
+  const cached = await readRoadGeometries([...pending.keys()], metrics)
 
   if (signal.aborted)
     return
@@ -94,15 +100,20 @@ export async function resolveRoadGeometries(
 
   let completed = 0
 
-  for (const [key, input] of pending) {
-    const geometry = await fetchRoadGeometry(input, signal)
+  while (pending.size) {
+    const key = nextRoad(pending, priority)
+    const input = pending.get(key)!
+    pending.delete(key)
+    const result = await fetchRoadGeometry(input, signal)
 
     if (signal.aborted)
       return
 
-    if (geometry) {
+    if (result) {
+      const { geometry, distance, duration } = result
+      metrics?.set(key, { distance, duration })
       geometries.set(key, geometry)
-      void saveRoadGeometry(key, geometry)
+      void saveRoadGeometry(key, geometry, { distance, duration })
     }
 
     progress(++completed, total)

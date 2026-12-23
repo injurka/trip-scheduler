@@ -214,11 +214,9 @@ async function handleDelete(item: DayMetaInfo) {
 }
 function closeEditor() {
   isEditorOpen.value = false
-  currentItem.value = null
 }
 function closeViewer() {
   isViewerOpen.value = false
-  currentItem.value = null
 }
 function applyPreset(preset: DayMetaBadgePreset) {
   const newItem: DayMetaInfo = {
@@ -448,7 +446,7 @@ function createBlankBadge() {
 
     <!-- Модальное окно с бронированиями -->
     <DayBookingsModal
-      v-if="isBookingsModalOpen && bookingsForSelectedDay.length > 0"
+      v-if="bookingsForSelectedDay.length > 0"
       v-model:visible="isBookingsModalOpen"
       :bookings="bookingsForSelectedDay"
       :day="getSelectedDay"

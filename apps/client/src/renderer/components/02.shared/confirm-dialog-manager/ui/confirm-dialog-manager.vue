@@ -12,6 +12,7 @@ const confirmStore = useConfirmDialogStore()
     :description="confirmStore.description"
     :confirm-text="confirmStore.confirmText"
     :type="confirmStore.type"
+    @after-close="confirmStore.resetContent"
     @confirm="confirmStore._confirm"
     @cancel="confirmStore._cancel"
   />

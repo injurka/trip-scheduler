@@ -88,7 +88,7 @@ watch(() => props.visible, (visible) => {
       audioElementRef.value.pause()
     }
   }
-})
+}, { immediate: true })
 
 // Черновик в localStorage
 function loadDraft() {

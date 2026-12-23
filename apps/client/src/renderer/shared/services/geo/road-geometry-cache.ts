@@ -1,6 +1,7 @@
 import { isValidCoordinate } from './geo-utils'
 
 type Geometry = [number, number][]
+export interface RoadMetrics { distance: number, duration: number }
 const STORE = 'routes'
 const MAX_ROUTES = 500
 let database: Promise<IDBDatabase> | undefined
@@ -25,7 +26,7 @@ function openDatabase() {
   return database
 }
 
-export async function readRoadGeometries(keys: string[]) {
+export async function readRoadGeometries(keys: string[], metrics?: Map<string, RoadMetrics>) {
   const cached = new Map<string, Geometry>()
 
   try {
@@ -41,8 +42,12 @@ export async function readRoadGeometries(keys: string[]) {
         request.onsuccess = () => {
           const geometry = request.result?.geometry
 
-          if (Array.isArray(geometry) && geometry.length >= 2 && geometry.every(isValidCoordinate))
+          if (Array.isArray(geometry) && geometry.length >= 2 && geometry.every(isValidCoordinate)) {
             cached.set(key, geometry)
+
+            if (request.result.metrics)
+              metrics?.set(key, request.result.metrics)
+          }
         }
       }
     })
@@ -55,7 +60,7 @@ export async function readRoadGeometries(keys: string[]) {
   return cached
 }
 
-export async function saveRoadGeometry(key: string, geometry: Geometry) {
+export async function saveRoadGeometry(key: string, geometry: Geometry, metrics?: RoadMetrics) {
   try {
     const db = await openDatabase()
     await new Promise<void>((resolve, reject) => {
@@ -63,7 +68,7 @@ export async function saveRoadGeometry(key: string, geometry: Geometry) {
       const store = tx.objectStore(STORE)
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
-      store.put({ geometry, savedAt: Date.now() }, key)
+      store.put({ geometry, metrics, savedAt: Date.now() }, key)
       const count = store.count()
       count.onsuccess = () => {
         if (count.result <= MAX_ROUTES)

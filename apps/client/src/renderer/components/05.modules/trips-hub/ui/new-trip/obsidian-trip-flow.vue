@@ -16,6 +16,7 @@ import { SERVER_URL } from '~/shared/lib/env'
 import { refreshTokensIfNeeded } from '~/shared/services/trpc/auth-token.service'
 import { trpc } from '~/shared/services/trpc/trpc.service'
 import { useAuthStore } from '~/shared/store/auth.store'
+import ObsidianImportGuide from './obsidian-import-guide.vue'
 import ObsidianProgress from './obsidian-progress.vue'
 import { clearRecovery, locked, recoveryDB, recoveryKey } from './obsidian-recovery'
 import ObsidianThumbnail from './obsidian-thumbnail.vue'
@@ -337,7 +338,7 @@ onBeforeUnmount(() => worker?.terminate())
 <template>
   <KitDialogWithClose
     :visible="visible"
-    title="Импорт из Obsidian"
+    title="Импорт путешествия из папки"
     icon="mdi:folder-multiple-outline"
     :max-width="560"
     :persistent="!!progress || deleting"
@@ -363,7 +364,7 @@ onBeforeUnmount(() => worker?.terminate())
             {{ saved?.id === id ? saved.title : 'Открыть поездку' }}
           </RouterLink>
           <template v-if="confirmDelete === id">
-            <span>Удалить эту поездку и её вложения с сервера? Файлы в Obsidian останутся на устройстве.</span>
+            <span>Удалить эту поездку и её вложения с сервера? Исходные файлы останутся на устройстве.</span>
             <div class="actions">
               <KitBtn
                 size="sm"
@@ -407,6 +408,7 @@ onBeforeUnmount(() => worker?.terminate())
         </div>
       </div>
       <template v-else-if="!preview || !plan">
+        <ObsidianImportGuide />
         <div class="folder">
           <Icon :icon="files.length ? 'mdi:check-circle-outline' : 'mdi:folder-open-outline'" class="folder-icon" />
           <div class="copy">
@@ -551,7 +553,7 @@ onBeforeUnmount(() => worker?.terminate())
         <span v-if="stopping || rollingBack" role="status">{{ rollingBack ? 'Удаляем незавершённую поездку…' : 'Ждём завершения текущих запросов…' }}</span>
         <div v-else-if="confirmCancel" class="confirm">
           <strong>Остановить импорт?</strong>
-          <span>Незавершённая поездка будет удалена. Файлы в папке Obsidian останутся без изменений.</span>
+          <span>Незавершённая поездка будет удалена. Исходные файлы останутся без изменений.</span>
           <div class="actions">
             <KitBtn
               size="sm"

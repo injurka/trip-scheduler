@@ -43,6 +43,12 @@ export function metroMapRoutes(section: ActivitySectionMetro, system: MetroSyste
       color: line.color,
     }
 
-    return [{ route, direction: path.direction, minutes: getMetroDurationMinutes(path, path.stops), line: line.name }]
+    return [{
+      sectionId: section.id,
+      route,
+      direction: path.direction,
+      minutes: getMetroDurationMinutes(path, path.stops),
+      line: line.name,
+    }]
   })
 }

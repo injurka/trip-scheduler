@@ -716,7 +716,6 @@ onUnmounted(() => {
 
     <!-- Interactive Edge Details Dialog -->
     <TransitEdgeDialog
-      v-if="isEdgeDialogVisible"
       v-model:visible="isEdgeDialogVisible"
       :edge-info="selectedEdgeInfo"
       :is-edit-mode="isEditMode"
@@ -726,7 +725,6 @@ onUnmounted(() => {
 
     <!-- Interactive Node Activity Detail Preview Dialog -->
     <ActivityPreviewDialog
-      v-if="isActivityPreviewVisible"
       v-model:visible="isActivityPreviewVisible"
       :activity="selectedActivity"
       :is-edit-mode="isEditMode"

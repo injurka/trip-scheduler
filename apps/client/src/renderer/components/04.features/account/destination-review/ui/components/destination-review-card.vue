@@ -224,7 +224,6 @@ function openExpanded() {
 
     <!-- Развернутое модальное окно -->
     <KitDialogWithClose
-      v-if="isExpanded"
       v-model:visible="isExpanded"
       :max-width="700"
     >

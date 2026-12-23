@@ -300,7 +300,6 @@ function handleAddLink() {
 
     <!-- Dialog for link adding -->
     <KitDialogWithClose
-      v-if="isLinkDialogOpen"
       v-model:visible="isLinkDialogOpen"
       title="Добавить фото по ссылке"
       icon="mdi:link-variant"

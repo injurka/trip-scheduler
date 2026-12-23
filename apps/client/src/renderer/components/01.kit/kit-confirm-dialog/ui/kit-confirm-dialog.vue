@@ -9,6 +9,7 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
 } from 'reka-ui'
+import { computed, useId } from 'vue'
 import { hasOpenModals, useDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 
 interface Props {
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'confirm'): void
   (e: 'cancel'): void
+  (e: 'afterClose'): void
 }>()
 
 const dialogId = useId()
@@ -62,6 +64,7 @@ useDialogHistory(dialogId, isHistoryOpen)
         class="dialog-content-wrapper"
         @open-auto-focus="handleOpenAutoFocus"
         @close-auto-focus="handleCloseAutoFocus"
+        @escape-key-down.prevent="emit('cancel')"
       >
         <AlertDialogTitle class="dialog-title">
           {{ props.title }}
@@ -69,7 +72,7 @@ useDialogHistory(dialogId, isHistoryOpen)
         <AlertDialogDescription class="dialog-description">
           {{ props.description }}
         </AlertDialogDescription>
-        <div class="dialog-actions">
+        <div class="dialog-actions" @vue:unmounted="emit('afterClose')">
           <AlertDialogCancel
             class="dialog-button cancel"
             @click="emit('cancel')"
@@ -89,7 +92,7 @@ useDialogHistory(dialogId, isHistoryOpen)
   </AlertDialogRoot>
 </template>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .dialog-overlay {
   background-color: rgba(var(--bg-header-color), 0.5);
   backdrop-filter: blur(4px);
@@ -102,7 +105,7 @@ useDialogHistory(dialogId, isHistoryOpen)
     animation: overlay-show 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   &[data-state='closed'] {
-    animation: overlay-hide 200ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    animation: overlay-hide 200ms ease-in-out forwards;
   }
 }
 
@@ -136,7 +139,7 @@ useDialogHistory(dialogId, isHistoryOpen)
     animation: content-show 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   &[data-state='closed'] {
-    animation: content-hide 200ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    animation: content-hide 200ms ease-in-out forwards;
   }
 }
 
@@ -233,15 +236,17 @@ useDialogHistory(dialogId, isHistoryOpen)
 }
 
 @keyframes content-hide {
-  from {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotateX(0) skewX(0);
-    filter: blur(0);
-  }
   to {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.85) rotateX(10deg) skewX(4deg);
-    filter: blur(8px);
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-overlay[data-state],
+  .dialog-content-wrapper[data-state] {
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>

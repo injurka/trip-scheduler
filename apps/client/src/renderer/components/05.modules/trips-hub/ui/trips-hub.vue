@@ -6,6 +6,7 @@ import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import type { TripStatus } from '~/shared/types/models/trip'
 import { useStorage } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
@@ -39,7 +40,7 @@ const isImportOpen = ref(false)
 const createOptions: Array<{ value: CreateOption, label: string, icon: string }> = [
   { value: 'manual', label: 'Вручную', icon: 'mdi:pencil-outline' },
   { value: 'ai', label: 'Сгенерировать', icon: 'mdi:auto-fix' },
-  { value: 'import', label: 'Импорт из Obsidian', icon: 'mdi:folder-multiple-outline' },
+  { value: 'import', label: 'Импортировать из папки', icon: 'mdi:folder-multiple-outline' },
 ]
 const { isAuthenticated } = storeToRefs(authStore)
 const tabItems: ViewSwitcherItem<TripsHubTab>[] = [
@@ -149,7 +150,7 @@ onMounted(() => {
       icon="mdi:folder-open-outline"
       @click="isImportOpen = true"
     >
-      Незавершённый импорт Obsidian · Продолжить или удалить
+      Незавершённый импорт путешествия · Продолжить или удалить
     </KitBtn>
     <Transition name="slide-fade">
       <TripCard
@@ -239,12 +240,13 @@ onMounted(() => {
     </div>
 
     <CreateTripFlow />
-    <ObsidianTripFlow
-      v-if="isImportOpen"
-      v-model:visible="isImportOpen"
-      @created="onAiTripCreated"
-      @deleted="tripsHub.fetchTrips(true)"
-    />
+    <KitDialogMount :open="isImportOpen">
+      <ObsidianTripFlow
+        v-model:visible="isImportOpen"
+        @created="onAiTripCreated"
+        @deleted="tripsHub.fetchTrips(true)"
+      />
+    </KitDialogMount>
     <CreateAiTripFlow
       v-model:visible="isAiModalOpen"
       @created="onAiTripCreated"

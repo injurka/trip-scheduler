@@ -72,7 +72,7 @@ useDialogHistory(dialogId, visible)
   </DialogRoot>
 </template>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .drawer-overlay {
   background-color: rgba(0, 0, 0, 0.4);
   position: fixed;
@@ -83,7 +83,7 @@ useDialogHistory(dialogId, visible)
     animation: overlay-show 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   &[data-state='closed'] {
-    animation: overlay-hide 300ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    animation: overlay-hide 250ms ease-in-out forwards;
   }
 }
 
@@ -114,7 +114,7 @@ useDialogHistory(dialogId, visible)
       animation: slide-in-from-left 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     &[data-state='closed'] {
-      animation: slide-out-to-left 250ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      animation: slide-out-to-left 250ms ease-in-out forwards;
     }
   }
 
@@ -132,7 +132,7 @@ useDialogHistory(dialogId, visible)
       animation: slide-in-from-right 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     &[data-state='closed'] {
-      animation: slide-out-to-right 250ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      animation: slide-out-to-right 250ms ease-in-out forwards;
     }
   }
 
@@ -147,7 +147,7 @@ useDialogHistory(dialogId, visible)
       animation: slide-in-from-top 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     &[data-state='closed'] {
-      animation: slide-out-to-top 250ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      animation: slide-out-to-top 250ms ease-in-out forwards;
     }
   }
 
@@ -164,7 +164,7 @@ useDialogHistory(dialogId, visible)
       animation: slide-in-from-bottom 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     &[data-state='closed'] {
-      animation: slide-out-to-bottom 250ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      animation: slide-out-to-bottom 250ms ease-in-out forwards;
     }
   }
 }
@@ -288,6 +288,14 @@ useDialogHistory(dialogId, visible)
   }
   to {
     transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-overlay[data-state],
+  .drawer-content-wrapper[data-state] {
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>

@@ -5,6 +5,7 @@ import type { Trip, TripSection, UpdateTripInput } from '~/shared/types/models/t
 import { Icon } from '@iconify/vue'
 import { KitAnimatedTooltip } from '~/components/01.kit/kit-animated-tooltip'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
@@ -261,12 +262,13 @@ function handleMenuAction(action: string) {
       </div>
     </div>
 
-    <TripEditInfoDialog
-      v-if="isEditModalOpen"
-      v-model:visible="isEditModalOpen"
-      :trip="tripData"
-      @save="handleSave"
-    />
+    <KitDialogMount :open="isEditModalOpen">
+      <TripEditInfoDialog
+        v-model:visible="isEditModalOpen"
+        :trip="tripData"
+        @save="handleSave"
+      />
+    </KitDialogMount>
   </div>
 </template>
 

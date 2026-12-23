@@ -105,39 +105,31 @@ export function getMetroDurationMinutes(path: ReturnType<typeof getMetroRidePath
   if (!stops || stops <= 0)
     return null
 
-  const distanceKm = getCompleteMetroPathDistance(path)
+  if (path && path.stations.length > 1 && path.stations.every(hasStationCoordinates)) {
+    // Estimate running time per segment. Long express stretches spend a
+    // smaller share of the journey accelerating and braking than urban hops.
+    const stations = path.stations
+    let minutes = 0
 
-  if (distanceKm !== null)
-    return Math.max(stops, Math.round((distanceKm / 33) * 60))
+    for (let i = 1; i < stations.length; i++) {
+      const a = stations[i - 1]!
+      const b = stations[i]!
+      const km = getDistanceKm(
+        a.latitude!,
+        a.longitude!,
+        b.latitude!,
+        b.longitude!,
+      )
+      const speed = km >= 5 ? 80 : km >= 2 ? 55 : 40
+      minutes += Math.max(1, km * 60 / speed + 0.5)
+    }
+
+    if (minutes > 0)
+      return Math.round(minutes)
+  }
 
   // Heuristic: ~2.2 minutes per hop (average worldwide for urban rapid transit)
   return Math.max(1, Math.round(stops * 2.2))
-}
-
-function getCompleteMetroPathDistance(path: ReturnType<typeof getMetroRidePath>): number | null {
-  if (!path || path.stations.length < 2)
-    return null
-
-  let totalDistanceKm = 0
-  let measuredSegments = 0
-
-  for (let index = 0; index < path.stations.length - 1; index++) {
-    const current = path.stations[index]
-    const next = path.stations[index + 1]
-
-    if (!hasStationCoordinates(current) || !hasStationCoordinates(next))
-      continue
-
-    totalDistanceKm += getDistanceKm(
-      current.latitude!,
-      current.longitude!,
-      next.latitude!,
-      next.longitude!,
-    )
-    measuredSegments++
-  }
-
-  return measuredSegments === path.stations.length - 1 && totalDistanceKm > 0 ? totalDistanceKm : null
 }
 
 function hasStationCoordinates(station: { latitude?: number | null, longitude?: number | null }): boolean {

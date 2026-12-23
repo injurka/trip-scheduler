@@ -5,6 +5,7 @@ import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import { Icon } from '@iconify/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitPagination } from '~/components/01.kit/kit-pagination'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
@@ -309,27 +310,29 @@ onMounted(() => {
       </template>
     </AsyncStateWrapper>
 
-    <DestinationReviewCreateDialog
-      v-if="isCreateModalOpen"
-      v-model:visible="isCreateModalOpen"
-      v-model:file="formFile"
-      :countries="countries"
-      :form="form"
-      :is-uploading="isUploading"
-      :is-submitting="isSubmitting"
-      @submit="submitReview"
-    />
+    <KitDialogMount :open="isCreateModalOpen">
+      <DestinationReviewCreateDialog
+        v-model:visible="isCreateModalOpen"
+        v-model:file="formFile"
+        :countries="countries"
+        :form="form"
+        :is-uploading="isUploading"
+        :is-submitting="isSubmitting"
+        @submit="submitReview"
+      />
+    </KitDialogMount>
 
-    <DestinationReviewEditDialog
-      v-if="isEditModalOpen"
-      v-model:visible="isEditModalOpen"
-      v-model:file="editFormFile"
-      :countries="countries"
-      :form="editForm"
-      :is-uploading="isUploading"
-      :is-submitting="isSubmitting"
-      @submit="submitEditReview"
-    />
+    <KitDialogMount :open="isEditModalOpen">
+      <DestinationReviewEditDialog
+        v-model:visible="isEditModalOpen"
+        v-model:file="editFormFile"
+        :countries="countries"
+        :form="editForm"
+        :is-uploading="isUploading"
+        :is-submitting="isSubmitting"
+        @submit="submitEditReview"
+      />
+    </KitDialogMount>
   </div>
 </template>
 

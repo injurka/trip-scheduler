@@ -7,6 +7,7 @@ interface Props {
   item: (MapPoint | MapRoute) & { dayId?: string }
   type: 'point' | 'route'
   active?: boolean
+  subtitle?: string
 }
 const props = defineProps<Props>()
 const isCable = computed(() => 'transportMode' in props.item && props.item.transportMode === 'cable')
@@ -50,6 +51,9 @@ const itemText = computed(() => {
 })
 
 const itemSubtitle = computed(() => {
+  if (props.subtitle)
+    return props.subtitle
+
   if (props.type === 'point') {
     const point = props.item as MapPoint
 
@@ -97,7 +101,7 @@ const itemColor = computed(() => {
 </script>
 
 <template>
-  <div class="sidebar-item" :class="{ 'is-active': active }">
+  <button type="button" class="sidebar-item" :class="{ 'is-active': active }">
     <div class="item-icon-wrapper" :style="{ color: itemColor }">
       <Icon v-if="itemIcon" :icon="itemIcon" class="item-icon" />
     </div>
@@ -107,11 +111,14 @@ const itemColor = computed(() => {
       </KitTooltip>
       <span v-if="itemSubtitle" class="item-subtitle">{{ itemSubtitle }}</span>
     </div>
-  </div>
+  </button>
 </template>
 
 <style scoped lang="scss">
 .sidebar-item {
+  font: inherit;
+  text-align: left;
+  border: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -189,7 +196,7 @@ const itemColor = computed(() => {
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--fg-secondary-color);
-  white-space: nowrap;
+  white-space: normal;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.2;

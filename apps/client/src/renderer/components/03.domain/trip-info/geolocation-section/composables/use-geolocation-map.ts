@@ -130,7 +130,7 @@ function getMapFitOptions(options?: { padding?: number | { top: number, right: n
 
 export type PointDragEndCallback = (pointId: string, coords: Coordinate) => void
 
-export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
+export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>, journey = false) {
   const pointsMap = new Map<string, PointItem>()
   const routesMap = new Map<string, MapRoute>()
 
@@ -255,29 +255,100 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
     return activePointId.value === null ? ['any'] : ['==', ['get', 'id'], activePointId.value]
   }
 
+  function selectedDay(id: string | null) {
+    return staticData?.routes.find(r => r.id === id)?.dayId ?? staticData?.points.find(p => p.id === id)?.dayId ?? ''
+  }
+  function highlight(map: MapLibreMap) {
+    const id = activePointId.value
+    const day = selectedDay(id)
+
+    for (const layer of [ACTIVE_ROUTE_CASING, ACTIVE_ROUTE_LINE, ACTIVE_POINT_LAYER, 'static-active-arrows']) {
+      if (map.getLayer(layer))
+        map.setFilter(layer, selectionFilter())
+    }
+
+    if (!journey)
+      return
+
+    if (map.getLayer('static-arrows'))
+      map.setFilter('static-arrows', ['all', ['>=', ['zoom'], ['get', 'detail']], ['!=', ['get', 'id'], id ?? '']])
+
+    for (const layer of [STATIC_ROUTE_LINE_LAYER_ID, STATIC_ROUTE_CASING_LAYER_ID, STATIC_POINTS_LAYER_ID, 'static-metro-transfer', 'static-activity-labels', 'static-arrows']) {
+      if (!map.getLayer(layer))
+        continue
+
+      dimLayer(
+        map,
+        layer,
+        id,
+        day,
+      )
+    }
+  }
+
+  function dimLayer(
+    map: MapLibreMap,
+    layer: string,
+    id: string | null,
+    day: string,
+  ) {
+    const symbol = layer === 'static-activity-labels'
+    const circle = layer === STATIC_POINTS_LAYER_ID || layer === 'static-metro-transfer'
+    const opacity: ExpressionSpecification = !id
+      ? ['case', ['==', ['get', 'faded'], true], 0.42, 1]
+      : ['case', ['==', ['get', 'id'], id], 1, ['==', ['get', 'day'], day], symbol ? 0.55 : 0.65, symbol ? 0 : 0.18]
+    map.setPaintProperty(layer, opacityKey(layer, circle), opacity)
+
+    if (circle)
+      map.setPaintProperty(layer, 'circle-stroke-opacity', opacity)
+  }
+  function opacityKey(layer: string, circle: boolean) {
+    if (circle)
+      return 'circle-opacity'
+
+    if (layer === 'static-activity-labels')
+      return 'text-opacity'
+
+    return layer === 'static-arrows' ? 'icon-opacity' : 'line-opacity'
+  }
+
   const setActivePointId = (id: string | null) => {
     if (activePointId.value !== id) {
       activePointId.value = id
       const map = baseMap.mapInstance.value
 
-      if (staticData && map) {
-        for (const layer of [ACTIVE_ROUTE_CASING, ACTIVE_ROUTE_LINE, ACTIVE_POINT_LAYER]) {
-          if (map.getLayer(layer))
-            map.setFilter(layer, selectionFilter())
-        }
-      }
+      if (staticData && map)
+        highlight(map)
 
       updateOverlayVisibilities()
     }
   }
 
+  function routePath(route: MapRoute) {
+    return (route.geometry && route.geometry.length > 1 ? route.geometry : route.points.map(p => p.coordinates)).filter(isValidCoordinate)
+  }
+  function detailZoom(route: MapRoute, path: Coordinate[]) {
+    if (!journey || route.overlay)
+      return 0
+
+    const [x, y] = path[0]
+    const span = path.reduce((max, p) => Math.max(max, Math.abs(p[0] - x), Math.abs(p[1] - y)), 0)
+
+    if (span >= 0.6)
+      return 0
+
+    return span >= 0.04 ? 6 : 10
+  }
+  function arrow(route: MapRoute) {
+    return route.paired && !route.separate ? 'journey-both' : 'journey-forward'
+  }
   const getStaticRouteData = (routes: MapRoute[]): GeoJSON.FeatureCollection<GeoJSON.LineString> => ({
     type: 'FeatureCollection',
     features: routes.flatMap((route) => {
-      const geometry = (route.geometry?.length
-        ? route.geometry
-        : route.points.map(point => point.coordinates)
-      ).filter(isValidCoordinate)
+      if (route.isVisible === false)
+        return []
+
+      const geometry = routePath(route)
 
       if (geometry.length < 2)
         return []
@@ -286,9 +357,14 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
         type: 'Feature' as const,
         properties: {
           id: route.id,
-          color: getRouteColor(route),
+          day: route.dayId ?? '',
+          faded: !!route.faded,
+          offset: route.separate ? 4 : 0,
+          arrow: arrow(route),
+          detail: detailZoom(route, geometry),
+          color: route.displayColor ?? getRouteColor(route),
           isMetro: Boolean(route.isMetro),
-          isDirect: Boolean(route.isDirect) || !route.geometry?.length,
+          isDirect: Boolean(route.isFlight || route.isDirect) || !route.geometry?.length,
         },
         geometry: { type: 'LineString' as const, coordinates: geometry },
       }]
@@ -305,6 +381,7 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
         type: 'Feature' as const,
         properties: {
           id: point.id,
+          day: journey ? point.dayId ?? '' : '',
           color: point.style?.color || POINT_TYPE_COLORS[point.type] || '#3498db',
           activityLabel: point.activityLabel || '',
           station: point.stationRole ?? '',
@@ -315,33 +392,104 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
     }),
   })
 
-  const renderStaticData = (map: MapLibreMap) => {
+  function registerArrows(map: MapLibreMap) {
+    for (const both of [false, true]) {
+      const id = both ? 'journey-both' : 'journey-forward'
+
+      if (map.hasImage(id))
+        continue
+
+      const canvas = document.createElement('canvas')
+      canvas.width = 48
+      canvas.height = 32
+      const ctx = canvas.getContext('2d')!
+      ctx.translate(24, 16)
+
+      for (let i = 0; i < (both ? 2 : 1); i++) {
+        ctx.beginPath()
+        ctx.moveTo(both ? 3 : -7, -10)
+        ctx.lineTo(both ? 15 : 6, 0)
+        ctx.lineTo(both ? 3 : -7, 10)
+        ctx.lineJoin = 'round'
+        ctx.strokeStyle = '#17263b'
+        ctx.lineWidth = 9
+        ctx.stroke()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 5
+        ctx.stroke()
+        ctx.rotate(Math.PI)
+      }
+
+      map.addImage(id, ctx.getImageData(
+        0,
+        0,
+        48,
+        32,
+      ), { pixelRatio: 2 })
+    }
+  }
+  function addDirections(map: MapLibreMap) {
+    registerArrows(map)
+
+    for (const active of [false, true]) {
+      map.addLayer({
+        id: active ? 'static-active-arrows' : 'static-arrows',
+        type: 'symbol',
+        source: STATIC_ROUTES_SOURCE_ID,
+        minzoom: active ? 0 : 9,
+        ...(active && { filter: selectionFilter() }),
+        layout: {
+          'symbol-placement': 'line',
+          'symbol-spacing': ['step', ['zoom'], 240, 12, 150, 15, 80],
+          'icon-image': active ? 'journey-forward' : ['get', 'arrow'],
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+          'icon-keep-upright': false,
+          'icon-offset': ['case', ['==', ['get', 'offset'], 4], ['literal', [0, 4]], ['literal', [0, 0]]],
+        },
+      })
+    }
+  }
+
+  const renderStaticData = (map: MapLibreMap, previous?: typeof staticData) => {
     if (!staticData)
       return
 
-    const routes = getStaticRouteData(staticData.routes)
-    const points = getStaticPointData(staticData.points)
     const routeSource = map.getSource(STATIC_ROUTES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined
     const pointSource = map.getSource(STATIC_POINTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined
 
+    if (!routeSource || previous?.routes !== staticData.routes)
+      renderLines(map, staticData.routes, routeSource)
+
+    if (!pointSource || previous?.points !== staticData.points)
+      renderPoints(map, staticData.points, pointSource)
+
+    if (!routeSource || !pointSource)
+      highlight(map)
+  }
+
+  function renderLines(map: MapLibreMap, routes: MapRoute[], routeSource?: maplibregl.GeoJSONSource) {
     if (routeSource) {
-      routeSource.setData(routes)
+      routeSource.setData(getStaticRouteData(routes))
     }
     else {
-      map.addSource(STATIC_ROUTES_SOURCE_ID, { type: 'geojson', data: routes })
+      map.addSource(STATIC_ROUTES_SOURCE_ID, { type: 'geojson', data: getStaticRouteData(routes) })
       map.addLayer({
         id: STATIC_ROUTE_CASING_LAYER_ID,
+        filter: ['>=', ['zoom'], ['get', 'detail']],
         type: 'line',
         source: STATIC_ROUTES_SOURCE_ID,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['get', 'isMetro'], 5, 3.5], 12, ['case', ['get', 'isMetro'], 8, 6], 16, ['case', ['get', 'isMetro'], 11, 8.5]], 'line-opacity': 0.95 },
+        paint: { 'line-offset': ['get', 'offset'], 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['get', 'isMetro'], 5, 3.5], 12, ['case', ['get', 'isMetro'], 8, 6], 16, ['case', ['get', 'isMetro'], 11, 8.5]], 'line-opacity': 0.95 },
       })
       map.addLayer({
         id: STATIC_ROUTE_LINE_LAYER_ID,
+        filter: ['>=', ['zoom'], ['get', 'detail']],
         type: 'line',
         source: STATIC_ROUTES_SOURCE_ID,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
+          'line-offset': ['get', 'offset'],
           'line-color': ['get', 'color'],
           'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['get', 'isMetro'], 3, 2], 12, ['case', ['get', 'isMetro'], 5.5, 3.8], 16, ['case', ['get', 'isMetro'], 8, 5.5]],
           'line-dasharray': ['case', ['get', 'isDirect'], ['literal', [2, 2]], ['literal', [1, 0]]],
@@ -349,10 +497,11 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
       })
       map.addLayer({
         id: STATIC_ROUTE_HIT_LAYER_ID,
+        filter: ['>=', ['zoom'], ['get', 'detail']],
         type: 'line',
         source: STATIC_ROUTES_SOURCE_ID,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#000000', 'line-width': 18, 'line-opacity': 0 },
+        paint: { 'line-offset': ['get', 'offset'], 'line-color': '#000000', 'line-width': 18, 'line-opacity': 0 },
       })
       map.addLayer({
         id: ACTIVE_ROUTE_CASING,
@@ -360,7 +509,7 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
         source: STATIC_ROUTES_SOURCE_ID,
         filter: selectionFilter(),
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffffff', 'line-width': 11 },
+        paint: { 'line-offset': ['get', 'offset'], 'line-color': '#ffffff', 'line-width': 11 },
       })
       map.addLayer({
         id: ACTIVE_ROUTE_LINE,
@@ -369,20 +518,26 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
         filter: selectionFilter(),
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': ['case', ['get', 'isMetro'], ['get', 'color'], ACTIVE_COLOR],
+          'line-offset': ['get', 'offset'],
+          'line-color': journey ? ['get', 'color'] : ['case', ['get', 'isMetro'], ['get', 'color'], ACTIVE_COLOR],
           'line-width': ['case', ['get', 'isMetro'], 9, 7],
           'line-dasharray': ['case', ['get', 'isDirect'], ['literal', [2, 2]], ['literal', [1, 0]]],
         },
       })
-    }
 
+      if (journey)
+        addDirections(map)
+    }
+  }
+  function renderPoints(map: MapLibreMap, points: MapPoint[], pointSource?: maplibregl.GeoJSONSource) {
     if (pointSource) {
-      pointSource.setData(points)
+      pointSource.setData(getStaticPointData(points))
     }
     else {
-      map.addSource(STATIC_POINTS_SOURCE_ID, { type: 'geojson', data: points })
+      map.addSource(STATIC_POINTS_SOURCE_ID, { type: 'geojson', data: getStaticPointData(points) })
       map.addLayer({
         id: 'static-activity-labels',
+        minzoom: journey ? 10 : 0,
         type: 'symbol',
         source: STATIC_POINTS_SOURCE_ID,
         filter: ['!=', ['get', 'activityLabel'], ''],
@@ -404,6 +559,7 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
       })
       map.addLayer({
         id: STATIC_POINTS_LAYER_ID,
+        filter: ['any', ['==', ['get', 'day'], ''], ['>=', ['zoom'], ['case', ['==', ['get', 'station'], 'stop'], 12, 9]]],
         type: 'circle',
         source: STATIC_POINTS_SOURCE_ID,
         paint: {
@@ -415,6 +571,7 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
       })
       map.addLayer({
         id: 'static-metro-transfer',
+        minzoom: journey ? 9 : 0,
         type: 'circle',
         source: STATIC_POINTS_SOURCE_ID,
         filter: ['==', ['get', 'station'], 'transfer'],
@@ -434,29 +591,31 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
       })
     }
   }
-
-  function getStaticItemId(point: { x: number, y: number }): string | null {
+  function getStaticItemIds(point: { x: number, y: number }): string[] {
     const map = baseMap.mapInstance.value
 
     if (!map?.getLayer(STATIC_POINTS_LAYER_ID) || !map.getLayer(STATIC_ROUTE_HIT_LAYER_ID))
-      return null
+      return []
 
     const { x, y } = point
     const hits = map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]], {
       layers: [ACTIVE_POINT_LAYER, STATIC_POINTS_LAYER_ID, ACTIVE_ROUTE_LINE, STATIC_ROUTE_HIT_LAYER_ID],
     })
-    const hit = hits.find(feature => feature.layer.id === ACTIVE_POINT_LAYER || feature.layer.id === STATIC_POINTS_LAYER_ID)
-      ?? hits[0]
 
-    return hit?.properties?.id ?? null
+    return [...new Set(hits.flatMap(hit => typeof hit.properties?.id === 'string' ? [hit.properties.id] : []))]
+  }
+
+  function getStaticItemId(point: { x: number, y: number }) {
+    return getStaticItemIds(point)[0] ?? null
   }
 
   const setStaticMapData = (points: MapPoint[], routes: MapRoute[]) => {
+    const previous = staticData
     staticData = { points, routes }
     const map = baseMap.mapInstance.value
 
     if (map && baseMap.isMapReady.value)
-      renderStaticData(map)
+      renderStaticData(map, journey ? previous : null)
   }
 
   const renderRoute = (map: MapLibreMap, route: MapRoute) => {
@@ -1087,6 +1246,7 @@ export function useGeolocationMap(baseMap: ReturnType<typeof useKitMap>) {
     clearRoutes,
     setStaticMapData,
     getStaticItemId,
+    getStaticItemIds,
     activePointId: readonly(activePointId),
     hoveredPointId: readonly(hoveredPointId),
     currentZoom: baseMap.currentZoom,

@@ -5,6 +5,7 @@ import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { Activity } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { onKeyStroke, useDropZone, useFileDialog, useScrollLock } from '@vueuse/core'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { useDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
@@ -456,15 +457,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <GenerateMemoriesDialog
-        v-if="getSelectedDay && isGenerateDialogVisible"
-        v-model:visible="isGenerateDialogVisible"
-        :day-id="getSelectedDay.id"
-        :existing="memoriesForSelectedDay"
-        :trip-title="tripData.trip?.title"
-        :day-title="getSelectedDay.title"
-        @saved="memories.memories = $event"
-      />
+      <KitDialogMount :open="isGenerateDialogVisible">
+        <GenerateMemoriesDialog
+          v-if="getSelectedDay"
+          v-model:visible="isGenerateDialogVisible"
+          :day-id="getSelectedDay.id"
+          :existing="memoriesForSelectedDay"
+          :trip-title="tripData.trip?.title"
+          :day-title="getSelectedDay.title"
+          @saved="memories.memories = $event"
+        />
+      </KitDialogMount>
 
       <AddNoteDialog
         v-model:visible="isAddNoteDialogVisible"

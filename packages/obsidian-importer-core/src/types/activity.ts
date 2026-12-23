@@ -45,6 +45,7 @@ export interface GeolocationRoute {
   transportMode: 'foot' | 'bike' | 'car' | 'transit' | 'cable'
   color?: string
   isDirect?: boolean
+  source?: 'gpx'
   geometry?: [number, number][]
   distance?: number
   duration?: number

@@ -3,6 +3,7 @@ import type { Booking, BookingSectionContent } from '~/components/04.features/tr
 import type { ActivitySectionBooking } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import AttractionCard from '~/components/04.features/trip-info/trip-sections/booking-section/ui/cards/attraction-card.vue'
@@ -169,12 +170,13 @@ function goToBookingsSection() {
     </div>
 
     <!-- Диалог смены / выбора бронирования -->
-    <SelectBookingDialog
-      v-if="isSelectBookingOpen"
-      v-model:visible="isSelectBookingOpen"
-      :current-booking-id="section.bookingId"
-      @select="handleBookingSelected"
-    />
+    <KitDialogMount :open="isSelectBookingOpen">
+      <SelectBookingDialog
+        v-model:visible="isSelectBookingOpen"
+        :current-booking-id="section.bookingId"
+        @select="handleBookingSelected"
+      />
+    </KitDialogMount>
   </div>
 </template>
 

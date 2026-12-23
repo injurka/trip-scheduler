@@ -156,3 +156,64 @@ it('reuses trip geometry for a day without requesting uncached routes', async ()
       Reflect.deleteProperty(globalThis, 'indexedDB')
   }
 })
+
+it('prioritizes the viewport and retries only the chosen failed segment', async () => {
+  const calls: string[] = []
+  const fetchMock = mock(async (url: RequestInfo | URL) => {
+    calls.push(new URL(String(url)).pathname.split('/')[1])
+
+    return calls.length === 3 ? routeResponse() : Response.json({ code: 'NoRoute' })
+  })
+  globalThis.fetch = Object.assign(fetchMock, { preconnect: originalFetch.preconnect })
+  const scope = effectScope()
+
+  try {
+    const input = shallowRef([route('far', 'foot', 82), route('near', 'car', 83)])
+    const state = scope.run(() => useTripMapRoadRoutes(
+      input,
+      ref(true),
+      'cache-first',
+      t => t.id === 'near',
+    ))!
+    await until(state.isRouting).toBe(false, { timeout: 4500, throwOnTimeout: true })
+    expect(calls).toEqual(['routed-car', 'routed-foot'])
+    state.retry('near')
+    await nextTick()
+    await until(state.isRouting).toBe(false, { timeout: 3000, throwOnTimeout: true })
+    expect(calls).toEqual(['routed-car', 'routed-foot', 'routed-car'])
+    expect([...state.metrics.values()]).toEqual([{ distance: 9600, duration: 600 }])
+    expect(state.hasUnresolvedRoutes.value).toBe(true)
+  }
+  finally {
+    scope.stop()
+  }
+})
+
+it('defers cold network requests until the trip is explicitly prepared', async () => {
+  const fetchMock = mock(async () => routeResponse())
+  globalThis.fetch = Object.assign(fetchMock, { preconnect: originalFetch.preconnect })
+  const scope = effectScope()
+
+  try {
+    const fetchEnabled = ref(false)
+    const input = shallowRef([route('deferred', 'car', 79)])
+    const state = scope.run(() => useTripMapRoadRoutes(
+      input,
+      ref(true),
+      'cache-first',
+      undefined,
+      fetchEnabled,
+    ))!
+    await until(state.isRouting).toBe(false, { timeout: 2000, throwOnTimeout: true })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(state.hasUnresolvedRoutes.value).toBe(true)
+    fetchEnabled.value = true
+    await nextTick()
+    await until(state.isRouting).toBe(false, { timeout: 3000, throwOnTimeout: true })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(state.hasResolvedRoutes.value).toBe(true)
+  }
+  finally {
+    scope.stop()
+  }
+})

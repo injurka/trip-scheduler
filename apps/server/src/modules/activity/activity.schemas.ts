@@ -50,6 +50,7 @@ const MapRouteSchema = z.object({
   isVisible: z.boolean(),
   isFetching: z.boolean().optional(),
   isDirect: z.boolean().optional(),
+  source: z.enum(['gpx', 'road']).optional(),
 })
 
 const ActivitySectionGeolocationSchema = ActivitySectionBaseSchema.extend({

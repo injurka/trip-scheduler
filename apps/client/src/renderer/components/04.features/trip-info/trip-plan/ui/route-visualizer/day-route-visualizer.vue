@@ -249,7 +249,6 @@ onKeyStroke('Escape', (e) => {
 
       <!-- Quick Activity Dialog -->
       <QuickActivityDialog
-        v-if="isQuickDialogVisible"
         v-model:visible="isQuickDialogVisible"
         :activity="selectedActivityForEdit"
         :day-id="props.day.id"

@@ -16,6 +16,7 @@ import { Icon } from '@iconify/vue'
 import { Time } from '@internationalized/date'
 import { onClickOutside } from '@vueuse/core'
 import { v4 as uuidv4 } from 'uuid'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
@@ -797,11 +798,12 @@ onClickOutside(timeEditorRef, saveTimeChanges)
     </div>
 
     <!-- Диалог выбора бронирования для привязки к активности -->
-    <SelectBookingDialog
-      v-if="isSelectBookingOpen"
-      v-model:visible="isSelectBookingOpen"
-      @select="handleBookingSelected"
-    />
+    <KitDialogMount :open="isSelectBookingOpen">
+      <SelectBookingDialog
+        v-model:visible="isSelectBookingOpen"
+        @select="handleBookingSelected"
+      />
+    </KitDialogMount>
   </div>
 </template>
 

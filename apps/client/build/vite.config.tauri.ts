@@ -14,6 +14,7 @@ import { autoImportOptionsCfg } from './cfg/auto-import'
 import { iconsCfg } from './cfg/icons'
 import { resolveAppVersion, visualizerPlugin } from './lib/helpers'
 import { postcssHoverMedia } from './lib/postcss-hover-media'
+import { travelSkills } from './lib/travel-skills'
 import { getVendorChunkName } from './vendor-chunks'
 
 const require = createRequire(import.meta.url)
@@ -35,6 +36,7 @@ export default defineConfig({
     include: ['vue', 'vue-router', 'pinia', '@vueuse/core', '@vueuse/head'],
   },
   plugins: [
+    travelSkills(),
     Vue(),
     React(),
     AutoImport(autoImportOptionsCfg),

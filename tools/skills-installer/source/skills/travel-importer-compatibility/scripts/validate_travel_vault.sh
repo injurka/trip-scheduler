@@ -8,7 +8,10 @@ fi
 
 trip_directory=$1
 start_date=$2
-importer_directory=${3:-/home/injurka/my/trip-scheduler/tools/obsidian-importer}
+importer_directory=${3:-${OBSIDIAN_IMPORTER_DIR:-$PWD/tools/obsidian-importer}}
+if [[ -z "${3:-}" && -z "${OBSIDIAN_IMPORTER_DIR:-}" && ! -d "$importer_directory" ]]; then
+  importer_directory="$(dirname "${BASH_SOURCE[0]}")/../../../../../obsidian-importer"
+fi
 
 if [[ ! -d "$trip_directory" ]]; then
   echo "Trip directory does not exist: $trip_directory" >&2
@@ -16,7 +19,6 @@ if [[ ! -d "$trip_directory" ]]; then
 fi
 
 trip_directory=$(realpath "$trip_directory")
-importer_directory=$(realpath "$importer_directory")
 
 if [[ ! "$start_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
   echo "Start date must use YYYY-MM-DD: $start_date" >&2

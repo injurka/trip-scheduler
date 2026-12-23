@@ -43,17 +43,16 @@ export const useConfirmDialogStore = defineStore('confirmDialog', {
     _confirm() {
       this.resolve(true)
       this.isOpen = false
-      setTimeout(() => this.resetContent(), 300)
     },
 
     _cancel() {
       this.resolve(false)
       this.isOpen = false
-      setTimeout(() => this.resetContent(), 300)
     },
 
     resetContent() {
-      Object.assign(this, defaultState)
+      if (!this.isOpen)
+        Object.assign(this, defaultState)
     },
   },
 })

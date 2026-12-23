@@ -2,6 +2,7 @@
 import { Icon } from '@iconify/vue'
 import { useElementBounding, useIntersectionObserver, useWindowSize } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { noteLinkResolverKey } from '~/components/01.kit/kit-markdown-viewer'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
@@ -190,12 +191,13 @@ onUnmounted(() => {
           :days="days"
         />
 
-        <TripEditInfoDialog
-          v-if="isEditModalOpen"
-          v-model:visible="isEditModalOpen"
-          :trip="plan.trip"
-          @save="handleSaveTrip"
-        />
+        <KitDialogMount :open="isEditModalOpen">
+          <TripEditInfoDialog
+            v-model:visible="isEditModalOpen"
+            :trip="plan.trip"
+            @save="handleSaveTrip"
+          />
+        </KitDialogMount>
       </template>
 
       <template #empty>

@@ -5,7 +5,7 @@ import type { TripMedia } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { useRoute } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDialogMount, KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { KitInput } from '~/components/01.kit/kit-input'
@@ -323,15 +323,15 @@ onMounted(() => {
       :show-info-button="false"
     />
 
-    <GalleryPicker
-      v-if="isImagePickerOpen"
-      v-model:visible="isImagePickerOpen"
-      :initial-selected-urls="imageUrls"
-      @confirm="handlePickerConfirm"
-    />
+    <KitDialogMount :open="isImagePickerOpen">
+      <GalleryPicker
+        v-model:visible="isImagePickerOpen"
+        :initial-selected-urls="imageUrls"
+        @confirm="handlePickerConfirm"
+      />
+    </KitDialogMount>
 
     <KitDialogWithClose
-      v-if="isLinkDialogOpen"
       v-model:visible="isLinkDialogOpen"
       title="Добавить по ссылке"
       icon="mdi:link-variant"

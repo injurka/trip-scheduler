@@ -3,7 +3,7 @@ import type { IActivity } from '~/components/03.domain/trip-info/models/types'
 import { Icon } from '@iconify/vue'
 import { onKeyStroke } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { useDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDialogMount, useDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { extractActivityLocation, openActivityMapRoute } from '~/components/03.domain/trip-info/lib/activity-location'
@@ -393,13 +393,15 @@ onBeforeUnmount(() => {
           class="plan-column"
         >
           <DayActivitiesList @add="quickOpen = true" />
-          <QuickActivityDialog
-            v-if="quickOpen && getSelectedDay"
-            v-model:visible="quickOpen"
-            :day-id="getSelectedDay.id"
-            :default-start-time="getActivitiesForSelectedDay.at(-1)?.endTime"
-            @save="handleAddNewActivity"
-          />
+          <KitDialogMount :open="quickOpen">
+            <QuickActivityDialog
+              v-if="getSelectedDay"
+              v-model:visible="quickOpen"
+              :day-id="getSelectedDay.id"
+              :default-start-time="getActivitiesForSelectedDay.at(-1)?.endTime"
+              @save="handleAddNewActivity"
+            />
+          </KitDialogMount>
         </div>
 
         <div

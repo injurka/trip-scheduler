@@ -15,6 +15,7 @@ import { pwaCfg } from './cfg/pwa.ts'
 import { resolveAppVersion, visualizerPlugin } from './lib/helpers.ts'
 import { postcssHoverMedia } from './lib/postcss-hover-media.ts'
 import { buildStaticPages } from './lib/static-pages.ts'
+import { travelSkills } from './lib/travel-skills.ts'
 
 const require = createRequire(import.meta.url)
 const appVersion = resolveAppVersion(packageJson.version)
@@ -32,6 +33,7 @@ export default defineConfig({
     include: ['vue', 'vue-router', 'pinia', '@vueuse/core', '@vueuse/head'],
   },
   plugins: [
+    travelSkills(),
     buildStaticPages(() => ({
       root: resolve(import.meta.dirname, '../src/renderer'),
       plugins: [Vue(), AutoImport({ ...autoImportOptionsCfg, dts: false, eslintrc: { enabled: false } })],

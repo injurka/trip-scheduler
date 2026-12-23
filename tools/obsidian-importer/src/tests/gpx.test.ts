@@ -207,6 +207,7 @@ describe('enricher: gpx tracks', () => {
     expect(geoSec.routes).toHaveLength(1)
     expect(geoSec.routes[0]).toMatchObject({
       title: 'Тропа Чинань',
+      source: 'gpx',
       transportMode: 'foot',
       isVisible: true,
       isFetching: false,

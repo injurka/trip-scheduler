@@ -13,6 +13,7 @@ export interface MarkerStyle {
 }
 
 export interface MapPoint {
+  dayId?: string
   activityLabel?: string
   id: string
   coordinates: Coordinate
@@ -29,6 +30,14 @@ export interface MapPoint {
 export type TransportMode = 'foot' | 'bike' | 'car' | 'transit' | 'cable'
 
 export interface MapRoute {
+  dayId?: string
+  source?: 'road' | 'gpx'
+  overlay?: 'gps'
+  displayColor?: string
+  paired?: boolean
+  separate?: boolean
+  faded?: boolean
+  timestamps?: number[]
   id: string
   title: string
   points: MapPoint[]
@@ -40,6 +49,7 @@ export interface MapRoute {
   isVisible: boolean
   isFetching?: boolean
   isMetro?: boolean
+  isFlight?: boolean
   isDirect?: boolean
 }
 

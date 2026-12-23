@@ -560,6 +560,7 @@ async function buildGeolocationSection(params: GeolocationSectionParams): Promis
       ...(!track.transit?.isDirect ? { distance: Math.round(track.distance) } : {}),
       ...(track.duration !== undefined ? { duration: track.duration } : {}),
       geometry: track.coordinates,
+      source: 'gpx',
       isVisible: true,
       isFetching: false,
     })

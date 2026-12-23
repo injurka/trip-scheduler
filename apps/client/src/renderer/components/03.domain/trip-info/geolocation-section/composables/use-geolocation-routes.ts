@@ -228,6 +228,7 @@ export function useGeolocationRoutes(mapApiRef: Ref<GeolocationMapApi | undefine
     route.distance = routeData.distance
     route.duration = routeData.duration
     route.isDirect = routeData.isDirect
+    route.source = routeData.isDirect ? undefined : 'road'
     mapApiRef.value?.addOrUpdateRoute(route)
   }
 

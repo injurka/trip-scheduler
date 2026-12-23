@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import type { Coordinate, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import { useStorage } from '@vueuse/core'
-import { computed, ref, shallowReactive, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getRoutingInput, resolveRoadGeometries } from '~/components/03.domain/trip-info/lib/road-routes'
 import { useConnectivity } from '~/shared/lib/connectivity'
 
@@ -9,10 +9,20 @@ export function useRoadRoutesPreference() {
   return useStorage('trip-map:road-routes', true)
 }
 
-export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled: Readonly<Ref<boolean>>, mode: 'cache-only' | 'cache-first' = 'cache-first') {
+export function useTripMapRoadRoutes(
+  routes: Readonly<Ref<MapRoute[]>>,
+  enabled: Readonly<Ref<boolean>>,
+  mode: 'cache-only' | 'cache-first' = 'cache-first',
+  priority?: (route: MapRoute) => boolean,
+  fetchEnabled?: Readonly<Ref<boolean>>,
+) {
   const { isOnline } = useConnectivity()
-  const canFetch = computed(() => mode === 'cache-first' && isOnline.value)
-  const geometries = shallowReactive(new Map<string, Coordinate[]>())
+  const canFetch = computed(() => mode === 'cache-first' && isOnline.value && (fetchEnabled?.value ?? true))
+  const geometries = new Map<string, Coordinate[]>()
+  const metrics = new Map<string, { distance: number, duration: number }>()
+  const revision = ref(0)
+  const retryId = ref<string>()
+  const retrySequence = ref(0)
   const completed = ref(0)
   const total = ref(0)
   const isRouting = computed(() => completed.value < total.value)
@@ -24,6 +34,8 @@ export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled:
     if (!enabled.value)
       return routes.value
 
+    void revision.value
+
     return entries.value.map(({ route, input }) => {
       const geometry = input && geometries.get(input.key)
 
@@ -31,29 +43,55 @@ export function useTripMapRoadRoutes(routes: Readonly<Ref<MapRoute[]>>, enabled:
     })
   })
 
-  const hasResolvedRoutes = computed(() => enabled.value && entries.value.some(({ input }) => input && geometries.has(input.key)))
-  const hasUnresolvedRoutes = computed(() => enabled.value && entries.value.some(({ input }) => input && !geometries.has(input.key)))
+  const hasResolvedRoutes = computed(() => displayRoutes.value.some((t, i) => t !== routes.value[i]))
+  const hasUnresolvedRoutes = computed(() => entries.value.some(({ input, route }, i) => input && displayRoutes.value[i] === route))
 
-  watch([entries, canFetch], async ([currentEntries, allowFetch], _previous, onCleanup) => {
+  watch([entries, canFetch, retrySequence], async ([currentEntries, allowFetch, attempt], previous, onCleanup) => {
+    const single = previous.length && previous[2] !== attempt && !isRouting.value ? retryId.value : undefined
     const controller = new AbortController()
     onCleanup(() => controller.abort())
-    const pending = new Map(currentEntries.flatMap(({ input }) =>
-      input && !geometries.has(input.key) ? [[input.key, input] as const] : []))
+    const pending = new Map(currentEntries.flatMap(({ route, input }) =>
+      (!single || route.id === single) && input && !geometries.has(input.key) ? [[input.key, input] as const] : []))
 
+    const byKey = new Map(currentEntries.map(e => [e.input?.key, e.route]))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    onCleanup(() => clearTimeout(timer))
     await resolveRoadGeometries(
       pending,
       geometries,
       controller.signal,
-      allowFetch,
+      allowFetch || (!!single && mode === 'cache-first' && isOnline.value),
       (done, count) => {
         completed.value = done
         total.value = count
+
+        if (done === count) {
+          clearTimeout(timer)
+          revision.value++
+        }
+        else {
+          timer ??= setTimeout(() => {
+            revision.value++
+            timer = undefined
+          }, 120)
+        }
+      },
+      metrics,
+      (key) => {
+        const route = byKey.get(key)
+
+        return !!route && (retryId.value === route.id || !!priority?.(route))
       },
     )
   }, { immediate: true })
 
   return {
     displayRoutes,
+    metrics,
+    retry(id: string) {
+      retryId.value = id
+      retrySequence.value++
+    },
     isRouting,
     completed,
     total,

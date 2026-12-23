@@ -24,6 +24,8 @@ interface Props {
   withSearchControl?: boolean
   selectedCoords?: Coordinate | null
   useStaticRenderer?: boolean
+  journey?: boolean
+  fitOverride?: () => void
   autoFit?: boolean
 }
 
@@ -49,7 +51,7 @@ const emit = defineEmits<{
 }>()
 
 const kitMap = useKitMap()
-const controller = useGeolocationMap(kitMap)
+const controller = useGeolocationMap(kitMap, props.journey)
 
 const {
   mapInstance,
@@ -101,7 +103,7 @@ watch(() => props.points, (newPoints) => {
       performAutoFit(400)
     })
   }
-}, { deep: true })
+}, { deep: !props.journey })
 watch(() => props.routes, (newRoutes) => {
   if (props.useStaticRenderer) {
     setStaticMapData(props.points, newRoutes)
@@ -132,7 +134,7 @@ watch(() => props.routes, (newRoutes) => {
       performAutoFit(400)
     })
   }
-}, { deep: true })
+}, { deep: !props.journey })
 watch(() => props.activeItemId, (newId) => {
   setActivePointId(newId ?? null)
 }, { immediate: true })
@@ -228,7 +230,7 @@ function onMapReady() {
     :with-panel="withPanel"
     :with-fullscreen-control="withFullscreenControl"
     :with-external-maps="false"
-    :fit-content="hasMapContent ? performAutoFit : undefined"
+    :fit-content="hasMapContent ? fitOverride ?? performAutoFit : undefined"
     fit-label="Вписать весь маршрут"
     show-attribution
     :class="{
