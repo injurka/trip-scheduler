@@ -114,6 +114,14 @@ header {
   overscroll-behavior: contain;
   padding: 4px 6px 8px;
   scrollbar-width: thin;
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    &::-webkit-scrollbar {
+      display: block;
+      width: 8px;
+      height: 8px;
+    }
+  }
 }
 h4 {
   margin: 9px 10px 4px;

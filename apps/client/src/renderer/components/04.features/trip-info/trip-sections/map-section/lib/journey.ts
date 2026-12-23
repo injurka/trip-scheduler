@@ -118,7 +118,6 @@ export function buildRows(
     return slots.map(({ activity, start, end, zone }) => {
       const { points, routes, order } = segments(activity, byActivity.get(activity.id) ?? [])
       const city = cities.find(c => c.id === activity.cityId)
-      const search = [day.title, activity.title, city?.name, ...routes.map(r => r.title), ...[...points, ...routes.flatMap(r => r.points)].flatMap(p => [p.address, p.comment])].join(' ').toLowerCase()
 
       return {
         activity,
@@ -130,7 +129,6 @@ export function buildRows(
         order,
         points,
         routes,
-        search,
         city: city?.name,
         icon: routes.some(r => r.isFlight) ? 'mdi:airplane' : placeIcon(activity),
       }
@@ -138,6 +136,16 @@ export function buildRows(
   })
 }
 export type Row = ReturnType<typeof buildRows>[number]
+export function playbackLayers(rows: Row[], tracks: MapRoute[], dayId?: string) {
+  if (!dayId)
+    return { rows, tracks }
+
+  return {
+    rows: rows.filter(row => row.day.id === dayId),
+    tracks: tracks.filter(track => track.dayId === dayId),
+  }
+}
+
 export function rowPoints(row: Row): MapPoint[] {
   return [...row.points, ...row.routes.flatMap(r => r.points.filter(p => p.type !== 'connect' && isValidCoordinate(p.coordinates)).map(p => ({
     ...p,

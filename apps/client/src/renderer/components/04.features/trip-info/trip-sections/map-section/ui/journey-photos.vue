@@ -1,72 +1,54 @@
 <script setup lang="ts">
 import type { Map as LibreMap } from 'maplibre-gl'
 import type { Row } from '../lib/journey'
-import type { TripMedia } from '~/shared/types/models/trip'
+import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitImageViewer } from '~/components/01.kit/kit-image-viewer'
 import { tripMediaToViewerImage } from '~/components/03.domain/trip-info/lib/helpers'
-import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
+import { resolveApiUrl } from '~/shared/lib/url'
 import { useModuleStore } from '../../../composables/use-trip-info-module'
-import { rowPoints } from '../lib/journey'
+import { planPhotos } from '../lib/plan-photos'
 
-interface Props { map: LibreMap, camera: number, moving: boolean, rows: Row[], all: boolean }
+interface Props { map: LibreMap, camera: number, moving: boolean, rows: Row[] }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ locations: [points: Row['points']], select: [item: Row['points'][number] | Row['routes'][number]] }>()
+const emit = defineEmits<{ select: [item: Row['points'][number] | Row['routes'][number]] }>()
 
-const router = useRouter()
-const { routeGallery, memories, plan } = useModuleStore(['routeGallery', 'memories', 'plan'])
+const { routeGallery, plan } = useModuleStore(['routeGallery', 'plan'])
 
 const index = ref(0)
 const visible = ref(false)
+const failedPreviews = reactive(new Set<string>())
 
-const photos = computed(() => {
-  const sources = new Map<string, { media: TripMedia, row?: Row }>()
-  const byUrl = new Map(routeGallery.tripImages.map(m => [m.url, m]))
+const mediaByUrl = computed(() => {
+  const lookup = new Map<string, typeof routeGallery.tripImages[number]>()
 
-  function collect(row: Row) {
-    for (const section of row.activity.sections ?? []) {
-      if (section.type !== 'gallery')
-        continue
+  for (const media of routeGallery.tripImages) {
+    if (media.tripId !== plan.currentTripId)
+      continue
 
-      for (const url of section.imageUrls ?? []) {
-        const media = byUrl.get(url)
+    lookup.set(resolveApiUrl(media.url), media)
 
-        if (media)
-          sources.set(media.id, { media, row })
-      }
+    for (const [key, url] of Object.entries(media.variants ?? {})) {
+      if (key !== 'thumbhash' && typeof url === 'string' && url)
+        lookup.set(resolveApiUrl(url), media)
     }
   }
 
-  props.rows.forEach(collect)
-
-  for (const memory of memories.memories) {
-    const row = props.rows.find(r => r.activity.id === memory.sourceActivityId)
-
-    if (memory.image && (row || props.all))
-      sources.set(memory.image.id, { media: memory.image, row })
-  }
-
-  return [...sources.values()].flatMap(({ media, row }) => {
-    if (media.tripId !== plan.currentTripId || media.mediaType === 'video')
-      return []
-
-    const exact = [media.longitude, media.latitude]
-    const coords = isValidCoordinate(exact) ? exact : row && rowPoints(row)[0]?.coordinates
-
-    if (!coords)
-      return []
-
-    const approximate = exact !== coords
-    const image = tripMediaToViewerImage(media)
-
-    if (approximate)
-      image.caption = `Примерно · по месту активности ${row?.activity.title ?? ''}`
-
-    return [{ image, coords, approximate, row }]
-  })
+  return lookup
 })
+const photos = computed(() => props.rows.flatMap(planPhotos).flatMap(({ url, ...anchor }) => {
+  const media = mediaByUrl.value.get(resolveApiUrl(url))
+
+  if (media?.mediaType === 'video' || /\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url))
+    return []
+
+  const image: ImageViewerImage = media ? tripMediaToViewerImage(media) : { url, alt: anchor.title }
+  image.caption ||= anchor.title
+
+  return [{ ...anchor, image }]
+}))
 
 const gallery = shallowRef<typeof photos.value>([])
 
@@ -87,32 +69,24 @@ const groups = computed(() => {
 
   return [...grid.values()]
 })
-const target = computed(() => gallery.value[index.value]?.row)
+const target = computed(() => gallery.value[index.value])
 
-watch(photos, items => emit('locations', items.map(({ image, coords }) => ({
-  id: image.url,
-  type: 'poi',
-  coordinates: coords,
-}))), { immediate: true })
 watch(() => plan.currentTripId, (id) => {
   if (!id)
     return
 
-  memories.fetchMemories(id)
   routeGallery.setTripId(id)
   void routeGallery.fetchTripImages()
 }, { immediate: true })
 
+function previewUrl(image: ImageViewerImage) {
+  const small = image.variants?.small
+
+  return small && !failedPreviews.has(small) ? small : image.url
+}
 function select() {
-  const row = target.value
-
-  if (row) {
-    const item = row.routes[0] ?? row.points[0]
-
-    if (item)
-      emit('select', item)
-    else void router.push({ query: { day: row.day.id, view: 'plan', activity: row.activity.id } })
-  }
+  if (target.value)
+    emit('select', target.value.item)
 
   visible.value = false
   gallery.value = []
@@ -120,19 +94,27 @@ function select() {
 </script>
 
 <template>
-  <template v-if="!moving">
-    <KitBtn
-      v-for="group in groups"
-      :key="group.items[0].image.url"
-      class="photo"
-      :style="{ left: `${group.x}px`, top: `${group.y}px` }"
-      size="xs"
-      @click="gallery = group.items; index = 0; visible = true"
-    >
-      <KitImage :src="group.items[0].image.variants?.small || group.items[0].image.url" alt="Фото" object-fit="cover" />
-      <b>{{ group.items.some(p => p.approximate) ? '~' : '' }}{{ group.items.length }}</b>
-    </KitBtn>
-  </template>
+  <KitBtn
+    v-for="group in groups"
+    v-show="!moving"
+    :key="group.items[0].coords.join()"
+    class="photo"
+    :style="{ left: `${group.x}px`, top: `${group.y}px` }"
+    size="xs"
+    variant="text"
+    @click.stop="gallery = group.items; index = 0; visible = true"
+  >
+    <KitImage
+      :src="previewUrl(group.items[0].image)"
+      :thumbhash="group.items[0].image.variants?.thumbhash"
+      :alt="group.items[0].title"
+      loading="eager"
+      show-loading-indicator
+      object-fit="cover"
+      @error.capture="failedPreviews.add(previewUrl(group.items[0].image))"
+    />
+    <b>{{ group.items.length }}</b>
+  </KitBtn>
   <KitImageViewer
     v-model:visible="visible"
     v-model:current-index="index"
@@ -146,7 +128,7 @@ function select() {
     size="sm"
     @click="select"
   >
-    {{ gallery[index]?.approximate ? 'Примерно · ' : '' }}{{ target.activity.title }} →
+    {{ target.title }} →
   </KitBtn>
 </template>
 
@@ -157,16 +139,22 @@ function select() {
   z-index: 6;
 }
 .photo {
-  transform: translate(-50%, -145%);
-  width: 42px;
+  translate: -50% -145%;
+  transition: box-shadow 0.15s ease;
+  width: 54px;
   height: 42px;
-  padding: 2px;
-  background: white;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: 0 1px 5px #0005;
+  :deep(.kit-image-container) {
+    --kit-image-fade-duration: 0ms;
+  }
   :deep(.kit-btn-content) {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    border-radius: 6px;
+    border-radius: inherit;
   }
   b {
     position: absolute;
@@ -181,6 +169,6 @@ function select() {
 .jump {
   bottom: 24px;
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
 }
 </style>

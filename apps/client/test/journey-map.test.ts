@@ -2,7 +2,8 @@ import type { Coordinate, MapRoute } from '../src/renderer/components/03.domain/
 import type { Activity, Day } from '../src/renderer/shared/types/models/activity'
 import { expect, it } from 'bun:test'
 import { getMetroDurationMinutes } from '../src/renderer/components/03.domain/metro/lib/metro-route'
-import { buildRows, crossesView, describe, metres, pairedRoutes, rowPoints, summary } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
+import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, rowPoints, summary } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
+import { planPhotos } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/plan-photos'
 import { ordered, segments } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/segments'
 import { clusterPins, overviewStops, todayPlan } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/views'
 
@@ -42,12 +43,10 @@ const route: MapRoute = {
   points: [{ type: 'start', id: 'a', coordinates: [37, 55] }, { type: 'connect', id: 'mid', coordinates: [37.1, 55] }, { type: 'end', id: 'b', coordinates: [37.2, 55] }],
 }
 
-it('orders local times by instant, indexes addresses and honors hidden routes', () => {
+it('orders local times by instant and honors hidden routes', () => {
   const first = { ...stop('Отель', [101, 3], [{ ...route, isVisible: false }]), startTime: '11:00', timeZone: 'Asia/Kuala_Lumpur' }
   const trip = rows(stop('Москва', [37, 55]), first)
   expect(trip[0].activity.id).toBe('Отель')
-  expect(trip[0].search).toContain('город отель')
-  expect(trip[0].search).toContain('улица')
   expect(trip[0].routes).toEqual([])
   expect(trip[0].icon).toBe('mdi:bed')
 })
@@ -189,4 +188,37 @@ it('orders metro-only transfers by station time when there is no activity zone',
   expect(result[1]!.zone).toBe('Asia/Shanghai')
   expect(result[1]!.activity.id).toBe('metro')
   expect(metro.timeZone).toBeNull()
+})
+
+it('places each plan gallery at its nearby stop and keeps shared URLs at different stops', () => {
+  const activity = stop('A', [37, 55])
+  const gallery = { type: 'gallery' as const, id: 'photos', imageUrls: ['https://example.com/a.jpg', 'https://example.com/a.jpg'] }
+  activity.sections!.push(gallery, ...stop('B', [38, 55]).sections!, { ...gallery, id: 'more' })
+  const [row] = rows(activity)
+
+  expect(planPhotos(row).map(p => p.coords)).toEqual([[37, 55], [38, 55]])
+  expect(planPhotos({ ...row, points: [] })).toEqual([])
+})
+
+it('anchors a route gallery at arrival and excludes photos outside gallery blocks', () => {
+  const [row] = rows(stop('A', [37, 55], [route]))
+  expect(planPhotos(row)).toEqual([])
+  row.activity.sections!.push({ type: 'gallery', id: 'photos', imageUrls: ['/image/a'] })
+  const photos = planPhotos({ ...row, points: [] })
+  expect(photos[0].coords).toEqual([37.2, 55])
+  expect(photos[0].item.id).toBe(route.id)
+})
+
+it('switches map points, routes and GPS tracks with the playback day and restores the full trip', () => {
+  const trip = rows(stop('A', [37, 55], [route]), stop('B', [38, 55], [{ ...route, id: 'return' }]))
+  trip[1].day = { ...trip[1].day, id: 'next' }
+  const tracks = trip.map(r => ({ ...route, dayId: r.day.id, id: `gps:${r.day.id}` }))
+
+  for (const [i, day] of trip.entries()) {
+    const layers = playbackLayers(trip, tracks, day.day.id)
+    expect(layers.rows).toEqual([day])
+    expect(layers.tracks).toEqual([tracks[i]])
+  }
+
+  expect(playbackLayers(trip, tracks)).toEqual({ rows: trip, tracks })
 })

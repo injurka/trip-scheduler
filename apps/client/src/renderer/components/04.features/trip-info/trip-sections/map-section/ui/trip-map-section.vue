@@ -7,7 +7,6 @@ import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/t
 import { Icon } from '@iconify/vue'
 import { useMediaQuery, useStorage } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitInput } from '~/components/01.kit/kit-input'
 import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitSlider } from '~/components/01.kit/kit-slider'
@@ -22,7 +21,7 @@ import { useJourneyPlayer, useTracks } from '../composables/use-journey-player'
 import { useRoadRoutesPreference, useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
 import { useTripMetro } from '../composables/use-trip-metro'
 import { exportOverview } from '../lib/export-overview'
-import { buildRows, crossesView, describe, km, line, minutes, mode, modes, pairedRoutes, rowPoints, summary } from '../lib/journey'
+import { buildRows, crossesView, describe, km, line, minutes, mode, modes, pairedRoutes, playbackLayers, rowPoints, summary } from '../lib/journey'
 import { ordered } from '../lib/segments'
 import { clusterPins, overviewLines, overviewStops, placeLabels, todayPlan } from '../lib/views'
 import { TripMapDetailsItem } from './details'
@@ -78,7 +77,6 @@ const detailsPanelRef = ref<HTMLElement | null>(null)
 const detailsWidth = ref(480)
 const detailsHeight = ref<number>()
 const isDetailsResizing = ref(false)
-const query = ref('')
 const visibleOnly = ref(false)
 const showPlan = ref(true)
 const showPlaces = ref(true)
@@ -118,8 +116,13 @@ const modeColors = {
   cable: '#c2410c',
 }
 const colors = { transport: 'Транспорт', day: 'Дни', status: 'Статус' } as const
+const routeStatuses = {
+  completed: { label: 'Посещено', color: '#15803d' },
+  current: { label: 'Сейчас', color: '#db5500' },
+  planned: { label: 'План', color: '#2563eb' },
+  skipped: { label: 'Пропущено', color: '#777777' },
+} as const
 let manual = false
-const photoPoints = shallowRef<MapPoint[]>([])
 const selectedVisit = ref<string>()
 const previousPlanDay = ref('all')
 
@@ -150,9 +153,7 @@ const filtered = computed(() => {
   if (view.value !== 'plan')
     return activeDays.value
 
-  const term = query.value.trim().toLowerCase()
-
-  return activeDays.value.filter(r => r.search.includes(term)).map(r => ({
+  return activeDays.value.map(r => ({
     ...r,
     points: (r.icon === 'mdi:bed' ? showHotels.value : showPlaces.value) ? r.points : [],
     routes: showPlan.value ? r.routes.filter(t => !disabled.value.has(mode(t))) : [],
@@ -279,7 +280,7 @@ const counters = computed(() => {
 
   return count
 })
-const partialPlan = computed(() => query.value.trim() || disabled.value.size || !showPlan.value || !showMetro.value || visibleOnly.value || selected.value)
+const partialPlan = computed(() => disabled.value.size || !showPlan.value || !showMetro.value || visibleOnly.value || selected.value)
 const comparisons = computed(() => {
   if (partialPlan.value)
     return []
@@ -307,16 +308,17 @@ const stats = computed(() => {
 
   return summary(target && 'points' in target.item ? [{ ...target.row, routes: [target.item] }] : listRows.value)
 })
-const pointRows = computed(() => filtered.value.flatMap(r => rowPoints(r).map((p, index) => {
+const playbackDayId = computed(() => player.value ? current.value?.dayId : undefined)
+const mapLayers = computed(() => playbackLayers(rows.value, tracks.value, playbackDayId.value))
+const pointRows = computed(() => (player.value ? mapLayers.value.rows : filtered.value).flatMap(r => rowPoints(r).map((p, index) => {
   const t = r.routes.find(t => t.points.some(q => q.id === p.id))
   const label = p.stationRole || t?.isFlight ? p.address : index === 0 ? r.activity.title : undefined
 
   return { row: r, index, point: { ...p, dayId: r.day.id, style: { ...p.style, color: color(r, t) ?? p.style?.color }, activityLabel: showActivityLabels.value ? label : undefined } }
 })))
 const geolocationMapPoints = computed<MapPoint[]>(() => view.value === 'overview' ? overviewPoints.value : pointRows.value.map(p => p.point))
-const fitPoints = computed(() => view.value === 'plan' && showPhotos.value ? [...geolocationMapPoints.value, ...photoPoints.value] : geolocationMapPoints.value)
-const pairs = computed(() => pairedRoutes(rows.value.flatMap(r => r.routes)))
-const routeLines = computed(() => rows.value.flatMap(row => row.routes.map(t => ({
+const pairs = computed(() => pairedRoutes(mapLayers.value.rows.flatMap(r => r.routes)))
+const routeLines = computed(() => mapLayers.value.rows.flatMap(row => row.routes.map(t => ({
   ...t,
   faded: view.value === 'today' && !!todayFocus.value.length && !todayFocus.value.includes(row.activity.id),
   dayId: row.day.id,
@@ -326,7 +328,7 @@ const routeLines = computed(() => rows.value.flatMap(row => row.routes.map(t => 
 }))))
 const geolocationMapRoutes = computed<MapRoute[]>(() => [
   ...(view.value === 'overview' ? overviewRoutes.value : routeLines.value),
-  ...tracks.value,
+  ...mapLayers.value.tracks,
 ].map(t => ({ ...t, faded: player.value ? !played.value.has(t.id) && current.value?.id !== t.id : t.faded || (!!tracks.value.length && t.overlay !== 'gps') })))
 const mapCenter = computed<Coordinate>(() => geolocationMapPoints.value[0]?.coordinates ?? lineOfFirst() ?? [37.6176, 55.7558])
 const routingStatus = computed(() => isRouting.value ? 'Строим маршруты' : hasUnresolvedRoutes.value ? isOnline.value ? fetchEnabled.value ? 'Часть путей по прямой' : 'По прямой до выбора дня' : 'Нет сети · часть путей по прямой' : '')
@@ -421,10 +423,6 @@ watch(isSidebarVisible, () => {
   else if (!manual && !selectedItemId.value)
     nextTick(fitAll)
 })
-watch(photoPoints, () => {
-  if (!manual && !selectedItemId.value && !geolocationMapPoints.value.length)
-    nextTick(fitAll)
-})
 watch([isRoutingExpanded, pane], () => {
   if (sidebar.value)
     sidebar.value.scrollTop = 0
@@ -433,14 +431,7 @@ watch([() => pending.size, () => tracks.value.length, () => base.value.length], 
   if (!manual && !selectedItemId.value && !pending.size)
     nextTick(fitAll)
 })
-watch(query, (_q, _old, cleanup) => {
-  if (!_q && selectedItemId.value)
-    return
-
-  const timer = setTimeout(fitAll, 280)
-  cleanup(() => clearTimeout(timer))
-})
-watch([selectedDayId, query, showPlan, showMetro, showPlaces, showHotels, () => [...disabled.value].join()], () => {
+watch([selectedDayId, showPlan, showMetro, showPlaces, showHotels, () => [...disabled.value].join()], () => {
   pause()
   position.value = 0
   choices.value = []
@@ -585,8 +576,14 @@ function color(row: Row, t?: MapRoute) {
   if (colorMode.value === 'day')
     return dayColor(row.number)
 
-  if (colorMode.value === 'status')
-    return row.activity.status === 'completed' ? '#15803d' : row.activity.status === 'skipped' ? '#777777' : live.value?.activity.id === row.activity.id ? '#db5500' : '#2563eb'
+  if (colorMode.value === 'status') {
+    const { status, id } = row.activity
+
+    if (status === 'completed' || status === 'skipped')
+      return routeStatuses[status].color
+
+    return live.value?.activity.id === id ? routeStatuses.current.color : routeStatuses.planned.color
+  }
 
   return t ? getRouteColor(t) : undefined
 }
@@ -595,7 +592,7 @@ function lineOfFirst() {
 
   return t && line(t)[0]
 }
-function fit(points = fitPoints.value, routes = geolocationMapRoutes.value) {
+function fit(points = geolocationMapPoints.value, routes = geolocationMapRoutes.value) {
   const box = map.value?.getContainer()
 
   if (!box || player.value)
@@ -629,7 +626,6 @@ function selectSidebarDay() {
   selectedItemId.value = null
   choices.value = []
   info.value = ''
-  query.value = ''
   player.value = false
 
   if (isSmallScreen.value)
@@ -995,13 +991,6 @@ function startDetailsResize(e: MouseEvent) {
               />
             </div>
             <div v-if="view === 'plan'" class="tools">
-              <KitInput
-                v-model="query"
-                size="sm"
-                icon="mdi:magnify"
-                placeholder="Место, город или активность"
-                aria-label="Поиск по поездке"
-              />
               <div class="actions">
                 <KitBtn
                   variant="text"
@@ -1075,18 +1064,27 @@ function startDetailsResize(e: MouseEvent) {
                     :key="key"
                     size="xs"
                     :variant="colorMode === key ? 'tonal' : 'text'"
+                    :aria-pressed="colorMode === key"
                     @click="colorMode = key"
                   >
                     {{ label }}
                   </KitBtn>
                 </div>
-                <div v-if="colorMode === 'status'">
-                  🟢 Посещено · 🟠 Сейчас · 🔵 План · ⚪ Пропущено
+                <div class="color-legend">
+                  <span v-if="colorMode !== 'status'">
+                    {{ colorMode === 'day' ? 'У каждого дня поездки свой цвет.' : 'Цвет линии показывает вид транспорта.' }}
+                  </span>
+                  <div class="status-legend" :aria-hidden="colorMode !== 'status'">
+                    <span v-for="status in routeStatuses" :key="status.label">
+                      <Icon icon="mdi:circle" :color="status.color" />
+                      {{ status.label }}
+                    </span>
+                  </div>
                 </div>
                 <label><KitSwitch v-model="showPlan" size="sm" /> Маршруты по плану</label>
                 <label><KitSwitch v-model="showPlaces" size="sm" /> Места</label>
                 <label><KitSwitch v-model="showHotels" size="sm" /> Гостиницы</label>
-                <label><KitSwitch v-model="showPhotos" size="sm" /> Фотографии</label>
+                <label><KitSwitch v-model="showPhotos" size="sm" /> Фото из плана</label>
                 <label><KitSwitch v-model="showGps" size="sm" /> GPS-трек</label>
                 <span v-if="showGps">{{ trackLoading ? 'Загружаем треки…' : tracks.length ? `GPS · ${km(tracks.reduce((n, t) => n + (t.distance || 0), 0))}` : 'Нет записей GPS' }}</span>
                 <KitBtn
@@ -1325,14 +1323,12 @@ function startDetailsResize(e: MouseEvent) {
           <Icon v-else :icon="pin.icon" />
         </KitBtn>
         <JourneyPhotos
-          v-if="view === 'plan' && showPhotos && map && !player"
+          v-if="view === 'plan' && showPhotos && map && !player && zoom >= 9"
           :map="map"
           :rows="filtered"
           :camera="camera"
           :moving="moving"
-          :all="selectedDayId === 'all' && !query"
           @select="focusOnItem($event)"
-          @locations="photoPoints = $event"
         />
         <MapPlaceMenu
           v-if="choices.length || info"
@@ -1343,7 +1339,7 @@ function startDetailsResize(e: MouseEvent) {
           @close="closeMenu"
           @choose="pick([$event])"
         />
-        <div v-if="view === 'plan' && !fitPoints.length && !geolocationMapRoutes.length && !pending.size && !trackLoading" class="no-data">
+        <div v-if="view === 'plan' && !geolocationMapPoints.length && !geolocationMapRoutes.length && !pending.size && !trackLoading" class="no-data">
           Нет мест на карте · проверьте день и фильтры
         </div>
         <template v-if="player">
@@ -2055,7 +2051,7 @@ function startDetailsResize(e: MouseEvent) {
   }
 }
 .tools {
-  padding: 8px 10px 0;
+  padding: 0 10px 0;
   background: var(--bg-secondary-color);
 }
 .bar,
@@ -2077,6 +2073,31 @@ function startDetailsResize(e: MouseEvent) {
   font-size: 0.82rem;
   background: var(--bg-primary-color);
   border-radius: var(--r-m);
+}
+.color-legend {
+  display: grid;
+  align-items: center;
+  font-size: 0.76rem;
+  > * {
+    grid-area: 1 / 1;
+  }
+  > span {
+    color: var(--fg-secondary-color);
+  }
+}
+.status-legend {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 8px;
+  &[aria-hidden='true'] {
+    visibility: hidden;
+  }
+  span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
 }
 .day-heading {
   position: sticky;

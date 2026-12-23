@@ -232,7 +232,8 @@ export function useJourneyPlayer(rows: Ref<Row[]>, tracks: Ref<MapRoute[]>, map:
       return
 
     const distance = current.value?.lengths.at(-1) ?? 0
-    const zoom = distance > 30000 ? Math.max(3, Math.log2(40075000 / distance) + 1) : 14
+    const localZoom = 15 - Math.min(1, Math.max(0, (distance - 3000) / 3000))
+    const zoom = distance > 30000 ? Math.max(3, Math.log2(40075000 / distance) + 1) : localZoom
     target.jumpTo({ center: m.point, zoom })
 
     if (target.getLayer('journey-progress')) {
