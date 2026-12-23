@@ -349,9 +349,11 @@ useResizeObserver(categoryPills, measureCategories)
             @click="toggleCategoryFilter(item.value)"
           >
             <Icon :icon="item.icon" class="pill-icon" />
-            <span>{{ item.label }}</span>
-            <span v-if="selectedCategoryFilters.includes(item.value)" class="pill-state">Только</span>
-            <span v-else-if="excludedCategoryFilters.includes(item.value)" class="pill-state">Исключено</span>
+            <span class="pill-text">
+              <span class="pill-label">{{ item.label }}</span>
+              <span v-if="selectedCategoryFilters.includes(item.value)" class="pill-state">Только</span>
+              <span v-else-if="excludedCategoryFilters.includes(item.value)" class="pill-state">Исключено</span>
+            </span>
           </button>
         </div>
       </div>
@@ -676,9 +678,15 @@ useResizeObserver(categoryPills, measureCategories)
     border-color: var(--fg-secondary-color);
     background-color: var(--bg-tertiary-color);
 
-    > span:first-of-type {
+    .pill-label {
       text-decoration: line-through;
     }
+  }
+
+  .pill-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: inherit;
   }
 
   .pill-state {

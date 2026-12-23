@@ -178,8 +178,16 @@ function makeTransaction(
   status: TransactionStatus = 'planned',
   notes?: string,
   date?: string,
+  sourceText = '',
 ): FinanceTransaction {
   const cleanTitle = cleanMarkdown(title)
+  // Keep the original date in both stable keys so reimports match existing bookings.
+  // Service dates for prepaid bookings do not represent daily spending.
+  const prepaid = status === 'paid' && (
+    categoryId === 'cat-housing' || categoryId === 'cat-flights'
+    || ((categoryId === 'cat-transport' || categoryId === 'cat-entertainment')
+      && /дата\s+использования|оплачено?\s+заранее|предоплат|\bprepaid\b/i.test(sourceText))
+  )
   return {
     id: stableId('finance', categoryId, cleanTitle, amount, status, date || ''),
     title: cleanTitle,
@@ -189,7 +197,7 @@ function makeTransaction(
     isSpontaneous: false,
     status,
     notes: notes ? cleanMarkdown(notes) : undefined,
-    date,
+    date: prepaid ? undefined : date,
     source: 'imported',
     sourceKey: stableId('finance-source', categoryId, cleanTitle, amount, date || ''),
   }
@@ -426,6 +434,7 @@ function parseDetailed(
           isPaid ? 'paid' : 'planned',
           cols.slice(1).filter(col => col !== amountCell).join('; ') || undefined,
           date,
+          trimmed,
         ))
       }
       continue
@@ -448,6 +457,7 @@ function parseDetailed(
         isPaid ? 'paid' : 'planned',
         undefined,
         date,
+        trimmed,
       ))
     }
   }

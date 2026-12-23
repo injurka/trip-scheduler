@@ -152,6 +152,30 @@ describe('finance parsing', () => {
     expect(result.transactions[0]).toMatchObject({ amount: 2536.13, status: 'paid', date: '2026-10-20' })
   })
 
+  it('keeps prepaid bookings out of daily spending while retaining on-site charges', () => {
+    const { root, file } = fixture(`
+### 🚄 Транспорт
+| Поезд | 800 ₽ | Статус: оплачено · Дата использования: 2026-11-06 |
+| Метро | 50 ₽ | Оплачено · Дата расхода: 2026-11-06 |
+### 🎟️ Активности
+- Экскурсия: 300 ₽ · оплачено заранее · 2026-11-05
+| Сбор при заселении | 100 ₽ | Статус: план · Дата расхода: 2026-11-04 |
+`)
+    const bookings = join(root, '03 - Бронирования')
+    mkdirSync(bookings)
+    writeFileSync(join(bookings, 'Отели.md'), '| 01 | Тайбэй 2026-11-04 | Hotel *(оплачено)* | 1 | 2000 ₽ |')
+    writeFileSync(join(bookings, 'Авиаперелеты.md'), 'Стоимость: 5000 ₽ · Оплачено\nДата отправления: 2026-11-04')
+    const { transactions } = parseObsidianFinances(file, root, '2026-11-04')
+    expect(transactions).toHaveLength(6)
+    for (const amount of [2000, 5000, 800, 300]) {
+      const booking = transactions.find(t => t.amount === amount)
+      expect(booking?.status).toBe('paid')
+      expect(booking?.date).toBeUndefined()
+    }
+    expect(transactions.find(t => t.amount === 50)?.date).toBe('2026-11-06')
+    expect(transactions.find(t => t.amount === 100)?.date).toBe('2026-11-04')
+  })
+
   it('uses departure metadata for flights and does not infer payment from a booking URL', () => {
     const { root, file } = fixture('### ✈️ Международный авиаперелёт')
     const bookings = join(root, '03 - Бронирования')
