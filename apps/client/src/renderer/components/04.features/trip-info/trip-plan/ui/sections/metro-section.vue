@@ -16,6 +16,7 @@ import MetroRideEditor from './metro-ride-editor.vue'
 interface Props {
   section: ActivitySectionMetro
   readonly: boolean
+  hideMap?: boolean
 }
 
 const props = defineProps<Props>()
@@ -48,7 +49,7 @@ const sectionData = computed(() => {
   }
 })
 const hasMapData = computed(() => activeSystemDetails.value?.lines.some(line => getMetroGeometry(line.stations)))
-const showMapButton = computed(() => props.readonly && sectionData.value.mode === 'city' && !sectionData.value.showMap)
+const showMapButton = computed(() => !props.hideMap && props.readonly && sectionData.value.mode === 'city' && !sectionData.value.showMap)
 const systemOptions = computed((): KitDropdownItem<string>[] =>
   metroSystems.value.map(s => ({ value: s.id, label: s.city })))
 
@@ -282,7 +283,12 @@ function removeRide(rideId: string) {
       aria-label="На карте"
       @click="showMap = true"
     />
-    <MetroMapDialog v-model:visible="showMap" :system="activeSystemDetails" :rides="sectionData.rides" />
+    <MetroMapDialog
+      v-if="!hideMap"
+      v-model:visible="showMap"
+      :system="activeSystemDetails"
+      :rides="sectionData.rides"
+    />
 
     <div v-if="sectionData.rides.length && (readonly || sectionData.mode === 'free' || sectionData.systemId)" class="rides-container">
       <div v-for="(ride, index) in sectionData.rides" :key="ride.id" class="ride-wrapper">
@@ -374,7 +380,7 @@ function removeRide(rideId: string) {
     </div>
   </div>
   <MetroMap
-    v-if="sectionData.mode === 'city' && sectionData.showMap && activeSystemDetails"
+    v-if="!hideMap && sectionData.mode === 'city' && sectionData.showMap && activeSystemDetails"
     class="inline-map"
     inline
     :route-only="!readonly"

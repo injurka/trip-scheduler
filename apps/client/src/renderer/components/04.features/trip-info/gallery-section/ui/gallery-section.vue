@@ -21,6 +21,7 @@ import { resolveApiUrl } from '~/shared/lib/url'
 import GalleryPicker from './gallery-picker.vue'
 
 interface Props {
+  readonly?: boolean
   section: ActivitySectionGallery
 }
 
@@ -35,12 +36,12 @@ const imageViewer = useImageViewer({
 })
 
 const { tripImages, isUploadingImage, isFetchingImages, loadedTripId } = storeToRefs(store.routeGallery)
-const { isViewMode } = storeToRefs(store.ui)
 const fileInput = ref<HTMLInputElement | null>(null)
 const isImagePickerOpen = ref(false)
 const isLinkDialogOpen = ref(false)
 const linkInput = ref('')
 
+const isViewMode = computed(() => props.readonly || store.ui.isViewMode)
 const imageUrls = computed(() => props.section.imageUrls || [])
 const tripId = computed(() => route.params.id as string)
 const hasApiHostedImages = computed(() => imageUrls.value.some(isApiHostedImage))

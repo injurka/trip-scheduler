@@ -8,6 +8,7 @@ import { openExternalUrl } from '~/shared/lib/opener'
 import { resolveApiUrl } from '~/shared/lib/url'
 
 interface Props {
+  readonly?: boolean
   section: ActivitySectionText
 }
 
@@ -17,8 +18,8 @@ const emit = defineEmits(['updateSection'])
 const store = useModuleStore(['ui'])
 
 const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
-const { isViewMode } = storeToRefs(store.ui)
 const sectionModel = ref<string>(props.section.text)
+const isViewMode = computed(() => props.readonly || store.ui.isViewMode)
 
 function handleDocumentClick(event: MouseEvent) {
   const link = (event.target as Element).closest<HTMLAnchorElement>('a')

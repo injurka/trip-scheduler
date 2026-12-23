@@ -25,6 +25,7 @@ import { buildRows, crossesView, describe, km, line, minutes, mode, modes, paire
 import { ordered } from '../lib/segments'
 import { clusterPins, overviewLines, overviewStops, placeLabels, todayPlan } from '../lib/views'
 import { TripMapDetailsItem } from './details'
+import JourneyActivityPreview from './journey-activity-preview.vue'
 import JourneyPhotos from './journey-photos.vue'
 import MapPlaceMenu from './map-place-menu.vue'
 import OverviewPanel from './overview-panel.vue'
@@ -399,7 +400,8 @@ const menuItems = computed(() => choices.value.map((id) => {
     order: row.start,
   }
 }).sort((a, b) => a.day - b.day || a.order - b.order))
-const playingRow = computed(() => allItems.value.get(current.value?.id ?? '')?.row)
+const playingItem = computed(() => gps.value ? undefined : allItems.value.get(current.value?.id ?? ''))
+const playingRow = computed(() => playingItem.value?.row)
 const compactPanel = computed(() => isMobile.value && view.value !== 'plan' && isSidebarVisible.value)
 const overviewLabels = computed(() => {
   void camera.value
@@ -1343,6 +1345,15 @@ function startDetailsResize(e: MouseEvent) {
           Нет мест на карте · проверьте день и фильтры
         </div>
         <template v-if="player">
+          <JourneyActivityPreview
+            v-if="playingItem"
+            :key="playingItem.row.activity.id"
+            :row="playingItem.row"
+            :item="playingItem.item"
+            @pointerdown.capture="pause()"
+            @wheel.capture.passive="pause()"
+            @keydown.capture="pause()"
+          />
           <span v-if="marker" class="cursor" />
           <section class="floating player">
             <div class="now">
