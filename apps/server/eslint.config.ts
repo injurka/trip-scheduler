@@ -13,4 +13,12 @@ export default antfu({
     'e18e/prefer-static-regex': 'off',
   },
   ignores: ['**/.types/**', '**/dump/**', '**/drizzle/**', 'bun.lock', 'readme.md'],
+}, {
+  files: ['db/schema*.ts', 'db/defaults.ts'],
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: [{ group: ['../src/**', '~/**'], message: 'Keep database definitions independent of application modules.' }],
+    }],
+    'no-restricted-syntax': ['error', { selector: 'TSImportType', message: 'Use a top-level import type in the database schema.' }],
+  },
 })

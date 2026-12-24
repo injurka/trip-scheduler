@@ -47,6 +47,7 @@
     "@injurka/finance-contract": "workspace:*",
     "@injurka/obsidian-importer-core": "workspace:*",
     "@injurka/trip-calendar": "workspace:*",
+    "@injurka/trip-contract": "workspace:*",
     "@injurka/type-utils": "workspace:*",
     "@internationalized/date": "^3.12.4",
     "@limiteddissolve/kit-image-viewer": "workspace:*",

@@ -1,3 +1,4 @@
+import type { DayMetaInfo as DayMetaDto } from '@injurka/trip-contract/day-meta'
 import type { ActivitySectionGeolocation } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 
 export const EActivityTag = {
@@ -108,14 +109,7 @@ export const EActivityStatus = {
 } as const
 export type EActivityStatus = typeof EActivityStatus[keyof typeof EActivityStatus]
 
-export interface DayMetaInfo {
-  id: string
-  title: string
-  subtitle?: string
-  icon?: string
-  color?: string
-  content?: string
-}
+export type DayMetaInfo = { [K in keyof DayMetaDto]: Exclude<DayMetaDto[K], null> }
 export interface Day {
   id: string
   tripId: string

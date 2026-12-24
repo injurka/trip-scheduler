@@ -1,3 +1,4 @@
+import type { MarkdownLibrary } from '@injurka/trip-contract/markdown'
 import type { RouterInput, RouterOutput } from '../trpc'
 import type { Day } from './activity'
 import type { TripCityRef } from './geo-place'
@@ -121,6 +122,7 @@ export interface TripWeatherPayload {
 }
 
 export interface Trip {
+  markdownLibrary?: MarkdownLibrary | null
   id: string
   userId: string
   shareSlug?: string | null

@@ -22,6 +22,8 @@ COPY packages/finance-contract/package.json ./packages/finance-contract/package.
 COPY packages/finance-contract/src ./packages/finance-contract/src
 COPY packages/track-processing/package.json ./packages/track-processing/package.json
 COPY packages/track-processing/src ./packages/track-processing/src
+COPY packages/trip-contract/package.json ./packages/trip-contract/package.json
+COPY packages/trip-contract/src ./packages/trip-contract/src
 COPY packages/trip-calendar/package.json ./packages/trip-calendar/package.json
 COPY packages/trip-calendar/src ./packages/trip-calendar/src
 COPY packages/type-utils/package.json ./packages/type-utils/package.json

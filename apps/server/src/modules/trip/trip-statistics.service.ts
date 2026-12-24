@@ -1,9 +1,9 @@
+import { TripStatisticsSchema } from '@injurka/trip-contract/statistics'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { activities, days, memories, trackActivityCorrections, trackPoints, tripGeoPlaces, tripImages, tripNotes, trips } from 'db/schema'
 import { and, eq, gte, lt, sql } from 'drizzle-orm'
 import { summarizeTripTrack } from './trip-statistics.compute'
-import { TripStatisticsSchema } from './trip-statistics.schema'
 
 export const tripStatisticsService = {
   async get(tripId: string) {

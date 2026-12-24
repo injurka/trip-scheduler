@@ -153,6 +153,7 @@ export interface IGeoRepository {
 }
 
 export interface TripListFilters {
+  tab?: 'my' | 'public'
   search?: string
   statuses?: TripStatus[]
   tags?: string[]

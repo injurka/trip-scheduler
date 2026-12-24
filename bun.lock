@@ -17,6 +17,7 @@
         "@injurka/finance-contract": "workspace:*",
         "@injurka/obsidian-importer-core": "workspace:*",
         "@injurka/trip-calendar": "workspace:*",
+        "@injurka/trip-contract": "workspace:*",
         "@injurka/type-utils": "workspace:*",
         "@internationalized/date": "^3.12.4",
         "@limiteddissolve/kit-image-viewer": "workspace:*",
@@ -131,6 +132,7 @@
         "@injurka/finance-contract": "workspace:*",
         "@injurka/obsidian-importer-core": "workspace:*",
         "@injurka/trip-calendar": "workspace:*",
+        "@injurka/trip-contract": "workspace:*",
         "@injurka/type-utils": "workspace:*",
         "@limiteddissolve/obsidian-importer": "workspace:*",
         "@limiteddissolve/track-processing": "workspace:*",
@@ -216,6 +218,7 @@
       "name": "@injurka/obsidian-importer-core",
       "version": "1.0.0",
       "dependencies": {
+        "@injurka/trip-contract": "workspace:*",
         "@noble/hashes": "1.8.0",
         "path-browserify": "1.0.1",
       },
@@ -251,6 +254,20 @@
       "devDependencies": {
         "@antfu/eslint-config": "9.5.1",
         "@types/bun": "latest",
+        "eslint": "^10.10.0",
+        "eslint-plugin-format": "2.0.1",
+        "typescript": "6.0.3",
+      },
+    },
+    "packages/trip-contract": {
+      "name": "@injurka/trip-contract",
+      "version": "1.0.0",
+      "dependencies": {
+        "@limiteddissolve/track-processing": "workspace:*",
+        "zod": "^4.6.5",
+      },
+      "devDependencies": {
+        "@antfu/eslint-config": "9.5.1",
         "eslint": "^10.10.0",
         "eslint-plugin-format": "2.0.1",
         "typescript": "6.0.3",
@@ -836,6 +853,8 @@
     "@injurka/obsidian-importer-core": ["@injurka/obsidian-importer-core@workspace:packages/obsidian-importer-core"],
 
     "@injurka/trip-calendar": ["@injurka/trip-calendar@workspace:packages/trip-calendar"],
+
+    "@injurka/trip-contract": ["@injurka/trip-contract@workspace:packages/trip-contract"],
 
     "@injurka/trip-scheduler-client": ["@injurka/trip-scheduler-client@workspace:apps/client"],
 

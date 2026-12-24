@@ -1,5 +1,9 @@
+import { Schema } from '@milkdown/kit/prose/model'
+import { EditorState } from '@milkdown/kit/prose/state'
+import { EditorView } from '@milkdown/kit/prose/view'
 import { Marked } from 'marked'
 import { describe, expect, it, vi } from 'vitest'
+import { noteDecorations } from '../src/renderer/components/01.kit/kit-inline-md-editor/lib/obsidian-decorations'
 import { displayObsidianLabels, followNoteLink } from '../src/renderer/components/01.kit/kit-markdown-viewer/ui/obsidian-links'
 import { tripDayQuery } from '../src/renderer/components/05.modules/trip-info/composables/trip-day-link'
 
@@ -54,4 +58,30 @@ describe('trip day navigation', () => {
     for (const title of ['День 0', '04 Город (сб)', '03 Документы', 'Отели'])
       expect(tripDayQuery(title, days)).toBeUndefined()
   })
+})
+
+it('renders note aliases without changing editable Markdown or code', () => {
+  const schema = new Schema({
+    nodes: { doc: { content: 'text*' }, text: {} },
+    marks: { inlineCode: { toDOM: () => ['code', 0] } },
+  })
+  const text = '[[04 Сингапур (сб) 🛬 Прилёт и Marina Bay|Кая и кофе у The Pod]], [[Путь/Финансы.md]]'
+  const doc = schema.node('doc', null, [schema.text(text), schema.text('[[Код]]', [schema.mark('inlineCode')])])
+  const view = new EditorView(null, {
+    state: EditorState.create({ doc }),
+    editable: () => false,
+    decorations: state => noteDecorations(state.doc, title => title === 'Финансы' ? { href: '#note-1', navigate: vi.fn() } : undefined),
+  })
+
+  try {
+    expect(view.dom.querySelector('a')?.getAttribute('href')).toBe('#note-1')
+    expect(view.dom.querySelector('a')?.textContent).toBe('Финансы')
+    expect(view.dom.querySelector('.ProseMirror-widget')?.textContent).toBe('Кая и кофе у The Pod')
+    expect(view.dom.querySelectorAll('.obsidian-source')).toHaveLength(2)
+    expect(view.dom.querySelector('code')?.textContent).toBe('[[Код]]')
+    expect(view.state.doc.textContent).toBe(`${text}[[Код]]`)
+  }
+  finally {
+    view.destroy()
+  }
 })

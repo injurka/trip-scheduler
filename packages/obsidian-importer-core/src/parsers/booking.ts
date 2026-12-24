@@ -1,7 +1,6 @@
 /* eslint-disable no-misleading-character-class */
 import type { Booking, BookingSectionContent, CarKind, FlightSegment, OtherKind } from '../types'
-import { existsSync, readdirSync, readFileSync, statSync } from '#platform'
-import { join } from '#platform'
+import { existsSync, join, readdirSync, readFileSync, statSync } from '#platform'
 import { stableId } from '../lib/stable-id'
 import { classifyTransportText } from '../lib/transport-classifier'
 import { extractGalleryBlocks } from './gallery'
@@ -163,6 +162,13 @@ function inferTimezone(airportOrCity?: string, fallback = '+03:00'): string {
   const norm = airportOrCity.toUpperCase()
   if (/SVO|DME|VKO|LED|КАЗАНСКАЯ|МОСКВА|ПИТЕР|САНКТ|МУРМАНСК|MMK/i.test(norm))
     return '+03:00'
+  if (/\bDOHA?\b|ДОХА/i.test(norm))
+    return '+03:00'
+  // Коды аэропортов не должны совпадать с частью названия города (например, Helsinki).
+  if (/\b(?:SIN|PEN|KUL|KLIA[12]?)\b/i.test(norm))
+    return '+08:00'
+  if (/SINGAPORE|CHANGI|PENANG|BAYAN LEPAS|GEORGE ?TOWN|BUTTERWORTH|IPOH|KUALA LUMPUR|KL SENTRAL|СИНГАПУР|ЧАНГИ|ПЕНАНГ|ДЖОРДЖТАУН|БАТТЕРВОРТ|ИПОХ|КУАЛА[- ]ЛУМПУР/i.test(norm))
+    return '+08:00'
   if (/ULV|УЛЬЯНОВСК|SAMARA|KUF/i.test(norm))
     return '+04:00'
   if (/CHIAYI|TAINAN|FENQIHU|XIAOLIUQIU|DONGGANG|CHONGDE|HUALIEN|JIAOXI|TPE|CAN|TFU|CSX|CKG|HGH|PEK|PVG|SHA|ТАЙБЭЙ|ЦЗЯОСИ|ИЛАНЬ|ХУАЛЯНЬ|BANQIAO|TAICHUNG|ТАЙЧЖУН|SUN MOON|ШУЙШЭ|АЛИШАН|ФЭНЬЦИХУ|ШИЧЖОУ|ЦЗЯИ|ТАЙНАНЬ|ГАОСЮН|KAOHSIUNG|ZUOYING|СЯОЛЮЦЮ|ДУНГАН|ЦИЦЗИНЬ|TAOYUAN|ТАОЮАНЬ|ГУАНЧЖОУ|КИТАЙ|ТАЙВАНЬ|ШАНХАЙ|ПЕКИН|ЧАНША|ЧУНЦИН|ЧЭНДУ/i.test(norm))
@@ -776,8 +782,8 @@ export function parseFlightsMarkdown(content: string, startDateStr: string, endD
             const arrTime = arrTimeMatch ? arrTimeMatch[1] : '14:00'
             const arrDateStr = parseDateSnippet(arrCol, isOutbound ? startDate : endDate)
 
-            const departureTimeZone = inferTimezone(departureAirport)
-            const arrivalTimeZone = inferTimezone(arrivalAirport)
+            const departureTimeZone = inferTimezone(departureStop.airport || departureCity)
+            const arrivalTimeZone = inferTimezone(arrivalStop.airport || arrivalCity)
 
             const seatMatch = trimmed.match(/(?:мест[оа]|seat[s]?):\s*([A-Za-z0-9,\s]+?)(?:\||<br|\n|$)/i)
             const seat = seatMatch ? seatMatch[1].trim() : undefined

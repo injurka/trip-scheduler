@@ -1,14 +1,6 @@
+import { DayMetaInfoSchema } from '@injurka/trip-contract/day-meta'
 import { z } from 'zod'
 import { ActivitySchema } from '../activity/activity.schemas'
-
-export const DayMetaInfoSchema = z.object({
-  id: z.string().uuid(),
-  title: z.string(),
-  subtitle: z.string().optional().nullable(),
-  icon: z.string().optional().nullable(),
-  color: z.string().optional().nullable(),
-  content: z.string().optional().nullable(),
-})
 
 export const DaySchema = z.object({
   id: z.string().uuid(),

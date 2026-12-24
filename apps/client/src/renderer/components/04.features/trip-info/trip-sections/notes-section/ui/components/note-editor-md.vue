@@ -3,8 +3,9 @@ import type { Node as ProseMirrorNode } from '@milkdown/kit/prose/model'
 import type { NodeView } from '@milkdown/kit/prose/view'
 import type { NoteFrontmatter } from '../../lib/note-frontmatter'
 import type { TripNote } from '~/shared/services/api/model/types'
-import { nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, provide, ref, watch } from 'vue'
 import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
+import { noteLinkResolverKey } from '~/components/01.kit/kit-markdown-viewer'
 import { createDataviewJsNodeView } from '../../lib/dataviewjs-renderer'
 import { composeNoteContent, readNoteFrontmatter } from '../../lib/note-frontmatter'
 import NoteProperties from './note-properties.vue'
@@ -21,12 +22,28 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   'update:content': [noteId: string, value: string]
   'uploadImage': [file: File]
+  'selectNote': [id: string]
   'toggleTask': [payload: { noteId: string, lineIndex: number }]
 }>()
 
+const resolveDay = inject(noteLinkResolverKey, undefined)
 const frontmatter = ref<NoteFrontmatter>({ raw: '', body: '', properties: [] })
 const localContent = ref('')
 const containerRef = ref<HTMLElement | null>(null)
+
+const noteIds = computed(() => {
+  const ids = new Map<string, string | undefined>()
+
+  for (const note of props.dataviewNotes) {
+    if (note.type === 'folder')
+      continue
+
+    const title = note.title.replace(/\.md$/i, '')
+    ids.set(title, ids.has(title) ? undefined : note.id)
+  }
+
+  return ids
+})
 
 // Обновляем локальный контент ТОЛЬКО при смене самой заметки.
 // Если сервер возвращает ответ, пока мы печатаем - мы его игнорируем
@@ -70,6 +87,7 @@ function createCodeBlockNodeView(node: ProseMirrorNode): NodeView | undefined {
     getNotes: () => props.dataviewNotes,
     currentNoteId: props.noteId,
     readonly: () => props.readonly,
+    selectNote: id => emit('selectNote', id),
     toggleTask: payload => emit('toggleTask', payload),
   })
 }
@@ -93,6 +111,15 @@ function handlePaste(event: ClipboardEvent) {
     }
   }
 }
+
+provide(noteLinkResolverKey, (title) => {
+  const id = noteIds.value.get(title)
+
+  if (id)
+    return { href: `#note-${id}`, navigate: () => emit('selectNote', id) }
+
+  return resolveDay?.(title)
+})
 </script>
 
 <template>
@@ -100,6 +127,7 @@ function handlePaste(event: ClipboardEvent) {
     <NoteProperties v-if="frontmatter.properties.length" :properties="frontmatter.properties" />
 
     <KitInlineMdEditorWrapper
+      :key="Number(readonly)"
       :model-value="localContent"
       :readonly="readonly"
       :code-block-node-view="createCodeBlockNodeView"

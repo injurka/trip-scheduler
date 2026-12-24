@@ -1,10 +1,10 @@
 import type { GitHubEmail, GitHubUser, GoogleUser, YandexUser } from '~/models/auth'
 import { TRPCError } from '@trpc/server'
+import { FREE_PLAN_ID } from 'db/defaults'
 import { eq } from 'drizzle-orm'
 import { db } from '~/../db'
 import { users } from '~/../db/schema'
 import { authUtils } from '~/lib/auth.utils'
-import { FREE_PLAN_ID } from '~/lib/constants'
 import { userRepository } from '~/repositories/user.repository'
 
 interface OAuthInput {

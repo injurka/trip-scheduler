@@ -227,6 +227,7 @@ export const tripRepository = {
       }
 
       const result = await db.query.trips.findMany({
+        columns: filters?.tab === 'my' && userId ? undefined : { markdownLibrary: false },
         where: and(...conditions),
         orderBy: (trips, { desc }) => [desc(trips.startDate), desc(trips.createdAt)],
         with: withParticipants,
@@ -576,6 +577,7 @@ export const tripRepository = {
         .where(eq(tripParticipants.userId, userId))
 
       const result = await db.query.trips.findMany({
+        columns: { markdownLibrary: false },
         where: and(
           inArray(trips.id, userTripsSubquery),
           eq(trips.visibility, 'public'),

@@ -1,0 +1,176 @@
+.kit-markdown-viewer__content.styled {
+  --md-wash: color-mix(in srgb, var(--md-accent) var(--md-tint), transparent);
+  --md-ink: color-mix(in srgb, var(--fg-primary-color) 72%, var(--md-accent));
+  --md-edge: color-mix(in srgb, var(--md-accent) 42%, var(--border-secondary-color));
+
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+
+  :deep(> :is(ul, ol) > li) {
+    padding: var(--md-pad);
+    border-radius: var(--md-radius);
+    background-color: var(--md-wash);
+  }
+
+  :deep(> :is(ul, ol) > li + li) {
+    margin-top: var(--md-gap);
+  }
+  :deep(> :is(ul, ol) > li::marker) {
+    color: var(--md-ink);
+    font-weight: 700;
+  }
+  :deep(> :is(ul, ol) > li > p:first-child) {
+    margin-top: 0;
+  }
+  :deep(> :is(ul, ol) > li > p:last-child) {
+    margin-bottom: 0;
+  }
+
+  &:is(.layout-cards, .layout-rows, .layout-outline, .layout-ledger) :deep(> ul) {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
+  &.layout-numbered :deep(> ul) {
+    list-style-type: decimal;
+  }
+
+  &.layout-cards :deep(> :is(ul, ol) > li) {
+    border: 1px solid var(--md-edge);
+  }
+
+  &.layout-rows :deep(> :is(ul, ol) > li + li) {
+    border-top: 1px solid var(--border-secondary-color);
+  }
+
+  &.stripe :deep(> :is(ul, ol) > li) {
+    border-inline-start: 3px solid var(--md-accent);
+  }
+
+  &.headings :deep(:is(h1, h2, h3, h4, h5, h6)),
+  &:is(.labels-accent, .labels-heading) :deep(strong) {
+    color: var(--md-ink);
+  }
+
+  &.labels-heading :deep(.md-label) {
+    display: block;
+    margin-bottom: 0.2em;
+    font-family: var(--font-accent);
+  }
+
+  &.pills :deep(:not(pre) > code) {
+    padding: 0.1em 0.32em;
+    border-radius: 0.3em;
+    border: 0;
+    background: color-mix(in srgb, var(--md-accent) 12%, transparent);
+    color: var(--fg-primary-color);
+    font: 500 0.92em var(--font-mono, monospace);
+  }
+
+  &.zebra :deep(tbody tr:nth-child(even)) {
+    background: var(--md-wash);
+  }
+  :deep(.md-value),
+  :deep(.md-time) {
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  :deep(.md-time) {
+    background: linear-gradient(transparent 76%, color-mix(in srgb, var(--md-accent) 32%, transparent) 76%);
+  }
+
+  &:is(.layout-outline, .layout-ledger) :deep(> ul > li) {
+    padding-inline: calc(var(--md-pad) * 0.5);
+    line-height: 1.5;
+  }
+  &:is(.layout-outline, .layout-ledger) :deep(> ul > li + li) {
+    border-block-start: 1px solid var(--border-secondary-color);
+  }
+  :deep(.md-pair) {
+    display: grid;
+    gap: 1rem;
+    align-items: baseline;
+    grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  }
+
+  &.layout-outline {
+    --md-column: clamp(7rem, 23%, 10rem);
+  }
+  &.layout-outline :deep(.md-pair + :is(ul, ol)) {
+    margin-inline-start: calc(var(--md-column) + 1rem);
+  }
+  &.layout-outline :deep(.md-pair) {
+    grid-template-columns: var(--md-column) minmax(0, 1fr);
+  }
+  &.layout-outline :deep(> ul > li) {
+    position: relative;
+    padding-inline-start: 1.3rem;
+  }
+  &.layout-outline :deep(> ul > li::before) {
+    content: '';
+    position: absolute;
+    top: calc(var(--md-pad) + 0.75em - 3px);
+    left: 3px;
+    width: 7px;
+    height: 7px;
+    background: var(--md-accent);
+    border-radius: 50%;
+  }
+  :deep(.md-pair > strong) {
+    font-weight: 650;
+  }
+  :deep(.md-pair > strong .md-time) {
+    background: none;
+  }
+
+  :deep(.md-amount) {
+    text-align: end;
+    font-weight: 600;
+    font-size: 1.05em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  :deep(.md-detail),
+  :deep(.md-note) {
+    color: var(--fg-secondary-color);
+    font-size: 0.9em;
+    line-height: 1.45;
+  }
+  :deep(.md-detail) {
+    margin-top: 0.2rem;
+  }
+  &.layout-ledger :deep(> ul > li.md-total) {
+    border-block-start: 2px solid var(--md-edge);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--md-accent) 15%, transparent));
+    padding-block: max(0.9rem, var(--md-pad));
+  }
+  :deep(tr:has(> td.md-total:first-child)),
+  :deep(.md-total) {
+    font-weight: 650;
+    font-size: 1.06em;
+  }
+  :deep(.md-total .md-amount) {
+    color: var(--md-ink);
+    font-size: 1.32em;
+    font-weight: 700;
+  }
+  &.layout-ledger :deep(> ul > li:has(> .md-note)) {
+    border-block-start: 0;
+  }
+  @container (max-width: 29rem) {
+    &.layout-outline :deep(.md-pair + :is(ul, ol)) {
+      margin-inline-start: 0;
+    }
+    &.layout-outline :deep(.md-pair) {
+      display: block;
+    }
+    &.layout-outline :deep(.md-pair > div) {
+      display: block;
+      margin-top: 0.1em;
+    }
+    :deep(.md-pair) {
+      gap: 0.6rem;
+    }
+  }
+}

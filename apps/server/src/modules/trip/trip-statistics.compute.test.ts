@@ -79,7 +79,10 @@ describe('trip tracking statistics', () => {
       lng: 30 + i * 90 / 111195,
     }))
     const correction = { id: 'metro', sessionId: 'one', startedAt: start, endedAt: points.at(-1)!.tsUtc, activity: 'metro' as const, createdAt: 1 }
-    expect(summarizeTripTrack(points, [correction]).speedByActivity).toEqual({})
+    // A regular interval is inferred for older recordings without cadence metadata.
+    expect(summarizeTripTrack(points, [correction]).speedByActivity.metro?.medianKmh).toBeCloseTo(5.4)
+    const sparse = points.map(point => ({ ...point, samplingIntervalMs: 5000 }))
+    expect(summarizeTripTrack(sparse, [correction]).speedByActivity).toEqual({})
     const background = points.map(point => ({ ...point, samplingIntervalMs: 30_000 }))
     expect(summarizeTripTrack(background, [correction]).speedByActivity.metro?.medianKmh).toBeCloseTo(5.4)
     expect(summarizeTripTrack(background.map(point => ({ ...point, accuracy: 40 })), [correction]).speedByActivity).toEqual({})

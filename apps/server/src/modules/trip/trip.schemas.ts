@@ -1,3 +1,4 @@
+import { MarkdownLibrarySchema } from '@injurka/trip-contract/markdown'
 import { z } from 'zod'
 import { DayWithActivitiesSchema } from '../day/day.schemas'
 import { CityIdsInputSchema, TripCityRefSchema } from '../geo/geo.schemas'
@@ -48,6 +49,7 @@ export const TripSchema = z.object({
   currency: z.string().nullable(),
   participants: z.array(TripParticipantSchema),
   tags: z.array(z.string()),
+  markdownLibrary: MarkdownLibrarySchema.nullable().optional(),
   weatherByPlaceId: TripWeatherSchema.nullable().optional(),
   visibility: z.enum(['public', 'private']),
   createdAt: z.date(),
@@ -96,6 +98,7 @@ export const UpdateTripInputSchema = z.object({
     tags: true,
     visibility: true,
     imageUrl: true,
+    markdownLibrary: true,
     weatherByPlaceId: true,
   }).partial().extend({
     cityIds: CityIdsInputSchema.optional(),

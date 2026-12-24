@@ -2,7 +2,7 @@
 import type { NoteTreeNode, SortMode } from '../../composables/use-notes-section'
 import type { NoteType } from '~/shared/services/api/model/types'
 import { Icon } from '@iconify/vue'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
@@ -20,7 +20,6 @@ const props = withDefaults(defineProps<Props>(), {
   parentId: null,
   depth: 0,
 })
-
 const emit = defineEmits<{
   select: [id: string]
   createIn: [parentId: string | null, type: NoteType]
@@ -47,22 +46,32 @@ const localNodes = computed({
   },
 })
 
+watch(() => props.activeId, (id) => {
+  if (!id)
+    return
+
+  const parent = props.nodes.find(node => node.type === 'folder' && containsNote(node, id))
+
+  if (parent)
+    expandedFolders.value.add(parent.id)
+}, { immediate: true })
+
+function containsNote(node: NoteTreeNode, id: string): boolean {
+  return node.id === id || node.children.some(child => containsNote(child, id))
+}
 function toggleFolder(id: string): void {
   if (expandedFolders.value.has(id))
     expandedFolders.value.delete(id)
   else expandedFolders.value.add(id)
 }
-
 function isFolderExpanded(id: string): boolean {
   return expandedFolders.value.has(id)
 }
-
 function handleNodeClick(node: NoteTreeNode): void {
   if (node.type === 'folder')
     toggleFolder(node.id)
   else emit('select', node.id)
 }
-
 function getIcon(node: NoteTreeNode): string {
   if (node.type === 'folder')
     return isFolderExpanded(node.id) ? 'mdi:folder-open-outline' : 'mdi:folder-outline'
@@ -72,7 +81,6 @@ function getIcon(node: NoteTreeNode): string {
 
   return 'mdi:file-document-outline'
 }
-
 function startRename(node: NoteTreeNode): void {
   openDropdownId.value = null
   renamingId.value = node.id
@@ -86,7 +94,6 @@ function startRename(node: NoteTreeNode): void {
     }
   })
 }
-
 function commitRename(id: string): void {
   const trimmed = renameTitle.value.trim()
 
@@ -96,7 +103,6 @@ function commitRename(id: string): void {
 
   renamingId.value = null
 }
-
 function cancelRename(): void {
   renamingId.value = null
 }

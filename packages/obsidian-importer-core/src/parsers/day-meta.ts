@@ -1,4 +1,5 @@
 import type { DayMetaInfo } from '../types'
+import { inferMetaKind, META_KIND_LIMIT } from '@injurka/trip-contract/meta-kind'
 import { stableId } from '../lib/stable-id'
 import { stripFrontmatter } from './activity'
 
@@ -157,6 +158,7 @@ export function parseDayMetaFromMarkdown(dayContent: string): DayMetaInfo[] {
 
     metaBadges.push({
       id: stableId('day-meta', title || cleanTitleLine, content, metaBadges.length),
+      kind: inferMetaKind(title || cleanTitleLine) ?? (calloutType.length <= META_KIND_LIMIT ? calloutType.toLowerCase() : undefined),
       title: title || cleanTitleLine,
       subtitle: subtitle || undefined,
       icon,
@@ -182,6 +184,7 @@ export function parseDayMetaFromMarkdown(dayContent: string): DayMetaInfo[] {
     if (sectionBody && !metaBadges.some(b => b.title.includes(cleanSectionHeader))) {
       metaBadges.push({
         id: stableId('day-meta', cleanSectionHeader, sectionBody, metaBadges.length),
+        kind: inferMetaKind(cleanSectionHeader),
         title: cleanSectionHeader,
         subtitle: undefined,
         icon: 'mdi:map-marker-path',
@@ -206,6 +209,7 @@ export function parseDayMetaFromMarkdown(dayContent: string): DayMetaInfo[] {
       const cleanTitle = cleanEmoji(rawTitleLine) || 'Оперативный фокус дня (HUD)'
       metaBadges.push({
         id: stableId('day-meta', 'hud', cleanBodyLines),
+        kind: 'focus',
         title: cleanTitle,
         subtitle: 'Режим «Оператора»',
         icon: 'mdi:lightning-bolt',
@@ -225,6 +229,7 @@ export function parseDayMetaFromMarkdown(dayContent: string): DayMetaInfo[] {
 
       metaBadges.push({
         id: stableId('day-meta', 'finances', finBody),
+        kind: 'finance',
         title: 'Финансовые затраты на день',
         subtitle: totalSubtitle ? cleanEmoji(totalSubtitle) : undefined,
         icon: 'mdi:currency-usd',

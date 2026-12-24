@@ -35,6 +35,7 @@
     "@injurka/finance-contract": "workspace:*",
     "@injurka/obsidian-importer-core": "workspace:*",
     "@injurka/trip-calendar": "workspace:*",
+    "@injurka/trip-contract": "workspace:*",
     "@injurka/type-utils": "workspace:*",
     "@limiteddissolve/obsidian-importer": "workspace:*",
     "@limiteddissolve/track-processing": "workspace:*",

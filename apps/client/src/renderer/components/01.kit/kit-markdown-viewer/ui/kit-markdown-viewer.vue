@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import type { MarkdownAppearance } from '@injurka/trip-contract/markdown'
 import DOMPurify from 'dompurify'
-import { Marked } from 'marked'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { getOfflineImageUrl } from '~/shared/lib/offline-cache'
+import { appearanceVariables, renderMarkdown } from './markdown-appearance'
 import { displayObsidianLabels, followNoteLink, noteLinkResolverKey } from './obsidian-links'
 
 interface Props {
+  appearance?: MarkdownAppearance
+  accentColor?: string
   markdown?: string | null
   placeholder?: string
 }
@@ -17,7 +20,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const resolveNoteLink = inject(noteLinkResolverKey, undefined)
-const markdownParser = new Marked({ gfm: true })
 const contentRef = ref<HTMLElement | null>(null)
 const imageBlobs = new Set<string>()
 let renderGeneration = 0
@@ -44,7 +46,7 @@ const renderedHtml = computed(() => {
   if (!value)
     return ''
 
-  const html = markdownParser.parse(value) as string
+  const html = renderMarkdown(value, props.appearance)
   const sanitizedHtml = DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true },
     ALLOW_DATA_ATTR: true,
@@ -106,6 +108,9 @@ function restoreImages() {
   }
 }
 function decorateMarkdown(html: string) {
+  if (!html.includes('[[') && !html.includes('<blockquote'))
+    return html
+
   const parsed = new DOMParser().parseFromString(html, 'text/html')
 
   if (html.includes('[['))
@@ -234,6 +239,11 @@ onBeforeUnmount(() => {
       v-if="renderedHtml"
       ref="contentRef"
       class="kit-markdown-viewer__content"
+      :class="appearance && [
+        'styled', `layout-${appearance.layout}`, `labels-${appearance.labels}`,
+        { stripe: appearance.stripe, pills: appearance.pills, headings: appearance.headings, zebra: appearance.stripedTables },
+      ]"
+      :style="appearance && appearanceVariables(appearance, accentColor)"
       @click="followNoteLink($event, resolveNoteLink)"
       v-html="renderedHtml"
     />
@@ -244,6 +254,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss" scoped>
+@use './appearance';
 .kit-markdown-viewer {
   width: 100%;
   max-width: 100%;

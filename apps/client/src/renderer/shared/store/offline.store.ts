@@ -1,5 +1,6 @@
 import type { OfflineMapCoverage, OfflineMapOptions } from '~/shared/lib/offline-map-options'
 import type { TripDocumentResponse, TripNote } from '~/shared/services/api/model/types'
+import type { DayMetaInfo } from '~/shared/types/models/activity'
 import type { Memory } from '~/shared/types/models/memory'
 import type { TripMedia, TripSection, TripWithDays } from '~/shared/types/models/trip'
 import { isRecord } from '@injurka/type-utils'
@@ -23,6 +24,11 @@ function throwIfAborted(signal?: AbortSignal) {
   if (signal?.aborted)
     throw new DOMException('Загрузка отменена пользователем.', 'AbortError')
 }
+
+type OfflinePlanPatch
+  = | { sections: TripSection[] }
+    | { markdownLibrary: NonNullable<TripWithDays['markdownLibrary']> }
+    | { dayId: string, meta: DayMetaInfo[] }
 
 export interface OfflineTripEntry {
   /** Version of the serialized trip payload, independent of IndexedDB schema version. */
@@ -1116,17 +1122,25 @@ export const useOfflineStore = defineStore('offline', {
     },
 
     async syncSavedTripSections(tripId: string, sections: TripSection[]) {
-      const entry = this.savedTrips[tripId]
+      return this.syncSavedTripPlan(tripId, { sections })
+    },
+
+    async syncSavedTripPlan(tripId: string, patch: OfflinePlanPatch) {
+      const entry = toRaw(this.savedTrips[tripId])
 
       if (!entry)
         return
 
-      const clonedSections = JSON.parse(JSON.stringify(sections)) as TripSection[]
+      // IndexedDB cannot clone nested Vue proxies. Only unwrap the changed JSON fields.
+      const snapshot: OfflinePlanPatch = JSON.parse(JSON.stringify(patch))
+      const changes = 'dayId' in snapshot
+        ? { days: entry.data.days.map(day => day.id === snapshot.dayId ? { ...day, meta: snapshot.meta } : day) }
+        : snapshot
       const updatedEntry: OfflineTripEntry = {
         ...entry,
         data: {
           ...entry.data,
-          sections: clonedSections,
+          ...changes,
         },
       }
       this.savedTrips[tripId] = updatedEntry
@@ -1135,7 +1149,7 @@ export const useOfflineStore = defineStore('offline', {
         await offlineStorageService.saveTrip(updatedEntry)
       }
       catch (e) {
-        console.warn('[OfflineStore] Ошибка синхронизации секций в офлайн-хранилище:', e)
+        console.warn('[OfflineStore] Ошибка синхронизации поездки в офлайн-хранилище:', e)
       }
     },
 

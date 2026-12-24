@@ -1,11 +1,11 @@
 import type { z } from 'zod'
 import type { plans } from '~/../db/schema'
 import type { SignUpInputSchema, UpdateUserInputSchema } from '~/modules/user/user.schemas'
+import { FREE_PLAN_ID } from 'db/defaults'
 import { eq, ilike, or, sql } from 'drizzle-orm'
 import { db } from '~/../db'
 import { tripParticipants, users } from '~/../db/schema'
 import { authUtils } from '~/lib/auth.utils'
-import { FREE_PLAN_ID } from '~/lib/constants'
 import { createTRPCError } from '~/lib/trpc'
 
 type UserForClient = Omit<typeof users.$inferSelect, 'password'> & { hasPassword?: boolean, plan?: typeof plans.$inferSelect | null, _count?: { trips: number } }

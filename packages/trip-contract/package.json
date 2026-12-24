@@ -1,0 +1,29 @@
+{
+  "name": "@injurka/trip-contract",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./day-meta": "./src/day-meta.ts",
+    "./meta-kind": "./src/meta-kind.ts",
+    "./markdown-limits": "./src/markdown-limits.ts",
+    "./markdown": "./src/markdown.ts",
+    "./statistics": "./src/statistics.ts",
+    "./activity-section": "./src/activity-section.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "dependencies": {
+    "@limiteddissolve/track-processing": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "9.5.1",
+    "eslint": "^10.10.0",
+    "eslint-plugin-format": "2.0.1",
+    "typescript": "6.0.3"
+  }
+}

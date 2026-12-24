@@ -161,6 +161,29 @@ it('imports pre-segments and station-local times, train number, carriage and sea
   expect(result[2]).toMatchObject({ type: 'train', data: { departureStation: 'Banqiao', arrivalStation: 'Chiayi', departureTimeZone: '+08:00', arrivalTimeZone: '+08:00' } })
 })
 
+it('assigns Singapore and Malaysia offsets per stop in a trip starting in Russia', () => {
+  const result = parseTransportMarkdown(`
+| Дата | Переезд | Транспорт | Время | Статус |
+| --- | --- | --- | --- | --- |
+| 2 янв | Singapore Changi Airport (T2) ➔ The Pod, Singapore | Трансфер | — | Куплен |
+| 9 янв | Джорджтаун ➔ Баттерворт | Паром Penang Port | около 20 мин | План |
+| 9 янв | Баттерворт ➔ Ипох | Поезд №9145 | 08:50–10:36 | План |
+| 10 янв | Ipoh ➔ KL Sentral | Поезд №9031 | 15:30–17:55 | Куплен |
+| 23 янв | KL Sentral ➔ KLIA | Автобус SkyBus | 1–1,5 ч | План |
+| 24 янв | Шереметьево ➔ Москва | Автобус | — | План |
+`, '2026-12-30')
+  const transfer = { type: 'car', data: { pickupTimeZone: '+08:00', dropoffTimeZone: '+08:00' } }
+  const train = { type: 'train', data: { departureTimeZone: '+08:00', arrivalTimeZone: '+08:00' } }
+  expect(result).toMatchObject([
+    transfer,
+    { type: 'other', data: { startTimeZone: '+08:00', endTimeZone: '+08:00' } },
+    train,
+    train,
+    transfer,
+    { type: 'car', data: { pickupTimeZone: '+03:00', dropoffTimeZone: '+03:00' } },
+  ])
+})
+
 it('preserves THSR seat letters alongside numeric TRA seats', () => {
   const result = parseTransportMarkdown(`
 | Дата | Переезд | Транспорт | Время | Статус | Примечание |

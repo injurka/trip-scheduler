@@ -1,7 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, Teleport } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { focusActivity } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/focus-activity'
+import { useNoteNavigation } from '../src/renderer/components/04.features/trip-info/trip-sections/notes-section/composables/use-note-navigation'
+import { useTripDayPreview } from '../src/renderer/components/05.modules/trip-info/composables/use-trip-day-preview'
 import { useTripLinkPreview } from '../src/renderer/components/05.modules/trip-info/composables/use-trip-link-preview'
 import { useCurrentTime } from '../src/renderer/shared/composables/use-current-time'
 import { useFullscreenBackground } from '../src/renderer/shared/composables/use-fullscreen-background'
@@ -202,4 +205,49 @@ it('keeps the activity header visible after layout shifts until the user scrolls
   finally {
     vi.unstubAllGlobals()
   }
+})
+
+it('restores note selection through history and only leaves notes on explicit day navigation', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/trip', component: { render: () => null } }],
+  })
+  await router.push('/trip?section=notes#note-a')
+  const files = ref<{ id: string }[]>([])
+  const days = ref(['one', 'two'].map(id => ({
+    id,
+    tripId: 'trip',
+    date: null,
+    title: id,
+    description: '',
+    activities: [],
+  })))
+  const wrapper = mount(defineComponent({
+    setup: () => ({ ...useNoteNavigation(files), ...useTripDayPreview(days, ref(true)) }),
+    render: () => null,
+  }), { global: { plugins: [router] } })
+  wrappers.push(wrapper)
+  const vm = wrapper.vm
+  expect(vm.activeNoteId).toBeNull()
+  files.value = [{ id: 'a' }, { id: 'b' }]
+  expect(vm.activeNoteId).toBe('a')
+  await vm.navigateToNote('b')
+  await vm.navigateToNote('b')
+  expect(router.currentRoute.value.fullPath).toBe('/trip?section=notes#note-b')
+  router.back()
+  await vi.waitFor(() => expect(vm.activeNoteId).toBe('a'))
+  router.forward()
+  await vi.waitFor(() => expect(vm.activeNoteId).toBe('b'))
+
+  vm.resolveDay('День 01')?.navigate()
+  vm.resolveDay('День 02')?.navigate()
+  expect(vm.dayPreviewVisible).toBe(true)
+  expect(vm.previewDay?.id).toBe('two')
+  expect(router.currentRoute.value.fullPath).toBe('/trip?section=notes#note-b')
+  vm.previewDays.pop()
+  await vm.openPreviewDay()
+  expect(vm.dayPreviewVisible).toBe(false)
+  expect(router.currentRoute.value.fullPath).toBe('/trip?day=one&view=plan')
+  router.back()
+  await vi.waitFor(() => expect(vm.activeNoteId).toBe('b'))
 })

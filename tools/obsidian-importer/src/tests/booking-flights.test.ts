@@ -45,6 +45,45 @@ function flightSegments(flights: Booking[]) {
     })))
 }
 
+it('сохраняет местные часы и определяет пояс каждого конца перелёта через SIN, PEN и KUL', () => {
+  const flights = parseFlightsMarkdown(`
+## Перелет: Чэнду ➔ Сингапур ➔ Пенанг
+| Маршрут | Рейс | Отправление | Прибытие | В пути |
+| --- | --- | --- | --- | --- |
+| Чэнду (TFU T1) ➔ Сингапур (SIN T2) | 3U3919 | 1 янв 19:05 | 2 янв 00:10 | 5 ч 05 мин |
+| Сингапур (SIN T4) ➔ Bayan Lepas (PEN I) | AK1720 | 5 янв 11:45 | 5 янв 13:00 | 1 ч 15 мин |
+| Куала-Лумпур (KUL T1) ➔ Доха (DOH) | QR853 | 23 янв 19:55 | 23 янв 22:40 | 7 ч 45 мин |
+`, '2026-12-30', '2027-01-25')
+  expect(flights[0]).toMatchObject({
+    type: 'flight',
+    data: {
+      segments: [
+        { departureTimeZone: '+08:00', arrivalTimeZone: '+08:00', arrivalDateTime: '2027-01-02T00:10:00' },
+        { departureTimeZone: '+08:00', arrivalTimeZone: '+08:00' },
+        { departureTimeZone: '+08:00', arrivalTimeZone: '+03:00', departureDateTime: '2027-01-23T19:55:00' },
+      ],
+    },
+  })
+})
+
+it('использует название города при отсутствии IATA и не ищет SIN внутри слова', () => {
+  const flights = parseFlightsMarkdown(`
+## Перелет: Сингапур ➔ Доха
+| Маршрут | Рейс | Отправление | Прибытие |
+| --- | --- | --- | --- |
+| Сингапур ➔ Доха | Тест | 5 янв 02:00 | 5 янв 05:00 |
+| Тестовый пункт (SINX) ➔ Куала-Лумпур | Тест | 6 янв 08:00 | 7 янв 05:00 |
+`, '2027-01-01')
+  expect(flights[0]).toMatchObject({
+    data: {
+      segments: [
+        { departureTimeZone: '+08:00', arrivalTimeZone: '+03:00' },
+        { departureTimeZone: '+03:00', arrivalTimeZone: '+08:00' },
+      ],
+    },
+  })
+})
+
 describe('Flight parser · даты через Новый год', () => {
   it('ставит следующий год на даты после 31 декабря', () => {
     const flights = parseFlightsMarkdown(flightFile, '2026-12-31', '2027-01-23')

@@ -71,6 +71,8 @@ const {
   flatFiles,
   activeNote,
   activeNoteId,
+  navigateToNote,
+  noteHref,
   isLoading,
   saveStatus,
   sortMode,
@@ -91,19 +93,12 @@ watch([isMobile, activeNoteId], ([mobile, noteId]) => {
   if (mobile && !noteId)
     isSidebarOpen.value = true
 }, { immediate: true })
-watch(isLoading, (loading) => {
-  if (!loading && notesTree.value.length > 0 && !activeNoteId.value) {
-    const hash = window.location.hash
+watch(activeNoteId, (id) => {
+  flushPendingSave()
 
-    if (hash && hash.startsWith('#note-')) {
-      const id = hash.replace('#note-', '')
+  if (isMobile.value && id)
+    isSidebarOpen.value = false
 
-      if (flatFiles.value.some(f => f.id === id))
-        selectNote(id)
-    }
-  }
-})
-watch(activeNoteId, () => {
   nextTick(() => {
     if (editorBodyRef.value) {
       editorBodyRef.value.scrollTop = 0
@@ -173,9 +168,7 @@ async function handlePasteImage(file: File) {
   })
 }
 function selectNote(id: string): void {
-  flushPendingSave()
-  activeNoteId.value = id
-  window.history.replaceState(null, '', `#note-${id}`)
+  void navigateToNote(id)
 
   if (isMobile.value)
     isSidebarOpen.value = false
@@ -198,8 +191,7 @@ function copyDirectLink(): void {
   if (!activeNoteId.value)
     return
 
-  const url = new URL(window.location.href)
-  url.hash = `note-${activeNoteId.value}`
+  const url = new URL(noteHref(activeNoteId.value), window.location.href)
   copy(url.toString())
   useToast().success('Ссылка на заметку скопирована')
 }
@@ -458,6 +450,7 @@ onBeforeUnmount(() => {
                   :dataview-refresh-key="dataviewRefreshKey"
                   @update:content="saveContent"
                   @upload-image="handlePasteImage"
+                  @select-note="selectNote"
                   @toggle-task="toggleChecklistTask"
                 />
                 <NoteEditorExcalidraw

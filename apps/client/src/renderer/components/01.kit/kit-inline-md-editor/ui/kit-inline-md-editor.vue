@@ -11,8 +11,10 @@ import { Milkdown, useEditor } from '@milkdown/vue'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { getOfflineImageUrl } from '~/shared/lib/offline-cache'
 import { resolveApiUrl } from '~/shared/lib/url'
+import { followNoteLink, noteLinkResolverKey } from '../../kit-markdown-viewer/ui/obsidian-links'
 import { calloutPlugin } from '../lib/callout-plugin'
 import { addFullscreenButton, renderMermaidDiagram } from '../lib/mermaid-renderer'
+import { noteDecorations } from '../lib/obsidian-decorations'
 import { remarkHtmlMergePlugin } from '../lib/remark-html-merge'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/frame.css'
@@ -35,6 +37,7 @@ const emit = defineEmits<{
 }>()
 const markdown = defineModel<string | null>({ required: true })
 
+const resolveNote = inject(noteLinkResolverKey, undefined)
 const crepeInstance = shallowRef<Crepe | null>(null)
 const isInternalUpdate = ref(false)
 const isEditorMounted = ref(false)
@@ -320,10 +323,17 @@ if (markdown.value === undefined) {
 }
 
 useEditor((root) => {
+  const decorations = new WeakMap<ProseMirrorNode, ReturnType<typeof noteDecorations>>()
   const crepe = new Crepe({
     root,
     defaultValue: markdown.value || '',
     featureConfigs: {
+      [Crepe.Feature.ListItem]: props.readonly
+        ? {
+            checkBoxCheckedIcon: '<span role="img" aria-label="Выполнено">✓</span>',
+            checkBoxUncheckedIcon: '<span role="img" aria-label="Не выполнено">×</span>',
+          }
+        : {},
       [Crepe.Feature.Placeholder]: {
         text: props.placeholder || 'Начните вводить текст...',
       },
@@ -343,6 +353,15 @@ useEditor((root) => {
       ctx.update(editorViewOptionsCtx, prev => ({
         ...prev,
         editable: () => !props.disabled && !props.readonly,
+        decorations: ({ doc }) => {
+          if (!props.readonly || !resolveNote)
+            return null
+
+          if (!decorations.has(doc))
+            decorations.set(doc, noteDecorations(doc, resolveNote))
+
+          return decorations.get(doc) ?? null
+        },
         attributes: (state) => {
           const prevAttrs = typeof prev.attributes === 'function'
             ? prev.attributes(state)
@@ -398,6 +417,7 @@ onBeforeUnmount(() => {
     }"
     translate="yes"
     class="kit-inline-md-editor-minimal"
+    @click.capture="followNoteLink($event, resolveNote)"
   >
     <Milkdown />
   </div>
@@ -405,6 +425,10 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .kit-inline-md-editor-minimal {
+  :deep(.obsidian-source) {
+    display: none;
+  }
+
   --crepe-color-background: transparent !important;
   --crepe-color-surface: var(--bg-secondary-color) !important;
   --crepe-color-surface-low: var(--bg-tertiary-color) !important;
@@ -679,14 +703,26 @@ onBeforeUnmount(() => {
               }
 
               &.readonly {
-                cursor: default;
+                pointer-events: none;
+                border: none;
+                background: transparent;
+                color: var(--fg-secondary-color) !important;
+                font-size: 1.15em;
+
+                &.checked {
+                  color: var(--fg-success-color) !important;
+
+                  &::after {
+                    content: none;
+                  }
+                }
               }
 
               &:not(.readonly):hover {
                 border-color: var(--fg-accent-color);
               }
 
-              &.checked {
+              &.checked:not(.readonly) {
                 border-color: var(--fg-accent-color);
                 background: var(--fg-accent-color);
 

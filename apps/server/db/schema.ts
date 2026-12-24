@@ -1,6 +1,10 @@
 /* eslint-disable ts/no-use-before-define */
+import type { ActivitySection } from '@injurka/trip-contract/activity-section'
+import type { DayMetaInfo } from '@injurka/trip-contract/day-meta'
+import type { MarkdownLibrary } from '@injurka/trip-contract/markdown'
+import type { TripStatistics } from '@injurka/trip-contract/statistics'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import type { ActivitySection, CityWeatherData, DayMetaInfo, PostElementContent, PostStatsDetail } from './schema.type'
+import type { CityWeatherData, PostElementContent, PostStatsDetail } from './schema.type'
 import { trackActivities } from '@limiteddissolve/track-processing'
 import { relations, sql } from 'drizzle-orm'
 import {
@@ -22,7 +26,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { ONE_GIGABYTE_IN_BYTES } from '~/lib/constants'
+import { ONE_GIGABYTE_IN_BYTES } from './defaults'
 
 export const statusEnum = pgEnum('status', ['completed', 'planned', 'draft'])
 export const visibilityEnum = pgEnum('visibility', ['public', 'private'])
@@ -221,7 +225,8 @@ export const trips = pgTable('trips', {
   budget: real('budget'),
   currency: text('currency').default('RUB'),
   tags: jsonb('tags').$type<string[]>().notNull().default([]),
-  statistics: jsonb('statistics').$type<import('../src/modules/trip/trip-statistics.schema').TripStatistics>(),
+  markdownLibrary: jsonb('markdown_library').$type<MarkdownLibrary>(),
+  statistics: jsonb('statistics').$type<TripStatistics>(),
   weatherByPlaceId: jsonb('weather_by_place_id').$type<Record<string, CityWeatherData>>(),
   visibility: visibilityEnum('visibility').notNull().default('private'),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

@@ -1,17 +1,11 @@
+import type { DayMetaInfo } from '@injurka/trip-contract/day-meta'
 import type { BookingSectionContent } from './booking'
 import type { ChecklistSectionContent } from './checklist'
 import type { DocumentsSectionContent, ParsedDocumentFile } from './documents'
 import type { FinancesSectionContent } from './finances'
 import type { ParsedNoteFile, ParsedNoteFolder } from './notes'
 
-export interface DayMetaInfo {
-  id: string
-  title: string
-  subtitle?: string | null
-  icon?: string | null
-  color?: string | null
-  content?: string | null
-}
+export type { DayMetaInfo }
 
 export interface DayFrontmatter {
   day?: number

@@ -1,4 +1,4 @@
-import { FREE_PLAN_ID, ONE_GIGABYTE_IN_BYTES } from '~/lib/constants'
+import { FREE_PLAN_ID, ONE_GIGABYTE_IN_BYTES } from '../defaults'
 
 const SUBSCRIPTION_MOCK = [
   { id: FREE_PLAN_ID, name: 'Базовый', maxTrips: 3, maxStorageBytes: ONE_GIGABYTE_IN_BYTES, monthlyLlmCredits: 50_000, isDeveloping: false },

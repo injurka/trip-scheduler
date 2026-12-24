@@ -5,6 +5,7 @@ import { computed, ref, unref } from 'vue'
 import { useRequest, useRequestStatus, useRequestStatusByPrefix } from '~/plugins/request'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { useOfflineStore } from '~/shared/store/offline.store'
+import { useNoteNavigation } from './use-note-navigation'
 
 export interface NoteTreeNode extends TripNote {
   children: NoteTreeNode[]
@@ -45,7 +46,6 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
 
   const notes = ref<TripNote[]>([])
   const imageUsage = ref<NoteImageUsage[]>([])
-  const activeNoteId = ref<string | null>(null)
   const saveStatus = ref<SaveStatus>('saved')
   const sortMode = useStorage<SortMode>(`notes:sort:${tripId.value}`, 'manual')
 
@@ -53,10 +53,10 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
   const isSaving = useRequestStatusByPrefix(NOTES_KEYS.CREATE_NOTE)
   const isUpdating = useRequestStatusByPrefix(NOTES_KEYS.UPDATE_NOTE)
 
+  const flatFiles = computed(() => notes.value.filter(n => n.type !== 'folder'))
+  const { activeNoteId, navigateToNote, noteHref, clearNote } = useNoteNavigation(flatFiles)
   const activeNote = computed((): TripNote | null =>
     notes.value.find(n => n.id === activeNoteId.value) ?? null)
-
-  const flatFiles = computed(() => notes.value.filter(n => n.type !== 'folder'))
 
   const notesTree = computed((): NoteTreeNode[] => {
     const map = new Map<string, NoteTreeNode>()
@@ -174,7 +174,7 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
         notes.value.push(newNote)
 
         if (newNote.type !== 'folder') {
-          activeNoteId.value = newNote.id
+          void navigateToNote(newNote.id)
         }
       },
       onError: ({ error }) => { useToast().error(`Ошибка при создании: ${error.customMessage}`) },
@@ -288,15 +288,16 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
       key: `${NOTES_KEYS.DELETE_NOTE}:${id}`,
       fn: db => db.notes.delete(id),
       onSuccess: () => {
-        if (activeNoteId.value === id)
-          activeNoteId.value = null
-
         const toRemove = new Set<string>()
         const collectDescendants = (noteId: string): void => {
           toRemove.add(noteId)
           notes.value.filter(n => n.parentId === noteId).forEach(n => collectDescendants(n.id))
         }
         collectDescendants(id)
+
+        if (activeNoteId.value && toRemove.has(activeNoteId.value))
+          void clearNote()
+
         notes.value = notes.value.filter(n => !toRemove.has(n.id))
       },
     })
@@ -357,6 +358,8 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
     notesTree,
     flatFiles,
     activeNoteId,
+    navigateToNote,
+    noteHref,
     activeNote,
     imageUsage,
     sortMode,

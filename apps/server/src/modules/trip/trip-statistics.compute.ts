@@ -1,5 +1,5 @@
+import type { TripStatistics } from '@injurka/trip-contract/statistics'
 import type { TrackPoint } from '@limiteddissolve/track-processing'
-import type { TripStatistics } from './trip-statistics.schema'
 import { applyActivityCorrections, applyTrackGeometryCorrections, haversineM, prepareTrack, processPreparedTrack, recordingGapThresholdMs } from '@limiteddissolve/track-processing'
 
 type Correction = Parameters<typeof applyActivityCorrections>[1][number]

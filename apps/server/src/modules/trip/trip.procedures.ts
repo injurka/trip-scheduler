@@ -1,10 +1,10 @@
 import type { Context } from 'hono'
+import { TripStatisticsSchema } from '@injurka/trip-contract/statistics'
 import z from 'zod'
 import { protectedProcedure, publicProcedure } from '~/lib/trpc'
 import { tripRepository } from '~/repositories/trip.repository'
 import { imageService } from '../image/image.service'
 import { editableTripTrack, tripTrackAccess } from '../tracking/trip-track-access'
-import { TripStatisticsSchema } from './trip-statistics.schema'
 import { tripStatisticsService } from './trip-statistics.service'
 import {
   AddParticipantInputSchema,

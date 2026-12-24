@@ -13,7 +13,8 @@ import TripPlanView from '~/components/04.features/trip-info/trip-plan/ui/trip-p
 import { useDisplay } from '~/shared/composables/use-display'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
-import { tripDayQuery } from '../composables/trip-day-link'
+import { TripSectionType } from '~/shared/types/models/trip'
+import { useTripDayPreview } from '../composables/use-trip-day-preview'
 import { useTripInfoView } from '../composables/use-trip-info-view'
 import { useTripLinkPreview } from '../composables/use-trip-link-preview'
 import SectionRenderer from './content/section-renderer.vue'
@@ -23,6 +24,7 @@ import DayHeader from './day-header.vue'
 import TripInfoEmpty from './states/trip-info-empty.vue'
 import TripInfoSkeleton from './states/trip-info-skeleton.vue'
 import TripOverviewSkeleton from './states/trip-overview-skeleton.vue'
+import TripDayPreviewDialog from './trip-day-preview-dialog.vue'
 import TripLinkPreviewDialog from './trip-link-preview-dialog.vue'
 
 const {
@@ -37,7 +39,6 @@ const { isOnline } = useConnectivity()
 const { mdAndUp } = useDisplay()
 const { width: windowWidth, height: windowHeight } = useWindowSize()
 const { previewUrl, previewVisible, handleLinkClick } = useTripLinkPreview()
-const router = useRouter()
 
 const TripMemoriesView = lazyComponent(() => import('~/components/04.features/trip-info/trip-memories/ui/trip-memories-view.vue'), { showLoader: true })
 const TripEditInfoDialog = lazyComponent(() => import('~/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue'), { showLoader: true })
@@ -64,6 +65,18 @@ const { stop: stopIntersectionObserver } = useIntersectionObserver(dayNavigation
   dayNavigationIsVisible.value = isIntersecting
 })
 
+const isNotes = computed(() => sectionQuery.value === 'notes'
+  || sections.sections.some(item => item.id === resolvedSectionId.value && item.type === TripSectionType.NOTES))
+
+const {
+  previewDay,
+  previewIndex,
+  dayPreviewVisible,
+  previewDays,
+  openPreviewDay,
+  resolveDay,
+} = useTripDayPreview(days, isNotes)
+
 const freeSpaceOnSide = computed(() => wrapperLeft.value)
 const showFixedNavButtons = computed(() => mdAndUp.value && freeSpaceOnSide.value >= 240 && !dayNavigationIsVisible.value)
 const isDayMetaBadges = computed(() => !!(getSelectedDay.value && (getSelectedDay.value.meta?.length || !isViewMode.value)))
@@ -86,17 +99,7 @@ function handleSelectNextDay() {
   plan.selectNextDay()
 }
 
-provide(noteLinkResolverKey, (title) => {
-  const query = tripDayQuery(title, days.value)
-
-  if (!query)
-    return
-
-  return {
-    href: router.resolve({ query }).href,
-    navigate: () => { void router.push({ query }) },
-  }
-})
+provide(noteLinkResolverKey, resolveDay)
 
 onUnmounted(() => {
   stopIntersectionObserver()
@@ -205,6 +208,17 @@ onUnmounted(() => {
       </template>
     </AsyncStateWrapper>
   </div>
+
+  <TripDayPreviewDialog
+    v-if="previewDay"
+    v-model:visible="dayPreviewVisible"
+    :day="previewDay"
+    :number="previewIndex + 1"
+    :can-go-back="previewDays.length > 1"
+    @back="previewDays.pop()"
+    @open="openPreviewDay"
+    @preview-link="handleLinkClick"
+  />
 
   <TripLinkPreviewDialog
     v-if="previewUrl"

@@ -9,6 +9,7 @@ export interface DataviewJsRendererOptions {
   getNotes: () => TripNote[]
   currentNoteId: string
   readonly: () => boolean
+  selectNote: (id: string) => void
   toggleTask: (payload: { noteId: string, lineIndex: number }) => void
 }
 
@@ -104,10 +105,12 @@ function createSandboxDocument(
   token: string,
   readonly: boolean,
   linkColor: string,
+  successColor: string,
 ): string {
   const script = `(() => {
     const token = ${serializeForScript(token)};
     const payload = ${serializeForScript({ pages, currentNoteId, readonly })};
+    document.documentElement.style.setProperty('--success', ${serializeForScript(successColor)});
     document.documentElement.style.setProperty('--dataview-link-color', ${serializeForScript(linkColor)});
     const root = document.getElementById('output');
     const status = document.getElementById('status');
@@ -177,7 +180,7 @@ function createSandboxDocument(
 
     const appendInline = (parent, input) => {
       const text = String(input ?? '');
-      const tokenPattern = /<progress\\b[^>]*><\\/progress>|\\[([^\\]]+)\\]\\(([^\\s)]+)\\)|\\*\\*([\\s\\S]+?)\\*\\*|__([\\s\\S]+?)__|~~([\\s\\S]+?)~~|\\*([^*\\n]+?)\\*|_([^_\\n]+?)_/gi;
+      const tokenPattern = /<progress\\b[^>]*><\\/progress>|\\[([^\\]]+)\\]\\(([^\\s)]+)\\)|\\*\\*([\\s\\S]+?)\\*\\*|__([\\s\\S]+?)__|~~([\\s\\S]+?)~~|\\*([^*\\n]+?)\\*|_([^_\\n]+?)_|(?<!!)\\[\\[([^\\[\\]|\\r\\n]+)(?:\\|([^\\[\\]\\r\\n]*))?\\]\\]/gi;
       let cursor = 0;
       let match;
       while ((match = tokenPattern.exec(text)) !== null) {
@@ -215,6 +218,25 @@ function createSandboxDocument(
           const emphasis = document.createElement('em');
           appendInline(emphasis, match[6] ?? match[7]);
           parent.append(emphasis);
+        }
+        else if (match[8] !== undefined) {
+          const path = match[8].trim().split('#')[0].replace(/\\.md$/i, '');
+          const name = path.split('/').pop();
+          const label = match[9]?.trim() || name || match[8].slice(1);
+          const matches = pages.filter(({ file }) => file.name === name &&
+            (path === name || ('/' + path + '.md').endsWith('/' + file.path)));
+          if (matches.length === 1) {
+            const link = document.createElement('a');
+            link.className = 'dataview-link';
+            link.href = '#note-' + matches[0].file.noteId;
+            link.textContent = label;
+            link.addEventListener('click', event => {
+              event.preventDefault();
+              send({ type: 'select-note', noteId: matches[0].file.noteId });
+            });
+            parent.append(link);
+          }
+          else parent.append(document.createTextNode(label));
         }
         else {
           const progressMatch = /\\bvalue\\s*=\\s*["']?([0-9.]+)/i.exec(match[0]);
@@ -281,18 +303,28 @@ function createSandboxDocument(
             const item = document.createElement('li');
             const row = document.createElement('div');
             row.className = 'task-row';
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.checked = Boolean(task.completed);
-            checkbox.disabled = payload.readonly;
-            checkbox.addEventListener('change', () => send({
-              type: 'toggle-task',
-              noteId: task.noteId,
-              lineIndex: task.lineIndex,
-            }));
+            if (payload.readonly) {
+              const status = document.createElement('span');
+              status.setAttribute('role', 'img');
+              status.setAttribute('aria-label', task.completed ? 'Выполнено' : 'Не выполнено');
+              status.textContent = task.completed ? '✓' : '×';
+              status.className = task.completed ? 'complete' : 'pending';
+              row.append(status);
+            }
+            else {
+              const checkbox = document.createElement('input');
+              checkbox.type = 'checkbox';
+              checkbox.checked = Boolean(task.completed);
+              checkbox.addEventListener('change', () => send({
+                type: 'toggle-task',
+                noteId: task.noteId,
+                lineIndex: task.lineIndex,
+              }));
+              row.append(checkbox);
+            }
             const label = document.createElement('span');
             appendInline(label, task.text);
-            row.append(checkbox, label);
+            row.append(label);
             item.append(row);
             if (node.children.length) {
               const nested = document.createElement('ul');
@@ -400,6 +432,8 @@ function createSandboxDocument(
     .task-list li{margin:5px 0}
     .task-row{display:flex;align-items:flex-start;gap:8px}
     .task-list-nested{margin:4px 0 4px 22px}
+    .task-row>.complete{color:var(--success);font-weight:bold}
+    .task-row>.pending{opacity:.7}
     .task-list input{margin:4px 0 0;flex:none}
     table{border-collapse:collapse;width:100%;margin:8px 0}
     th,td{border:1px solid #8885;padding:5px 8px;text-align:left}
@@ -444,7 +478,20 @@ export function createDataviewJsNodeView(node: ProseMirrorNode, options: Datavie
       token,
       options.readonly(),
       linkColor,
+      getComputedStyle(document.documentElement).getPropertyValue('--fg-success-color').trim() || '#269d69',
     )
+  }
+
+  function selectNote(id: unknown) {
+    if (typeof id === 'string' && options.getNotes().some(note => note.type === 'markdown' && note.id === id))
+      options.selectNote(id)
+  }
+
+  function resizeFrame(value: unknown) {
+    const height = Number(value)
+
+    if (Number.isFinite(height))
+      frame.height = String(Math.min(520, Math.max(100, height)))
   }
 
   const handleMessage = (event: MessageEvent) => {
@@ -452,10 +499,10 @@ export function createDataviewJsNodeView(node: ProseMirrorNode, options: Datavie
       return
 
     if (event.data.type === 'height') {
-      const height = Number(event.data.height)
-
-      if (Number.isFinite(height))
-        frame.height = String(Math.min(520, Math.max(100, height)))
+      resizeFrame(event.data.height)
+    }
+    else if (event.data.type === 'select-note') {
+      selectNote(event.data.noteId)
     }
     else if (event.data.type === 'toggle-task' && typeof event.data.noteId === 'string' && Number.isInteger(event.data.lineIndex)) {
       options.toggleTask({ noteId: event.data.noteId, lineIndex: event.data.lineIndex })

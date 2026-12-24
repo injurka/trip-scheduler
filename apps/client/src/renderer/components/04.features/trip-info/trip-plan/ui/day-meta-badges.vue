@@ -3,6 +3,7 @@ import type { DayMetaBadgePreset } from '../lib/badge-presets'
 import type { Booking, BookingSectionContent } from '~/components/04.features/trip-info/trip-sections/booking-section'
 import type { DayMetaInfo } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
+import { inferMetaKind, META_KIND_LIMIT } from '@injurka/trip-contract/meta-kind'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -29,6 +30,7 @@ import { DayBookingsModal } from '~/components/04.features/trip-info/trip-sectio
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { TripSectionType } from '~/shared/types/models/trip'
 import { badgePresets } from '../lib/badge-presets'
+import { defaultLibrary, kindNames, resolveAppearance } from '../lib/markdown-library'
 
 interface Props {
   meta: DayMetaInfo[]
@@ -43,6 +45,9 @@ const store = useModuleStore(['plan', 'sections'])
 
 const KitInlineMdEditorWrapper = lazyComponent(() => import('~/components/01.kit/kit-inline-md-editor').then(module => module.KitInlineMdEditorWrapper))
 const { getSelectedDay } = storeToRefs(store.plan)
+const MarkdownStyleLibrary = lazyComponent(() => import('./markdown-style-library.vue'))
+const isLibraryOpen = ref(false)
+const showPreview = ref(false)
 const isEditorOpen = ref(false)
 const isViewerOpen = ref(false)
 const currentItem = ref<DayMetaInfo | null>(null)
@@ -63,6 +68,10 @@ const defaultColors = [
   '#FFC6FF',
 ]
 
+const library = computed(() => store.plan.trip?.markdownLibrary ?? defaultLibrary())
+const autoStyle = computed(() => currentItem.value && resolveAppearance({ ...currentItem.value, styleId: undefined }, library.value))
+const inferredKind = computed(() => inferMetaKind(currentItem.value?.title ?? ''))
+const kindLabel = computed(() => kindNames.find(([id]) => id === inferredKind.value)?.[1])
 const currentItemContent = computed({
   get: () => currentItem.value?.content ?? '',
   set: (value) => {
@@ -118,7 +127,6 @@ function isBookingOnDate(booking: Booking, dateString: string, selectedDate: Dat
     case 'attraction': return isDateTimeOnDate(booking.data.dateTime, dateString)
   }
 }
-
 function isHotelBookingOnDate(booking: Extract<Booking, { type: 'hotel' }>, selectedDate: Date): boolean {
   const { checkInDate, checkOutDate } = booking.data
 
@@ -128,26 +136,21 @@ function isHotelBookingOnDate(booking: Extract<Booking, { type: 'hotel' }>, sele
   return selectedDate >= new Date(checkInDate.split('T')[0])
     && selectedDate < new Date(checkOutDate.split('T')[0])
 }
-
 function isFlightBookingOnDate(booking: Extract<Booking, { type: 'flight' }>, dateString: string): boolean {
   return Boolean(booking.data.segments?.some(segment => isDateTimeOnDate(segment.departureDateTime, dateString)))
 }
-
 function isCarBookingOnDate(booking: Extract<Booking, { type: 'car' }>, dateString: string): boolean {
   // Авто: аренда и трансфер могут длиться несколько дней — показываем в день начала и в день окончания.
   return isDateTimeOnDate(booking.data.pickupDateTime, dateString)
     || isDateTimeOnDate(booking.data.dropoffDateTime, dateString)
 }
-
 function isOtherBookingOnDate(booking: Extract<Booking, { type: 'other' }>, dateString: string): boolean {
   return isDateTimeOnDate(booking.data.startDateTime, dateString)
     || isDateTimeOnDate(booking.data.endDateTime, dateString)
 }
-
 function isDateTimeOnDate(value: string | null | undefined, dateString: string): boolean {
   return Boolean(value?.startsWith(dateString))
 }
-
 function getContrastColor(hexcolor: string | undefined): string {
   if (!hexcolor)
     return '#000000'
@@ -175,6 +178,7 @@ function openEditor(item?: DayMetaInfo) {
       content: '',
     }),
   }
+  showPreview.value = false
   isEditorOpen.value = true
 }
 function openViewer(item: DayMetaInfo) {
@@ -185,20 +189,16 @@ function openViewer(item: DayMetaInfo) {
   isViewerOpen.value = true
 }
 function handleSave() {
-  if (!currentItem.value || !currentItem.value.title)
+  const item = currentItem.value
+
+  if (!item?.title.trim())
     return
 
-  const existingItemIndex = props.meta.findIndex(m => m.id === currentItem.value!.id)
-  let newMeta: DayMetaInfo[]
-
-  if (existingItemIndex > -1) {
-    newMeta = props.meta.map(m => (m.id === currentItem.value!.id ? currentItem.value! : m))
-  }
-  else {
-    newMeta = [...props.meta, currentItem.value]
-  }
-
-  emit('update:meta', newMeta)
+  const updated = { ...item, title: item.title.trim(), kind: item.kind?.trim() || undefined }
+  const meta = [...props.meta]
+  const index = meta.findIndex(entry => entry.id === item.id)
+  meta[index < 0 ? meta.length : index] = updated
+  emit('update:meta', meta)
   closeEditor()
 }
 async function handleDelete(item: DayMetaInfo) {
@@ -221,6 +221,8 @@ function closeViewer() {
 function applyPreset(preset: DayMetaBadgePreset) {
   const newItem: DayMetaInfo = {
     id: uuidv4(),
+    kind: preset.kind,
+    styleId: preset.styleId,
     title: preset.title || '',
     subtitle: preset.subtitle || '',
     icon: preset.icon || 'mdi:information-outline',
@@ -277,12 +279,12 @@ function createBlankBadge() {
                 </button>
                 <div v-if="!readonly" class="badge-actions">
                   <KitTooltip text="Редактировать">
-                    <button class="action-btn edit" @click="openEditor(item)">
+                    <button class="action-btn edit" aria-label="Редактировать блок" @click="openEditor(item)">
                       <Icon icon="mdi:pencil-outline" />
                     </button>
                   </KitTooltip>
                   <KitTooltip text="Удалить">
-                    <button class="action-btn delete" @click="handleDelete(item)">
+                    <button class="action-btn delete" aria-label="Удалить блок" @click="handleDelete(item)">
                       <Icon icon="mdi:trash-can-outline" />
                     </button>
                   </KitTooltip>
@@ -295,7 +297,7 @@ function createBlankBadge() {
                 :side-offset="8"
                 side="top"
               >
-                <KitMarkdownViewer :markdown="item.content || ''" />
+                <KitMarkdownViewer :appearance="resolveAppearance(item, library)" :accent-color="item.color" :markdown="item.content || ''" />
                 <TooltipArrow class="badge-tooltip-arrow" />
               </TooltipContent>
             </TooltipPortal>
@@ -317,12 +319,12 @@ function createBlankBadge() {
             </button>
             <div v-if="!readonly" class="badge-actions">
               <KitTooltip text="Редактировать">
-                <button class="action-btn edit" @click="openEditor(item)">
+                <button class="action-btn edit" aria-label="Редактировать блок" @click="openEditor(item)">
                   <Icon icon="mdi:pencil-outline" />
                 </button>
               </KitTooltip>
               <KitTooltip text="Удалить">
-                <button class="action-btn delete" @click="handleDelete(item)">
+                <button class="action-btn delete" aria-label="Удалить блок" @click="handleDelete(item)">
                   <Icon icon="mdi:trash-can-outline" />
                 </button>
               </KitTooltip>
@@ -344,6 +346,12 @@ function createBlankBadge() {
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
         <DropdownMenuContent class="add-badge-dropdown" :side-offset="8" align="start">
+          <DropdownMenuItem class="preset-item" @select="isLibraryOpen = true">
+            <div class="preset-icon-wrapper">
+              <Icon icon="mdi:palette-outline" />
+            </div>
+            <span class="preset-title">Стили и правила поездки</span>
+          </DropdownMenuItem>
           <DropdownMenuItem class="preset-item" @click="createBlankBadge">
             <div class="preset-icon-wrapper">
               <Icon icon="mdi:pencil-plus-outline" />
@@ -384,10 +392,10 @@ function createBlankBadge() {
       v-model:visible="isViewerOpen"
       :title="currentItem.title"
       :icon="currentItem.icon"
-      :max-width="1000"
+      :max-width="760"
       @update:visible="!$event && closeViewer()"
     >
-      <KitMarkdownViewer :markdown="currentItem.content || ''" />
+      <KitMarkdownViewer :appearance="resolveAppearance(currentItem, library)" :accent-color="currentItem.color" :markdown="currentItem.content || ''" />
     </KitDialogWithClose>
 
     <!-- Editor Dialog -->
@@ -429,20 +437,70 @@ function createBlankBadge() {
             />
           </div>
         </div>
+        <div class="appearance-settings">
+          <label>Тип информации
+            <input
+              v-model="currentItem.kind"
+              list="badge-kinds"
+              :maxlength="META_KIND_LIMIT"
+              :placeholder="kindLabel || 'Автоматически по заголовку'"
+            >
+            <datalist id="badge-kinds">
+              <option v-for="[id, name] in kindNames" :key="id" :value="id">{{ name }}</option>
+            </datalist>
+          </label>
+          <label>Оформление Markdown
+            <select v-model="currentItem.styleId">
+              <option :value="undefined">Авто · {{ autoStyle?.name || 'Стандартное' }}</option>
+              <option value="standard">Стандартное</option>
+              <option v-if="currentItem.styleId && currentItem.styleId !== 'standard' && !library.styles.some(s => s.id === currentItem?.styleId)" :value="currentItem.styleId">Стандартное (стиль удалён)</option>
+              <option v-for="style in library.styles" :key="style.id" :value="style.id">{{ style.name }}</option>
+            </select>
+          </label>
+          <KitBtn
+            size="sm"
+            variant="text"
+            icon="mdi:palette-outline"
+            @click="isLibraryOpen = true"
+          >
+            Стили и правила
+          </KitBtn>
+        </div>
         <div class="content-editor">
-          <label>Содержимое (Markdown)</label>
+          <div class="preview-actions">
+            <label>Содержимое (Markdown)</label>
+            <KitBtn variant="text" size="sm" @click="showPreview = !showPreview">
+              {{ showPreview ? 'Скрыть просмотр' : 'Предпросмотр' }}
+            </KitBtn>
+          </div>
+          <KitMarkdownViewer
+            v-if="showPreview"
+            class="inline-preview"
+            :appearance="resolveAppearance(currentItem, library)"
+            :accent-color="currentItem.color"
+            :markdown="currentItem.content"
+            placeholder="Добавьте текст для предпросмотра"
+          />
           <KitInlineMdEditorWrapper v-model="currentItemContent" placeholder="Детальное описание, которое появится при клике..." />
         </div>
         <div class="editor-actions">
           <KitBtn variant="text" @click="closeEditor">
             Отмена
           </KitBtn>
-          <KitBtn @click="handleSave">
+          <KitBtn :disabled="!currentItem.title.trim()" @click="handleSave">
             Сохранить
           </KitBtn>
         </div>
       </div>
     </KitDialogWithClose>
+
+    <MarkdownStyleLibrary
+      v-if="isLibraryOpen && !readonly"
+      :library="library"
+      :item="isEditorOpen && currentItem ? currentItem : undefined"
+      @close="isLibraryOpen = false"
+      @apply="currentItem && (currentItem.styleId = $event)"
+    />
 
     <!-- Модальное окно с бронированиями -->
     <DayBookingsModal
@@ -484,12 +542,14 @@ function createBlankBadge() {
 
 .badge-wrapper {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 
-  @include hover {
-    & .badge-actions {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  &:hover .badge-actions,
+  &:focus-within .badge-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
   }
 }
 
@@ -547,7 +607,8 @@ function createBlankBadge() {
 
 .badge-actions {
   position: absolute;
-  top: -12px;
+  top: -17px;
+  pointer-events: none;
   right: -8px;
   display: flex;
   gap: 4px;
@@ -577,6 +638,31 @@ function createBlankBadge() {
     &.delete:hover {
       color: var(--fg-error-color);
       border-color: var(--fg-error-color);
+    }
+  }
+}
+
+@media (hover: none), (max-width: 700px) {
+  .badge-wrapper {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .badge {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .badge-actions {
+    position: static;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+
+    .action-btn {
+      width: 34px;
+      height: 34px;
     }
   }
 }
@@ -713,9 +799,48 @@ function createBlankBadge() {
   }
 }
 
-:deep(.add-badge-dropdown) {
-  min-width: 300px;
-  max-width: 350px;
+.appearance-settings,
+.preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appearance-settings {
+  padding: 12px;
+  background: var(--bg-secondary-color);
+  border-radius: var(--r-s);
+
+  label {
+    display: grid;
+    flex: 1 1 200px;
+    gap: 6px;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+  input,
+  select {
+    min-width: 0;
+    border: 1px solid var(--border-secondary-color);
+    border-radius: var(--r-s);
+    padding: 10px;
+    font: inherit;
+    color: var(--fg-primary-color);
+    background-color: var(--bg-primary-color);
+  }
+}
+.inline-preview {
+  margin: 8px 0 16px;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.add-badge-dropdown {
+  max-height: min(70dvh, var(--reka-dropdown-menu-content-available-height, 70dvh));
+  overflow-y: auto;
+  width: min(350px, 92vw);
   background: var(--bg-primary-color);
   border: 1px solid var(--border-primary-color);
   border-radius: var(--r-m);
@@ -789,7 +914,7 @@ function createBlankBadge() {
   white-space: normal;
 }
 
-:deep(.badge-tooltip-content) {
+.badge-tooltip-content {
   background-color: var(--bg-secondary-color);
   color: var(--fg-primary-color);
   border-radius: var(--r-s);
@@ -798,7 +923,12 @@ function createBlankBadge() {
   line-height: 1.5;
   border: 1px solid var(--border-primary-color);
   box-shadow: var(--s-l);
-  max-width: 800px;
+  max-width: min(680px, 92vw);
+  &:has(.styled) {
+    width: min(640px, 88vw);
+  }
+  max-height: 70dvh;
+  overflow: auto;
   z-index: 100;
 
   &[data-state='delayed-open'],

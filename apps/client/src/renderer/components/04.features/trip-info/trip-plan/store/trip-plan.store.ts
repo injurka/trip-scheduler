@@ -1,3 +1,4 @@
+import type { MarkdownLibrary } from '@injurka/trip-contract/markdown'
 import type { IActivity, IDay } from '../models/types'
 import type { Trip, TripSection, TripWithDays, UpdateTripInput } from '~/shared/types/models/trip'
 /* eslint-disable no-console */
@@ -428,6 +429,36 @@ export const useTripPlanStore = defineStore('tripPlan', {
       })
     },
 
+    async loadMarkdownSources() {
+      const trips = await useRequest({
+        key: 'markdown-style-sources',
+        fn: db => db.trips.getAll({ tab: 'my' }),
+      })
+
+      return trips?.flatMap(({ id, title, markdownLibrary }) =>
+        id !== this.trip?.id && markdownLibrary ? [{ id, title, markdownLibrary }] : [])
+    },
+
+    async saveMarkdownLibrary(library: MarkdownLibrary) {
+      const id = this.trip?.id
+
+      if (!id)
+        return false
+
+      const result = await useRequest({
+        key: `markdown-library:${id}`,
+        fn: db => db.trips.update(id, { markdownLibrary: library }),
+      })
+
+      if (!result?.markdownLibrary || this.trip?.id !== id)
+        return false
+
+      this.trip.markdownLibrary = result.markdownLibrary
+      await useOfflineStore().syncSavedTripPlan(id, { markdownLibrary: result.markdownLibrary })
+
+      return true
+    },
+
     async updateTrip(details: UpdateTripInput) {
       if (!this.trip)
         return
@@ -517,6 +548,9 @@ export const useTripPlanStore = defineStore('tripPlan', {
         key: `${ETripPlanKeys.UPDATE_DAY}:${dayId}`,
         fn: db => db.days.updateDayDetails(dayId, details),
         onSuccess: (updatedDayFromServer) => {
+          if (details.meta)
+            void useOfflineStore().syncSavedTripPlan(originalDay.tripId, { dayId, meta: updatedDayFromServer.meta ?? details.meta })
+
           const finalDayIndex = this.days.findIndex(d => d.id === dayId)
 
           if (finalDayIndex !== -1)

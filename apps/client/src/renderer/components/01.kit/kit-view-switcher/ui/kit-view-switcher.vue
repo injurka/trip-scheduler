@@ -186,7 +186,8 @@ onMounted(() => {
       :key="item.id"
       :ref="el => (buttonRefs[item.id] = el as HTMLElement)"
       class="kit-view-switcher-button"
-      :class="{ 'is-active': model === item.id }"
+      :class="{ 'is-active': model === item.id, 'has-icon': !!item.icon }"
+      :aria-label="item.label"
       :disabled="disabled"
       @click="handleItemClick(item.id)"
     >
@@ -318,8 +319,8 @@ onMounted(() => {
       justify-content: center;
       padding: 8px 10px;
 
-      .kit-view-switcher-label {
-        display: none; // icons only on mobile
+      &.has-icon .kit-view-switcher-label {
+        display: none;
       }
     }
   }

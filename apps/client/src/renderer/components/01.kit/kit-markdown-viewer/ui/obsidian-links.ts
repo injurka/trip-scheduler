@@ -3,6 +3,8 @@ import type { InjectionKey } from 'vue'
 export type NoteLinkResolver = (title: string) => { href: string, navigate: () => void } | undefined
 export const noteLinkResolverKey: InjectionKey<NoteLinkResolver> = Symbol('noteLinkResolver')
 
+export const obsidianLinkPattern = /(?<!!)\[\[([^[\]|\r\n]+)(?:\|([^[\]\r\n]*))?\]\]/g
+
 // Keep the original Markdown for editing and only change visible prose.
 export function displayObsidianLabels(body: HTMLElement, resolve?: NoteLinkResolver) {
   const doc = body.ownerDocument
@@ -18,7 +20,7 @@ export function displayObsidianLabels(body: HTMLElement, resolve?: NoteLinkResol
     const fragment = doc.createDocumentFragment()
     let offset = 0
 
-    for (const match of node.data.matchAll(/(?<!!)\[\[([^[\]|\r\n]+)(?:\|([^[\]\r\n]*))?\]\]/g)) {
+    for (const match of node.data.matchAll(obsidianLinkPattern)) {
       fragment.append(node.data.slice(offset, match.index), renderNote(doc, match, resolve))
       offset = match.index + match[0].length
     }
@@ -30,7 +32,7 @@ export function displayObsidianLabels(body: HTMLElement, resolve?: NoteLinkResol
   }
 }
 
-function renderNote(doc: Document, match: RegExpMatchArray, resolve?: NoteLinkResolver) {
+export function renderNote(doc: Document, match: RegExpMatchArray, resolve?: NoteLinkResolver) {
   const target = match[1]!.trim()
   const title = target.split('#')[0]!.split('/').pop()!.trim().replace(/\.md$/i, '')
   const label = match[2]?.trim() || title || target.replace(/^#/, '') || match[0]
