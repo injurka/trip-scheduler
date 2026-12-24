@@ -72,6 +72,8 @@ const selectedDayId = ref('all')
 const selectedItemId = ref<string | null>(null)
 const isRoutingExpanded = ref(false)
 const isSidebarVisible = ref(!isSmallScreen.value)
+const sidebarPanel = ref<HTMLElement>()
+const panelBelowControls = ref(false)
 const sidebarWidth = ref(320)
 const isSidebarResizing = ref(false)
 const detailsPanelRef = ref<HTMLElement | null>(null)
@@ -403,6 +405,7 @@ const menuItems = computed(() => choices.value.map((id) => {
 const playingItem = computed(() => gps.value ? undefined : allItems.value.get(current.value?.id ?? ''))
 const playingRow = computed(() => playingItem.value?.row)
 const compactPanel = computed(() => isMobile.value && view.value !== 'plan' && isSidebarVisible.value)
+
 const overviewLabels = computed(() => {
   void camera.value
   const m = map.value
@@ -418,6 +421,28 @@ const overviewLabels = computed(() => {
     return { x, y, id: stop.placeId, name: stop.name }
   }), box.clientWidth, box.clientHeight * (compactPanel.value ? 0.55 : 1))
 })
+
+watch([compactPanel, sidebarPanel], ([compact, panel], _, onCleanup) => {
+  const wrapper = mapSectionWrapperRef.value
+
+  if (!compact || !panel || !wrapper)
+    return
+
+  const controls = wrapper.querySelector('.trip-map-canvas .kit-map-controls')
+  const measurePanel = () => {
+    panelBelowControls.value = !controls || panel.getBoundingClientRect().top >= controls.getBoundingClientRect().bottom + 8
+  }
+
+  measurePanel()
+  const observer = new ResizeObserver(measurePanel)
+  observer.observe(wrapper)
+  observer.observe(panel)
+
+  if (controls)
+    observer.observe(controls)
+
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 watch(isSidebarVisible, () => {
   if (focusedVisit.value)
@@ -882,8 +907,9 @@ function startDetailsResize(e: MouseEvent) {
         <Transition name="slide-left">
           <aside
             v-show="isSidebarVisible"
+            ref="sidebarPanel"
             class="sidebar"
-            :class="{ compact: view !== 'plan' }"
+            :class="{ compact: view !== 'plan', wide: panelBelowControls }"
             :style="{ width: !isSmallScreen ? `${sidebarWidth}px` : undefined }"
           >
             <div class="resizer sidebar-resizer" @mousedown.prevent="startSidebarResize" />
@@ -1279,7 +1305,7 @@ function startDetailsResize(e: MouseEvent) {
           @click="isSidebarVisible = true"
         />
 
-        <div v-if="view === 'plan' && isMobile && !isSidebarVisible && !player" class="stepper bar">
+        <div v-if="view === 'plan' && isMobile && !isSidebarVisible && !player" class="stepper">
           <KitBtn
             variant="text"
             size="sm"
@@ -1954,7 +1980,9 @@ function startDetailsResize(e: MouseEvent) {
 
 .slide-left-enter-active,
 .slide-left-leave-active {
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.5, 1);
+  transition:
+    transform 0.3s cubic-bezier(0.25, 0.8, 0.5, 1),
+    opacity 0.3s;
 }
 .slide-left-enter-from,
 .slide-left-leave-to {
@@ -1990,11 +2018,53 @@ function startDetailsResize(e: MouseEvent) {
     padding: 0;
   }
   .map-view {
+    --map-button-size: 40px;
+    --map-inset: 12px;
     border-radius: 0;
     border: none;
   }
+
+  .sidebar-open-btn {
+    top: var(--map-inset);
+    left: var(--map-inset);
+  }
+
+  .trip-map-canvas :deep(.kit-map-controls) {
+    // The fullscreen wrapper already accounts for the top safe area.
+    --controls-top: var(--map-inset);
+  }
+
+  .sidebar-open-btn.kit-btn,
+  .trip-map-canvas :deep(.kit-map-controls .kit-btn),
+  .stepper,
+  .trip-map-canvas :deep(.zoom-controls) {
+    background-color: var(--bg-primary-color);
+    color: var(--fg-primary-color);
+    border: 0;
+    border-radius: var(--r-full);
+    box-shadow: var(--s-m);
+  }
+
+  .sidebar-open-btn.kit-btn,
+  .trip-map-canvas :deep(.kit-map-controls .kit-btn),
+  .stepper .kit-btn {
+    width: var(--map-button-size);
+    height: var(--map-button-size);
+    padding: 0;
+  }
+
+  .sidebar-open-btn :deep(.kit-btn-icon),
+  .trip-map-canvas :deep(.kit-map-controls .kit-btn-icon),
+  .stepper :deep(.kit-btn-icon) {
+    font-size: 20px;
+  }
+
+  .trip-map-canvas :deep(.kit-map-controls .zoom-controls .kit-btn) {
+    box-shadow: none;
+  }
+
   .sidebar {
-    width: calc(100% - 60px) !important;
+    width: calc(100% - 2 * var(--map-inset) - var(--map-button-size) - 8px) !important;
     max-height: 100%;
 
     .sidebar-content {
@@ -2138,7 +2208,6 @@ function startDetailsResize(e: MouseEvent) {
 }
 .no-data,
 .cursor,
-.stepper,
 .floating {
   position: absolute;
   z-index: 5;
@@ -2243,19 +2312,29 @@ function startDetailsResize(e: MouseEvent) {
   box-shadow: var(--s-m);
   pointer-events: none;
 }
-.no-data,
-.stepper {
+.no-data {
   background: var(--bg-primary-color);
   padding: 6px 12px;
   border-radius: var(--r-l);
   font-size: 0.85rem;
 }
 .stepper {
+  position: absolute;
+  z-index: 5;
+  top: var(--map-inset);
   left: 50%;
-  top: 32px;
-  flex-wrap: nowrap;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 500;
   white-space: nowrap;
-  padding: 3px;
+
+  > span {
+    min-width: 5rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
 }
 .floating {
   z-index: 25;
@@ -2293,9 +2372,13 @@ function startDetailsResize(e: MouseEvent) {
   .sidebar.compact {
     top: auto;
     max-height: 42%;
+
+    &.wide {
+      width: calc(100% - 2 * var(--map-inset)) !important;
+    }
   }
   .sidebar {
-    max-width: calc(100vw - 42px);
+    max-width: none;
   }
   .sidebar-header :deep(.dropdown-panel) {
     max-height: 45vh;
