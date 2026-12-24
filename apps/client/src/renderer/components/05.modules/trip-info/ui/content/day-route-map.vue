@@ -30,7 +30,14 @@ const geoSections = computed(() => props.day.activities.flatMap(activity =>
   visibleTravelSections(activity.sections).filter(section => section.type === EActivitySectionType.GEOLOCATION)))
 const routes = computed<MapRoute[]>(() => geoSections.value.flatMap(section => section.routes))
 const showRoadRoutes = computed(() => useRoadRoutes.value && (isExpanded.value || isFullscreen.value))
-const { displayRoutes } = useTripMapRoadRoutes(routes, showRoadRoutes, 'cache-only')
+const { displayRoutes } = useTripMapRoadRoutes(
+  routes,
+  showRoadRoutes,
+  'cache-only',
+  undefined,
+  undefined,
+  () => props.day.tripId,
+)
 const standalonePoints = computed<MapPoint[]>(() => geoSections.value.flatMap(section => section.points))
 const routePoints = computed<MapPoint[]>(() => routes.value.flatMap(route =>
   route.points.map(point => ({

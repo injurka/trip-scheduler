@@ -171,6 +171,7 @@ const roads = useTripMapRoadRoutes(
   'cache-first',
   priority,
   fetchEnabled,
+  () => plan.trip?.id,
 )
 
 const {

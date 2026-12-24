@@ -27,6 +27,7 @@ export interface MapGroup {
 }
 
 export interface MapExportOptions {
+  tripId?: string
   signal: AbortSignal
   progress: (text: string, count?: { done: number, total: number }) => void
 }
@@ -305,7 +306,7 @@ export async function prepareMapGroups(
   days: Day[],
   legs: TransportLeg[],
   cities: Trip['cityRefs'],
-  { signal, progress }: MapExportOptions,
+  { signal, progress, tripId }: MapExportOptions,
   systems?: Systems,
 ) {
   signal.throwIfAborted()
@@ -319,7 +320,7 @@ export async function prepareMapGroups(
   )
   signal.throwIfAborted()
 
-  return resolveGroups(groups, { signal, progress })
+  return resolveGroups(groups, { signal, progress, tripId })
 }
 
 function isTransitDiagram(route: MapRoute, path: Coordinate[]) {
@@ -327,7 +328,7 @@ function isTransitDiagram(route: MapRoute, path: Coordinate[]) {
     && path.length === route.points.length && path.every((pt, i) => String(pt) === String(route.points[i]?.coordinates))
 }
 
-export async function resolveGroups(groups: MapGroup[], { signal, progress }: MapExportOptions) {
+export async function resolveGroups(groups: MapGroup[], { signal, progress, tripId }: MapExportOptions) {
   signal.throwIfAborted()
   const inputs = new Map(groups.flatMap(g => g.routes.map(route => [route, getRoutingInput(route)] as const)))
   const pending = new Map([...inputs.values()].flatMap(input => input ? [[input.key, input] as const] : []))
@@ -341,6 +342,9 @@ export async function resolveGroups(groups: MapGroup[], { signal, progress }: Ma
       if (total)
         progress('Построение маршрутов', { done, total })
     },
+    undefined,
+    undefined,
+    tripId,
   )
   signal.throwIfAborted()
 

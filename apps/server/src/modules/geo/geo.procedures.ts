@@ -11,8 +11,13 @@ import {
 import { geoService } from './geo.service'
 
 import { calculateRoadRoute, roadRouteInput } from './osrm'
+import { getRoadCache, putRoadCache } from './road-cache'
+import { readRoadCache, writeRoadCache } from './road-cache.schemas'
 
 export const geoProcedures = {
+  readRoadCache: protectedProcedure.input(readRoadCache).mutation(({ input, ctx }) => getRoadCache(ctx.user.id, input)),
+  writeRoadCache: protectedProcedure.input(writeRoadCache).mutation(({ input, ctx }) => putRoadCache(ctx.user.id, input)),
+
   roadRoute: protectedProcedure
     .input(roadRouteInput)
     .mutation(({ input, signal }) => calculateRoadRoute(input, signal)),

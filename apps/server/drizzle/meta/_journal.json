@@ -253,6 +253,13 @@
       "when": 1797934200000,
       "tag": "0035_activity_time_zones",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798107000000,
+      "tag": "0036_road_route_cache",
+      "breakpoints": true
     }
   ]
 }

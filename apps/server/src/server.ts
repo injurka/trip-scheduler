@@ -8,6 +8,7 @@ import cron from 'node-cron'
 import Server from './app'
 import { updateDatabaseMetrics } from './lib/db-monitoring'
 import { Logger } from './lib/logger'
+import { pruneRoadCache } from './modules/geo/road-cache'
 import { dumpService } from './services/dump.service'
 import { s3Service } from './services/s3.service'
 import { processStorageCleanup } from './services/storage-cleanup.service'
@@ -61,6 +62,9 @@ try {
   logger.info('Применение миграций базы данных...')
   await migrate(db, { migrationsFolder: path.join(process.cwd(), 'drizzle') })
   logger.success('Миграции успешно применены!')
+  cron.schedule('15 4 * * *', () => {
+    void pruneRoadCache().catch(error => logger.error('Очистка кеша маршрутов', error))
+  })
 
   await checkService('S3', () => s3Service.checkConnection(), logger)
 

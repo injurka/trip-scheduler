@@ -1056,3 +1056,15 @@ export const nativeTrackingKeys = pgTable('native_tracking_keys', {
   tokenHash: text('token_hash').notNull().unique(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 }, t => ({ pk: primaryKey({ columns: [t.userId, t.deviceId] }) }))
+
+export const roadRouteCache = pgTable('road_route_cache', {
+  tripId: uuid('trip_id').notNull().references(() => trips.id, { onDelete: 'cascade' }),
+  key: text('key').notNull(),
+  geometry: text('geometry').notNull(),
+  distance: integer('distance').notNull(),
+  duration: integer('duration').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, t => ({
+  pk: primaryKey({ columns: [t.tripId, t.key] }),
+  expiry: index('road_route_cache_expiry').on(t.expiresAt),
+}))

@@ -62,7 +62,7 @@ export async function exportTripMap(
     days,
     legs,
     trip.cityRefs,
-    options,
+    { ...options, tripId: trip.id },
   )
   const photos = target === 'earth' ? await loadPhotos(groups, options) : undefined
   options.signal.throwIfAborted()

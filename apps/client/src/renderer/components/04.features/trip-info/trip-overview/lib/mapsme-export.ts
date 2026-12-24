@@ -270,6 +270,7 @@ export async function exportToMapsMe(trip: Pick<Trip, 'id' | 'title'> | null, po
     return
 
   const groups = await resolveGroups([{ title: trip.title, points, routes, missing: [] }], {
+    tripId: trip.id,
     signal: new AbortController().signal,
     progress: () => {},
   })

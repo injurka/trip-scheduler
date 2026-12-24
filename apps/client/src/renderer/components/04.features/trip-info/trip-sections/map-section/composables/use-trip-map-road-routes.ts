@@ -15,6 +15,7 @@ export function useTripMapRoadRoutes(
   mode: 'cache-only' | 'cache-first' = 'cache-first',
   priority?: (route: MapRoute) => boolean,
   fetchEnabled?: Readonly<Ref<boolean>>,
+  tripId?: () => string | undefined,
 ) {
   const { isOnline } = useConnectivity()
   const canFetch = computed(() => mode === 'cache-first' && isOnline.value && (fetchEnabled?.value ?? true))
@@ -46,7 +47,7 @@ export function useTripMapRoadRoutes(
   const hasResolvedRoutes = computed(() => displayRoutes.value.some((t, i) => t !== routes.value[i]))
   const hasUnresolvedRoutes = computed(() => entries.value.some(({ input, route }, i) => input && displayRoutes.value[i] === route))
 
-  watch([entries, canFetch, retrySequence], async ([currentEntries, allowFetch, attempt], previous, onCleanup) => {
+  watch([entries, canFetch, retrySequence, isOnline, () => tripId?.()], async ([currentEntries, allowFetch, attempt], previous, onCleanup) => {
     const single = previous.length && previous[2] !== attempt && !isRouting.value ? retryId.value : undefined
     const controller = new AbortController()
     onCleanup(() => controller.abort())
@@ -82,6 +83,7 @@ export function useTripMapRoadRoutes(
 
         return !!route && (retryId.value === route.id || !!priority?.(route))
       },
+      tripId?.(),
     )
   }, { immediate: true })
 
