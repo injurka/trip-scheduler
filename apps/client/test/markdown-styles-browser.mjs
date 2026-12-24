@@ -7,6 +7,7 @@ import AutoImport from 'unplugin-auto-import/vite'
 import { build } from 'vite'
 
 const fixture = `
+import '~/assets/scss/normalize.scss'
 import { createApp, h, ref } from 'vue'
 import Badges from '~/components/04.features/trip-info/trip-plan/ui/day-meta-badges.vue'
 const meta = ref([
@@ -91,6 +92,13 @@ async function testStyles() {
     for (const [title, name] of [['Фокус дня', 'focus-mobile'], ['Финансовые затраты на день', 'finance-mobile']]) {
       await click(title)
       await dialog.locator('.md-pair').first().waitFor()
+      const insets = await dialog.locator('.styled').evaluate((el) => {
+        const outer = el.getBoundingClientRect()
+        const row = el.querySelector('.md-pair').getBoundingClientRect()
+
+        return [row.left - outer.left, outer.right - row.right]
+      })
+      assert.deepEqual(insets, [0, 0], title)
       await screenshot(name)
       assert.equal(await dialog.locator('.styled').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
       await page.keyboard.press('Escape')

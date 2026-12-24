@@ -28,7 +28,7 @@
   }
 
   &:is(.layout-cards, .layout-rows, .layout-outline, .layout-ledger) :deep(> ul) {
-    padding-inline-start: 0;
+    padding: 0;
     list-style: none;
   }
 
@@ -81,7 +81,7 @@
   }
 
   &:is(.layout-outline, .layout-ledger) :deep(> ul > li) {
-    padding-inline: calc(var(--md-pad) * 0.5);
+    padding-inline: 0;
     line-height: 1.5;
   }
   &:is(.layout-outline, .layout-ledger) :deep(> ul > li + li) {
@@ -102,20 +102,6 @@
   }
   &.layout-outline :deep(.md-pair) {
     grid-template-columns: var(--md-column) minmax(0, 1fr);
-  }
-  &.layout-outline :deep(> ul > li) {
-    position: relative;
-    padding-inline-start: 1.3rem;
-  }
-  &.layout-outline :deep(> ul > li::before) {
-    content: '';
-    position: absolute;
-    top: calc(var(--md-pad) + 0.75em - 3px);
-    left: 3px;
-    width: 7px;
-    height: 7px;
-    background: var(--md-accent);
-    border-radius: 50%;
   }
   :deep(.md-pair > strong) {
     font-weight: 650;
