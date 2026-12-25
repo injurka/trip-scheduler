@@ -11,6 +11,7 @@ import BookingDateTimeField from '../shared/booking-date-time-field.vue'
 import BookingField from '../shared/booking-field.vue'
 import BookingLocationField from '../shared/booking-location-field.vue'
 import BookingLocationViewer from '../shared/booking-location-viewer.vue'
+import BookingRoute from '../shared/booking-route.vue'
 import BookingSourceLink from '../shared/booking-source-link.vue'
 import BookingTextareaField from '../shared/booking-textarea-field.vue'
 import BookingPhotos from './components/booking-photos.vue'
@@ -20,6 +21,7 @@ interface Props {
   readonly: boolean
   highlightStatus?: HighlightStatus
   showDragHandle?: boolean
+  startEditing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -52,7 +54,7 @@ const totalDurationMs = computed(() => {
   return endDate.getTime() - startDate.getTime()
 })
 const totalDurationFormatted = computed(() => {
-  return totalDurationMs.value === null ? 'Время уточняется' : formatDuration(totalDurationMs.value)
+  return totalDurationMs.value === null ? '' : formatDuration(totalDurationMs.value)
 })
 
 function updateDataField<K extends keyof TrainData>(key: K, value: TrainData[K]) {
@@ -95,22 +97,6 @@ function createDateWithTimezone(dateTime?: string, timeZone?: string): Date | nu
 
   return null
 }
-function formatDisplayDateTime(localDateTime?: string) {
-  if (!localDateTime)
-    return { time: '', date: '' }
-
-  try {
-    const time = localDateTime.substring(11, 16)
-    const dateOnly = localDateTime.substring(0, 10)
-    const dateObj = new Date(`${dateOnly}T12:00:00Z`)
-    const dateStr = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' })
-
-    return { time, date: dateStr }
-  }
-  catch {
-    return { time: '??:??', date: 'Неверная дата' }
-  }
-}
 function formatDuration(ms: number) {
   if (ms < 0)
     return '---'
@@ -118,18 +104,23 @@ function formatDuration(ms: number) {
   const hours = Math.floor(ms / (1000 * 60 * 60))
   const minutes = Math.round((ms % (1000 * 60 * 60)) / (1000 * 60))
 
-  return `${hours}ч ${minutes}м`
+  return [hours && `${hours} ч`, minutes && `${minutes} мин`].filter(Boolean).join(' ') || '0 мин'
 }
 </script>
 
 <template>
   <BookingCardWrapper
+    :route-places="[booking.data.departureStation, booking.data.arrivalStation]"
+    :service="trainNumber ? `№${trainNumber}` : ''"
+    :status="booking.reservationStatus"
     :title="booking.title"
     :icon="booking.icon"
     icon-tone="train"
     :readonly="readonly"
     :highlight-status="highlightStatus"
+    :start-editing="startEditing"
     :show-drag-handle="showDragHandle"
+    @update:status="emit('update:booking', { ...booking, reservationStatus: $event })"
     @delete="$emit('delete')"
     @update:title="updateTitle"
   >
@@ -139,86 +130,52 @@ function formatDuration(ms: number) {
         <span>{{ photosList.length }}</span>
       </div>
     </template>
-    <div class="card-content">
-      <div class="time-info">
-        <div class="time">
-          {{ formatDisplayDateTime(booking.data.departureDateTime).time || '—' }}
-        </div>
-        <div class="station">
-          {{ booking.data.departureStation }}
-        </div>
-        <div class="date">
-          {{ formatDisplayDateTime(booking.data.departureDateTime).date }}
-        </div>
-      </div>
-
-      <div class="route-visualizer">
-        <div class="total-duration">
-          {{ totalDurationFormatted }}
-        </div>
-        <div class="route-line">
-          <div class="route-icon">
-            <Icon icon="mdi:train" />
-          </div>
-        </div>
-        <div v-if="trainNumber" class="transport-summary">
-          Поезд №{{ trainNumber }}
-        </div>
-      </div>
-
-      <div class="time-info arrival">
-        <div class="time">
-          {{ formatDisplayDateTime(booking.data.arrivalDateTime).time || '—' }}
-        </div>
-        <div class="station">
-          {{ booking.data.arrivalStation }}
-        </div>
-        <div class="date">
-          {{ formatDisplayDateTime(booking.data.arrivalDateTime).date }}
-        </div>
-      </div>
-    </div>
-
-    <template #details>
+    <BookingRoute
+      icon="mdi:train"
+      :from="{ place: booking.data.departureStation, dateTime: booking.data.departureDateTime }"
+      :to="{ place: booking.data.arrivalStation, dateTime: booking.data.arrivalDateTime }"
+      :duration="totalDurationFormatted"
+    />
+    <template #details="{ viewing }">
       <div class="details-grid">
-        <div class="address-field-wrapper span-2">
+        <div v-if="!viewing || booking.data.departureStationLocation" class="address-field-wrapper span-2">
           <BookingField
             :model-value="booking.data.departureStation"
             label="Станция отправления"
             icon="mdi:map-marker-radius-outline"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateDataField('departureStation', $event)"
           />
           <KitBtn
-            v-if="!readonly"
+            v-if="!viewing"
             icon="mdi:map-marker-outline"
             title="Указать на карте"
             @click="isDepartureLocationPickerOpen = true"
           />
           <KitBtn
-            v-if="readonly && booking.data.departureStationLocation"
+            v-if="viewing && booking.data.departureStationLocation"
             icon="mdi:map-search-outline"
             title="Посмотреть на карте"
             variant="text"
             @click="isDepartureLocationViewerOpen = true"
           />
         </div>
-        <div class="address-field-wrapper span-2">
+        <div v-if="!viewing || booking.data.arrivalStationLocation" class="address-field-wrapper span-2">
           <BookingField
             :model-value="booking.data.arrivalStation"
             label="Станция прибытия"
             icon="mdi:map-marker-radius-outline"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateDataField('arrivalStation', $event)"
           />
           <KitBtn
-            v-if="!readonly"
+            v-if="!viewing"
             icon="mdi:map-marker-outline"
             title="Указать на карте"
             @click="isArrivalLocationPickerOpen = true"
           />
           <KitBtn
-            v-if="readonly && booking.data.arrivalStationLocation"
+            v-if="viewing && booking.data.arrivalStationLocation"
             icon="mdi:map-search-outline"
             title="Посмотреть на карте"
             variant="text"
@@ -227,35 +184,39 @@ function formatDuration(ms: number) {
         </div>
 
         <BookingDateTimeField
+          v-if="!viewing"
           :model-value="booking.data.departureDateTime"
           label="Время отправления"
           icon="mdi:clock-start"
-          :readonly="readonly"
+          :readonly="viewing"
           type="datetime"
           @update:model-value="updateDataField('departureDateTime', $event)"
         />
         <BookingField
+          v-if="!viewing || booking.data.departureDateTime?.includes('T')"
           :model-value="booking.data.departureTimeZone"
           label="Часовой пояс отправления"
           icon="mdi:clock-time-four-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="+03:00"
           @update:model-value="updateDataField('departureTimeZone', $event)"
         />
 
         <BookingDateTimeField
+          v-if="!viewing"
           :model-value="booking.data.arrivalDateTime"
           label="Время прибытия"
           icon="mdi:clock-end"
-          :readonly="readonly"
+          :readonly="viewing"
           type="datetime"
           @update:model-value="updateDataField('arrivalDateTime', $event)"
         />
         <BookingField
+          v-if="!viewing || booking.data.arrivalDateTime?.includes('T')"
           :model-value="booking.data.arrivalTimeZone"
           label="Часовой пояс прибытия"
           icon="mdi:clock-time-four-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="+08:00"
           @update:model-value="updateDataField('arrivalTimeZone', $event)"
         />
@@ -264,29 +225,31 @@ function formatDuration(ms: number) {
           :model-value="booking.data.departurePlatform"
           label="Платформа (отпр.)"
           icon="mdi:sign-direction"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('departurePlatform', $event)"
         />
         <BookingField
           :model-value="booking.data.arrivalPlatform"
           label="Платформа (приб.)"
           icon="mdi:sign-direction"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('arrivalPlatform', $event)"
         />
 
         <BookingField
+          v-if="!viewing"
           :model-value="booking.data.trainNumber"
           label="Номер поезда"
           icon="mdi:pound"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('trainNumber', $event)"
         />
         <BookingField
+          v-if="!viewing"
           :model-value="totalDurationFormatted"
           label="В пути"
           icon="mdi:timer-sand"
-          :readonly="readonly"
+          :readonly="viewing"
           disabled
         />
 
@@ -294,14 +257,14 @@ function formatDuration(ms: number) {
           :model-value="booking.data.carriage"
           label="Вагон"
           icon="mdi:train-car"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('carriage', $event)"
         />
         <BookingField
           :model-value="booking.data.seat"
           label="Место"
           icon="mdi:seat-passenger"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('seat', $event)"
         />
 
@@ -309,17 +272,17 @@ function formatDuration(ms: number) {
           :model-value="booking.data.bookingReference"
           label="Номер бронирования"
           icon="mdi:barcode-scan"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('bookingReference', $event)"
         />
 
         <BookingField
-          v-if="!readonly"
+          v-if="!viewing"
           :model-value="booking.data.sourceUrl"
           label="Ссылка на бронирование"
           icon="mdi:link-variant"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           placeholder="https://..."
           @update:model-value="updateDataField('sourceUrl', $event)"
@@ -330,21 +293,21 @@ function formatDuration(ms: number) {
           label="Ссылка на бронирование"
         />
         <BookingTextareaField
-          v-if="!readonly || booking.data.notes"
+          v-if="!viewing || booking.data.notes"
           :model-value="booking.data.notes"
           label="Заметки"
           icon="mdi:note-text-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('notes', $event)"
         />
 
-        <KitDivider v-if="!readonly || photosList.length > 0" class="span-2" />
+        <KitDivider v-if="!viewing || photosList.length > 0" class="span-2" />
 
         <BookingPhotos
-          v-if="!readonly || photosList.length > 0"
+          v-if="!viewing || photosList.length > 0"
           :photos="photosList"
-          :readonly="readonly"
+          :readonly="viewing"
           :trip-id="tripId"
           title="Билеты и фотографии"
           icon="mdi:ticket-outline"
@@ -385,103 +348,6 @@ function formatDuration(ms: number) {
 </template>
 
 <style scoped lang="scss">
-.card-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(120px, 1.5fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 0;
-}
-
-.time-info {
-  text-align: left;
-  .time {
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-  .station {
-    font-size: 1rem;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-  .date {
-    font-size: 0.8rem;
-    color: var(--fg-secondary-color);
-  }
-  &.arrival {
-    text-align: right;
-  }
-}
-
-.route-visualizer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 120px;
-}
-
-.total-duration {
-  font-size: 0.8rem;
-  color: var(--fg-tertiary-color);
-  background-color: var(--bg-tertiary-color);
-  padding: 2px 8px;
-  border-radius: var(--r-full);
-}
-
-.route-line {
-  width: 100%;
-  height: 1.5rem;
-  background: linear-gradient(
-      to right,
-      currentColor calc(50% - 1rem),
-      transparent calc(50% - 1rem) calc(50% + 1rem),
-      currentColor calc(50% + 1rem)
-    )
-    center / 100% 2px no-repeat;
-  color: var(--fg-tertiary-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--bg-secondary-color);
-    border: 1px solid var(--fg-tertiary-color);
-  }
-  &::before {
-    left: -1px;
-  }
-  &::after {
-    right: -1px;
-  }
-}
-
-.route-icon {
-  color: var(--fg-tertiary-color);
-  display: flex;
-  align-items: center;
-  font-size: 1.2rem;
-}
-
-.transport-summary {
-  width: 100%;
-  text-align: center;
-  overflow-wrap: anywhere;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--fg-accent-color);
-}
-
 .details-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -504,36 +370,6 @@ function formatDuration(ms: number) {
   .kit-btn {
     flex-shrink: 0;
     height: 36px;
-  }
-}
-
-@include media-down(sm) {
-  .card-content {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    text-align: center;
-  }
-  .time-info {
-    text-align: center;
-    order: 1;
-
-    &.arrival {
-      text-align: center;
-      order: 3;
-    }
-  }
-  .route-visualizer {
-    order: 2;
-    background-color: var(--bg-primary-color);
-    border: 1px solid var(--border-secondary-color);
-    box-shadow: var(--s-l);
-    margin: 8px 0;
-    padding: 12px;
-    border-radius: var(--r-l);
-  }
-
-  .span-2 {
-    grid-column: span 1 / span 1;
   }
 }
 

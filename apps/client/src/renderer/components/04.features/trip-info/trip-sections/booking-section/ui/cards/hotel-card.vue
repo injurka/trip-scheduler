@@ -21,6 +21,7 @@ interface Props {
   readonly: boolean
   highlightStatus?: HighlightStatus
   showDragHandle?: boolean
+  startEditing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -39,6 +40,17 @@ const isLocationPickerOpen = ref(false)
 const isLocationViewerOpen = ref(false)
 
 const tripId = computed(() => (route?.params?.id as string) || tripPlanStore?.currentTripId || '')
+// Imported addresses sometimes include the same stay range as the date fields.
+const displayAddress = computed(() => {
+  const { address, checkInDate, checkOutDate } = props.booking.data
+
+  if (!address || !checkInDate || !checkOutDate)
+    return address
+
+  const suffix = ` · ${checkInDate} – ${checkOutDate}`
+
+  return address.endsWith(suffix) ? address.slice(0, -suffix.length) : address
+})
 const photosList = computed<string[]>(() => props.booking.data.photos || props.booking.data.imageUrls || [])
 const hotelWebsiteUrl = computed(() => {
   const web = props.booking.data.website
@@ -109,270 +121,229 @@ function formatStayDate(iso?: string): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
   }).format(d)
-}
-function getStayWeekday(iso?: string): string {
-  if (!iso)
-    return ''
-
-  const d = new Date(iso.split('T')[0])
-
-  if (Number.isNaN(d.getTime()))
-    return ''
-
-  const wd = new Intl.DateTimeFormat('ru-RU', {
-    weekday: 'short',
-  }).format(d)
-
-  return wd.charAt(0).toUpperCase() + wd.slice(1)
 }
 </script>
 
 <template>
   <BookingCardWrapper
+    :status="booking.reservationStatus"
     :title="booking.title"
-    :icon="booking.icon"
+    :icon="booking.icon && booking.icon !== 'mdi:hotel' ? booking.icon : 'mdi:bed'"
     icon-tone="hotel"
     :readonly="readonly"
     :highlight-status="highlightStatus"
+    :start-editing="startEditing"
     :show-drag-handle="showDragHandle"
+    @update:status="emit('update:booking', { ...booking, reservationStatus: $event })"
     @delete="$emit('delete')"
     @update:title="updateTitle"
   >
-    <template #badge>
-      <div v-if="photosList.length > 0" class="hotel-photos-badge" :title="`Фотографий отеля: ${photosList.length}`">
-        <Icon icon="mdi:camera-outline" />
-        <span>{{ photosList.length }}</span>
+    <template #default="{ viewing }">
+      <!-- READONLY MODE -->
+      <div v-if="viewing" class="hotel-view">
+        <BookingPhotos
+          v-if="photosList.length"
+          :photos="photosList"
+          readonly
+          cover-only
+          title="Фотографии отеля"
+          class="hotel-cover"
+        />
+        <div v-if="booking.data.hotelName && booking.data.hotelName !== booking.title" class="hotel-name">
+          {{ booking.data.hotelName }}
+        </div>
+        <div v-if="booking.data.address || hotelWebsiteUrl || booking.data.location" class="hotel-hero-row">
+          <div class="hotel-main-info">
+            <div v-if="booking.data.address" class="hotel-address-line">
+              <Icon icon="mdi:map-marker-outline" class="address-icon" />
+              <span class="address-text">{{ displayAddress }}</span>
+            </div>
+          </div>
+
+          <div class="hotel-actions-group">
+            <KitTooltip
+              v-if="hotelWebsiteUrl"
+              :text="`Открыть сайт отеля: ${booking.data.website}`"
+            >
+              <a
+                :href="hotelWebsiteUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hotel-action-chip"
+                @click.stop
+              >
+                <Icon icon="mdi:web" />
+                <span>Сайт</span>
+                <Icon icon="mdi:open-in-new" class="ext-icon" />
+              </a>
+            </KitTooltip>
+
+            <KitBtn
+              v-if="booking.data.location"
+              variant="subtle"
+              size="xs"
+              icon="mdi:map-search-outline"
+              class="hotel-map-btn"
+              title="Посмотреть на карте"
+              @click.stop="isLocationViewerOpen = true"
+            >
+              <span class="hotel-map-btn-text">На карте</span>
+            </KitBtn>
+          </div>
+        </div>
+
+        <div v-if="booking.data.checkInDate || booking.data.checkOutDate" class="stay-banner">
+          <span v-if="booking.data.checkInDate">Заезд <strong>{{ formatStayDate(booking.data.checkInDate) }} {{ booking.data.checkInTime }}</strong></span>
+          <Icon v-if="booking.data.checkInDate && booking.data.checkOutDate" icon="mdi:arrow-right" />
+          <span v-if="booking.data.checkOutDate">Выезд <strong>{{ formatStayDate(booking.data.checkOutDate) }}</strong></span>
+          <span v-if="nightsCount" class="nights">{{ formatNights(nightsCount) }}</span>
+        </div>
+      </div>
+
+      <!-- EDIT MODE -->
+      <div v-else class="card-content">
+        <BookingField
+          :model-value="booking.data.hotelName"
+          label="Название отеля"
+          icon="mdi:office-building-outline"
+          :readonly="viewing"
+          class="span-2"
+          @update:model-value="updateDataField('hotelName', $event)"
+        />
+
+        <div class="address-field-wrapper span-2">
+          <BookingField
+            :model-value="booking.data.address"
+            label="Адрес (текстом)"
+            icon="mdi:map-marker-radius-outline"
+            :readonly="viewing"
+            @update:model-value="updateDataField('address', $event)"
+          />
+          <KitBtn icon="mdi:map-marker-outline" title="Указать на карте" @click="isLocationPickerOpen = true" />
+        </div>
+
+        <BookingDateTimeField
+          :model-value="booking.data.checkInDate"
+          label="Дата заезда"
+          icon="mdi:calendar-arrow-right"
+          :readonly="viewing"
+          type="date"
+          @update:model-value="updateDataField('checkInDate', $event)"
+        />
+        <BookingDateTimeField
+          :model-value="booking.data.checkOutDate"
+          label="Дата выезда"
+          icon="mdi:calendar-arrow-left"
+          :readonly="viewing"
+          type="date"
+          @update:model-value="updateDataField('checkOutDate', $event)"
+        />
       </div>
     </template>
-
-    <!-- READONLY MODE -->
-    <div v-if="readonly" class="hotel-view">
-      <!-- Hotel Address & Actions -->
-      <div v-if="booking.data.address || hotelWebsiteUrl || booking.data.location" class="hotel-hero-row">
-        <div class="hotel-main-info">
-          <div v-if="booking.data.address" class="hotel-address-line">
-            <Icon icon="mdi:map-marker-outline" class="address-icon" />
-            <span class="address-text">{{ booking.data.address }}</span>
-          </div>
-        </div>
-
-        <div class="hotel-actions-group">
-          <KitTooltip
-            v-if="hotelWebsiteUrl"
-            :text="`Открыть сайт отеля: ${booking.data.website}`"
-          >
-            <a
-              :href="hotelWebsiteUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="hotel-action-chip"
-              @click.stop
-            >
-              <Icon icon="mdi:web" />
-              <span>Сайт</span>
-              <Icon icon="mdi:open-in-new" class="ext-icon" />
-            </a>
-          </KitTooltip>
-
-          <KitBtn
-            v-if="booking.data.location"
-            variant="subtle"
-            size="xs"
-            icon="mdi:map-search-outline"
-            class="hotel-map-btn"
-            title="Посмотреть на карте"
-            @click.stop="isLocationViewerOpen = true"
-          >
-            <span class="hotel-map-btn-text">На карте</span>
-          </KitBtn>
-        </div>
-      </div>
-
-      <!-- Stay Dates Widget (Check-in ➔ Nights ➔ Check-out) -->
-      <div v-if="booking.data.checkInDate || booking.data.checkOutDate" class="stay-banner">
-        <div class="stay-point stay-checkin">
-          <div class="stay-tag">
-            <Icon icon="mdi:calendar-arrow-right" class="tag-icon tag-icon--in" />
-            <span>Заезд</span>
-          </div>
-          <div class="stay-date-val">
-            {{ formatStayDate(booking.data.checkInDate) }}
-          </div>
-          <div v-if="booking.data.checkInDate" class="stay-weekday-val">
-            {{ getStayWeekday(booking.data.checkInDate) }}
-          </div>
-        </div>
-
-        <div class="stay-connector">
-          <div class="connector-line" />
-          <div v-if="nightsCount" class="nights-badge">
-            <Icon icon="mdi:moon-waning-crescent" class="moon-icon" />
-            <span>{{ formatNights(nightsCount) }}</span>
-          </div>
-          <div v-else class="nights-badge simple">
-            <Icon icon="mdi:arrow-right" />
-          </div>
-          <div class="connector-line" />
-        </div>
-
-        <div class="stay-point stay-checkout">
-          <div class="stay-tag">
-            <Icon icon="mdi:calendar-arrow-left" class="tag-icon tag-icon--out" />
-            <span>Выезд</span>
-          </div>
-          <div class="stay-date-val">
-            {{ formatStayDate(booking.data.checkOutDate) }}
-          </div>
-          <div v-if="booking.data.checkOutDate" class="stay-weekday-val">
-            {{ getStayWeekday(booking.data.checkOutDate) }}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- EDIT MODE -->
-    <div v-else class="card-content">
-      <BookingField
-        :model-value="booking.data.hotelName"
-        label="Название отеля"
-        icon="mdi:office-building-outline"
-        :readonly="readonly"
-        class="span-2"
-        @update:model-value="updateDataField('hotelName', $event)"
-      />
-
-      <div class="address-field-wrapper span-2">
-        <BookingField
-          :model-value="booking.data.address"
-          label="Адрес (текстом)"
-          icon="mdi:map-marker-radius-outline"
-          :readonly="readonly"
-          @update:model-value="updateDataField('address', $event)"
-        />
-        <KitBtn icon="mdi:map-marker-outline" title="Указать на карте" @click="isLocationPickerOpen = true" />
-      </div>
-
-      <BookingDateTimeField
-        :model-value="booking.data.checkInDate"
-        label="Дата заезда"
-        icon="mdi:calendar-arrow-right"
-        :readonly="readonly"
-        type="date"
-        @update:model-value="updateDataField('checkInDate', $event)"
-      />
-      <BookingDateTimeField
-        :model-value="booking.data.checkOutDate"
-        label="Дата выезда"
-        icon="mdi:calendar-arrow-left"
-        :readonly="readonly"
-        type="date"
-        @update:model-value="updateDataField('checkOutDate', $event)"
-      />
-    </div>
-
-    <template #details>
+    <template #details="{ viewing }">
       <div class="details-grid">
         <BookingField
-          v-if="!readonly || booking.data.roomType"
+          v-if="!viewing || booking.data.roomType"
           :model-value="booking.data.roomType"
           label="Тип номера"
           icon="mdi:bed-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('roomType', $event)"
         />
         <BookingField
-          v-if="!readonly || booking.data.guests"
+          v-if="!viewing || booking.data.guests"
           :model-value="booking.data.guests"
           label="Количество гостей"
           icon="mdi:account-group-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('guests', $event)"
         />
         <BookingDateTimeField
-          v-if="!readonly || booking.data.checkInTime"
+          v-if="!viewing || (!booking.data.checkInDate && booking.data.checkInTime)"
           :model-value="booking.data.checkInTime"
           label="Ориентир заезда (лента)"
           icon="mdi:timeline-clock-outline"
           placeholder="Авто (по маршруту)"
-          :readonly="readonly"
+          :readonly="viewing"
           type="time"
           class="span-2"
           @update:model-value="updateDataField('checkInTime', $event)"
         />
 
-        <KitDivider v-if="!readonly || (booking.data.confirmationNumber || booking.data.sourceUrl)" class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingField
-          v-if="!readonly || booking.data.confirmationNumber"
+          v-if="!viewing || booking.data.confirmationNumber"
           :model-value="booking.data.confirmationNumber"
           label="Номер подтверждения"
           icon="mdi:barcode-scan"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('confirmationNumber', $event)"
         />
         <BookingField
-          v-if="!readonly"
+          v-if="!viewing"
           :model-value="booking.data.sourceUrl"
           label="Ссылка на бронирование"
           icon="mdi:link-variant"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           placeholder="https://..."
           @update:model-value="updateDataField('sourceUrl', $event)"
         />
         <BookingSourceLink v-else-if="booking.data.sourceUrl" :url="booking.data.sourceUrl" label="Ссылка на бронирование" />
 
-        <KitDivider v-if="!readonly || (booking.data.phone || booking.data.email || booking.data.website)" class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingField
-          v-if="!readonly || booking.data.phone"
+          v-if="!viewing || booking.data.phone"
           :model-value="booking.data.phone"
           label="Телефон"
           icon="mdi:phone-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           link-type="tel"
           @update:model-value="updateDataField('phone', $event)"
         />
         <BookingField
-          v-if="!readonly || booking.data.email"
+          v-if="!viewing || booking.data.email"
           :model-value="booking.data.email"
           label="Email"
           icon="mdi:email-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           link-type="email"
           @update:model-value="updateDataField('email', $event)"
         />
         <BookingField
-          v-if="!readonly || booking.data.website"
+          v-if="!viewing || booking.data.website"
           :model-value="booking.data.website"
           label="Веб-сайт отеля"
           icon="mdi:web"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           link-type="web"
           @update:model-value="updateDataField('website', $event)"
         />
 
-        <KitDivider v-if="!readonly || booking.data.notes" class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingTextareaField
-          v-if="!readonly || booking.data.notes"
+          v-if="!viewing || booking.data.notes"
           :model-value="booking.data.notes"
           label="Заметки"
           icon="mdi:note-text-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('notes', $event)"
         />
 
-        <KitDivider v-if="!readonly || photosList.length > 0" class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingPhotos
-          v-if="!readonly || photosList.length > 0"
+          v-if="!viewing"
           :photos="photosList"
-          :readonly="readonly"
+          :readonly="viewing"
           :trip-id="tripId"
           title="Фотографии отеля"
           class="span-2"
@@ -400,11 +371,36 @@ function getStayWeekday(iso?: string): string {
 
 <style scoped lang="scss">
 .hotel-view {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  align-items: center;
+  gap: 0.4rem 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+  &:has(.hotel-cover) {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
 }
-
+.hotel-cover {
+  grid-row: 1 / span 3;
+  width: 100%;
+  height: 4.5rem;
+  border-radius: var(--r-s);
+  overflow: hidden;
+}
+.hotel-name {
+  font-weight: 600;
+}
+@container (max-width: 460px) {
+  .hotel-view:has(.hotel-cover) {
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+  }
+  .hotel-cover {
+    grid-row: 1 / span 2;
+    height: 3.75rem;
+  }
+  .stay-banner {
+    grid-column: 1 / -1;
+  }
+}
 .hotel-hero-row {
   display: flex;
   align-items: center;
@@ -418,7 +414,8 @@ function getStayWeekday(iso?: string): string {
   flex-direction: column;
   gap: 4px;
   flex: 1;
-  min-width: 180px;
+  min-width: 0;
+  flex-basis: 9rem;
 }
 
 .hotel-address-line {
@@ -474,212 +471,26 @@ function getStayWeekday(iso?: string): string {
 }
 
 .hotel-map-btn {
-  font-size: 0.775rem;
-
-  @include media-down(sm) {
-    padding: 0.375rem;
-
-    :deep(.kit-btn-content) {
-      gap: 0;
-    }
-
-    .hotel-map-btn-text {
-      display: none;
-    }
-  }
+  border-radius: var(--r-full);
+  min-height: 2.5rem;
+  border: none;
 }
-
 .stay-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
-  padding: 10px 14px;
-  gap: 12px;
-
-  @media (max-width: 540px) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-}
-
-.stay-point {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-
-  &.stay-checkout {
-    text-align: right;
-
-    @media (max-width: 540px) {
-      text-align: left;
-    }
-
-    .stay-tag {
-      justify-content: flex-end;
-
-      @media (max-width: 540px) {
-        justify-content: flex-start;
-      }
-    }
-  }
-}
-
-.stay-tag {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.725rem;
-  font-weight: 600;
-  color: var(--fg-tertiary-color);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-
-  .tag-icon {
-    font-size: 0.85rem;
-
-    &--in {
-      color: var(--fg-success-color);
-    }
-    &--out {
-      color: var(--fg-warning-color);
-    }
-  }
-}
-
-.stay-date-val {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg-primary-color);
-  white-space: nowrap;
-}
-
-.stay-weekday-val {
-  font-size: 0.775rem;
-  color: var(--fg-secondary-color);
-  font-weight: 500;
-}
-
-.stay-connector {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  gap: 8px;
-  min-width: 80px;
-
-  @media (max-width: 540px) {
-    justify-content: center;
-  }
-}
-
-.connector-line {
-  flex: 1;
-  height: 1px;
-  background: var(--border-secondary-color);
-}
-
-.nights-badge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  background-color: var(--bg-tertiary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-full);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--fg-primary-color);
-  white-space: nowrap;
-  flex-shrink: 0;
-
-  .moon-icon {
-    color: var(--fg-accent-color);
-    font-size: 0.8rem;
-  }
-
-  &.simple {
-    padding: 3px 6px;
-    color: var(--fg-tertiary-color);
-  }
-}
-
-.info-pills-row {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.info-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
+  gap: 0.3rem 0.6rem;
   font-size: 0.825rem;
-
-  .pill-icon {
-    font-size: 1rem;
-    color: var(--fg-accent-color);
-    flex-shrink: 0;
-  }
-
-  .pill-body {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-  }
-
-  .pill-label {
-    font-size: 0.675rem;
-    font-weight: 600;
-    color: var(--fg-tertiary-color);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-
-  .pill-val {
-    font-size: 0.825rem;
-    font-weight: 500;
+  color: var(--fg-secondary-color);
+  strong {
     color: var(--fg-primary-color);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &.font-mono {
-      font-family: monospace;
-      font-weight: 600;
-    }
+    font-weight: 600;
   }
-
-  &--ref {
-    padding-right: 6px;
-  }
-}
-
-.pill-copy-btn {
-  background: transparent;
-  border: none;
-  color: var(--fg-tertiary-color);
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: var(--r-xs);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  transition: all 0.2s ease;
-  margin-left: 4px;
-
-  &:hover {
-    color: var(--fg-accent-color);
-    background-color: var(--bg-hover-color);
+  .nights {
+    background: color-mix(in srgb, var(--booking-icon-color) 14%, transparent);
+    color: var(--fg-primary-color);
+    border-radius: var(--r-full);
+    padding: 0.15rem 0.55rem;
   }
 }
 
@@ -717,25 +528,6 @@ function getStayWeekday(iso?: string): string {
   }
   .span-2 {
     grid-column: span 1 / span 1;
-  }
-}
-
-.hotel-photos-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-full);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--fg-secondary-color);
-  margin-right: 4px;
-
-  svg {
-    font-size: 0.85rem;
-    color: var(--fg-accent-color);
   }
 }
 </style>

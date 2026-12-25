@@ -41,6 +41,12 @@ const calendarDate = computed({
       return
     }
 
+    if (props.type === 'datetime' && modelValue.value?.length === 10) {
+      modelValue.value = day.toString()
+
+      return
+    }
+
     const current = modelValue.value && props.type === 'datetime' ? parseModelDate(modelValue.value, 'datetime') : null
     const time = current ? formatDateToDisplay(current, 'datetime').slice(-5) : '00:00'
     modelValue.value = props.type === 'datetime' ? `${day}T${time}:00` : day.toString()
@@ -81,7 +87,7 @@ const displayValue = computed({
     if (!date)
       return ''
 
-    return formatDateToDisplay(date, props.type)
+    return formatDateToDisplay(date, modelValue.value.length === 10 ? 'date' : props.type)
   },
   set(newValue) {
     if (props.type === 'time') {
@@ -137,7 +143,7 @@ const formattedValue = computed(() => {
   if (props.showYear)
     options.year = 'numeric'
 
-  if (props.type === 'datetime') {
+  if (props.type === 'datetime' && modelValue.value.includes('T')) {
     options.hour = '2-digit'
     options.minute = '2-digit'
   }
@@ -152,7 +158,7 @@ function normalizeTimeString(value: string): string | null {
 }
 
 function parseModelDate(value: string, type: 'date' | 'datetime'): Date | null {
-  if (type === 'date') {
+  if (type === 'date' || value.length === 10) {
     const isoDay = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
 
     if (isoDay)
@@ -246,14 +252,13 @@ function createValidDate(
 </script>
 
 <template>
-  <div class="booking-field">
+  <div v-if="!props.readonly || modelValue?.trim()" class="booking-field">
     <div v-if="props.readonly" class="readonly-wrapper">
       <label class="field-label">
         {{ label }}
       </label>
       <div class="readonly-content">
-        <Icon v-if="icon" :icon="icon" class="field-icon" />
-        <span :class="modelValue ? 'readonly-value' : 'readonly-placeholder'">
+        <span class="readonly-value">
           {{ formattedValue }}
         </span>
       </div>
@@ -301,38 +306,12 @@ function createValidDate(
   line-height: 1.2;
 }
 
-.readonly-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  box-sizing: border-box;
-  padding: 4px 10px;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
-}
-
-.field-icon {
-  font-size: 1rem;
-  color: var(--booking-icon-color, var(--fg-accent-color));
-  flex-shrink: 0;
-}
-
-.booking-field:deep(.input-icon-prefix) {
-  color: var(--booking-icon-color, var(--fg-tertiary-color));
-}
-
 .readonly-value {
   color: var(--fg-primary-color);
   line-height: 1.4;
   font-size: 0.875rem;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.readonly-placeholder {
-  color: var(--fg-tertiary-color);
 }
 
 .booking-field:deep(.kit-input-group) {

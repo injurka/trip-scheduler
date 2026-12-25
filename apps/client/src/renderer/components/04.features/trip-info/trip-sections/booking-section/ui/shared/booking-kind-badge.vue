@@ -85,17 +85,14 @@ const props = withDefaults(defineProps<Props>(), {
     color: var(--fg-secondary-color);
   }
 
-  @media (max-width: 600px) {
-    &.is-sm {
-      display: none;
-    }
-
-    .kind-label {
-      display: none;
-    }
-
+  @container (max-width: 480px) {
     .kind-icon {
       display: none;
+    }
+    max-width: 100%;
+    white-space: normal;
+    .kind-label {
+      overflow-wrap: anywhere;
     }
   }
 }

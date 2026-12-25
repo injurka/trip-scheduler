@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Icon } from '@iconify/vue'
 import { KitInput } from '~/components/01.kit/kit-input'
 
 interface Props {
@@ -43,13 +42,12 @@ const href = computed(() => {
 </script>
 
 <template>
-  <div class="booking-field">
+  <div v-if="!props.readonly || modelValue?.trim()" class="booking-field">
     <div v-if="props.readonly" class="readonly-wrapper">
       <label class="field-label">
         {{ label }}
       </label>
       <div class="readonly-content">
-        <Icon v-if="icon" :icon="icon" class="field-icon" />
         <a
           v-if="modelValue && linkType"
           :href="href"
@@ -57,8 +55,7 @@ const href = computed(() => {
           rel="noopener noreferrer"
           class="readonly-value link-value"
         >{{ modelValue }}</a>
-        <span v-else-if="modelValue" class="readonly-value">{{ modelValue }}</span>
-        <span v-else class="readonly-placeholder">...</span>
+        <span v-else class="readonly-value">{{ modelValue }}</span>
       </div>
     </div>
 
@@ -91,24 +88,6 @@ const href = computed(() => {
   line-height: 1.2;
 }
 
-.readonly-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  box-sizing: border-box;
-  padding: 4px 10px;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
-}
-
-.field-icon {
-  font-size: 1rem;
-  color: var(--booking-icon-color, var(--fg-accent-color));
-  flex-shrink: 0;
-}
-
 .readonly-value {
   color: var(--fg-primary-color);
   line-height: 1.4;
@@ -127,10 +106,6 @@ const href = computed(() => {
       color: var(--fg-accent-color);
     }
   }
-}
-
-.readonly-placeholder {
-  color: var(--fg-tertiary-color);
 }
 
 .booking-field:deep(.kit-input-group) {

@@ -6,6 +6,7 @@ export type { CarKind, OtherKind } from './booking-kinds'
  * Базовая структура для любого типа бронирования.
  */
 export interface BookingBase {
+  reservationStatus?: 'planned' | 'action' | 'confirmed'
   id: string
   icon: string
   title: string

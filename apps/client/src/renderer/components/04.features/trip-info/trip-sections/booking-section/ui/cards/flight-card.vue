@@ -14,6 +14,7 @@ import BookingCardWrapper from '../shared/booking-card-wrapper.vue'
 import BookingDateTimeField from '../shared/booking-date-time-field.vue'
 import BookingField from '../shared/booking-field.vue'
 import BookingKindBadge from '../shared/booking-kind-badge.vue'
+import BookingRoute from '../shared/booking-route.vue'
 import BookingSourceLink from '../shared/booking-source-link.vue'
 import BookingTextareaField from '../shared/booking-textarea-field.vue'
 import BookingPhotos from './components/booking-photos.vue'
@@ -24,6 +25,7 @@ interface Props {
   highlightStatus?: HighlightStatus
   segmentRange?: FlightSegmentRange
   showDragHandle?: boolean
+  startEditing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -121,14 +123,13 @@ const totalDurationMs = computed(() => {
   return endDate.getTime() - startDate.getTime()
 })
 const totalDurationFormatted = computed(() => {
-  return formatDuration(totalDurationMs.value)
+  return totalDurationMs.value > 0 ? formatDuration(totalDurationMs.value) : ''
 })
 const journeySegments = computed(() => {
   if (totalDurationMs.value <= 0 || visibleSegments.value.length === 0)
     return []
 
   const journeyParts = []
-  const totalMs = totalDurationMs.value
 
   for (let i = 0; i < visibleSegments.value.length; i++) {
     const segment = visibleSegments.value[i]
@@ -142,8 +143,8 @@ const journeySegments = computed(() => {
 
     if (flightDurationMs > 0) {
       journeyParts.push({
-        type: 'flight',
-        widthPercent: (flightDurationMs / totalMs) * 100,
+        layover: false,
+        durationMs: flightDurationMs,
         tooltip: `В полете: ${formatDuration(flightDurationMs)}`,
       })
     }
@@ -159,8 +160,8 @@ const journeySegments = computed(() => {
 
       if (layoverDurationMs > 0) {
         journeyParts.push({
-          type: 'layover',
-          widthPercent: (layoverDurationMs / totalMs) * 100,
+          layover: true,
+          durationMs: layoverDurationMs,
           tooltip: `Пересадка: ${formatDuration(layoverDurationMs)}`,
         })
       }
@@ -305,22 +306,6 @@ function createDateWithTimezone(dateTime?: string, timeZone?: string): Date | nu
 
   return null
 }
-function formatDisplayDateTime(localDateTime?: string) {
-  if (!localDateTime)
-    return { time: '', date: '' }
-
-  try {
-    const time = localDateTime.substring(11, 16)
-    const dateOnly = localDateTime.substring(0, 10)
-    const dateObj = new Date(`${dateOnly}T12:00:00Z`)
-    const dateStr = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' })
-
-    return { time, date: dateStr }
-  }
-  catch {
-    return { time: '??:??', date: 'Неверная дата' }
-  }
-}
 function formatDuration(ms: number) {
   if (ms < 0)
     return '---'
@@ -328,7 +313,7 @@ function formatDuration(ms: number) {
   const hours = Math.floor(ms / (1000 * 60 * 60))
   const minutes = Math.round((ms % (1000 * 60 * 60)) / (1000 * 60))
 
-  return `${hours}ч ${minutes}м`
+  return [hours && `${hours} ч`, minutes && `${minutes} мин`].filter(Boolean).join(' ') || '0 мин'
 }
 function segmentDuration(segment: FlightSegment) {
   const departureDate = createDateWithTimezone(segment.departureDateTime, segment.departureTimeZone)
@@ -377,13 +362,18 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
 
 <template>
   <BookingCardWrapper
+    :route-places="[firstSegment?.departureCity, lastSegment?.arrivalCity]"
+    :service="visibleSegments.map(segment => segment.flightNumber).filter(Boolean).join(' · ')"
+    :status="booking.reservationStatus"
     :title="cardDisplayTitle"
     :icon="booking.icon"
     icon-tone="flight"
     :readonly="readonly"
     :title-readonly="isPartialSegmentView"
     :highlight-status="highlightStatus"
+    :start-editing="startEditing"
     :show-drag-handle="showDragHandle"
+    @update:status="emit('update:booking', { ...booking, reservationStatus: $event })"
     @delete="$emit('delete')"
     @update:title="updateTitle"
   >
@@ -394,102 +384,56 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
       </div>
       <BookingKindBadge v-if="segmentBadgeMeta" :meta="segmentBadgeMeta" />
     </template>
-    <div v-if="firstSegment" class="card-content">
-      <div class="time-info">
-        <div class="time">
-          {{ formatDisplayDateTime(firstSegment.departureDateTime).time }}
-        </div>
-        <div class="city">
-          {{ firstSegment.departureCity }}
-        </div>
-        <div class="date">
-          {{ formatDisplayDateTime(firstSegment.departureDateTime).date }}
-        </div>
-      </div>
-
-      <div class="route-visualizer">
-        <div class="total-duration">
-          {{ totalDurationFormatted }}
-        </div>
-        <div class="route-line">
-          <template v-for="(part, index) in journeySegments" :key="`${part.type}-${index}`">
-            <KitTooltip
-              class="journey-part-tooltip"
-              :text="part.tooltip"
-              :style="{ width: `${part.widthPercent}%` }"
+    <BookingRoute
+      v-if="firstSegment && lastSegment"
+      icon="mdi:airplane"
+      :from="{ place: firstSegment.departureCity, dateTime: firstSegment.departureDateTime, detail: [firstSegment.departureAirport, firstSegment.terminalDeparture].filter(Boolean).join(' · ') }"
+      :to="{ place: lastSegment.arrivalCity, dateTime: lastSegment.arrivalDateTime, detail: [lastSegment.arrivalAirport, lastSegment.terminalArrival].filter(Boolean).join(' · ') }"
+      :duration="totalDurationFormatted"
+      :parts="journeySegments"
+    >
+      <div v-if="uniqueAirlines.length" class="airline-logos-center">
+        <KitTooltip
+          v-for="airline in uniqueAirlines"
+          :key="airline.iataCode"
+          :text="`${airline.name || airline.iataCode}`"
+        >
+          <div class="center-logo-wrapper">
+            <img
+              v-if="getAirlineLogoUrl(airline.iataCode)"
+              :src="getAirlineLogoUrl(airline.iataCode)!"
+              class="center-logo-img"
+              alt=""
+              @error="($event.target as HTMLImageElement).style.display = 'none'"
             >
-              <div
-                class="journey-part"
-                :class="{
-                  'part-flight': part.type === 'flight',
-                  'part-layover': part.type === 'layover',
-                }"
-              />
-            </KitTooltip>
-          </template>
-          <div class="route-icon">
-            <Icon icon="mdi:airplane" />
+            <div class="center-logo-fallback">
+              <Icon icon="mdi:airplane" />
+            </div>
           </div>
-        </div>
-        <div class="airports">
-          <span>{{ firstSegment.departureAirport }}</span>
-          <div class="airline-logos-center">
-            <KitTooltip
-              v-for="airline in uniqueAirlines"
-              :key="airline.iataCode"
-              :text="`${airline.name || airline.iataCode}`"
-            >
-              <div class="center-logo-wrapper">
-                <img
-                  v-if="getAirlineLogoUrl(airline.iataCode)"
-                  :src="getAirlineLogoUrl(airline.iataCode)!"
-                  class="center-logo-img"
-                  alt=""
-                  @error="($event.target as HTMLImageElement).style.display = 'none'"
-                >
-                <div class="center-logo-fallback">
-                  <Icon icon="mdi:airplane" />
-                </div>
-              </div>
-            </KitTooltip>
-          </div>
-          <span>{{ lastSegment.arrivalAirport }}</span>
-        </div>
+        </KitTooltip>
       </div>
-
-      <div class="time-info arrival">
-        <div class="time">
-          {{ formatDisplayDateTime(lastSegment.arrivalDateTime).time }}
-        </div>
-        <div class="city">
-          {{ lastSegment.arrivalCity }}
-        </div>
-        <div class="date">
-          {{ formatDisplayDateTime(lastSegment.arrivalDateTime).date }}
-        </div>
-      </div>
-    </div>
-
-    <template #details>
+    </BookingRoute>
+    <template #details="{ viewing }">
       <div class="details-grid">
         <BookingField
-          v-if="isPartialSegmentView && !readonly"
+          v-if="isPartialSegmentView && !viewing"
           :model-value="booking.title"
           label="Название перелёта"
           icon="mdi:format-title"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateTitle"
         />
 
-        <template v-for="(segment, index) in segments" :key="segment.flightNumber || index">
+        <template v-for="(segment, index) in segments" :key="index">
           <div v-if="index > 0" class="layover-details span-2">
             <Icon icon="mdi:clock-outline" />
-            Пересадка в г. {{ segments[index - 1].arrivalCity }} ({{ segments[index - 1].arrivalAirport }})
-            <span>{{ getLayoverDuration(segments[index - 1], segment) }}</span>
+            <span>{{ ['Пересадка', segments[index - 1].arrivalCity, segments[index - 1].arrivalAirport].filter(Boolean).join(' · ') }}</span>
+            <strong>{{ getLayoverDuration(segments[index - 1], segment) }}</strong>
           </div>
 
           <div
+            v-if="!viewing || segments.length > 1"
             class="segment-header span-2"
             :class="{ 'is-active-segment': isPartialSegmentView && index >= effectiveSegmentRange.start && index <= effectiveSegmentRange.end }"
           >
@@ -516,7 +460,7 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
             </div>
 
             <div class="flight-number-container">
-              <span v-if="readonly" class="flight-number-text">
+              <span v-if="viewing" class="flight-number-text">
                 {{ segment.flightNumber }}
               </span>
               <div v-else class="flight-number-input">
@@ -533,22 +477,22 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
             :model-value="segment.airline"
             label="Авиакомпания"
             icon="mdi:compass-rose"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateSegmentField(index, 'airline', $event)"
           />
           <BookingField
             :model-value="segment.airlineIataCode"
             label="Код авиакомпании"
             icon="mdi:barcode"
-            :readonly="readonly"
+            :readonly="viewing"
             placeholder="SU"
             @update:model-value="updateSegmentField(index, 'airlineIataCode', $event)"
           />
-          <div v-if="readonly" class="flight-city-field">
+          <div v-if="viewing && segments.length > 1" class="flight-city-field">
             <span class="field-label">Город вылета</span>
             <span>{{ segment.departureCity || '—' }}</span>
           </div>
-          <div v-else class="flight-city-field">
+          <div v-else-if="!viewing" class="flight-city-field">
             <GeoPlacePicker
               :model-value="selectedCityRefs[cityRefKey(index, 'departure')] ?? null"
               :fallback-label="segment.departureCityId ? segment.departureCity : ''"
@@ -557,11 +501,11 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
               @update:model-value="updateSegmentCity(index, 'departure', $event)"
             />
           </div>
-          <div v-if="readonly" class="flight-city-field">
+          <div v-if="viewing && segments.length > 1" class="flight-city-field">
             <span class="field-label">Город прилета</span>
             <span>{{ segment.arrivalCity || '—' }}</span>
           </div>
-          <div v-else class="flight-city-field">
+          <div v-else-if="!viewing" class="flight-city-field">
             <GeoPlacePicker
               :model-value="selectedCityRefs[cityRefKey(index, 'arrival')] ?? null"
               :fallback-label="segment.arrivalCityId ? segment.arrivalCity : ''"
@@ -571,24 +515,27 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
             />
           </div>
           <BookingField
+            v-if="!viewing || segments.length > 1"
             :model-value="segment.departureAirport"
             label="Аэропорт вылета"
             icon="mdi:airplane-takeoff"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateSegmentField(index, 'departureAirport', $event)"
           />
           <BookingField
+            v-if="!viewing || segments.length > 1"
             :model-value="segment.arrivalAirport"
             label="Аэропорт прилета"
             icon="mdi:airplane-landing"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateSegmentField(index, 'arrivalAirport', $event)"
           />
           <BookingDateTimeField
+            v-if="!viewing || segments.length > 1"
             :model-value="segment.departureDateTime"
             label="Время вылета"
             icon="mdi:clock-start"
-            :readonly="readonly"
+            :readonly="viewing"
             type="datetime"
             @update:model-value="updateSegmentField(index, 'departureDateTime', $event)"
           />
@@ -596,15 +543,16 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
             :model-value="segment.departureTimeZone"
             label="Часовой пояс вылета"
             icon="mdi:clock-time-four-outline"
-            :readonly="readonly"
+            :readonly="viewing"
             placeholder="+03:00"
             @update:model-value="updateSegmentField(index, 'departureTimeZone', $event)"
           />
           <BookingDateTimeField
+            v-if="!viewing || segments.length > 1"
             :model-value="segment.arrivalDateTime"
             label="Время прилета"
             icon="mdi:clock-end"
-            :readonly="readonly"
+            :readonly="viewing"
             type="datetime"
             @update:model-value="updateSegmentField(index, 'arrivalDateTime', $event)"
           />
@@ -612,29 +560,31 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
             :model-value="segment.arrivalTimeZone"
             label="Часовой пояс прилета"
             icon="mdi:clock-time-four-outline"
-            :readonly="readonly"
+            :readonly="viewing"
             placeholder="+08:00"
             @update:model-value="updateSegmentField(index, 'arrivalTimeZone', $event)"
           />
           <BookingField
+            v-if="!viewing || segments.length > 1"
             :model-value="segment.terminalDeparture"
             label="Терминал вылета"
             icon="mdi:gate"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateSegmentField(index, 'terminalDeparture', $event)"
           />
           <BookingField
+            v-if="!viewing || segments.length > 1"
             :model-value="segment.terminalArrival"
             label="Терминал прилета"
             icon="mdi:gate"
-            :readonly="readonly"
+            :readonly="viewing"
             @update:model-value="updateSegmentField(index, 'terminalArrival', $event)"
           />
           <BookingField
             :model-value="segment.aircraft"
             label="Самолет"
             icon="mdi:airplane"
-            :readonly="readonly"
+            :readonly="viewing"
             class="span-2"
             @update:model-value="updateSegmentField(index, 'aircraft', $event)"
           />
@@ -642,35 +592,36 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
             :model-value="segment.seat"
             label="Место"
             icon="mdi:seat-passenger"
-            :readonly="readonly"
+            :readonly="viewing"
             placeholder="12A"
             @update:model-value="updateSegmentField(index, 'seat', $event)"
           />
           <BookingField
+            v-if="!viewing || segments.length > 1"
             :model-value="segmentDuration(segment)"
             label="В пути"
             icon="mdi:timer-sand"
-            :readonly="readonly"
+            :readonly="viewing"
             disabled
           />
         </template>
 
-        <KitDivider class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingField
           :model-value="booking.data.bookingReference"
           label="Номер бронирования"
           icon="mdi:barcode-scan"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('bookingReference', $event)"
         />
         <BookingField
-          v-if="!readonly"
+          v-if="!viewing"
           :model-value="booking.data.sourceUrl"
           label="Ссылка на бронирование"
           icon="mdi:link-variant"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           placeholder="https://..."
           @update:model-value="updateDataField('sourceUrl', $event)"
@@ -681,21 +632,21 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
           label="Ссылка на бронирование"
         />
         <BookingTextareaField
-          v-if="!readonly || booking.data.notes"
+          v-if="!viewing || booking.data.notes"
           :model-value="booking.data.notes"
           label="Заметки"
           icon="mdi:note-text-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('notes', $event)"
         />
 
-        <KitDivider v-if="!readonly || photosList.length > 0" class="span-2" />
+        <KitDivider v-if="!viewing || photosList.length > 0" class="span-2" />
 
         <BookingPhotos
-          v-if="!readonly || photosList.length > 0"
+          v-if="!viewing || photosList.length > 0"
           :photos="photosList"
-          :readonly="readonly"
+          :readonly="viewing"
           :trip-id="tripId"
           title="Билеты и документы"
           icon="mdi:ticket-outline"
@@ -722,177 +673,8 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
   text-transform: uppercase;
 }
 
-.card-content {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 0;
-}
-
-.time-info {
-  text-align: left;
-  .time {
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.1;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-  .city {
-    font-size: 1rem;
-    font-weight: 500;
-  }
-  .date {
-    font-size: 0.8rem;
-    color: var(--fg-secondary-color);
-  }
-  &.arrival {
-    text-align: right;
-  }
-}
-
-.route-visualizer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 150px;
-}
-
-.total-duration {
-  font-size: 0.8rem;
-  color: var(--fg-tertiary-color);
-  background-color: var(--bg-tertiary-color);
-  padding: 2px 8px;
-  margin-bottom: 4px;
-  border-radius: var(--r-full);
-}
-
-.route-line {
-  width: 100%;
-  height: 2px;
-  background-color: var(--fg-tertiary-color);
-  display: flex;
-  align-items: center;
-  position: relative;
-  margin: 8px 0;
-
-  > :first-child :deep(.journey-part) {
-    border-top-left-radius: var(--r-full);
-    border-bottom-left-radius: var(--r-full);
-  }
-  > :nth-last-child(2) :deep(.journey-part) {
-    border-top-right-radius: var(--r-full);
-    border-bottom-right-radius: var(--r-full);
-  }
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: -1px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--bg-secondary-color);
-    border: 1px solid var(--fg-tertiary-color);
-    z-index: 2;
-  }
-  &::after {
-    content: '';
-    position: absolute;
-    right: -1px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--bg-secondary-color);
-    border: 1px solid var(--fg-tertiary-color);
-    z-index: 2;
-  }
-
-  :deep(.tooltip-name) {
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-}
-
-.journey-part {
-  width: 100%;
-  height: 100%;
-  transition: filter 0.2s ease;
-  cursor: pointer;
-
-  &.part-flight {
-    background-color: var(--fg-accent-color);
-  }
-
-  &.part-layover {
-    background-image: linear-gradient(
-      45deg,
-      var(--bg-tertiary-color) 25%,
-      transparent 25%,
-      transparent 50%,
-      var(--bg-tertiary-color) 50%,
-      var(--bg-tertiary-color) 75%,
-      transparent 75%,
-      transparent 100%
-    );
-    background-size: 8px 8px;
-  }
-}
-
-.journey-part-tooltip {
-  display: block;
-  height: 20px;
-  flex-shrink: 0;
-
-  :deep(.kit-tooltip-trigger) {
-    display: block;
-    height: 100%;
-  }
-
-  :deep(.journey-part) {
-    height: 2px;
-    margin-block: 9px;
-  }
-}
-
-.route-icon {
-  position: absolute;
-  left: 50%;
-  z-index: 3;
-  padding: 0 4px;
-  color: var(--fg-tertiary-color);
-  background-color: var(--bg-secondary-color);
-  font-size: 1.2rem;
-  line-height: 1;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.airports {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--fg-accent-color);
-
-  > span:first-child {
-    text-align: left;
-  }
-  > span:last-child {
-    text-align: right;
-  }
-}
-
 .airline-logos-center {
+  flex-wrap: wrap;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1062,51 +844,46 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
 .layover-details {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background-color: var(--bg-tertiary-color);
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--r-s);
-  font-size: 0.9rem;
-  margin-top: 1rem;
-  span {
-    margin-left: auto;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-block: 0.4rem;
+  font-size: 0.825rem;
+  color: var(--fg-secondary-color);
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--border-primary-color);
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  strong {
+    color: var(--fg-primary-color);
     font-weight: 600;
+    white-space: nowrap;
   }
 }
+.layover-details + .segment-header {
+  margin-top: 0;
+}
 
-@include media-down(sm) {
-  .card-content {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    text-align: center;
-  }
-  .time-info {
-    text-align: center;
-    order: 1;
-
-    &.arrival {
-      text-align: center;
-      order: 3;
+@container (max-width: 530px) {
+  .layover-details {
+    &::before,
+    &::after {
+      display: none;
+    }
+    justify-content: flex-start;
+    span {
+      flex: 1;
     }
   }
-  .route-visualizer {
-    order: 2;
-    background-color: var(--bg-primary-color);
-    border: 1px solid var(--border-secondary-color);
-    box-shadow: var(--s-l);
-    margin: 8px 0;
-    padding: 16px 16px 8px 8px;
-    border-radius: var(--r-l);
-
-    .route-icon {
-      background-color: var(--bg-primary-color);
-    }
+  .segment-header,
+  .segment-header-content,
+  .layover-details {
+    flex-wrap: wrap;
   }
-
-  .span-2 {
-    grid-column: span 1 / span 1;
-  }
-
   .layover-details,
   .segment-header {
     grid-column: 1 / -1;

@@ -14,6 +14,7 @@ import { TripMediaPlacement } from '~/shared/types/models/trip'
 
 interface Props {
   photos?: string[]
+  coverOnly?: boolean
   readonly: boolean
   tripId?: string
   title?: string
@@ -178,7 +179,7 @@ function handleAddLink() {
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <div class="photos-header">
+    <div v-if="!coverOnly" class="photos-header">
       <div class="photos-title">
         <Icon :icon="icon" class="title-icon" />
         <span class="title-text">{{ title }}</span>
@@ -222,9 +223,25 @@ function handleAddLink() {
       @change="onFileInputChange"
     >
 
+    <button
+      v-if="coverOnly && photosList.length"
+      type="button"
+      class="gallery-cover"
+      :aria-label="`Открыть галерею: ${title}, ${photosList.length} фото`"
+      @click="openViewer(0)"
+    >
+      <KitImage
+        :src="photosList[0]"
+        :variants="deriveImageVariants(photosList[0])"
+        alt=""
+        object-fit="cover"
+        class="cover-image"
+      />
+      <span><Icon icon="mdi:camera-outline" />{{ photosList.length }}</span>
+    </button>
     <!-- Empty state for edit mode -->
     <div
-      v-if="photosList.length === 0 && !readonly"
+      v-else-if="photosList.length === 0 && !readonly"
       class="photos-dropzone"
       @click="triggerFileInput"
     >
@@ -359,6 +376,35 @@ function handleAddLink() {
   &.is-drag-over {
     outline: 2px dashed var(--fg-accent-color);
     outline-offset: 2px;
+  }
+}
+
+.gallery-cover {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: zoom-in;
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+  .cover-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  span {
+    position: absolute;
+    bottom: 0.2rem;
+    right: 0.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.7rem;
+    border-radius: var(--r-full);
+    background: var(--bg-primary-color);
+    color: var(--fg-primary-color);
   }
 }
 

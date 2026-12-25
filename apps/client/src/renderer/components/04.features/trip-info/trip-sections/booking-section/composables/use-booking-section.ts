@@ -177,11 +177,13 @@ export function useBookingSection(props: UseBookingSectionProps, emit: (event: '
       type,
       icon: config.icon,
       title: config.defaultTitle,
-      data: initialData,
+      data: type === 'flight' ? { segments: [{}] } : initialData,
     } as Booking
 
     bookings.value.unshift(newBooking)
     activeTab.value = type
+
+    return newBooking.id
   }
 
   function addCompletedBooking(booking: Omit<Booking, 'id'>) {

@@ -56,6 +56,7 @@ const timelineRef = ref<HTMLElement | null>(null)
 const pendingEntryId = ref<string | null>(null)
 const isTabTransitioning = ref(false)
 const isAiCreatorViewOpen = ref(false)
+const newBookingId = ref<string>()
 const isAddDialogOpen = ref(false)
 const cardComponents = {
   flight: FlightCard,
@@ -99,7 +100,7 @@ function onAiSave(booking: Omit<Booking, 'id'>) {
   isAiCreatorViewOpen.value = false
 }
 function handleAddBooking(type: BookingType) {
-  addBooking(type)
+  newBookingId.value = addBooking(type)
   isAddDialogOpen.value = false
 }
 function getCardComponent(type: Booking['type']) {
@@ -201,11 +202,7 @@ onMounted(() => {
                     <span class="timeline-marker" aria-hidden="true">
                       <Icon :icon="entry.icon" />
                     </span>
-                    <div class="timeline-details">
-                      <span class="timeline-type">{{ entry.label }}</span>
-                      <time v-if="entry.time" :datetime="`${entry.date}T${entry.time}`">{{ entry.time }}</time>
-                      <span v-else-if="entry.booking.type === 'hotel' && entry.date">Заезд</span>
-                      <span v-else-if="entry.date">Время не указано</span>
+                    <div v-if="entry.sublabel || timelineConflictMap[entry.id]?.length" class="timeline-details">
                       <span v-if="entry.sublabel" class="timeline-sublabel">{{ entry.sublabel }}</span>
                       <div
                         v-if="timelineConflictMap[entry.id]?.length"
@@ -267,8 +264,10 @@ onMounted(() => {
                 <component
                   :is="getCardComponent(booking.type)"
                   :booking="booking"
+                  :start-editing="booking.id === newBookingId"
                   :readonly="readonly"
                   :highlight-status="bookingHighlightMap[booking.id]"
+                  @vue:mounted="booking.id === newBookingId && (newBookingId = undefined)"
                   @delete="deleteBooking(booking.id)"
                   @update:booking="updateBooking"
                 />
@@ -345,12 +344,10 @@ onMounted(() => {
 }
 
 .bookings-timeline {
-  --timeline-marker-size: 2.5rem;
-  --timeline-gap: 1rem;
-  --timeline-spacing: 1.25rem;
-  --date-padding: 0.9rem;
-  --calendar-size: 2.15rem;
-  --timeline-axis: calc(4px + var(--date-padding) + var(--calendar-size) / 2);
+  --timeline-marker-size: 2.15rem;
+  --timeline-gap: 0.75rem;
+  --timeline-spacing: 0.8rem;
+  --timeline-axis: calc(var(--timeline-marker-size) / 2);
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
@@ -364,35 +361,21 @@ onMounted(() => {
 }
 
 .timeline-day {
-  position: relative;
-
-  & + & {
-    padding-top: 1.75rem;
-    border-top: 2px dashed var(--border-secondary-color);
-  }
+  min-width: 0;
 }
-
 .timeline-date {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  margin-bottom: var(--timeline-spacing);
-  padding: 0.65rem var(--date-padding);
-  background: var(--bg-secondary-color);
-  border: 1px solid var(--border-primary-color);
-  border-left: 4px solid var(--fg-accent-color);
-  border-radius: var(--r-m);
-  box-shadow: var(--s-xs);
+  gap: var(--timeline-gap);
+  margin-bottom: 0.65rem;
 }
 
 .timeline-date-marker {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--calendar-size);
-  height: var(--calendar-size);
+  width: var(--timeline-marker-size);
+  height: var(--timeline-marker-size);
   flex-shrink: 0;
   border-radius: var(--r-s);
   background: rgba(var(--fg-accent-color-rgb), 0.12);
@@ -479,6 +462,14 @@ onMounted(() => {
     --timeline-tone: #ec4899;
   }
 
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible :deep(.booking-card) {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: 2px;
+  }
+
   scroll-margin-top: calc(var(--header-height, 60px) + var(--safe-area-inset-top, 0px) + 20px);
 
   &.is-active .timeline-marker {
@@ -494,79 +485,46 @@ onMounted(() => {
   }
 }
 
+.timeline-item {
+  display: grid;
+  grid-template-columns: var(--timeline-marker-size) minmax(0, 1fr);
+  column-gap: var(--timeline-gap);
+  position: relative;
+
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: var(--timeline-marker-size);
+    bottom: calc(-1 * var(--timeline-spacing));
+    left: var(--timeline-axis);
+    border-left: 2px dotted var(--border-primary-color);
+  }
+}
+.timeline-meta {
+  display: contents;
+}
+.timeline-marker {
+  grid-area: 1 / 1 / 3;
+  z-index: 1;
+  background: color-mix(in srgb, var(--timeline-tone) 10%, var(--bg-primary-color));
+}
 .timeline-content {
+  --journey-date-display: none;
+  --journey-time-size: 1.2rem;
+  --journey-time-width: auto;
   min-width: 0;
-
-  :deep(.booking-card) {
-    border-radius: var(--r-l);
-    transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
-  }
-
-  :deep(.card-header) {
-    padding: 0.65rem 1rem;
-    gap: 0.5rem;
-    background-color: transparent;
-  }
-
+  grid-column: 2;
   :deep(.title-icon) {
     display: none;
   }
-
-  :deep(.card-title) {
-    min-height: 0;
-    line-height: 1.5;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    font-size: 1.05rem;
-  }
-
-  :deep(.title-container) {
-    flex-wrap: wrap;
-    row-gap: 0.5rem;
-  }
-
-  :deep(.card-title),
-  :deep(.group-name) {
-    flex-basis: 60%;
-  }
-
-  :deep(.card-body) {
-    padding: 1rem;
-  }
-}
-
-.timeline-meta {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--timeline-marker-size) minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--timeline-gap);
-  padding-left: calc(var(--timeline-axis) - var(--timeline-marker-size) / 2);
-  margin-bottom: var(--timeline-spacing);
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    left: calc(var(--timeline-axis) - 1px);
-    width: 2px;
-    background: var(--border-secondary-color);
-  }
-
-  &::before {
-    top: calc(-1 * var(--timeline-spacing));
-    bottom: calc(50% + var(--timeline-marker-size) / 2);
-  }
-
-  &::after {
-    bottom: calc(-1 * var(--timeline-spacing));
-    top: calc(50% + var(--timeline-marker-size) / 2);
+  :deep(.details-content) {
+    border-top-style: solid;
   }
 }
 
 .timeline-details {
+  grid-column: 2;
+  padding: 0.2rem 0 0.35rem;
   min-width: 0;
   overflow-wrap: anywhere;
   display: flex;
@@ -575,17 +533,6 @@ onMounted(() => {
   gap: 0.25rem 0.75rem;
   color: var(--fg-tertiary-color);
   font-size: 0.75rem;
-
-  time {
-    color: var(--fg-secondary-color);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.timeline-type {
-  color: var(--timeline-tone);
-  font-weight: 600;
 }
 
 .timeline-sublabel {
@@ -636,13 +583,6 @@ onMounted(() => {
     --timeline-marker-size: 1.75rem;
     --timeline-gap: 0.65rem;
     --timeline-spacing: 0.85rem;
-    --date-padding: 0.75rem;
-    --calendar-size: 1.85rem;
-  }
-
-  .timeline-date {
-    padding: 0.55rem var(--date-padding);
-    gap: 0.65rem;
   }
 
   .timeline-date-marker {
@@ -658,17 +598,27 @@ onMounted(() => {
     font-size: 0.95rem;
     box-shadow: 0 0 0 3px var(--bg-primary-color);
   }
+}
 
-  .timeline-content {
-    :deep(.card-header) {
-      padding: 0.6rem 0.65rem;
+@media (max-width: 480px) {
+  .timeline-item {
+    display: block;
+    &::before {
+      display: none;
     }
-    :deep(.card-body) {
-      padding: 0.75rem 0.65rem;
-    }
-    :deep(.card-title) {
-      font-size: 0.95rem;
-    }
+  }
+  .timeline-content :deep(.title-icon) {
+    display: block;
+  }
+  .timeline-meta:not(:has(.timeline-details)),
+  .timeline-meta .timeline-marker {
+    display: none;
+  }
+  .timeline-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--timeline-gap);
+    margin-bottom: 0.3rem;
   }
 }
 
@@ -692,7 +642,17 @@ onMounted(() => {
 }
 
 @include media-down(sm) {
+  .tabs-container :deep(.kit-view-switcher .kit-view-switcher-button) {
+    flex: 1 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .actions-panel {
+    gap: 0.4rem;
+    button {
+      padding-inline: 0.55rem;
+    }
     button:first-of-type {
       flex-grow: 1;
     }

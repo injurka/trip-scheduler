@@ -20,6 +20,7 @@ interface Props {
   readonly: boolean
   highlightStatus?: HighlightStatus
   showDragHandle?: boolean
+  startEditing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -107,7 +108,7 @@ function getEventTime(iso?: string): string | null {
 
   const timePart = iso.split('T')[1]
 
-  if (!timePart || timePart.startsWith('00:00:00') || timePart.startsWith('00:00'))
+  if (!timePart)
     return null
 
   return timePart.substring(0, 5)
@@ -116,12 +117,15 @@ function getEventTime(iso?: string): string | null {
 
 <template>
   <BookingCardWrapper
+    :status="booking.reservationStatus"
     :title="booking.title"
-    :icon="booking.icon || 'mdi:ticket-confirmation-outline'"
+    :icon="booking.icon && booking.icon !== 'mdi:ticket' ? booking.icon : 'mdi:ticket-confirmation-outline'"
     icon-tone="attraction"
     :readonly="readonly"
     :highlight-status="highlightStatus"
+    :start-editing="startEditing"
     :show-drag-handle="showDragHandle"
+    @update:status="emit('update:booking', { ...booking, reservationStatus: $event })"
     @delete="emit('delete')"
     @update:title="updateTitle"
   >
@@ -131,150 +135,149 @@ function getEventTime(iso?: string): string | null {
         <span>{{ photosList.length }}</span>
       </div>
     </template>
-    <!-- READONLY MODE -->
-    <div v-if="readonly" class="attraction-view">
-      <!-- Attraction Address & Actions -->
-      <div v-if="booking.data.address || booking.data.location" class="attraction-hero-row">
-        <div class="attraction-main-info">
-          <div v-if="booking.data.address" class="attraction-address-line">
-            <Icon icon="mdi:map-marker-outline" class="address-icon" />
-            <span class="address-text">{{ booking.data.address }}</span>
+    <template #default="{ viewing }">
+      <!-- READONLY MODE -->
+      <div v-if="viewing" class="attraction-view">
+        <strong v-if="booking.data.attractionName && booking.data.attractionName !== booking.title">{{ booking.data.attractionName }}</strong>
+        <div v-if="booking.data.address || booking.data.location" class="attraction-hero-row">
+          <div class="attraction-main-info">
+            <div v-if="booking.data.address" class="attraction-address-line">
+              <Icon icon="mdi:map-marker-outline" class="address-icon" />
+              <span class="address-text">{{ booking.data.address }}</span>
+            </div>
+          </div>
+
+          <div v-if="booking.data.location" class="attraction-actions-group">
+            <KitBtn
+              variant="subtle"
+              size="xs"
+              icon="mdi:map-search-outline"
+              class="attraction-map-btn"
+              title="Посмотреть на карте"
+              @click.stop="isLocationViewerOpen = true"
+            >
+              На карте
+            </KitBtn>
           </div>
         </div>
 
-        <div v-if="booking.data.location" class="attraction-actions-group">
-          <KitBtn
-            variant="subtle"
-            size="xs"
-            icon="mdi:map-search-outline"
-            class="attraction-map-btn"
-            title="Посмотреть на карте"
-            @click.stop="isLocationViewerOpen = true"
-          >
-            На карте
-          </KitBtn>
+        <!-- Event Date & Time Banner -->
+        <div v-if="booking.data.dateTime" class="event-banner">
+          <div class="event-point">
+            <div class="event-date-row">
+              <span class="event-date-val">{{ formatEventDate(booking.data.dateTime) }}</span>
+              <span v-if="getEventWeekday(booking.data.dateTime)" class="event-weekday-pill">
+                {{ getEventWeekday(booking.data.dateTime) }}
+              </span>
+              <span v-if="getEventTime(booking.data.dateTime)" class="event-time-pill">
+                <Icon icon="mdi:clock-outline" />
+                {{ getEventTime(booking.data.dateTime) }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Info Pills -->
+        <div v-if="hasQuickInfo" class="info-pills-row">
+          <div v-if="booking.data.ticketType" class="info-pill">
+            <div class="pill-body">
+              <span class="pill-label">Билет</span>
+              <span class="pill-val">{{ booking.data.ticketType }}</span>
+            </div>
+          </div>
+
+          <div v-if="booking.data.guests" class="info-pill">
+            <div class="pill-body">
+              <span class="pill-label">Гости</span>
+              <span class="pill-val">{{ booking.data.guests }}</span>
+            </div>
+          </div>
+
+          <div v-if="booking.data.bookingReference" class="info-pill info-pill--ref">
+            <div class="pill-body">
+              <span class="pill-label">Бронь</span>
+              <span class="pill-val font-mono">{{ booking.data.bookingReference }}</span>
+            </div>
+            <KitTooltip text="Скопировать номер бронирования">
+              <button
+                type="button"
+                aria-label="Скопировать номер бронирования"
+                class="pill-copy-btn"
+                @click.stop="copyReferenceNumber"
+              >
+                <Icon :icon="isCopied ? 'mdi:check' : 'mdi:content-copy'" />
+              </button>
+            </KitTooltip>
+          </div>
         </div>
       </div>
 
-      <!-- Event Date & Time Banner -->
-      <div v-if="booking.data.dateTime" class="event-banner">
-        <div class="event-point">
-          <div class="event-tag">
-            <Icon icon="mdi:calendar-clock" class="tag-icon" />
-            <span>Дата и время</span>
-          </div>
-          <div class="event-date-row">
-            <span class="event-date-val">{{ formatEventDate(booking.data.dateTime) }}</span>
-            <span v-if="getEventWeekday(booking.data.dateTime)" class="event-weekday-pill">
-              {{ getEventWeekday(booking.data.dateTime) }}
-            </span>
-            <span v-if="getEventTime(booking.data.dateTime)" class="event-time-pill">
-              <Icon icon="mdi:clock-outline" />
-              {{ getEventTime(booking.data.dateTime) }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Info Pills -->
-      <div v-if="hasQuickInfo" class="info-pills-row">
-        <div v-if="booking.data.ticketType" class="info-pill">
-          <Icon icon="mdi:ticket-outline" class="pill-icon" />
-          <div class="pill-body">
-            <span class="pill-label">Билет</span>
-            <span class="pill-val">{{ booking.data.ticketType }}</span>
-          </div>
-        </div>
-
-        <div v-if="booking.data.guests" class="info-pill">
-          <Icon icon="mdi:account-group-outline" class="pill-icon" />
-          <div class="pill-body">
-            <span class="pill-label">Гости</span>
-            <span class="pill-val">{{ booking.data.guests }}</span>
-          </div>
-        </div>
-
-        <div v-if="booking.data.bookingReference" class="info-pill info-pill--ref">
-          <Icon icon="mdi:barcode-scan" class="pill-icon" />
-          <div class="pill-body">
-            <span class="pill-label">Бронь</span>
-            <span class="pill-val font-mono">{{ booking.data.bookingReference }}</span>
-          </div>
-          <KitTooltip text="Скопировать номер бронирования">
-            <button class="pill-copy-btn" @click.stop="copyReferenceNumber">
-              <Icon :icon="isCopied ? 'mdi:check' : 'mdi:content-copy'" />
-            </button>
-          </KitTooltip>
-        </div>
-      </div>
-    </div>
-
-    <!-- EDIT MODE -->
-    <div v-else class="card-content">
-      <BookingField
-        :model-value="booking.data.attractionName"
-        label="Название места/события"
-        icon="mdi:text-box-outline"
-        :readonly="readonly"
-        class="span-2"
-        @update:model-value="updateDataField('attractionName', $event)"
-      />
-      <div class="address-field-wrapper span-2">
+      <!-- EDIT MODE -->
+      <div v-else class="card-content">
         <BookingField
-          :model-value="booking.data.address"
-          label="Адрес (текстом)"
-          icon="mdi:map-marker-radius-outline"
-          :readonly="readonly"
-          @update:model-value="updateDataField('address', $event)"
+          :model-value="booking.data.attractionName"
+          label="Название места/события"
+          icon="mdi:text-box-outline"
+          :readonly="viewing"
+          class="span-2"
+          @update:model-value="updateDataField('attractionName', $event)"
         />
-        <KitBtn icon="mdi:map-marker-outline" title="Указать на карте" @click="isLocationPickerOpen = true" />
+        <div class="address-field-wrapper span-2">
+          <BookingField
+            :model-value="booking.data.address"
+            label="Адрес (текстом)"
+            icon="mdi:map-marker-radius-outline"
+            :readonly="viewing"
+            @update:model-value="updateDataField('address', $event)"
+          />
+          <KitBtn icon="mdi:map-marker-outline" title="Указать на карте" @click="isLocationPickerOpen = true" />
+        </div>
+        <BookingDateTimeField
+          :model-value="booking.data.dateTime"
+          label="Дата и время"
+          icon="mdi:calendar-clock"
+          :readonly="viewing"
+          type="datetime"
+          @update:model-value="updateDataField('dateTime', $event)"
+        />
       </div>
-      <BookingDateTimeField
-        :model-value="booking.data.dateTime"
-        label="Дата и время"
-        icon="mdi:calendar-clock"
-        :readonly="readonly"
-        type="datetime"
-        @update:model-value="updateDataField('dateTime', $event)"
-      />
-    </div>
-
-    <template #details>
+    </template>
+    <template #details="{ viewing }">
       <div class="details-grid">
         <BookingField
-          v-if="!readonly || booking.data.ticketType"
+          v-if="!viewing"
           :model-value="booking.data.ticketType"
           label="Тип билета"
           icon="mdi:ticket-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('ticketType', $event)"
         />
         <BookingField
-          v-if="!readonly || booking.data.guests"
+          v-if="!viewing"
           :model-value="booking.data.guests"
           label="Количество гостей"
           icon="mdi:account-group-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('guests', $event)"
         />
 
-        <KitDivider v-if="!readonly || (booking.data.bookingReference || booking.data.sourceUrl)" class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingField
-          v-if="!readonly || booking.data.bookingReference"
+          v-if="!viewing"
           :model-value="booking.data.bookingReference"
           label="Номер бронирования/билета"
           icon="mdi:barcode-scan"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('bookingReference', $event)"
         />
         <BookingField
-          v-if="!readonly"
+          v-if="!viewing"
           :model-value="booking.data.sourceUrl"
           label="Ссылка на источник"
           icon="mdi:link-variant"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           placeholder="https://..."
           @update:model-value="updateDataField('sourceUrl', $event)"
@@ -285,24 +288,24 @@ function getEventTime(iso?: string): string | null {
           label="Ссылка на источник"
         />
 
-        <KitDivider v-if="!readonly || booking.data.notes" class="span-2" />
+        <KitDivider v-if="!viewing" class="span-2" />
 
         <BookingTextareaField
-          v-if="!readonly || booking.data.notes"
+          v-if="!viewing || booking.data.notes"
           :model-value="booking.data.notes"
           label="Заметки"
           icon="mdi:note-text-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('notes', $event)"
         />
 
-        <KitDivider v-if="!readonly || photosList.length > 0" class="span-2" />
+        <KitDivider v-if="!viewing || photosList.length > 0" class="span-2" />
 
         <BookingPhotos
-          v-if="!readonly || photosList.length > 0"
+          v-if="!viewing || photosList.length > 0"
           :photos="photosList"
-          :readonly="readonly"
+          :readonly="viewing"
           :trip-id="tripId"
           title="Билеты и фотографии"
           icon="mdi:ticket-outline"
@@ -386,10 +389,8 @@ function getEventTime(iso?: string): string | null {
 .event-banner {
   display: flex;
   align-items: center;
-  background: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
-  padding: 10px 14px;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .event-point {
@@ -397,22 +398,6 @@ function getEventTime(iso?: string): string | null {
   flex-direction: column;
   gap: 4px;
   width: 100%;
-}
-
-.event-tag {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.725rem;
-  font-weight: 600;
-  color: var(--fg-tertiary-color);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-
-  .tag-icon {
-    font-size: 0.85rem;
-    color: var(--fg-accent-color);
-  }
 }
 
 .event-date-row {
@@ -458,54 +443,28 @@ function getEventTime(iso?: string): string | null {
 .info-pill {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background-color: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s);
-  font-size: 0.825rem;
-
-  .pill-icon {
-    font-size: 1rem;
-    color: var(--fg-accent-color);
-    flex-shrink: 0;
-  }
-
+  font-size: 0.85rem;
+  max-width: 100%;
   .pill-body {
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    flex-wrap: wrap;
     min-width: 0;
+    gap: 0.3rem;
   }
-
   .pill-label {
-    font-size: 0.675rem;
-    font-weight: 600;
-    color: var(--fg-tertiary-color);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
+    color: var(--fg-secondary-color);
   }
-
   .pill-val {
-    font-size: 0.825rem;
-    font-weight: 500;
-    color: var(--fg-primary-color);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &.font-mono {
-      font-family: monospace;
-      font-weight: 600;
-    }
+    font-weight: 600;
   }
-
-  &--ref {
-    padding-right: 6px;
+  .font-mono {
+    font-family: monospace;
   }
 }
 
 .pill-copy-btn {
+  height: 44px;
+  width: 44px;
   background: transparent;
   border: none;
   color: var(--fg-tertiary-color);

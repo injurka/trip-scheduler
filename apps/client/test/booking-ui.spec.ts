@@ -64,6 +64,51 @@ afterEach(() => {
 })
 
 describe('booking section with real UI components', () => {
+  it('keeps viewing separate from editing and publishes an explicit reservation status', async () => {
+    const wrapper = renderBookings([train('edit', now)], false)
+    const card = wrapper.get('.booking-card')
+    await card.get('.details-btn').trigger('click')
+    expect(card.find('input').exists()).toBe(false)
+    expect(card.text()).not.toContain('Платформа')
+    await card.get('[aria-label="Редактировать бронирование"]').trigger('click')
+    expect(card.find('input').exists()).toBe(true)
+    await card.get('.edit-actions button:nth-of-type(2)').trigger('click')
+    await nextTick()
+    expect(card.get('.reservation').text()).toBe('Требует действия')
+    expect(wrapper.findComponent({ name: 'TrainCard' }).props('booking').reservationStatus).toBe('action')
+    await vi.advanceTimersByTimeAsync(750)
+    expect(wrapper.emitted('updateSection')?.at(-1)?.[0]).toMatchObject({
+      content: { bookings: [{ id: 'edit', reservationStatus: 'action' }] },
+    })
+    await wrapper.setProps({ readonly: true })
+    expect(card.find('.edit-actions').exists()).toBe(false)
+    expect(card.find('input').exists()).toBe(false)
+    expect(card.find('[aria-label="Редактировать бронирование"]').exists()).toBe(false)
+  })
+
+  it('shows a date-only bus ride once without inventing a pickup time or rental fields', async () => {
+    const wrapper = renderBookings([{
+      type: 'car',
+      id: 'bus',
+      title: 'KL Sentral → KLIA',
+      icon: 'mdi:bus',
+      data: {
+        kind: 'bus',
+        pickupLocation: 'KL Sentral',
+        dropoffLocation: 'KLIA',
+        pickupDateTime: '2027-01-23',
+        company: 'SkyBus',
+      },
+    }])
+    const card = wrapper.get('.booking-card')
+    await card.get('.details-btn').trigger('click')
+    expect(card.text().match(/KL Sentral/g)).toHaveLength(1)
+    expect(card.text()).toContain('SkyBus')
+    expect(card.text()).toContain('Время уточняется')
+    expect(card.text()).not.toMatch(/03:00|00:00|Класс авто|возврата/)
+    expect(card.find('.reservation').exists()).toBe(false)
+  })
+
   it('shows the booking timeline skeleton during the initial trip request', () => {
     const wrapper = mount(TripInfoSkeleton, { props: { sectionQuery: 'bookings', readonly: true } })
     wrappers.push(wrapper)
@@ -79,6 +124,32 @@ describe('booking section with real UI components', () => {
     expect(wrapper.find('[data-entry-id="active"] .status-badge').text()).toContain('Сейчас')
     expect(wrapper.find('[data-entry-id="next"] .status-badge').text()).toContain('Далее')
     expect(wrapper.find('[data-entry-id="expired"] .status-badge').exists()).toBe(false)
+  })
+
+  it('keeps the transport icon and flight segments on a common track in both type tabs', async () => {
+    const wrapper = renderBookings([train('rail', now), {
+      id: 'flight',
+      type: 'flight',
+      title: 'Москва → Сингапур',
+      icon: 'mdi:airplane',
+      data: {
+        segments: [
+          { departureDateTime: '2026-11-08T01:00:00Z', arrivalDateTime: '2026-11-08T04:00:00Z' },
+          { departureDateTime: '2026-11-08T05:00:00Z', arrivalDateTime: '2026-11-08T07:00:00Z' },
+        ],
+      },
+    }])
+
+    for (const label of ['Авиаперелеты', 'Поезда']) {
+      await wrapper.get(`.kit-view-switcher button[aria-label="${label}"]`).trigger('click')
+      await vi.advanceTimersByTimeAsync(1000)
+      await flushPromises()
+      const line = wrapper.get('.booking-group-item .route-line')
+      expect(line.find('.route-icon').exists()).toBe(true)
+      const track = line.get('.route-track')
+      const parts = track.findAll('.route-part')
+      expect(parts.map(part => part.classes().includes('is-layover'))).toEqual(label === 'Поезда' ? [] : [false, true, false])
+    }
   })
 
   it('allows switching from a type tab to the correct timeline item and focuses it', async () => {
@@ -235,9 +306,12 @@ describe('trip visibility and ongoing badge', () => {
   })
 })
 
-it('preserves the booking time when selecting another calendar day', async () => {
+it.each([
+  ['2026-12-19T13:45:00', '2026-12-23T13:45:00'],
+  ['2026-12-19', '2026-12-23'],
+])('preserves the time precision of %s when selecting another calendar day', async (modelValue, expected) => {
   const wrapper = mount(BookingDateTimeField, {
-    props: { label: 'Выезд', type: 'datetime', readonly: false, modelValue: '2026-12-19T13:45:00' },
+    props: { label: 'Выезд', type: 'datetime', readonly: false, modelValue },
     attachTo: document.body,
   })
 
@@ -248,7 +322,7 @@ it('preserves the booking time when selecting another calendar day', async () =>
     expect(day).toBeTruthy()
     day!.click()
     await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-12-23T13:45:00'])
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([expected])
   }
   finally {
     wrapper.unmount()

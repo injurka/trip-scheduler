@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import type { HighlightStatus } from '../../composables/use-booking-section'
+import type { BookingBase } from '../../models/types'
 import { Icon } from '@iconify/vue'
 import { useId } from 'vue'
+import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitEditable } from '~/components/01.kit/kit-editable'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { vRipple } from '~/shared/directives/ripple'
 
 type BookingIconTone = 'flight' | 'train' | 'hotel' | 'car' | 'attraction' | 'other'
 interface Props {
+  routePlaces?: [string | undefined, string | undefined]
+  service?: string
   icon: string
   iconTone?: BookingIconTone
   readonly: boolean
   titleReadonly?: boolean
   highlightStatus?: HighlightStatus
   showDragHandle?: boolean
+  startEditing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -24,12 +29,40 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<{ (e: 'delete'): void }>()
 const title = defineModel<string>('title', { required: true })
+const status = defineModel<BookingBase['reservationStatus']>('status')
 
 const confirm = useConfirm()
 const detailsId = useId()
 
-const isDetailsVisible = ref(false)
+const statuses = {
+  planned: 'В планах',
+  action: 'Требует действия',
+  confirmed: 'Забронировано',
+} as const
+const editing = ref(!props.readonly && props.startEditing === true)
+const isDetailsVisible = ref(editing.value)
 
+const displayTitle = computed(() => {
+  const [from, to] = props.routePlaces ?? []
+
+  if (!from || !to)
+    return title.value
+
+  const route = title.value.trim().replace(/ +[-–—] +/, ' → ')
+
+  if (route !== `${from} → ${to}`)
+    return title.value
+
+  return {
+    flight: 'Перелёт',
+    train: 'Поезд',
+    car: 'Поездка',
+    other: 'Маршрут',
+    hotel: '',
+    attraction: '',
+  }[props.iconTone]
+})
+const viewing = computed(() => props.readonly || !editing.value)
 const highlightClass = computed(() => {
   if (!props.highlightStatus)
     return ''
@@ -45,6 +78,18 @@ const statusBadge = computed(() => {
   }
 })
 
+watch(() => props.readonly, () => {
+  editing.value = false
+})
+
+function toggleEdit() {
+  editing.value = !editing.value
+  isDetailsVisible.value = true
+}
+function toggleDetails() {
+  editing.value = false
+  isDetailsVisible.value = !isDetailsVisible.value
+}
 async function handleDelete() {
   const isConfirmed = await confirm({
     title: 'Подтвердите удаление',
@@ -60,22 +105,29 @@ async function handleDelete() {
 </script>
 
 <template>
-  <div class="booking-card" :class="[highlightClass, `icon-tone-${iconTone}`]">
-    <header v-ripple class="card-header" @click="isDetailsVisible = !isDetailsVisible">
+  <div class="booking-card" :class="[{ viewing }, highlightClass, `icon-tone-${iconTone}`]">
+    <header v-ripple class="card-header" @click="toggleDetails">
       <div class="title-container">
         <KitTooltip v-if="!readonly && showDragHandle" text="Перетащить">
-          <button class="drag-handle">
+          <button
+            class="drag-handle"
+            type="button"
+            aria-label="Перетащить"
+            @click.stop
+          >
             <Icon icon="mdi:drag-vertical" />
           </button>
         </KitTooltip>
         <Icon :icon="icon" class="title-icon" :class="`is-${iconTone}`" />
 
         <span
-          v-if="readonly || titleReadonly"
+          v-if="viewing || titleReadonly"
           class="card-title"
+          :class="{ compact: routePlaces }"
           :title="title"
         >
-          {{ title }}
+          {{ displayTitle }}
+          <span v-if="service && service !== displayTitle" class="service"> · {{ service }}</span>
         </span>
         <KitEditable
           v-else
@@ -90,12 +142,24 @@ async function handleDelete() {
           <slot name="badge" />
         </div>
 
+        <span v-if="status && statuses[status]" class="reservation" :class="status">
+          {{ statuses[status] }}
+        </span>
         <div v-if="statusBadge" class="status-badge" :class="`status-badge--${highlightStatus}`">
           <Icon :icon="statusBadge.icon" />
           <span>{{ statusBadge.text }}</span>
         </div>
       </div>
       <div class="card-actions">
+        <button
+          v-if="!readonly"
+          type="button"
+          :aria-label="editing ? 'Завершить редактирование' : 'Редактировать бронирование'"
+          :aria-pressed="editing"
+          @click.stop="toggleEdit"
+        >
+          <Icon :icon="editing ? 'mdi:check' : 'mdi:pencil-outline'" />
+        </button>
         <KitTooltip v-if="$slots.details" text="Подробнее">
           <button
             class="details-btn"
@@ -103,20 +167,15 @@ async function handleDelete() {
             :aria-expanded="isDetailsVisible"
             :aria-controls="detailsId"
             :aria-label="isDetailsVisible ? 'Скрыть подробности' : 'Показать подробности'"
-            @click.stop="isDetailsVisible = !isDetailsVisible"
+            @click.stop="toggleDetails"
           >
             <Icon :icon="isDetailsVisible ? 'mdi:chevron-up' : 'mdi:chevron-down'" />
-          </button>
-        </KitTooltip>
-        <KitTooltip v-if="!readonly" text="Удалить">
-          <button class="delete-btn" @click.stop="handleDelete">
-            <Icon icon="mdi:trash-can-outline" />
           </button>
         </KitTooltip>
       </div>
     </header>
     <div class="card-body">
-      <slot />
+      <slot :viewing="viewing" />
 
       <div
         v-if="$slots.details"
@@ -128,7 +187,34 @@ async function handleDelete() {
       >
         <div class="details-collapse-inner">
           <div class="details-content">
-            <slot name="details" />
+            <div v-if="!viewing" class="edit-actions">
+              <span>Статус</span>
+              <KitBtn
+                v-for="(label, key) in statuses"
+                :key="key"
+                size="sm"
+                :variant="status === key ? 'solid' : 'outlined'"
+                :aria-pressed="status === key"
+                @click="status = status === key ? undefined : key"
+              >
+                {{ label }}
+              </KitBtn>
+            </div>
+            <slot name="details" :viewing="viewing" />
+            <div v-if="!viewing" class="edit-actions">
+              <KitBtn
+                variant="text"
+                size="sm"
+                class="delete-btn"
+                icon="mdi:trash-can-outline"
+                @click="handleDelete"
+              >
+                Удалить
+              </KitBtn>
+              <KitBtn size="sm" icon="mdi:check" @click="toggleEdit">
+                Готово
+              </KitBtn>
+            </div>
           </div>
         </div>
       </div>
@@ -141,6 +227,7 @@ async function handleDelete() {
   background-color: var(--bg-secondary-color);
   border-radius: var(--r-m);
   border: 1px solid var(--border-primary-color);
+  container-type: inline-size;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -196,21 +283,8 @@ async function handleDelete() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  background-color: var(--bg-tertiary-color);
-  border-bottom: 1px solid var(--border-secondary-color);
-  min-width: 0;
-
-  .highlight-active & {
-    background-color: rgba(var(--fg-success-color-rgb), 0.1);
-    border-bottom-color: rgba(var(--fg-success-color-rgb), 0.2);
-  }
-  .highlight-next & {
-    background-color: rgba(var(--fg-info-color-rgb), 0.1);
-  }
-  .highlight-closest & {
-    background-color: rgba(var(--fg-accent-color-rgb), 0.1);
-  }
+  padding: 0.45rem 0.7rem 0 1rem;
+  cursor: pointer;
 }
 
 .title-container {
@@ -234,7 +308,12 @@ async function handleDelete() {
   display: flex;
   align-items: center;
   margin-left: auto;
-  flex-shrink: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  &:empty {
+    display: none;
+  }
 }
 
 .status-badge {
@@ -266,22 +345,53 @@ async function handleDelete() {
 }
 
 .title-icon {
-  font-size: 1.25rem;
+  padding: 0.45rem;
+  box-sizing: content-box;
+  font-size: 1.15rem;
   flex-shrink: 0;
-  color: var(--booking-icon-color);
+  color: color-mix(in srgb, var(--booking-icon-color) 85%, var(--fg-primary-color));
+  background: color-mix(in srgb, var(--booking-icon-color) 13%, transparent);
+  border-radius: 50%;
 }
 
 .card-title {
   font-size: 1rem;
   font-weight: 600;
-  min-height: 40px;
-  line-height: 40px;
-  display: block;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 8rem;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  &.compact {
+    font-size: 0.825rem;
+    color: var(--fg-secondary-color);
+  }
+}
+
+.service {
+  color: var(--fg-primary-color);
+}
+
+.reservation {
+  font-size: 0.8rem;
+  color: var(--fg-secondary-color);
+  &.confirmed {
+    color: var(--fg-success-color);
+  }
+  &.action {
+    color: var(--fg-accent-color);
+    font-weight: 600;
+  }
+}
+
+.edit-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  .delete-btn {
+    color: var(--fg-error-color);
+    margin-right: auto;
+  }
 }
 
 .group-name {
@@ -301,8 +411,8 @@ async function handleDelete() {
   font-size: 1.1rem;
   transition: all 0.2s ease;
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -313,8 +423,68 @@ async function handleDelete() {
   }
 }
 
-.delete-btn svg {
-  color: var(--fg-error-color);
+@media (pointer: coarse) {
+  .card-actions button,
+  .drag-handle,
+  .edit-actions button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@container (max-width: 480px) {
+  .card-header {
+    padding: 0.35rem 0.4rem 0 0.65rem;
+  }
+  .title-container {
+    gap: 0.35rem;
+    margin-right: 0;
+  }
+  .card-title {
+    flex-basis: 5rem;
+  }
+  .card-header .group-name {
+    flex-basis: 100%;
+  }
+  .booking-card .card-body {
+    padding-inline: 0.7rem;
+  }
+  .details-content :deep(.details-grid),
+  .card-body :deep(.card-content) {
+    grid-template-columns: minmax(0, 1fr);
+    > * {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.card-body {
+  overflow-wrap: anywhere;
+  :deep(.details-grid > *),
+  :deep(.card-content > *) {
+    min-width: 0;
+  }
+}
+
+.viewing {
+  :deep(.details-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    > .span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+  :deep(.field-label) {
+    text-transform: none;
+    color: var(--fg-secondary-color);
+    font-size: 0.8rem;
+    letter-spacing: normal;
+    font-weight: 400;
+  }
+  :deep(.editor-wrapper.is-readonly) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
 }
 
 .drag-handle {
@@ -333,7 +503,7 @@ async function handleDelete() {
 }
 
 .card-body {
-  padding: 0.75rem 1rem;
+  padding: 0.35rem 1rem 0.85rem;
 }
 
 .details-collapse-wrapper {
@@ -351,7 +521,20 @@ async function handleDelete() {
   min-height: 0;
 }
 
+.viewing .details-content:not(:has(.details-grid > *)) {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  &::after {
+    content: 'Дополнительных сведений нет';
+    color: var(--fg-secondary-color);
+    font-size: 0.85rem;
+  }
+}
+
 .details-content {
+  margin-top: 0.75rem;
+  border-top: 1px dashed var(--border-primary-color);
   padding-top: 0.75rem;
   display: flex;
   flex-direction: column;

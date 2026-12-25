@@ -14,6 +14,7 @@ import BookingKindBadge from '../shared/booking-kind-badge.vue'
 import BookingKindField from '../shared/booking-kind-field.vue'
 import BookingLocationField from '../shared/booking-location-field.vue'
 import BookingLocationViewer from '../shared/booking-location-viewer.vue'
+import BookingRoute from '../shared/booking-route.vue'
 import BookingSourceLink from '../shared/booking-source-link.vue'
 import BookingTextareaField from '../shared/booking-textarea-field.vue'
 import BookingPhotos from './components/booking-photos.vue'
@@ -23,6 +24,7 @@ interface Props {
   readonly: boolean
   highlightStatus?: HighlightStatus
   showDragHandle?: boolean
+  startEditing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -55,7 +57,7 @@ const totalDurationMs = computed(() => {
   return endDate.getTime() - startDate.getTime()
 })
 const totalDurationFormatted = computed(() => {
-  return totalDurationMs.value === null ? 'Время уточняется' : formatDuration(totalDurationMs.value)
+  return totalDurationMs.value === null ? '' : formatDuration(totalDurationMs.value)
 })
 const kindMeta = computed(() => resolveBookingKind('car', props.booking.data.kind, props.booking.icon))
 const transportSummary = computed(() => {
@@ -107,22 +109,6 @@ function createDateWithTimezone(dateTime?: string, timeZone?: string): Date | nu
 
   return null
 }
-function formatDisplayDateTime(localDateTime?: string) {
-  if (!localDateTime)
-    return { time: '', date: '' }
-
-  try {
-    const time = localDateTime.substring(11, 16) || 'Уточняется'
-    const dateOnly = localDateTime.substring(0, 10)
-    const dateObj = new Date(`${dateOnly}T12:00:00Z`)
-    const dateStr = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' })
-
-    return { time, date: dateStr }
-  }
-  catch {
-    return { time: '??:??', date: 'Неверная дата' }
-  }
-}
 function formatDuration(ms: number) {
   if (ms < 0)
     return '---'
@@ -137,7 +123,7 @@ function formatDuration(ms: number) {
     return `${days}д ${remHours}ч`
   }
 
-  return `${hours}ч ${minutes}м`
+  return [hours && `${hours} ч`, minutes && `${minutes} мин`].filter(Boolean).join(' ') || '0 мин'
 }
 function updateKind(value?: string) {
   updateDataField('kind', value as CarKind)
@@ -146,12 +132,17 @@ function updateKind(value?: string) {
 
 <template>
   <BookingCardWrapper
+    :route-places="[booking.data.pickupLocation, booking.data.dropoffLocation]"
+    :service="transportSummary"
+    :status="booking.reservationStatus"
     :title="booking.title"
     :icon="booking.icon || 'mdi:car'"
     icon-tone="car"
     :readonly="readonly"
     :highlight-status="highlightStatus"
+    :start-editing="startEditing"
     :show-drag-handle="showDragHandle"
+    @update:status="emit('update:booking', { ...booking, reservationStatus: $event })"
     @delete="$emit('delete')"
     @update:title="updateTitle"
   >
@@ -162,91 +153,59 @@ function updateKind(value?: string) {
       </div>
       <BookingKindBadge v-if="kindMeta" :meta="kindMeta" />
     </template>
-
-    <div class="card-content">
-      <div class="time-info">
-        <div class="time">
-          {{ formatDisplayDateTime(booking.data.pickupDateTime).time || '—' }}
-        </div>
-        <div class="station">
-          {{ booking.data.pickupLocation || (isRental ? 'Место получения' : 'Место посадки') }}
-        </div>
-        <div class="date">
-          {{ formatDisplayDateTime(booking.data.pickupDateTime).date }}
-        </div>
-      </div>
-
-      <div class="route-visualizer">
-        <div class="total-duration">
-          {{ totalDurationFormatted !== '---' ? totalDurationFormatted : 'Время уточняется' }}
-        </div>
-        <div class="route-line">
-          <div class="route-icon">
-            <Icon :icon="kindMeta?.icon || 'mdi:car'" />
-          </div>
-        </div>
-        <div v-if="transportSummary" class="transport-summary">
-          {{ transportSummary }}
-        </div>
-      </div>
-
-      <div class="time-info arrival">
-        <div class="time">
-          {{ formatDisplayDateTime(booking.data.dropoffDateTime).time || '—' }}
-        </div>
-        <div class="station">
-          {{ booking.data.dropoffLocation || (isRental ? 'Место возврата' : 'Место высадки') }}
-        </div>
-        <div class="date">
-          {{ formatDisplayDateTime(booking.data.dropoffDateTime).date }}
-        </div>
-      </div>
-    </div>
-
-    <template #details>
+    <BookingRoute
+      :icon="kindMeta?.icon || 'mdi:car'"
+      :from="{ place: booking.data.pickupLocation, dateTime: booking.data.pickupDateTime }"
+      :to="{ place: booking.data.dropoffLocation, dateTime: booking.data.dropoffDateTime }"
+      :duration="totalDurationFormatted"
+    />
+    <template #details="{ viewing }">
       <div class="details-grid">
         <BookingKindField
+          v-if="!viewing"
           :model-value="booking.data.kind"
           :options="kindOptions"
-          label="Тип авто"
-          :readonly="readonly"
+          label="Вид транспорта"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateKind"
         />
         <BookingField
+          v-if="!viewing"
           :model-value="booking.data.company"
           label="Компания / Перевозчик"
           icon="mdi:domain"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="например, Hertz, Sixt, Трансфер"
           @update:model-value="updateDataField('company', $event)"
         />
         <BookingField
+          v-if="!viewing"
           :model-value="booking.data.carModel"
           label="Модель / Марка авто"
           icon="mdi:car-info"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="например, Toyota RAV4 4WD"
           @update:model-value="updateDataField('carModel', $event)"
         />
 
-        <div class="address-field-wrapper span-2">
+        <div v-if="!viewing || booking.data.pickupCoords" class="address-field-wrapper span-2">
           <BookingField
             :model-value="booking.data.pickupLocation"
-            label="Место получения / посадки"
+            :label="isRental ? 'Место получения' : 'Посадка'"
             icon="mdi:map-marker-radius-outline"
-            :readonly="readonly"
+            :readonly="viewing"
             placeholder="Адрес или пункт подачи"
             @update:model-value="updateDataField('pickupLocation', $event)"
           />
           <KitBtn
-            v-if="!readonly"
+            v-if="!viewing"
             icon="mdi:map-marker-outline"
             title="Указать на карте"
             @click="isPickupLocationPickerOpen = true"
           />
           <KitBtn
-            v-if="readonly && booking.data.pickupCoords"
+            v-if="viewing && booking.data.pickupCoords"
             icon="mdi:map-search-outline"
             title="Посмотреть на карте"
             variant="text"
@@ -254,23 +213,23 @@ function updateKind(value?: string) {
           />
         </div>
 
-        <div class="address-field-wrapper span-2">
+        <div v-if="!viewing || booking.data.dropoffCoords" class="address-field-wrapper span-2">
           <BookingField
             :model-value="booking.data.dropoffLocation"
-            label="Место возврата / высадки"
+            :label="isRental ? 'Место возврата' : 'Высадка'"
             icon="mdi:map-marker-check-outline"
-            :readonly="readonly"
+            :readonly="viewing"
             placeholder="Адрес или пункт возврата"
             @update:model-value="updateDataField('dropoffLocation', $event)"
           />
           <KitBtn
-            v-if="!readonly"
+            v-if="!viewing"
             icon="mdi:map-marker-outline"
             title="Указать на карте"
             @click="isDropoffLocationPickerOpen = true"
           />
           <KitBtn
-            v-if="readonly && booking.data.dropoffCoords"
+            v-if="viewing && booking.data.dropoffCoords"
             icon="mdi:map-search-outline"
             title="Посмотреть на карте"
             variant="text"
@@ -279,35 +238,39 @@ function updateKind(value?: string) {
         </div>
 
         <BookingDateTimeField
+          v-if="!viewing"
           :model-value="booking.data.pickupDateTime"
-          label="Дата и время получения"
+          :label="isRental ? 'Дата и время получения' : 'Дата и время отправления'"
           icon="mdi:clock-start"
-          :readonly="readonly"
+          :readonly="viewing"
           type="datetime"
           @update:model-value="updateDataField('pickupDateTime', $event)"
         />
         <BookingField
+          v-if="!viewing || booking.data.pickupDateTime?.includes('T')"
           :model-value="booking.data.pickupTimeZone"
-          label="Часовой пояс получения"
+          :label="isRental ? 'Часовой пояс получения' : 'Часовой пояс отправления'"
           icon="mdi:clock-time-four-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="+03:00"
           @update:model-value="updateDataField('pickupTimeZone', $event)"
         />
 
         <BookingDateTimeField
+          v-if="!viewing"
           :model-value="booking.data.dropoffDateTime"
-          label="Дата и время возврата"
+          :label="isRental ? 'Дата и время возврата' : 'Дата и время прибытия'"
           icon="mdi:clock-end"
-          :readonly="readonly"
+          :readonly="viewing"
           type="datetime"
           @update:model-value="updateDataField('dropoffDateTime', $event)"
         />
         <BookingField
+          v-if="!viewing || booking.data.dropoffDateTime?.includes('T')"
           :model-value="booking.data.dropoffTimeZone"
-          label="Часовой пояс возврата"
+          :label="isRental ? 'Часовой пояс возврата' : 'Часовой пояс прибытия'"
           icon="mdi:clock-time-four-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="+03:00"
           @update:model-value="updateDataField('dropoffTimeZone', $event)"
         />
@@ -316,7 +279,7 @@ function updateKind(value?: string) {
           :model-value="booking.data.carType"
           label="Класс авто"
           icon="mdi:car-side"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="Внедорожник, Седан, Минивэн"
           @update:model-value="updateDataField('carType', $event)"
         />
@@ -324,33 +287,35 @@ function updateKind(value?: string) {
           :model-value="booking.data.confirmationNumber"
           label="Номер бронирования"
           icon="mdi:barcode-scan"
-          :readonly="readonly"
+          :readonly="viewing"
           @update:model-value="updateDataField('confirmationNumber', $event)"
         />
 
         <BookingField
+          link-type="tel"
           :model-value="booking.data.phone"
           label="Телефон"
           icon="mdi:phone"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="+7 (999) 000-00-00"
           @update:model-value="updateDataField('phone', $event)"
         />
         <BookingField
+          link-type="email"
           :model-value="booking.data.email"
           label="Email"
           icon="mdi:email"
-          :readonly="readonly"
+          :readonly="viewing"
           placeholder="support@rental.com"
           @update:model-value="updateDataField('email', $event)"
         />
 
         <BookingField
-          v-if="!readonly"
+          v-if="!viewing"
           :model-value="booking.data.sourceUrl"
           label="Ссылка на бронирование"
           icon="mdi:link-variant"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           placeholder="https://..."
           @update:model-value="updateDataField('sourceUrl', $event)"
@@ -362,21 +327,21 @@ function updateKind(value?: string) {
         />
 
         <BookingTextareaField
-          v-if="!readonly || booking.data.notes"
+          v-if="!viewing || booking.data.notes"
           :model-value="booking.data.notes"
           label="Заметки"
           icon="mdi:note-text-outline"
-          :readonly="readonly"
+          :readonly="viewing"
           class="span-2"
           @update:model-value="updateDataField('notes', $event)"
         />
 
-        <KitDivider v-if="!readonly || photosList.length > 0" class="span-2" />
+        <KitDivider v-if="!viewing || photosList.length > 0" class="span-2" />
 
         <BookingPhotos
-          v-if="!readonly || photosList.length > 0"
+          v-if="!viewing || photosList.length > 0"
           :photos="photosList"
-          :readonly="readonly"
+          :readonly="viewing"
           :trip-id="tripId"
           title="Фото авто и документы"
           icon="mdi:camera-outline"
@@ -417,101 +382,6 @@ function updateKind(value?: string) {
 </template>
 
 <style scoped lang="scss">
-.card-content {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 0;
-}
-
-.time-info {
-  text-align: left;
-  .time {
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-  .station {
-    font-size: 1rem;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .date {
-    font-size: 0.8rem;
-    color: var(--fg-secondary-color);
-  }
-
-  &.arrival {
-    text-align: right;
-  }
-}
-
-.route-visualizer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 120px;
-
-  .total-duration {
-    font-size: 0.8rem;
-    color: var(--fg-tertiary-color);
-    background-color: var(--bg-tertiary-color);
-    padding: 2px 8px;
-    margin-bottom: 4px;
-    border-radius: var(--r-full);
-  }
-
-  .route-line {
-    width: 100%;
-    height: 2px;
-    background-color: var(--fg-tertiary-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    margin: 8px 0;
-
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: var(--bg-secondary-color);
-      border: 1px solid var(--fg-tertiary-color);
-    }
-    &::before {
-      left: -1px;
-    }
-    &::after {
-      right: -1px;
-    }
-  }
-
-  .route-icon {
-    color: var(--fg-tertiary-color);
-    background-color: var(--bg-secondary-color);
-    padding: 0 4px;
-    font-size: 1.2rem;
-  }
-
-  .transport-summary {
-    width: 100%;
-    text-align: center;
-    overflow-wrap: anywhere;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--fg-accent-color);
-  }
-}
-
 .details-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -534,40 +404,6 @@ function updateKind(value?: string) {
   .kit-btn {
     flex-shrink: 0;
     height: 36px;
-  }
-}
-
-@include media-down(sm) {
-  .card-content {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    text-align: center;
-  }
-  .time-info {
-    text-align: center;
-    order: 1;
-
-    &.arrival {
-      text-align: center;
-      order: 3;
-    }
-  }
-  .route-visualizer {
-    order: 2;
-    background-color: var(--bg-primary-color);
-    border: 1px solid var(--border-secondary-color);
-    box-shadow: var(--s-l);
-    margin: 8px 0;
-    padding: 16px 16px 8px 8px;
-    border-radius: var(--r-l);
-
-    .route-icon {
-      background-color: var(--bg-primary-color);
-    }
-  }
-
-  .span-2 {
-    grid-column: span 1 / span 1;
   }
 }
 
