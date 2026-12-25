@@ -158,6 +158,7 @@ function updateKind(value?: string) {
       :from="{ place: booking.data.pickupLocation, dateTime: booking.data.pickupDateTime }"
       :to="{ place: booking.data.dropoffLocation, dateTime: booking.data.dropoffDateTime }"
       :duration="totalDurationFormatted"
+      :planned-timing="booking.data.plannedTiming"
     />
     <template #details="{ viewing }">
       <div class="details-grid">
@@ -277,6 +278,16 @@ function updateKind(value?: string) {
           :readonly="viewing"
           placeholder="+03:00"
           @update:model-value="updateDataField('dropoffTimeZone', $event)"
+        />
+        <BookingField
+          v-if="!viewing"
+          :model-value="booking.data.plannedTiming"
+          label="Время по плану"
+          icon="mdi:clock-outline"
+          :readonly="viewing"
+          placeholder="13:30–13:45 на выезд"
+          class="span-2"
+          @update:model-value="updateDataField('plannedTiming', $event)"
         />
 
         <BookingField

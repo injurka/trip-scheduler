@@ -131,6 +131,33 @@ describe('Transport Booking Parser · разделы «Авто» и «Друг�
   })
 })
 
+it('keeps transport estimates separate from scheduled departures and arrivals', () => {
+  const result = parseTransportMarkdown(`
+| Дата | Переезд | Транспорт | Время | Статус |
+| --- | --- | --- | --- | --- |
+| 2 янв | Changi ➔ The Pod | Трансфер Trip.com | план: 01:30 после багажа · водитель с 00:40 | Куплен |
+| 9 янв | Джорджтаун ➔ Баттерворт | Паром Penang Port | 07:00; план: около 20 мин в пути | План |
+| 23 янв | KL Sentral ➔ KLIA | Автобус SkyBus | план: 13:30–13:45 на выезд | План |
+`, '2026-12-30')
+
+  expect(result).toHaveLength(3)
+  expect(result[0]).toMatchObject({ type: 'car', data: {
+    pickupDateTime: '2027-01-02',
+    dropoffDateTime: undefined,
+    plannedTiming: '01:30 после багажа · водитель с 00:40',
+  } })
+  expect(result[1]).toMatchObject({ type: 'other', data: {
+    startDateTime: '2027-01-09T07:00:00',
+    endDateTime: undefined,
+    plannedTiming: 'около 20 мин в пути',
+  } })
+  expect(result[2]).toMatchObject({ type: 'car', data: {
+    pickupDateTime: '2027-01-23',
+    dropoffDateTime: undefined,
+    plannedTiming: '13:30–13:45 на выезд',
+  } })
+})
+
 it('does not invent clocks or read deadlines as transport times', () => {
   const result = parseTransportMarkdown(`
 | Дата | Переезд | Транспорт | Время | Статус |

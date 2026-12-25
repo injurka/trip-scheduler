@@ -104,9 +104,35 @@ describe('booking section with real UI components', () => {
     await card.get('.details-btn').trigger('click')
     expect(card.text().match(/KL Sentral/g)).toHaveLength(1)
     expect(card.text()).toContain('SkyBus')
-    expect(card.text()).toContain('Время уточняется')
+    expect(card.text()).toContain('Время отправления не указано')
     expect(card.text()).not.toMatch(/03:00|00:00|Класс авто|возврата/)
     expect(card.find('.reservation').exists()).toBe(false)
+  })
+
+  it('shows transport estimates on the route while keeping timetable clocks separate', async () => {
+    const wrapper = renderBookings([{
+      type: 'car',
+      id: 'skybus',
+      title: 'KL Sentral → KLIA',
+      icon: 'mdi:bus',
+      data: { kind: 'bus', pickupDateTime: '2027-01-23', plannedTiming: '13:30–13:45 на выезд' },
+    }, {
+      type: 'other',
+      id: 'ferry',
+      title: 'Джорджтаун → Баттерворт',
+      icon: 'mdi:ferry',
+      data: { kind: 'ferry', startDateTime: '2027-01-09T07:00:00', plannedTiming: 'около 20 мин в пути' },
+    }], false)
+    const bus = wrapper.get('[data-entry-id="skybus"]')
+    const ferry = wrapper.get('[data-entry-id="ferry"]')
+
+    expect(bus.get('.connection').text()).toContain('По плану · 13:30–13:45 на выезд')
+    expect(bus.find('.endpoint time').exists()).toBe(false)
+    expect(ferry.get('.endpoint time').text()).toBe('07:00')
+    expect(ferry.get('.connection').text()).toContain('По плану · около 20 мин в пути')
+
+    await bus.get('[aria-label="Редактировать бронирование"]').trigger('click')
+    expect(bus.findAll('input').some(input => input.element.value === '13:30–13:45 на выезд')).toBe(true)
   })
 
   it('shows the booking timeline skeleton during the initial trip request', () => {

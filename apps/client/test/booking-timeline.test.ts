@@ -239,6 +239,55 @@ describe('booking timeline ordering and flight splitting', () => {
     expect(groups[0].entries[0].segmentRange).toBeUndefined()
   })
 
+  it('places an overnight check-in after a linked date-only transfer while preserving the stay', () => {
+    const hotel: Booking = {
+      id: 'hotel',
+      type: 'hotel',
+      title: 'The Pod',
+      icon: 'mdi:hotel',
+      data: { checkInDate: '2027-01-01', checkOutDate: '2027-01-05' },
+    }
+    const transfer: Booking = {
+      id: 'transfer',
+      type: 'car',
+      title: 'Changi T2 → The Pod',
+      icon: 'mdi:airport-shuttle',
+      data: { kind: 'transfer', pickupDateTime: '2027-01-02' },
+    }
+    const days = [{
+      date: '2027-01-02',
+      activities: [
+        { title: 'Трансфер', startTime: '01:30', sections: [{ type: 'booking', bookingId: transfer.id }] },
+        { title: 'Заселение в отель', startTime: '02:30', sections: [{ type: 'booking', bookingId: hotel.id }] },
+      ],
+    }]
+    const planned: Booking = {
+      ...hotel,
+      data: { ...hotel.data, plannedCheckInDate: '2027-01-02', checkInTime: '02:15' },
+    }
+    const groups = groupTimelineBookings([planned, transfer], { days })
+
+    expect(groups.map(group => group.date)).toEqual(['2027-01-02'])
+    expect(groups[0].entries.map(({ id, time }) => ({ id, time }))).toEqual([
+      { id: transfer.id, time: undefined },
+      { id: hotel.id, time: '02:15' },
+    ])
+    expect(groups[0].entries[1].booking.data).toMatchObject(hotel.data)
+    expect(groupTimelineBookings([hotel, transfer], { days })[0].entries[1].time).toBe('02:30')
+    expect(groupTimelineBookings([planned])[0].date).toBe('2027-01-02')
+
+    const transferWithEstimate: Booking = {
+      ...transfer,
+      data: { ...transfer.data, plannedTiming: '01:30 после багажа · водитель с 00:40' },
+    }
+    const groupWithoutDays = groupTimelineBookings([planned, transferWithEstimate])[0]
+
+    expect(groupWithoutDays.entries.map(({ id, time }) => ({ id, time }))).toEqual([
+      { id: transfer.id, time: undefined },
+      { id: hotel.id, time: '02:15' },
+    ])
+  })
+
   it('respects linked check-in activity in trip days and manual checkInTime override, ignoring legacy T00:00:00', () => {
     const bookings: Booking[] = [
       {

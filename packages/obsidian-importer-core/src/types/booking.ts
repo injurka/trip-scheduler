@@ -38,6 +38,8 @@ export interface HotelData {
   location?: LocationCoords
   checkInDate?: string // YYYY-MM-DD
   checkOutDate?: string // YYYY-MM-DD
+  plannedCheckInDate?: string // YYYY-MM-DD, local date of arrival at the hotel
+  checkInTime?: string // HH:mm, local planned check-in time
   roomType?: string
   guests?: string
   confirmationNumber?: string
@@ -113,6 +115,7 @@ export interface CarData {
   dropoffLocation?: string
   dropoffCoords?: LocationCoords
   pickupDateTime?: string // ISO 8601 format
+  plannedTiming?: string // Local travel estimate shown on the route card
   dropoffDateTime?: string // ISO 8601 format
   pickupTimeZone?: string
   dropoffTimeZone?: string
@@ -138,6 +141,7 @@ export interface OtherData {
   startCoords?: LocationCoords
   endCoords?: LocationCoords
   startDateTime?: string // ISO 8601 format
+  plannedTiming?: string // Local travel estimate shown on the route card
   endDateTime?: string // ISO 8601 format
   startTimeZone?: string
   endTimeZone?: string

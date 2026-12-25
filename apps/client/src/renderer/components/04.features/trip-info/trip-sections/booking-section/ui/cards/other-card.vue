@@ -108,6 +108,7 @@ function showLocation() {
       :icon="kindIcon"
       :from="{ place: booking.data.startLocation, dateTime: booking.data.startDateTime }"
       :to="{ place: booking.data.endLocation, dateTime: booking.data.endDateTime }"
+      :planned-timing="booking.data.plannedTiming"
     />
     <KitBtn
       v-if="hasCoords"
@@ -229,6 +230,16 @@ function showLocation() {
           :readonly="viewing"
           placeholder="+03:00"
           @update:model-value="updateDataField('endTimeZone', $event)"
+        />
+        <BookingField
+          v-if="!viewing"
+          :model-value="booking.data.plannedTiming"
+          label="Время по плану"
+          icon="mdi:clock-outline"
+          :readonly="viewing"
+          placeholder="13:30–13:45 на выезд"
+          class="span-2"
+          @update:model-value="updateDataField('plannedTiming', $event)"
         />
 
         <KitDivider v-if="!viewing" class="span-2" />

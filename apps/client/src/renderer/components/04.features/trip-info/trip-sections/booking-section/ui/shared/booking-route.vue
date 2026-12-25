@@ -13,6 +13,7 @@ interface Props {
   to: Point
   icon: string
   duration?: string
+  plannedTiming?: string
   parts?: { durationMs: number, layover: boolean, tooltip: string }[]
 }
 
@@ -53,7 +54,8 @@ const points = computed(() => [props.from, props.to].map((point) => {
     </div>
     <div class="connection">
       <span v-if="duration && duration !== '---'">{{ duration }}</span>
-      <span v-else-if="!points[0].time">Время уточняется</span>
+      <span v-else-if="plannedTiming?.trim()">По плану · {{ plannedTiming }}</span>
+      <span v-else-if="!points[0].time">Время отправления не указано</span>
       <div class="route-line">
         <div class="route-track">
           <div

@@ -28,7 +28,7 @@ interface ImageUploader {
 }
 
 function getHotelActivityKind(title: string): 'check-in' | 'return' | null {
-  const hasHotelDestination = /(?:^|\s)(?:в|к)\s+(?:(?:этот|наш|свой|транзитн\p{L}*|назначенн\p{L}*|выбранн\p{L}*)\s+)*(?:отел\p{L}*|гостиниц\p{L}*|hotel|hostel)(?=$|[\s:,.!?()])|(?:^|\s)(?:to|at)\s+(?:the\s+)?(?:hotel|hostel)(?=$|[\s:,.!?()])/iu.test(title)
+  const hasHotelDestination = /(?:^|\s)(?:в|к)\s+(?:(?:этот|наш|свой|транзитн\p{L}*|назначенн\p{L}*|выбранн\p{L}*)\s+)*(?:отел\p{L}*|гостиниц\p{L}*|студи\p{L}*|апартамент\p{L}*|hotel|hostel)(?=$|[\s:,.!?()])|(?:^|\s)(?:to|at)\s+(?:the\s+)?(?:hotel|hostel|apartment)(?=$|[\s:,.!?()])/iu.test(title)
   if (!hasHotelDestination)
     return null
 
@@ -987,7 +987,8 @@ export async function enrichActivityWithMediaAndLocation(
             else if (namedMatches.length === 0) {
               if (hotelActivityKind === 'check-in') {
                 const sameDayCheckIns = currentDayDate
-                  ? hotelBookingsForDay.filter(candidate => candidate.type === 'hotel' && candidate.data.checkInDate === currentDayDate)
+                  ? hotelBookingsForDay.filter(candidate => candidate.type === 'hotel'
+                      && (candidate.data.plannedCheckInDate ?? candidate.data.checkInDate) === currentDayDate)
                   : []
                 isMatched = sameDayCheckIns.length === 1
                   ? sameDayCheckIns[0].id === booking.id

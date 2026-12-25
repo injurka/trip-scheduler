@@ -22,6 +22,7 @@ interface Props {
   highlightStatus?: HighlightStatus
   showDragHandle?: boolean
   startEditing?: boolean
+  timelineCheckIn?: { date?: string, time?: string }
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -50,6 +51,16 @@ const displayAddress = computed(() => {
   const suffix = ` · ${checkInDate} – ${checkOutDate}`
 
   return address.endsWith(suffix) ? address.slice(0, -suffix.length) : address
+})
+const plannedCheckInTime = computed(() => props.booking.data.checkInTime || props.timelineCheckIn?.time)
+const plannedCheckInDate = computed(() => {
+  const { plannedCheckInDate, checkInDate } = props.booking.data
+  const timelineDate = props.timelineCheckIn?.date
+
+  if (timelineDate && (plannedCheckInTime.value || timelineDate !== checkInDate?.split('T')[0]))
+    return timelineDate
+
+  return plannedCheckInDate || (plannedCheckInTime.value ? checkInDate : undefined)
 })
 const photosList = computed<string[]>(() => props.booking.data.photos || props.booking.data.imageUrls || [])
 const hotelWebsiteUrl = computed(() => {
@@ -196,11 +207,14 @@ function formatStayDate(iso?: string): string {
         </div>
 
         <div v-if="booking.data.checkInDate || booking.data.checkOutDate" class="stay-banner">
-          <span v-if="booking.data.checkInDate">Заезд <strong>{{ formatStayDate(booking.data.checkInDate) }} {{ booking.data.checkInTime }}</strong></span>
+          <span v-if="booking.data.checkInDate">Бронь с <strong>{{ formatStayDate(booking.data.checkInDate) }}</strong></span>
           <Icon v-if="booking.data.checkInDate && booking.data.checkOutDate" icon="mdi:arrow-right" />
           <span v-if="booking.data.checkOutDate">Выезд <strong>{{ formatStayDate(booking.data.checkOutDate) }}</strong></span>
           <span v-if="nightsCount" class="nights">{{ formatNights(nightsCount) }}</span>
         </div>
+        <p v-if="plannedCheckInDate" class="planned-check-in">
+          Планируемое заселение <strong>{{ formatStayDate(plannedCheckInDate) }} {{ plannedCheckInTime }}</strong>
+        </p>
       </div>
 
       <!-- EDIT MODE -->
@@ -232,7 +246,7 @@ function formatStayDate(iso?: string): string {
 
         <BookingDateTimeField
           :model-value="booking.data.checkInDate"
-          label="Дата заезда"
+          label="Начало брони"
           icon="mdi:calendar-arrow-right"
           :readonly="viewing"
           type="date"
@@ -267,14 +281,23 @@ function formatStayDate(iso?: string): string {
           @update:model-value="updateDataField('guests', $event)"
         />
         <BookingDateTimeField
-          v-if="!viewing || (!booking.data.checkInDate && booking.data.checkInTime)"
+          v-if="!viewing"
+          :model-value="booking.data.plannedCheckInDate"
+          label="Дата планируемого заселения"
+          icon="mdi:calendar-clock-outline"
+          placeholder="По маршруту или дате брони"
+          :readonly="viewing"
+          type="date"
+          @update:model-value="updateDataField('plannedCheckInDate', $event)"
+        />
+        <BookingDateTimeField
+          v-if="!viewing || (!plannedCheckInDate && booking.data.checkInTime)"
           :model-value="booking.data.checkInTime"
-          label="Ориентир заезда (лента)"
+          label="Время планируемого заселения"
           icon="mdi:timeline-clock-outline"
-          placeholder="Авто (по маршруту)"
+          placeholder="Местное время"
           :readonly="viewing"
           type="time"
-          class="span-2"
           @update:model-value="updateDataField('checkInTime', $event)"
         />
 
@@ -481,6 +504,13 @@ function formatStayDate(iso?: string): string {
   min-height: 2.5rem;
   border: none;
 }
+.planned-check-in {
+  grid-column: 1 / -1;
+  margin: 0.1rem 0 0;
+  color: var(--fg-secondary-color);
+  font-size: 0.875rem;
+}
+
 .stay-banner {
   display: flex;
   align-items: center;

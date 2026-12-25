@@ -1,5 +1,5 @@
 /* eslint-disable no-misleading-character-class */
-import type { Booking, BookingSectionContent, CarKind, FlightSegment, OtherKind } from '../types'
+import type { Booking, BookingSectionContent, CarKind, FlightSegment, HotelData, OtherKind } from '../types'
 import { existsSync, join, readdirSync, readFileSync, statSync } from '#platform'
 import { stableId } from '../lib/stable-id'
 import { classifyTransportText } from '../lib/transport-classifier'
@@ -360,6 +360,23 @@ function findInHotelMap<T>(map: Map<string, T>, targetName: string): T | undefin
   return undefined
 }
 
+type PlannedHotelCheckIn = Pick<HotelData, 'plannedCheckInDate' | 'checkInTime'>
+
+function parsePlannedHotelCheckIns(block: string): PlannedHotelCheckIn[] {
+  const pattern = /^\s*[*+-] +(?:\*\*|\*)Планируемое заселение:(?:\*\*|\*) +`?(\d{4}-\d{2}-\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d))?`? *\r?$/gim
+
+  return Array.from(block.matchAll(pattern)).flatMap(([, date, time]) => {
+    const parsed = new Date(`${date}T00:00:00Z`)
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date)
+      ? [{ plannedCheckInDate: date, ...(time ? { checkInTime: time } : {}) }]
+      : []
+  })
+}
+
+function findPlannedHotelCheckIn(checkIns: PlannedHotelCheckIn[], from: string, to: string): PlannedHotelCheckIn | undefined {
+  return checkIns.find(({ plannedCheckInDate: date }) => date && date >= from && (date < to || date === from))
+}
+
 /**
  * Парсер отелей из файла Отели.md
  */
@@ -371,6 +388,7 @@ export function parseHotelsMarkdown(content: string, startDateStr: string): Book
   const detailSections = content.split(/\n(?=###?\s+)/)
   const featuresMap = new Map<string, string>()
   const photosMap = new Map<string, string[]>()
+  const checkInsByHotel = new Map<string, PlannedHotelCheckIn[]>()
 
   for (const sec of detailSections) {
     // Галерея основного отеля может находиться в конце секции после документов
@@ -425,6 +443,10 @@ export function parseHotelsMarkdown(content: string, startDateStr: string): Book
         rawName = rawName.replace(/[*_`\\]/g, '').trim()
         const key = normalizeHotelKey(rawName)
         if (key) {
+          const checkIns = parsePlannedHotelCheckIns(block)
+          if (checkIns.length > 0)
+            checkInsByHotel.set(key, [...(checkInsByHotel.get(key) || []), ...checkIns])
+
           const featuresMatch = block.match(/\*\s*\*(?:Особенности|Инфраструктура и удобства|Инфраструктура|Сервис и особенности):\*\s*([^\n]+)/i)
             || block.match(/\*\s*\*\*Инфраструктура[^*]*\*\*:\s*([^\n]+)/i)
 
@@ -620,6 +642,7 @@ export function parseHotelsMarkdown(content: string, startDateStr: string): Book
               location: extractHotelLocation(hotelLocationCol),
               checkInDate,
               checkOutDate,
+              ...findPlannedHotelCheckIn(checkInsByHotel.get(normalizeHotelKey(hotelName)) || [], checkInDate, checkOutDate),
               notes: notes || undefined,
               sourceUrl,
               photos: allPhotos.length > 0 ? allPhotos : undefined,
@@ -664,6 +687,7 @@ export function parseHotelsMarkdown(content: string, startDateStr: string): Book
             address,
             checkInDate,
             checkOutDate,
+            ...findPlannedHotelCheckIn(checkInsByHotel.get(normalizeHotelKey(hotelName)) || [], checkInDate, checkOutDate),
             notes: notes || undefined,
             sourceUrl,
             photos: secPhotos.length > 0 ? secPhotos : undefined,
@@ -1004,7 +1028,10 @@ export function parseTransportMarkdown(content: string, startDateStr: string): B
               eventDate.setDate(eventDate.getDate() + (dayNum - 1))
               return eventDate.toISOString().split('T')[0]
             })()
-        const timeRange = parseTimeRange(durationCol)
+        const plannedTimingMatch = durationCol.match(/(?:^|;)\s*план:\s*(.+)$/i)
+        const plannedTiming = plannedTimingMatch?.[1].trim()
+        const schedule = plannedTimingMatch ? durationCol.slice(0, plannedTimingMatch.index).trim() : durationCol
+        const timeRange = parseTimeRange(schedule)
         const departureTime = timeRange?.startTime
         const arrivalTime = timeRange?.endTime
         const explicitDates = extractDateRangesFromText(dateSource, startDate)[0]
@@ -1044,7 +1071,7 @@ export function parseTransportMarkdown(content: string, startDateStr: string): B
 
         const notes = [
           transportCol,
-          durationCol ? `Время в пути: ${durationCol}` : '',
+          schedule ? `Время в пути: ${schedule}` : '',
           paymentCol,
         ].filter(Boolean).join('. ')
 
@@ -1090,6 +1117,7 @@ export function parseTransportMarkdown(content: string, startDateStr: string): B
               pickupLocation: from || undefined,
               dropoffLocation: to || undefined,
               pickupDateTime: departureDateTime,
+              ...(plannedTiming ? { plannedTiming } : {}),
               dropoffDateTime: arrivalDateTime,
               pickupTimeZone: inferTimezone(from, defaultTimezone),
               dropoffTimeZone: inferTimezone(to, defaultTimezone),
@@ -1115,6 +1143,7 @@ export function parseTransportMarkdown(content: string, startDateStr: string): B
               startLocation: from || undefined,
               endLocation: to || undefined,
               startDateTime: departureDateTime,
+              ...(plannedTiming ? { plannedTiming } : {}),
               endDateTime: arrivalDateTime,
               startTimeZone: inferTimezone(from, defaultTimezone),
               endTimeZone: inferTimezone(to, defaultTimezone),

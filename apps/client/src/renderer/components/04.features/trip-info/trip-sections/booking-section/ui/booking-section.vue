@@ -224,7 +224,9 @@ onMounted(() => {
                     <Component
                       :is="getCardComponent(entry.booking.type)"
                       :booking="entry.booking"
-                      v-bind="entry.booking.type === 'flight' && entry.segmentRange ? { segmentRange: entry.segmentRange } : {}"
+                      v-bind="entry.booking.type === 'hotel'
+                        ? { timelineCheckIn: { date: entry.date, time: entry.time } }
+                        : entry.booking.type === 'flight' && entry.segmentRange ? { segmentRange: entry.segmentRange } : {}"
                       :readonly="readonly"
                       :show-drag-handle="false"
                       :highlight-status="timelineHighlightMap[entry.id]"

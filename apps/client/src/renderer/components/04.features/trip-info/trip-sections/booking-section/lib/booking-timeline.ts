@@ -16,7 +16,7 @@ const UNTITLED_TIME_SORT_MINUTES = 24 * 60
 const LONG_LAYOVER_THRESHOLD_MS = 6 * 60 * 60 * 1000
 const SHORT_LAYOVER_THRESHOLD_MS = 50 * 60 * 1000
 const NON_TRANSIT_OTHER_KINDS = new Set(['cablecar', 'bike', 'pedestrian', 'luggage'])
-const CHECK_IN_ACTIVITY_RE = /заселен|чек-?ин|check-?in|заезд|регистрац/i
+const CHECK_IN_ACTIVITY_RE = /засел|чек[\s-]?ин|check[\s-]?in|заезд/i
 
 export type TimelineConflictType = 'short-layover' | 'negative-layover' | 'airport-change' | 'overlap'
 export type TimelineConflictSeverity = 'warning' | 'error'
@@ -232,36 +232,20 @@ function getStart(booking: Booking): string | undefined {
   }
 }
 
-function extractActivityHotelMinutes(activity: TimelineDayActivity, hotelId: string): number | null {
-  const hasHotelLink = activity.sections?.some(section => section.type === 'booking' && section.bookingId === hotelId)
+function getLinkedBookingActivities(bookingId: string, days: TimelineDayContext[]) {
+  return days.flatMap((day) => {
+    const date = getValidTimelineDate(day.date ?? undefined)
 
-  if (!hasHotelLink)
-    return null
+    if (!date)
+      return []
 
-  const startTime = parseStandaloneTime(activity.startTime)
+    return day.activities.flatMap((activity) => {
+      const time = parseStandaloneTime(activity.startTime)
+      const linked = activity.sections?.some(section => section.type === 'booking' && section.bookingId === bookingId)
 
-  return startTime ? timeToMinutes(startTime) : null
-}
-
-function findLinkedHotelCheckInMinutes(hotelId: string, checkInDate: string, days?: TimelineDayContext[]): number | null {
-  if (!days?.length)
-    return null
-
-  const matchingDays = days.filter(day => getValidTimelineDate(day.date ?? undefined) === checkInDate)
-  const candidates = matchingDays.flatMap(day =>
-    (day.activities || []).flatMap((activity) => {
-      const minutes = extractActivityHotelMinutes(activity, hotelId)
-
-      return minutes !== null ? [{ title: activity.title || '', minutes }] : []
-    }))
-
-  if (candidates.length === 0)
-    return null
-
-  candidates.sort((a, b) => a.minutes - b.minutes)
-  const explicitCheckIn = candidates.find(candidate => CHECK_IN_ACTIVITY_RE.test(candidate.title))
-
-  return (explicitCheckIn ?? candidates[0]).minutes
+      return time && linked ? [{ date, time, title: activity.title || '' }] : []
+    })
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
 }
 
 function extractMinutesOnTargetDate(dateTime: string | undefined, targetDate: string): number | null {
@@ -328,66 +312,53 @@ function getBookingTransitCompletionMinutes(booking: Booking, targetDate: string
   }
 }
 
-function resolveHotelSortMinutes(
-  hotel: Extract<Booking, { type: 'hotel' }>,
-  checkInDate: string | undefined,
-  bookings: Booking[],
-  days?: TimelineDayContext[],
-): number {
-  if (!checkInDate)
-    return UNTITLED_TIME_SORT_MINUTES
+function getInlineHotelCheckInTime(checkInDate: string | undefined, date: string | undefined): string | undefined {
+  const time = getTimelineTime(checkInDate, date)
 
-  const explicitCheckInTime = parseStandaloneTime(hotel.data.checkInTime)
-
-  if (explicitCheckInTime)
-    return timeToMinutes(explicitCheckInTime)
-
-  const inlineTime = getTimelineTime(hotel.data.checkInDate, checkInDate)
-
-  if (inlineTime && inlineTime !== '00:00')
-    return timeToMinutes(inlineTime)
-
-  const linkedMinutes = findLinkedHotelCheckInMinutes(hotel.id, checkInDate, days)
-
-  if (linkedMinutes !== null)
-    return linkedMinutes
-
-  const transitMinutes = bookings.flatMap(b => getBookingTransitCompletionMinutes(b, checkInDate))
-
-  return transitMinutes.length > 0
-    ? Math.max(DEFAULT_HOTEL_CHECK_IN_MINUTES, ...transitMinutes)
-    : DEFAULT_HOTEL_CHECK_IN_MINUTES
+  return time === '00:00' ? undefined : time
 }
 
-function toEventPoint(bookingId: string, dateTime?: string): EventPoint | null {
-  const date = getValidTimelineDate(dateTime)
+function resolveHotelCheckIn(booking: Extract<Booking, { type: 'hotel' }>, days: TimelineDayContext[]) {
+  const { checkInDate, checkOutDate, checkInTime, plannedCheckInDate } = booking.data
+  const bookedDate = getValidTimelineDate(checkInDate)
+  const plannedDate = getValidTimelineDate(plannedCheckInDate)
+  const date = plannedDate ?? bookedDate
+  const inlineTime = date === bookedDate ? getInlineHotelCheckInTime(checkInDate, bookedDate) : undefined
+  const explicitTime = parseStandaloneTime(checkInTime) ?? inlineTime
 
-  if (!date)
-    return null
+  if (!date || explicitTime)
+    return { date, time: explicitTime }
 
-  const time = getTimelineTime(dateTime, date)
+  const activities = getLinkedBookingActivities(booking.id, days)
+  const checkout = getValidTimelineDate(checkOutDate)
+  const linkedCheckIn = activities.find(activity => CHECK_IN_ACTIVITY_RE.test(activity.title)
+    && (activity.date === date || (!plannedDate && checkout && activity.date > date && activity.date < checkout)))
 
-  return { bookingId, date, minutes: time ? timeToMinutes(time) : 0 }
+  return {
+    date: linkedCheckIn?.date ?? date,
+    time: linkedCheckIn?.time,
+    fallbackTime: activities.find(activity => activity.date === date)?.time,
+  }
 }
 
-function getBookingAnchorPoints(booking: Booking, hotelMinutesById: Map<string, number>): EventPoint[] {
+function getBookingAnchorPoints(booking: Booking, entry?: TimelineEntry): EventPoint[] {
   if (booking.type === 'flight') {
-    return (booking.data.segments || [])
-      .map(segment => toEventPoint(booking.id, segment.departureDateTime))
-      .filter((point): point is EventPoint => point !== null)
+    return (booking.data.segments || []).flatMap((segment) => {
+      const date = getValidTimelineDate(segment.departureDateTime)
+      const time = getTimelineTime(segment.departureDateTime, date)
+
+      return date ? [{ bookingId: booking.id, date, minutes: time ? timeToMinutes(time) : 0 }] : []
+    })
   }
 
-  if (booking.type === 'hotel') {
-    const date = getValidTimelineDate(booking.data.checkInDate)
+  if (!entry?.date)
+    return []
 
-    return date
-      ? [{ bookingId: booking.id, date, minutes: hotelMinutesById.get(booking.id) ?? DEFAULT_HOTEL_CHECK_IN_MINUTES }]
-      : []
-  }
-
-  const point = toEventPoint(booking.id, getStart(booking))
-
-  return point ? [point] : []
+  return [{
+    bookingId: booking.id,
+    date: entry.date,
+    minutes: entry.sortMinutes < UNTITLED_TIME_SORT_MINUTES ? entry.sortMinutes : 0,
+  }]
 }
 
 function hasInterveningBookingInWindow(
@@ -510,25 +481,48 @@ function buildFlightTimelineEntries(booking: Extract<Booking, { type: 'flight' }
   })
 }
 
-function buildHotelTimelineEntry(booking: Extract<Booking, { type: 'hotel' }>, originalIndex: number, sortMinutes: number): TimelineEntry {
+function buildHotelTimelineEntry(
+  booking: Extract<Booking, { type: 'hotel' }>,
+  originalIndex: number,
+  bookings: Booking[],
+  days: TimelineDayContext[],
+): TimelineEntry {
+  const { date, time, fallbackTime } = resolveHotelCheckIn(booking, days)
+  const sortTime = time ?? fallbackTime
+  const transitMinutes = date && !sortTime ? bookings.flatMap(item => getBookingTransitCompletionMinutes(item, date)) : []
+
   return {
     id: booking.id,
     booking,
-    date: getValidTimelineDate(booking.data.checkInDate),
-    time: undefined,
+    date,
+    time,
     label: labels.hotel,
     icon: booking.icon || BOOKING_TYPES_CONFIG.hotel.icon,
-    sortMinutes,
+    sortMinutes: sortTime ? timeToMinutes(sortTime) : Math.max(DEFAULT_HOTEL_CHECK_IN_MINUTES, ...transitMinutes),
     sortPriority: 1,
     originalIndex,
   }
 }
 
-function buildStandardTimelineEntry(booking: Booking, originalIndex: number): TimelineEntry {
+function getPlannedTransportStart(booking: Booking, date: string | undefined, days: TimelineDayContext[]): string | undefined {
+  if (!date || (booking.type !== 'car' && booking.type !== 'other'))
+    return undefined
+
+  const plannedClock = booking.data.plannedTiming?.trim().split(/[^\d:]/u, 1)[0]
+  const plannedTime = parseStandaloneTime(plannedClock)
+
+  if (plannedTime || booking.type !== 'car' || getBookingKind(booking)?.value !== 'transfer')
+    return plannedTime
+
+  return getLinkedBookingActivities(booking.id, days).find(activity => activity.date === date)?.time
+}
+
+function buildStandardTimelineEntry(booking: Booking, originalIndex: number, days: TimelineDayContext[] = []): TimelineEntry {
   const start = getStart(booking)
   const validDate = getValidTimelineDate(start)
   const rawTime = getTimelineTime(start, validDate)
   const kind = getBookingKind(booking)
+  const sortTime = rawTime ?? getPlannedTransportStart(booking, validDate, days)
 
   return {
     id: booking.id,
@@ -537,8 +531,8 @@ function buildStandardTimelineEntry(booking: Booking, originalIndex: number): Ti
     time: rawTime,
     label: kind?.label || labels[booking.type],
     icon: kind?.icon || booking.icon || BOOKING_TYPES_CONFIG[booking.type].icon,
-    sortMinutes: rawTime ? timeToMinutes(rawTime) : UNTITLED_TIME_SORT_MINUTES,
-    sortPriority: rawTime ? 0 : 2,
+    sortMinutes: sortTime ? timeToMinutes(sortTime) : UNTITLED_TIME_SORT_MINUTES,
+    sortPriority: sortTime ? 0 : 2,
     originalIndex,
   }
 }
@@ -560,43 +554,35 @@ function compareTimelineEntries(a: TimelineEntry, b: TimelineEntry): number {
 }
 
 export function getTimelineEntry(booking: Booking): TimelineEntry {
-  if (booking.type === 'hotel') {
-    const validDate = getValidTimelineDate(booking.data.checkInDate)
-
-    return buildHotelTimelineEntry(booking, 0, resolveHotelSortMinutes(booking, validDate, [booking]))
-  }
-
-  return buildStandardTimelineEntry(booking, 0)
+  return booking.type === 'hotel'
+    ? buildHotelTimelineEntry(
+        booking,
+        0,
+        [booking],
+        [],
+      )
+    : buildStandardTimelineEntry(booking, 0)
 }
 
 export function buildTimelineEntries(bookings: Booking[], options?: TimelineOptions): TimelineEntry[] {
-  const hotelMinutesById = new Map<string, number>()
-
-  for (const booking of bookings) {
-    if (booking.type === 'hotel') {
-      const validDate = getValidTimelineDate(booking.data.checkInDate)
-      hotelMinutesById.set(booking.id, resolveHotelSortMinutes(
-        booking,
-        validDate,
-        bookings,
-        options?.days,
-      ))
-    }
-  }
-
-  const anchorPoints = bookings.flatMap(booking => getBookingAnchorPoints(booking, hotelMinutesById))
-  const entries = bookings.flatMap((booking, originalIndex) => {
+  const days = options?.days ?? []
+  const standardEntries = bookings.map((booking, index) => {
     if (booking.type === 'flight')
-      return buildFlightTimelineEntries(booking, originalIndex, anchorPoints)
+      return undefined
 
-    if (booking.type === 'hotel') {
-      const sortMinutes = hotelMinutesById.get(booking.id) ?? DEFAULT_HOTEL_CHECK_IN_MINUTES
-
-      return [buildHotelTimelineEntry(booking, originalIndex, sortMinutes)]
-    }
-
-    return [buildStandardTimelineEntry(booking, originalIndex)]
+    return booking.type === 'hotel'
+      ? buildHotelTimelineEntry(
+          booking,
+          index,
+          bookings,
+          days,
+        )
+      : buildStandardTimelineEntry(booking, index, days)
   })
+  const anchorPoints = bookings.flatMap((booking, index) => getBookingAnchorPoints(booking, standardEntries[index]))
+  const entries = bookings.flatMap((booking, index) => booking.type === 'flight'
+    ? buildFlightTimelineEntries(booking, index, anchorPoints)
+    : standardEntries[index]!)
 
   const sorted = entries.sort(compareTimelineEntries)
   const conflictsMap = buildTimelineConflictsMap(sorted)
@@ -688,7 +674,7 @@ function getHotelEndpoints(entry: HotelTimelineEntry): DateTimeEndpoints | null 
   if (checkInTime && !parseStandaloneTime(checkInTime))
     return null
 
-  if (parseFlexibleTimestampMs(checkInDate) === null)
+  if (checkInDate && parseFlexibleTimestampMs(checkInDate) === null)
     return null
 
   if (checkOutDate && parseFlexibleTimestampMs(checkOutDate) === null)

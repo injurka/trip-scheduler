@@ -213,6 +213,31 @@ is_ready: true
 })
 
 describe('Hotel Booking Parser', () => {
+  it('keeps planned check-ins on their own stay without changing booking dates or IDs', () => {
+    const markdown = `
+| Ночи | Локация | Отель | Ночей |
+|:---:|:---|:---|:---:|
+| 01–04, 10–11 | Сингапур · 2027-01-01 – 2027-01-05, 2027-01-10 – 2027-01-12 | [The Pod](https://example.com/pod) | 6 |
+| 05–06 | Сингапур · 2027-01-05 – 2027-01-07 | [Other Hotel](https://example.com/other) | 2 |
+
+### Сингапур
+* **Отель:** [The Pod](https://example.com/pod)
+  * *Планируемое заселение:* \`2027-01-02 02:15\`
+  * *Планируемое заселение:* \`2027-01-11\`
+* **Отель:** [Other Hotel](https://example.com/other)
+  * *Планируемое заселение:* \`2027-01-06 24:00\`
+`
+    const hotels = parseHotelsMarkdown(markdown, '2027-01-01').filter(booking => booking.type === 'hotel')
+    const original = parseHotelsMarkdown(markdown.replace(/^.*Планируемое заселение:.*$/gm, ''), '2027-01-01')
+
+    expect(hotels.map(booking => booking.id)).toEqual(original.map(booking => booking.id))
+    expect(hotels.map(({ data }) => [data.checkInDate, data.checkOutDate, data.plannedCheckInDate, data.checkInTime])).toEqual([
+      ['2027-01-01', '2027-01-05', '2027-01-02', '02:15'],
+      ['2027-01-10', '2027-01-12', '2027-01-11', undefined],
+      ['2027-01-05', '2027-01-07', undefined, undefined],
+    ])
+  })
+
   it('formats hotel title preserving both hotelName and cleanLocation', () => {
     const markdown = `
 | Ночи | Локация | Отель №1 (Основной выбор) | Ночей | Цена / ночь | Итого за локацию |
