@@ -761,7 +761,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
           class="track-follow-btn"
           :aria-pressed="playback.isFollowCamera.value"
           aria-label="Слежение за текущей точкой"
-          :title="playback.isFollowCamera.value ? 'Отключить слежение за точкой трека' : 'Следить за точкой трека'"
+          :data-kit-tooltip="playback.isFollowCamera.value ? 'Отключить слежение за точкой трека' : 'Следить за точкой трека'"
           @click="followCurrentPoint"
         >
           <Icon icon="mdi:navigation-variant-outline" />
@@ -772,7 +772,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
           class="track-follow-btn playback-visibility-btn"
           :aria-pressed="isPlaybackPanelVisible"
           :aria-label="isPlaybackPanelVisible ? 'Скрыть плеер' : 'Показать плеер'"
-          :title="isPlaybackPanelVisible ? 'Скрыть плеер' : 'Показать плеер'"
+          :data-kit-tooltip="isPlaybackPanelVisible ? 'Скрыть плеер' : 'Показать плеер'"
           :aria-controls="playbackPanelId"
           @click="isPlaybackPanelVisible = !isPlaybackPanelVisible"
         >
@@ -808,7 +808,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
             type="button"
             class="track-follow-btn"
             aria-label="Управление картой"
-            title="Управление картой"
+            data-kit-tooltip="Управление картой"
             :aria-controls="mapToolsId"
             :aria-expanded="mapToolsOpen"
             @click="mapToolsOpen = !mapToolsOpen"
@@ -836,7 +836,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       variant="tonal"
       size="sm"
       class="nav-btn close-btn floating-close-btn"
-      title="Закрыть"
+      data-kit-tooltip="Закрыть"
       aria-label="Закрыть"
       @click="handleBack"
     >
@@ -990,7 +990,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
               variant="text"
               color="secondary"
               :disabled="exporting"
-              title="Экспорт исходного и обработанного треков"
+              data-kit-tooltip="Экспорт исходного и обработанного треков"
               @click="exportGpx"
             >
               <Icon icon="mdi:download-outline" />
@@ -1002,7 +1002,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
               variant="text"
               color="secondary"
               :disabled="drafts.processing.value || applying"
-              title="Сбросить правки текущего участка"
+              data-kit-tooltip="Сбросить правки текущего участка"
               @click="resetCurrentCorrections"
             >
               Сбросить правки

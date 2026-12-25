@@ -267,7 +267,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
               class="download-progress"
               role="button"
               tabindex="0"
-              title="Нажмите, чтобы открыть статус загрузки"
+              data-kit-tooltip="Нажмите, чтобы открыть статус загрузки"
               @click.stop="offlineStore.openProgressDialog(item.id)"
               @keydown.enter.stop="offlineStore.openProgressDialog(item.id)"
             >
@@ -278,7 +278,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
               class="download-status-text"
               role="button"
               tabindex="0"
-              title="Нажмите, чтобы открыть статус загрузки"
+              data-kit-tooltip="Нажмите, чтобы открыть статус загрузки"
               @click.stop="offlineStore.openProgressDialog(item.id)"
               @keydown.enter.stop="offlineStore.openProgressDialog(item.id)"
             >

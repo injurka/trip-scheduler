@@ -39,7 +39,7 @@ watch([visible, () => props.url, isOnline], () => {
         size="sm"
         variant="text"
         color="secondary"
-        :title="actionLabel"
+        :data-kit-tooltip="actionLabel"
         :aria-label="actionLabel"
         @click="openTripLink(url)"
       />

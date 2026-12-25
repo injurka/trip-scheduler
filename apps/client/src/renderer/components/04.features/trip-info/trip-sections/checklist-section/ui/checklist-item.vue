@@ -193,7 +193,12 @@ onClickOutside(priorityPickerMenuRef, () => {
       ]"
     >
       <div class="main-line">
-        <button v-if="!readonly" class="drag-handle" title="Перетащить">
+        <button
+          v-if="!readonly"
+          class="drag-handle"
+          aria-label="Перетащить"
+          data-kit-tooltip
+        >
           <Icon icon="mdi:drag-vertical" />
         </button>
 
@@ -216,7 +221,7 @@ onClickOutside(priorityPickerMenuRef, () => {
 
           <!-- Мета-бейджи (Цена, Локация, Подзадачи) -->
           <div class="meta-badges">
-            <span v-if="item.cost" class="badge badge-cost" title="Ориентировочная стоимость">
+            <span v-if="item.cost" class="badge badge-cost" data-kit-tooltip="Ориентировочная стоимость">
               <Icon icon="mdi:currency-usd" class="badge-icon" />
               <span>{{ item.cost }}</span>
             </span>
@@ -224,7 +229,7 @@ onClickOutside(priorityPickerMenuRef, () => {
               v-if="item.location || locationCoords"
               class="badge badge-location"
               :disabled="!locationCoords"
-              :title="locationCoords ? 'Открыть на карте' : 'Координаты не указаны'"
+              :data-kit-tooltip="locationCoords ? 'Открыть на карте' : 'Координаты не указаны'"
               @click="openLocationMap()"
             >
               <Icon icon="mdi:map-marker-outline" class="badge-icon" />
@@ -236,7 +241,7 @@ onClickOutside(priorityPickerMenuRef, () => {
               target="_blank"
               rel="noopener noreferrer"
               class="badge badge-link"
-              title="Открыть ссылку"
+              data-kit-tooltip="Открыть ссылку"
             >
               <Icon icon="mdi:link-variant" class="badge-icon" />
               Ссылка
@@ -245,7 +250,7 @@ onClickOutside(priorityPickerMenuRef, () => {
               v-if="subtasksStats"
               class="badge badge-subtasks"
               :class="{ 'all-done': subtasksStats.allDone }"
-              title="Развернуть/свернуть подзадачи"
+              data-kit-tooltip="Развернуть/свернуть подзадачи"
               @click="isSubtasksExpanded = !isSubtasksExpanded"
             >
               <Icon icon="mdi:format-list-checks" class="badge-icon" />
@@ -258,7 +263,8 @@ onClickOutside(priorityPickerMenuRef, () => {
           <button
             class="action-btn"
             :class="{ 'is-active': subtasks.length > 0 || isAddingSubtask }"
-            title="Подпункты (Sub-tasks)"
+            aria-label="Подпункты (Sub-tasks)"
+            data-kit-tooltip
             @click="isAddingSubtask = !isAddingSubtask; isSubtasksExpanded = true"
           >
             <Icon icon="mdi:format-list-bulleted" />
@@ -267,7 +273,8 @@ onClickOutside(priorityPickerMenuRef, () => {
           <button
             class="action-btn"
             :class="{ 'is-active': item.cost || isEditingCost }"
-            title="Стоимость"
+            aria-label="Стоимость"
+            data-kit-tooltip
             @click="isEditingCost = !isEditingCost"
           >
             <Icon icon="mdi:cash-multiple" />
@@ -276,7 +283,8 @@ onClickOutside(priorityPickerMenuRef, () => {
           <button
             class="action-btn"
             :class="{ 'is-active': item.location || item.locationCoords || isEditingLocation }"
-            title="Локация"
+            aria-label="Локация"
+            data-kit-tooltip
             @click="isEditingLocation = !isEditingLocation"
           >
             <Icon icon="mdi:map-marker-plus-outline" />
@@ -285,7 +293,8 @@ onClickOutside(priorityPickerMenuRef, () => {
           <button
             class="action-btn"
             :class="{ 'is-active': visibleLink || isEditingLink }"
-            title="Ссылка"
+            aria-label="Ссылка"
+            data-kit-tooltip
             @click="isEditingLink = !isEditingLink"
           >
             <Icon icon="mdi:link-variant" />
@@ -294,7 +303,8 @@ onClickOutside(priorityPickerMenuRef, () => {
           <button
             class="action-btn"
             :class="{ 'is-active': item.description || isEditingDescription }"
-            title="Заметка / Гайд"
+            aria-label="Заметка / Гайд"
+            data-kit-tooltip
             @click="isEditingDescription = !isEditingDescription"
           >
             <Icon icon="mdi:text-box-outline" />
@@ -304,7 +314,8 @@ onClickOutside(priorityPickerMenuRef, () => {
             <button
               class="action-btn priority-btn"
               :class="`is-active-p${item.priority}`"
-              title="Приоритет"
+              aria-label="Приоритет"
+              data-kit-tooltip
               @click="isPriorityPickerOpen = !isPriorityPickerOpen"
             >
               <Icon icon="mdi:flag" />
@@ -328,7 +339,12 @@ onClickOutside(priorityPickerMenuRef, () => {
             </div>
           </div>
 
-          <button class="delete-item-btn" title="Удалить задачу" @click="$emit('delete')">
+          <button
+            class="delete-item-btn"
+            aria-label="Удалить задачу"
+            data-kit-tooltip
+            @click="$emit('delete')"
+          >
             <Icon icon="mdi:close" />
           </button>
         </div>
@@ -367,7 +383,7 @@ onClickOutside(priorityPickerMenuRef, () => {
           />
           <button
             class="action-btn location-map-btn"
-            title="Выбрать точку на карте"
+            data-kit-tooltip="Выбрать точку на карте"
             aria-label="Выбрать точку на карте"
             @click="openLocationMap(true)"
           >
@@ -446,7 +462,8 @@ onClickOutside(priorityPickerMenuRef, () => {
           <button
             v-if="!readonly"
             class="delete-subtask-btn"
-            title="Удалить подпункт"
+            aria-label="Удалить подпункт"
+            data-kit-tooltip
             @click="handleDeleteSubtask(sub.id)"
           >
             <Icon icon="mdi:close" />

@@ -111,7 +111,8 @@ function goToUsefulLinks() {
       <button
         class="corner-action-btn"
         type="button"
-        title="Гид по приложению"
+        aria-label="Гид по приложению"
+        data-kit-tooltip
         @click="goToOnboarding"
       >
         <Icon icon="mdi:compass-outline" class="link-icon" />
@@ -121,7 +122,8 @@ function goToUsefulLinks() {
       <button
         class="corner-action-btn"
         type="button"
-        title="Полезные ссылки"
+        aria-label="Полезные ссылки"
+        data-kit-tooltip
         @click="goToUsefulLinks"
       >
         <Icon icon="mdi:link-variant" class="link-icon" />

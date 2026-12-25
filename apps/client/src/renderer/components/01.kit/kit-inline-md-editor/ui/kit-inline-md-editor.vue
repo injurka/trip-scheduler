@@ -55,7 +55,7 @@ const offlineImageView = $view(imageSchema.node, () => (initialNode) => {
     blobUrl = null
     const src = typeof node.attrs.src === 'string' ? node.attrs.src : ''
     dom.alt = node.attrs.alt || ''
-    dom.title = node.attrs.title || ''
+    dom.dataset.kitTooltip = node.attrs.title || ''
     dom.src = resolveApiUrl(src)
     let attempted = false
     const restore = async () => {

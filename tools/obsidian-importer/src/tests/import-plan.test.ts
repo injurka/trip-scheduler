@@ -64,6 +64,7 @@ test('buildImportPlan собирает план без записи, applyImport
     plan.notes.rootNotes.push({ title: 'Root', content })
     plan.notes.folders.push({ folderName: 'Guide', files: [{ title: 'Visit', content }] })
     expect(collectPlanImagePaths(plan).filter(path => path === notePath)).toEqual([notePath])
+    const canvases: string[] = []
     const notes: string[] = []
     const uploads: string[] = []
     const activities: Array<ActivityPayload & { dayId: string }> = []
@@ -83,7 +84,10 @@ test('buildImportPlan собирает план без записи, applyImport
       getTripDetails: async () => ({ sections: [] }),
       getDaysByTripId: async () => [],
       createDay: async () => ({ id: 'day-1', title: 'Day' }),
-      updateDay: async () => {},
+      updateDay: async (_id: string, data: { note?: string }) => {
+        if (data.note)
+          canvases.push(data.note)
+      },
       deleteDay: async () => {},
       createActivity: async (payload: ActivityPayload & { dayId: string }) => {
         activities.push(payload)
@@ -117,6 +121,9 @@ test('buildImportPlan собирает план без записи, applyImport
     expect(uploads).toContain('route:park.jpg')
     expect(uploads.filter(name => name.endsWith(':note.jpg'))).toHaveLength(1)
     const rendered = 'Before\n\n**Park**\n\n![Park](https://cdn.test/note.jpg)\n\n![Park](https://cdn.test/park.jpg)\n\nAfter'
+    expect(canvases).toHaveLength(1)
+    expect(canvases[0]).toContain('![Фото прогулки](https://cdn.test/park.jpg)')
+    expect(canvases[0]).not.toContain('```gallery')
     expect(notes.filter(value => value === rendered)).toHaveLength(2)
     expect(sections.length).toBe(6)
     expect(activities).toHaveLength(1)

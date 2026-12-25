@@ -158,7 +158,7 @@ function getMainImgUrl(media: PostMedia, index: number) {
       </div>
 
       <div class="header-actions" @click.stop>
-        <span v-if="location" class="location-badge" :title="location">
+        <span v-if="location" class="location-badge" :data-kit-tooltip="location">
           <Icon icon="mdi:map-marker-outline" />
           <span>{{ location }}</span>
         </span>

@@ -68,7 +68,7 @@ function markImageFailed(key: string): void {
 
           <span v-else-if="property.display === 'code'" class="note-property-code">{{ property.text }}</span>
 
-          <span v-else-if="property.display === 'file'" class="note-property-file" :title="property.hint ?? property.text">{{ property.text }}</span>
+          <span v-else-if="property.display === 'file'" class="note-property-file" :data-kit-tooltip="property.hint ?? property.text">{{ property.text }}</span>
 
           <span v-else class="note-property-text">{{ displayValue(property) }}</span>
         </dd>

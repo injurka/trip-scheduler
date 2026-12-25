@@ -125,7 +125,7 @@ function formatDuration(ms: number) {
     @update:title="updateTitle"
   >
     <template #badge>
-      <div v-if="photosList.length > 0" class="booking-photos-badge" :title="`Билетов/фото: ${photosList.length}`">
+      <div v-if="photosList.length > 0" class="booking-photos-badge" :data-kit-tooltip="`Билетов/фото: ${photosList.length}`">
         <Icon icon="mdi:ticket-outline" />
         <span>{{ photosList.length }}</span>
       </div>
@@ -149,13 +149,15 @@ function formatDuration(ms: number) {
           <KitBtn
             v-if="!viewing"
             icon="mdi:map-marker-outline"
-            title="Указать на карте"
+            aria-label="Указать на карте"
+            data-kit-tooltip
             @click="isDepartureLocationPickerOpen = true"
           />
           <KitBtn
             v-if="viewing && booking.data.departureStationLocation"
             icon="mdi:map-search-outline"
-            title="Посмотреть на карте"
+            aria-label="Посмотреть на карте"
+            data-kit-tooltip
             variant="text"
             @click="isDepartureLocationViewerOpen = true"
           />
@@ -171,13 +173,15 @@ function formatDuration(ms: number) {
           <KitBtn
             v-if="!viewing"
             icon="mdi:map-marker-outline"
-            title="Указать на карте"
+            aria-label="Указать на карте"
+            data-kit-tooltip
             @click="isArrivalLocationPickerOpen = true"
           />
           <KitBtn
             v-if="viewing && booking.data.arrivalStationLocation"
             icon="mdi:map-search-outline"
-            title="Посмотреть на карте"
+            aria-label="Посмотреть на карте"
+            data-kit-tooltip
             variant="text"
             @click="isArrivalLocationViewerOpen = true"
           />

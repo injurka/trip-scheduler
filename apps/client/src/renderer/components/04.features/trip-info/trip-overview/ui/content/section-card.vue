@@ -125,7 +125,7 @@ function getBudget(content?: FinancesSectionContent) {
       v-else
       class="detail"
       :class="{ placeholder: loading }"
-      :title="summary.detail"
+      :data-kit-tooltip="summary.detail"
     >{{ summary.detail }}</span>
     <progress v-if="summary.progress != null" :value="summary.progress" max="1" />
   </button>

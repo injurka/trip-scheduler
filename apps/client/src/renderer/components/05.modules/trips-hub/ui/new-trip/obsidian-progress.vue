@@ -90,7 +90,7 @@ const done = computed(() => props.progress.done ?? 0)
               <div v-if="step.total" :style="{ width: `${Math.min(100, 100 * done / step.total)}%` }" />
               <div v-else class="indeterminate" />
             </div>
-            <div v-if="progress.detail" class="detail" :title="progress.detail">
+            <div v-if="progress.detail" class="detail" :data-kit-tooltip="progress.detail">
               {{ progress.detail }}
             </div>
           </template>

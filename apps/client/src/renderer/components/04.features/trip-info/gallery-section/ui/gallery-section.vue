@@ -21,6 +21,7 @@ import { resolveApiUrl } from '~/shared/lib/url'
 import GalleryPicker from './gallery-picker.vue'
 
 interface Props {
+  compact?: boolean
   readonly?: boolean
   section: ActivitySectionGallery
 }
@@ -63,7 +64,7 @@ const fullImagesData = computed(() => {
       return existingImg
 
     return {
-      id: `ext-${btoa(url).slice(0, 10)}`,
+      id: `ext-${url}`,
       tripId: tripId.value,
       url,
       originalName: 'Внешнее медиа',
@@ -191,7 +192,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="gallery-section" :class="{ 'is-editing': !isViewMode }">
+  <div class="gallery-section" :class="{ 'is-editing': !isViewMode, 'compact': compact }">
     <div v-if="!isViewMode" class="edit-controls">
       <div class="controls-group">
         <KitBtn
@@ -443,6 +444,15 @@ onMounted(() => {
       grid-template-columns: repeat(2, 1fr);
     }
   }
+}
+
+.compact .gallery-container {
+  grid-template-columns: none;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 220px);
+  height: clamp(80px, 12vw, 144px);
+  gap: 6px;
 }
 
 .skeleton-wrapper {

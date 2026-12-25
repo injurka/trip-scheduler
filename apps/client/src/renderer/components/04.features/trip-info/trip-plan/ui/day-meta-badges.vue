@@ -51,7 +51,6 @@ const showPreview = ref(false)
 const isEditorOpen = ref(false)
 const isViewerOpen = ref(false)
 const currentItem = ref<DayMetaInfo | null>(null)
-const hoveredTooltipBadgeId = ref<string | null>(null)
 const iconSearchQuery = ref('')
 const isAddMenuOpen = ref(false)
 const isBookingsModalOpen = ref(false)
@@ -253,13 +252,9 @@ function createBlankBadge() {
         </button>
       </div>
 
-      <TooltipProvider :delay-duration="200">
-        <template v-for="item in meta" :key="item.id">
-          <TooltipRoot
-            v-if="item.content"
-            :open="hoveredTooltipBadgeId === item.id"
-            @update:open="isOpen => hoveredTooltipBadgeId = isOpen ? item.id : null"
-          >
+      <template v-for="item in meta" :key="item.id">
+        <TooltipProvider v-if="item.content" :delay-duration="200">
+          <TooltipRoot>
             <TooltipTrigger as-child>
               <div class="badge-wrapper">
                 <button
@@ -293,45 +288,45 @@ function createBlankBadge() {
             </TooltipTrigger>
             <TooltipPortal>
               <TooltipContent
-                class="badge-tooltip-content"
+                class="day-meta-tooltip-content"
                 :side-offset="8"
                 side="top"
               >
                 <KitMarkdownViewer :appearance="resolveAppearance(item, library)" :accent-color="item.color" :markdown="item.content || ''" />
-                <TooltipArrow class="badge-tooltip-arrow" />
+                <TooltipArrow class="day-meta-tooltip-arrow" />
               </TooltipContent>
             </TooltipPortal>
           </TooltipRoot>
-          <div v-else class="badge-wrapper">
-            <button
-              class="badge"
-              :style="{
-                backgroundColor: `${item.color}70`,
-                color: getContrastColor(item.color),
-                borderColor: `${item.color}50`,
-              }"
-            >
-              <Icon v-if="item.icon" :icon="item.icon" class="badge-icon" />
-              <div class="badge-text">
-                <span class="badge-title">{{ item.title }}</span>
-                <span v-if="item.subtitle" class="badge-subtitle">{{ item.subtitle }}</span>
-              </div>
-            </button>
-            <div v-if="!readonly" class="badge-actions">
-              <KitTooltip text="Редактировать">
-                <button class="action-btn edit" aria-label="Редактировать блок" @click="openEditor(item)">
-                  <Icon icon="mdi:pencil-outline" />
-                </button>
-              </KitTooltip>
-              <KitTooltip text="Удалить">
-                <button class="action-btn delete" aria-label="Удалить блок" @click="handleDelete(item)">
-                  <Icon icon="mdi:trash-can-outline" />
-                </button>
-              </KitTooltip>
+        </TooltipProvider>
+        <div v-else class="badge-wrapper">
+          <button
+            class="badge"
+            :style="{
+              backgroundColor: `${item.color}70`,
+              color: getContrastColor(item.color),
+              borderColor: `${item.color}50`,
+            }"
+          >
+            <Icon v-if="item.icon" :icon="item.icon" class="badge-icon" />
+            <div class="badge-text">
+              <span class="badge-title">{{ item.title }}</span>
+              <span v-if="item.subtitle" class="badge-subtitle">{{ item.subtitle }}</span>
             </div>
+          </button>
+          <div v-if="!readonly" class="badge-actions">
+            <KitTooltip text="Редактировать">
+              <button class="action-btn edit" aria-label="Редактировать блок" @click="openEditor(item)">
+                <Icon icon="mdi:pencil-outline" />
+              </button>
+            </KitTooltip>
+            <KitTooltip text="Удалить">
+              <button class="action-btn delete" aria-label="Удалить блок" @click="handleDelete(item)">
+                <Icon icon="mdi:trash-can-outline" />
+              </button>
+            </KitTooltip>
           </div>
-        </template>
-      </TooltipProvider>
+        </div>
+      </template>
     </div>
 
     <DropdownMenuRoot v-if="!readonly" v-model:open="isAddMenuOpen" :modal="false">
@@ -913,8 +908,12 @@ function createBlankBadge() {
   color: var(--fg-secondary-color);
   white-space: normal;
 }
+</style>
 
-.badge-tooltip-content {
+<!-- Reka UI does not forward the scoped style attribute to the tooltip portal. -->
+<style lang="scss">
+.day-meta-tooltip-content {
+  box-sizing: border-box;
   background-color: var(--bg-secondary-color);
   color: var(--fg-primary-color);
   border-radius: var(--r-s);
@@ -927,44 +926,40 @@ function createBlankBadge() {
   &:has(.styled) {
     width: min(640px, 88vw);
   }
-  max-height: 70dvh;
+  max-height: min(70dvh, var(--reka-tooltip-content-available-height, 70dvh));
   overflow: auto;
   z-index: 100;
 
   &[data-state='delayed-open'],
   &[data-state='instant-open'] {
-    animation: tooltip-fade-in 0.2s ease-out;
+    animation: day-meta-tooltip-fade-in 0.2s ease-out;
   }
   &[data-state='closed'] {
-    animation: tooltip-fade-out 0.2s ease-in;
+    animation: day-meta-tooltip-fade-out 0.2s ease-in;
   }
 }
 
-:deep(.badge-tooltip-arrow) {
+.day-meta-tooltip-arrow {
   fill: var(--bg-secondary-color);
   stroke: var(--border-primary-color);
   stroke-width: 1;
 }
 
-@keyframes tooltip-fade-in {
+@keyframes day-meta-tooltip-fade-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
-@keyframes tooltip-fade-out {
+@keyframes day-meta-tooltip-fade-out {
   from {
     opacity: 1;
-    transform: scale(1);
   }
   to {
     opacity: 0;
-    transform: scale(0.95);
   }
 }
 </style>

@@ -132,7 +132,7 @@ onMounted(() => {
       <KitBtn
         icon="mdi:auto-fix"
         variant="tonal"
-        title="Создать с помощью ИИ"
+        data-kit-tooltip="Создать с помощью ИИ"
         @click="isAiCreatorViewOpen = !isAiCreatorViewOpen"
       >
         AI

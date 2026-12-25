@@ -207,11 +207,11 @@ function handleMenuAction(action: string) {
       </div>
 
       <div class="card-content">
-        <div v-if="cities.length" class="trip-route" :title="cities.join(' → ')">
+        <div v-if="cities.length" class="trip-route" :data-kit-tooltip="cities.join(' → ')">
           <Icon icon="mdi:map-marker-path" />
           <span>{{ cities.join(' → ') }}</span>
         </div>
-        <div v-if="descriptionShort" class="card-description" :title="descriptionShort">
+        <div v-if="descriptionShort" class="card-description" :data-kit-tooltip="descriptionShort">
           {{ descriptionShort }}
         </div>
 

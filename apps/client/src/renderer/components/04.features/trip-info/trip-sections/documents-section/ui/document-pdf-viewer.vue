@@ -204,7 +204,8 @@ onBeforeUnmount(() => {
           type="button"
           class="pdf-btn"
           :disabled="currentPage <= 1"
-          title="Предыдущая страница"
+          aria-label="Предыдущая страница"
+          data-kit-tooltip
           @click="prevPage"
         >
           <Icon icon="mdi:chevron-left" width="18" height="18" />
@@ -218,7 +219,8 @@ onBeforeUnmount(() => {
           type="button"
           class="pdf-btn"
           :disabled="currentPage >= totalPages"
-          title="Следующая страница"
+          aria-label="Следующая страница"
+          data-kit-tooltip
           @click="nextPage"
         >
           <Icon icon="mdi:chevron-right" width="18" height="18" />
@@ -231,7 +233,8 @@ onBeforeUnmount(() => {
           type="button"
           class="pdf-btn"
           :disabled="zoomLevel <= 0.35"
-          title="Уменьшить"
+          aria-label="Уменьшить"
+          data-kit-tooltip
           @click="zoomOut"
         >
           <Icon icon="mdi:minus" width="16" height="16" />
@@ -240,7 +243,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="pdf-btn zoom-indicator-btn"
-          title="Сбросить масштаб"
+          data-kit-tooltip="Сбросить масштаб"
           @click="resetZoom"
         >
           {{ zoomPercent }}
@@ -250,7 +253,8 @@ onBeforeUnmount(() => {
           type="button"
           class="pdf-btn"
           :disabled="zoomLevel >= 2.8"
-          title="Увеличить"
+          aria-label="Увеличить"
+          data-kit-tooltip
           @click="zoomIn"
         >
           <Icon icon="mdi:plus" width="16" height="16" />
@@ -259,7 +263,8 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="pdf-btn"
-          title="Вместить по ширине"
+          aria-label="Вместить по ширине"
+          data-kit-tooltip
           @click="fitToWidth"
         >
           <Icon icon="mdi:arrow-expand-horizontal" width="16" height="16" />

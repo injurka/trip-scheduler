@@ -64,7 +64,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
         type="button"
         class="header-icon explorer-btn"
         :class="{ 'is-active': explorerOpen }"
-        :title="explorerLabel"
+        :data-kit-tooltip="explorerLabel"
         :aria-label="explorerLabel"
         :aria-expanded="explorerOpen"
         @click="emit('toggleExplorer')"
@@ -81,7 +81,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
                 type="button"
                 class="crumb current-crumb path-trigger"
                 aria-current="location"
-                :title="fullPath"
+                :data-kit-tooltip="fullPath"
                 :aria-label="`Путь к папке: ${fullPath}. Перейти к родительской папке`"
               >
                 <Icon icon="mdi:folder-outline" class="crumb-icon" />
@@ -96,7 +96,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
             <button
               type="button"
               class="crumb root-crumb"
-              title="Все документы"
+              data-kit-tooltip="Все документы"
               aria-label="Все документы"
               @click="emit('selectCrumb', null)"
             >
@@ -110,7 +110,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
                     type="button"
                     class="crumb hidden-crumbs"
                     aria-label="Промежуточные папки"
-                    :title="fullPath"
+                    :data-kit-tooltip="fullPath"
                   >
                     <Icon icon="mdi:dots-horizontal" />
                   </button>
@@ -122,7 +122,8 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
               <button
                 type="button"
                 class="crumb parent-crumb"
-                :title="parent.name"
+                :aria-label="parent.name"
+                data-kit-tooltip
                 @click="emit('selectCrumb', parent.id)"
               >
                 <span class="crumb-text">{{ parent.name }}</span>
@@ -130,14 +131,14 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
               <Icon icon="mdi:chevron-right" class="crumb-separator" />
             </template>
           </template>
-          <span class="crumb current-crumb" aria-current="location" :title="fullPath">
+          <span class="crumb current-crumb" aria-current="location" :data-kit-tooltip="fullPath">
             <Icon v-if="!ancestors.length && !compact" icon="mdi:folder-home-outline" class="crumb-icon" />
             <span class="crumb-text">{{ compact && !ancestors.length ? 'Документы' : current.name }}</span>
           </span>
         </template>
       </nav>
 
-      <span v-if="hasDocuments && !compact" class="docs-summary" :title="`Всего файлов: ${totalStats.count}, ${formatBytes(totalStats.sizeBytes)}`">
+      <span v-if="hasDocuments && !compact" class="docs-summary" :data-kit-tooltip="`Всего файлов: ${totalStats.count}, ${formatBytes(totalStats.sizeBytes)}`">
         {{ fileCountLabel }} · {{ formatBytes(totalStats.sizeBytes) }}
       </span>
     </div>
@@ -150,7 +151,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
         :class="{ 'is-active': isSelectionMode }"
         :aria-pressed="isSelectionMode"
         :aria-label="isSelectionMode ? 'Выйти из режима выбора' : 'Выбрать несколько файлов'"
-        :title="isSelectionMode ? 'Выйти из режима выбора' : 'Выбрать несколько файлов'"
+        :data-kit-tooltip="isSelectionMode ? 'Выйти из режима выбора' : 'Выбрать несколько файлов'"
         @click="emit('toggleSelectionMode')"
       >
         <Icon icon="mdi:checkbox-multiple-marked-outline" />
@@ -159,7 +160,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
         v-if="canAddFolder"
         type="button"
         class="header-action folder-action"
-        title="Создать папку"
+        data-kit-tooltip="Создать папку"
         aria-label="Создать папку"
         @click="emit('addFolder')"
       >
@@ -169,7 +170,7 @@ function pathItems(crumbs: Breadcrumb[]): KitDropdownItem<string>[] {
       <button
         type="button"
         class="header-action upload-action"
-        :title="uploadLabel"
+        :data-kit-tooltip="uploadLabel"
         :aria-label="uploadLabel"
         :disabled="isUploading"
         :aria-busy="isUploading"

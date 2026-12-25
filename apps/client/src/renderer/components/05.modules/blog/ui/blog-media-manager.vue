@@ -215,7 +215,7 @@ function insertToEditor(image: TripMedia) {
                 </KitTooltip>
               </div>
 
-              <div class="media-filename" :title="img.originalName">
+              <div class="media-filename" :data-kit-tooltip="img.originalName">
                 {{ img.originalName }}
               </div>
             </div>

@@ -172,7 +172,8 @@ async function handleNavigateToItem(payload: { itemId: string, tabId: ChecklistT
                     variant="tonal"
                     size="sm"
                     icon="mdi:sparkles"
-                    title="Проверить место или фото по чек-листу с помощью ИИ"
+                    aria-label="Проверить место или фото по чек-листу с помощью ИИ"
+                    data-kit-tooltip
                     @click="isAiHelperModalOpen = true"
                   >
                     <span class="btn-text">Проверить место</span>
@@ -183,7 +184,8 @@ async function handleNavigateToItem(payload: { itemId: string, tabId: ChecklistT
                     variant="subtle"
                     size="sm"
                     icon="mdi:playlist-star"
-                    title="Шаблоны и пресеты"
+                    aria-label="Шаблоны и пресеты"
+                    data-kit-tooltip
                     @click="isPresetsModalOpen = true"
                   >
                     <span class="btn-text">Пресеты</span>
@@ -193,7 +195,8 @@ async function handleNavigateToItem(payload: { itemId: string, tabId: ChecklistT
                     :variant="completionFilter === 'all' ? 'subtle' : 'tonal'"
                     size="sm"
                     :icon="completionFilter === 'pending' ? 'mdi:eye-off-outline' : completionFilter === 'completed' ? 'mdi:check-all' : 'mdi:eye-outline'"
-                    :title="completionFilter === 'all' ? 'Все задачи. Нажмите, чтобы скрыть выполненные' : completionFilter === 'pending' ? 'Невыполненные. Нажмите, чтобы показать выполненные' : 'Только выполненные. Нажмите, чтобы показать все задачи'"
+                    :aria-label="completionFilter === 'all' ? 'Все задачи. Нажмите, чтобы скрыть выполненные' : completionFilter === 'pending' ? 'Невыполненные. Нажмите, чтобы показать выполненные' : 'Только выполненные. Нажмите, чтобы показать все задачи'"
+                    data-kit-tooltip
                     @click="cycleCompletionFilter"
                   >
                     <span class="btn-text">{{ completionFilter === 'all' ? 'Все' : completionFilter === 'pending' ? 'Скрыть готовые' : 'Показать готовые' }}</span>
@@ -204,7 +207,8 @@ async function handleNavigateToItem(payload: { itemId: string, tabId: ChecklistT
                     variant="tonal"
                     size="sm"
                     icon="mdi:playlist-plus"
-                    title="Добавить группу задач"
+                    aria-label="Добавить группу задач"
+                    data-kit-tooltip
                     @click="addGroup(activeTab)"
                   >
                     <span class="btn-text">Добавить группу</span>

@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { getOfflineImageUrl } from '~/shared/lib/offline-cache'
+import { resolveApiUrl } from '~/shared/lib/url'
 import { appearanceVariables, renderMarkdown } from './markdown-appearance'
 import { displayObsidianLabels, followNoteLink, noteLinkResolverKey } from './obsidian-links'
 
@@ -108,10 +109,20 @@ function restoreImages() {
   }
 }
 function decorateMarkdown(html: string) {
-  if (!html.includes('[[') && !html.includes('<blockquote'))
+  if (!html.includes('[[') && !html.includes('<blockquote') && !html.includes('<img') && !html.includes(' title='))
     return html
 
   const parsed = new DOMParser().parseFromString(html, 'text/html')
+
+  for (const element of parsed.querySelectorAll<HTMLElement>('[title]')) {
+    element.dataset.kitTooltip = element.title
+    element.removeAttribute('title')
+  }
+
+  for (const image of parsed.querySelectorAll('img[src^="trips/"]')) {
+    image.setAttribute('loading', 'lazy')
+    image.setAttribute('src', resolveApiUrl(image.getAttribute('src')))
+  }
 
   if (html.includes('[['))
     displayObsidianLabels(parsed.body, resolveNoteLink)

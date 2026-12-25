@@ -207,7 +207,8 @@ function saveComment() {
           <KitBtn
             variant="outlined"
             color="secondary"
-            title="Сбросить дату и время"
+            aria-label="Сбросить дату и время"
+            data-kit-tooltip
             class="reset-btn"
             @click="handleResetDateTime"
           >
@@ -217,7 +218,8 @@ function saveComment() {
             variant="outlined"
             color="secondary"
             :disabled="isDeletingMemory"
-            title="Удалить"
+            aria-label="Удалить"
+            data-kit-tooltip
             class="delete-btn"
             @click="handleDelete"
           >

@@ -176,7 +176,7 @@ function handleItemClick(img: PostMedia, e: Event) {
           <div v-if="img.type === 'video'" class="video-play-badge">
             <Icon icon="mdi:play" />
           </div>
-          <div v-if="img.isPrivate" class="private-badge" title="Приватное медиа">
+          <div v-if="img.isPrivate" class="private-badge" data-kit-tooltip="Приватное медиа">
             <Icon icon="mdi:lock" />
           </div>
         </template>
@@ -227,7 +227,7 @@ function handleItemClick(img: PostMedia, e: Event) {
             <div v-if="img.type === 'video'" class="video-play-badge">
               <Icon icon="mdi:play" />
             </div>
-            <div v-if="img.isPrivate" class="private-badge" title="Приватное медиа">
+            <div v-if="img.isPrivate" class="private-badge" data-kit-tooltip="Приватное медиа">
               <Icon icon="mdi:lock" />
             </div>
           </template>
@@ -266,7 +266,7 @@ function handleItemClick(img: PostMedia, e: Event) {
           <div v-if="img.type === 'video'" class="video-play-badge">
             <Icon icon="mdi:play" />
           </div>
-          <div v-if="img.isPrivate" class="private-badge" title="Приватное медиа">
+          <div v-if="img.isPrivate" class="private-badge" data-kit-tooltip="Приватное медиа">
             <Icon icon="mdi:lock" />
           </div>
         </template>

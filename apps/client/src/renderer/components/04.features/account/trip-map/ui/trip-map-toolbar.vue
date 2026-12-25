@@ -42,7 +42,8 @@ defineEmits<{
         size="sm"
         icon="mdi:plus"
         class="trip-map-toolbar-btn"
-        title="Приблизить"
+        aria-label="Приблизить"
+        data-kit-tooltip
         @click.stop="$emit('zoomIn')"
       />
       <KitBtn
@@ -51,7 +52,8 @@ defineEmits<{
         size="sm"
         icon="mdi:minus"
         class="trip-map-toolbar-btn"
-        title="Отдалить"
+        aria-label="Отдалить"
+        data-kit-tooltip
         @click.stop="$emit('zoomOut')"
       />
     </div>
@@ -63,7 +65,8 @@ defineEmits<{
       size="sm"
       icon="mdi:image-filter-center-focus"
       class="trip-map-toolbar-btn reset-btn"
-      title="Сбросить центрирование карты"
+      aria-label="Сбросить центрирование карты"
+      data-kit-tooltip
       @click.stop="$emit('reset')"
     />
 

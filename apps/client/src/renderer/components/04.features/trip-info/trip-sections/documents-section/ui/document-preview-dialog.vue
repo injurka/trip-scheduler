@@ -235,7 +235,7 @@ function handleActionSelect(action: string) {
   <component
     :is="inline ? 'section' : KitDialogWithClose"
     :visible="visible"
-    title="Просмотр документа"
+    :title="inline ? undefined : 'Просмотр документа'"
     icon="mdi:file-eye-outline"
     :max-width="isPdf ? 900 : 540"
     @update:visible="emit('update:visible', $event)"
@@ -265,7 +265,7 @@ function handleActionSelect(action: string) {
             @update:model-value="handleActionSelect"
           >
             <template #trigger>
-              <button class="topbar-more-btn" title="Действия с файлом">
+              <button class="topbar-more-btn" aria-label="Действия с файлом" data-kit-tooltip>
                 <Icon icon="mdi:dots-vertical" width="16" height="16" />
               </button>
             </template>
@@ -274,7 +274,7 @@ function handleActionSelect(action: string) {
       </div>
 
       <!-- Имя файла для PDF / Текста -->
-      <div v-if="!inline && (isPdf || isText)" class="preview-doc-title" :title="document.title || document.originalName">
+      <div v-if="!inline && (isPdf || isText)" class="preview-doc-title" :data-kit-tooltip="document.title || document.originalName">
         {{ document.title || document.originalName }}
       </div>
 
@@ -300,7 +300,7 @@ function handleActionSelect(action: string) {
         <div class="large-icon-box" :style="{ backgroundColor: fileTypeInfo.bgColor, color: fileTypeInfo.color }">
           <Icon :icon="fileTypeInfo.icon" width="56" height="56" />
         </div>
-        <h3 class="preview-filename" :title="document.title || document.originalName">
+        <h3 class="preview-filename" :data-kit-tooltip="document.title || document.originalName">
           {{ document.title || document.originalName }}
         </h3>
         <p class="preview-desc">

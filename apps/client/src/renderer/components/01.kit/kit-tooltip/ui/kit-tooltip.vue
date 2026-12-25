@@ -5,10 +5,12 @@ import { computed, onUnmounted, ref, useSlots } from 'vue'
 
 interface Props {
   text?: string
+  delegated?: boolean
   placement?: 'top' | 'bottom' | 'left' | 'right' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
   disabled?: boolean
 }
 
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<Props>(), {
   placement: 'top',
   disabled: false,
@@ -18,7 +20,8 @@ const slots = useSlots()
 const isHoverable = useMediaQuery('(hover: hover) and (pointer: fine)')
 
 const wrapperRef = ref<HTMLElement | null>(null)
-const referenceRef = ref<HTMLElement | null>(null)
+const referenceRef = ref<HTMLElement | SVGElement | null>(null)
+const delegatedText = ref('')
 const floatingRef = ref<HTMLElement | null>(null)
 const arrowRef = ref<HTMLElement | null>(null)
 const isVisible = ref(false)
@@ -44,7 +47,9 @@ const {
 const isTouchActive = ref(false)
 let timeout: ReturnType<typeof setTimeout>
 let touchTimeout: ReturnType<typeof setTimeout>
+let observer: MutationObserver | undefined
 
+const tooltipText = computed(() => props.delegated ? delegatedText.value : props.text)
 const floatingStyle = computed(() => {
   const isPositioned = x.value != null && y.value != null
 
@@ -76,7 +81,7 @@ const arrowStyle = computed(() => {
 })
 
 function show() {
-  if (props.disabled || (!props.text && !slots.content) || !isHoverable.value || isTouchActive.value)
+  if (props.disabled || (!tooltipText.value && !slots.content) || !isHoverable.value || isTouchActive.value)
     return
 
   clearTimeout(timeout)
@@ -87,7 +92,7 @@ function show() {
   }, 200)
 }
 function showImmediately() {
-  if (props.disabled || (!props.text && !slots.content))
+  if (props.disabled || (!tooltipText.value && !slots.content))
     return
 
   clearTimeout(timeout)
@@ -96,6 +101,11 @@ function showImmediately() {
 function hide() {
   clearTimeout(timeout)
   isVisible.value = false
+
+  if (props.delegated) {
+    observer?.disconnect()
+    referenceRef.value = null
+  }
 }
 function handlePointerEnter(event: PointerEvent) {
   if (event.pointerType === 'touch' || isTouchActive.value)
@@ -130,9 +140,8 @@ function hasKeyboardFocus(target: HTMLElement | null): boolean {
 
   return wrapper.matches(':focus-visible') || Boolean(wrapper.querySelector(':focus-visible'))
 }
-
 function handleFocusIn(event: FocusEvent) {
-  if (props.disabled || (!props.text && !slots.content) || isTouchActive.value)
+  if (props.disabled || (!tooltipText.value && !slots.content) || isTouchActive.value)
     return
 
   clearTimeout(timeout)
@@ -146,7 +155,7 @@ function handleFocusIn(event: FocusEvent) {
   }, 200)
 }
 function handleClick(event: MouseEvent) {
-  if (props.disabled || (!props.text && !slots.content))
+  if (props.disabled || (!tooltipText.value && !slots.content))
     return
 
   const target = event.target as HTMLElement | null
@@ -166,35 +175,118 @@ function handleClick(event: MouseEvent) {
   }
 }
 
-onClickOutside(wrapperRef, () => {
-  if (isVisible.value)
+// One shared instance for data-kit-tooltip triggers, including teleports and SVG.
+if (props.delegated) {
+  function findTrigger(target: EventTarget | null) {
+    return target instanceof Element ? target.closest<HTMLElement | SVGElement>('[data-kit-tooltip]') : null
+  }
+
+  function refreshText() {
+    const trigger = referenceRef.value
+
+    if (!trigger?.isConnected || !trigger.hasAttribute('data-kit-tooltip')) {
+      hide()
+
+      return
+    }
+
+    delegatedText.value = trigger.dataset.kitTooltip || trigger.getAttribute('aria-label') || ''
+
+    if (!delegatedText.value)
+      hide()
+  }
+
+  function activate(trigger: HTMLElement | SVGElement) {
+    refreshText()
+
+    if (!referenceRef.value)
+      return
+
+    observer ??= new MutationObserver(refreshText)
+    observer.observe(trigger, { attributeFilter: ['aria-label', 'data-kit-tooltip'] })
+    observer.observe(document.body, { childList: true, subtree: true })
+    showImmediately()
+  }
+
+  function schedule(trigger: HTMLElement | SVGElement) {
     hide()
-}, { ignore: [floatingRef] })
+    referenceRef.value = trigger
+    timeout = setTimeout(activate, 200, trigger)
+  }
+
+  useEventListener(
+    document,
+    'pointerover',
+    (event) => {
+      if (event.pointerType === 'touch' || !isHoverable.value || event.buttons)
+        return
+
+      const trigger = findTrigger(event.target)
+
+      if (trigger && trigger !== referenceRef.value)
+        schedule(trigger)
+    },
+    true,
+  )
+  useEventListener(
+    document,
+    'pointerout',
+    (event) => {
+      if (referenceRef.value && findTrigger(event.relatedTarget) !== referenceRef.value)
+        hide()
+    },
+    true,
+  )
+  useEventListener(
+    document,
+    'focusin',
+    (event) => {
+      const trigger = findTrigger(event.target)
+
+      if (trigger && !isTouchActive.value && trigger.matches(':focus-visible'))
+        schedule(trigger)
+    },
+    true,
+  )
+  useEventListener(
+    document,
+    'pointerdown',
+    (event) => {
+      hide()
+      handlePointerDown(event)
+    },
+    true,
+  )
+  useEventListener(
+    document,
+    'focusout',
+    hide,
+    true,
+  )
+  useEventListener(
+    document,
+    'click',
+    hide,
+    true,
+  )
+}
+else {
+  onClickOutside(wrapperRef, hide, { ignore: [floatingRef] })
+}
+
 useEventListener(
   window,
   'scroll',
-  () => {
-    if (isVisible.value)
-      hide()
-  },
+  hide,
   { capture: true, passive: true },
 )
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && isVisible.value)
+  if (event.key === 'Escape')
     hide()
 })
-useEventListener(window, 'blur', () => {
-  if (isVisible.value)
-    hide()
-})
-useEventListener(window, 'popstate', () => {
-  if (isVisible.value)
-    hide()
-})
-useEventListener(window, 'hashchange', () => {
-  if (isVisible.value)
-    hide()
-})
+useEventListener(window, 'blur', hide)
+useEventListener(window, 'popstate', hide)
+useEventListener(window, 'hashchange', hide)
 
 onUnmounted(() => {
   hide()
@@ -204,7 +296,9 @@ onUnmounted(() => {
 
 <template>
   <div
+    v-if="!delegated"
     ref="wrapperRef"
+    v-bind="$attrs"
     class="kit-tooltip-wrapper"
     @pointerenter="handlePointerEnter"
     @pointerleave="handlePointerLeave"
@@ -216,25 +310,25 @@ onUnmounted(() => {
     <div ref="referenceRef" class="kit-tooltip-trigger">
       <slot />
     </div>
-
-    <Teleport to="body">
-      <Transition name="tooltip-fade">
-        <div
-          v-if="isVisible"
-          ref="floatingRef"
-          class="kit-tooltip-floating"
-          :data-placement="finalPlacement"
-          :style="floatingStyle"
-          role="tooltip"
-        >
-          <slot name="content">
-            {{ text }}
-          </slot>
-          <div ref="arrowRef" class="kit-tooltip-arrow" :style="arrowStyle" />
-        </div>
-      </Transition>
-    </Teleport>
   </div>
+
+  <Teleport to="body">
+    <Transition name="tooltip-fade">
+      <div
+        v-if="isVisible"
+        ref="floatingRef"
+        class="kit-tooltip-floating"
+        :data-placement="finalPlacement"
+        :style="floatingStyle"
+        role="tooltip"
+      >
+        <slot name="content">
+          {{ tooltipText }}
+        </slot>
+        <div ref="arrowRef" class="kit-tooltip-arrow" :style="arrowStyle" />
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <style lang="scss" scoped>
@@ -260,7 +354,8 @@ onUnmounted(() => {
 }
 
 .kit-tooltip-floating {
-  z-index: var(--z-tooltip, 1400);
+  // Fullscreen post maps use 99999.
+  z-index: var(--z-tooltip, 100000);
   background-color: var(--bg-tertiary-color);
   color: var(--fg-primary-color);
   padding: 6px 12px;
@@ -271,6 +366,7 @@ onUnmounted(() => {
   pointer-events: none;
   max-width: 250px;
   white-space: normal;
+  overflow-wrap: anywhere;
   text-align: center;
   border: 1px solid var(--border-secondary-color);
   transform-origin: center;

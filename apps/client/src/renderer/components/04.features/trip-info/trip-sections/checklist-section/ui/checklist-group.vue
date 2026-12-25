@@ -96,7 +96,7 @@ function onAddItem() {
         v-if="!readonly"
         type="button"
         class="drag-handle-group"
-        title="Перетащить группу"
+        data-kit-tooltip="Перетащить группу"
         aria-label="Перетащить группу"
         @click.stop
       >
@@ -129,7 +129,7 @@ function onAddItem() {
         />
       </div>
       <div class="header-actions">
-        <div v-if="groupProgress.total > 0" class="group-progress-container" :title="`${groupProgress.percentage}% выполнено`">
+        <div v-if="groupProgress.total > 0" class="group-progress-container" :data-kit-tooltip="`${groupProgress.percentage}% выполнено`">
           <span class="group-progress-text">
             {{ groupProgress.completed }} / {{ groupProgress.total }}
           </span>
@@ -138,7 +138,7 @@ function onAddItem() {
           v-if="!readonly"
           type="button"
           class="delete-group-btn"
-          title="Удалить группу"
+          data-kit-tooltip="Удалить группу"
           aria-label="Удалить группу"
           @click.stop="$emit('delete')"
         >
@@ -147,7 +147,7 @@ function onAddItem() {
         <button
           type="button"
           class="collapse-btn"
-          :title="isCollapsed ? 'Развернуть' : 'Свернуть'"
+          :data-kit-tooltip="isCollapsed ? 'Развернуть' : 'Свернуть'"
           :aria-label="isCollapsed ? 'Развернуть группу' : 'Свернуть группу'"
           :aria-expanded="!isCollapsed"
           :aria-controls="`checklist-group-${group.id}`"

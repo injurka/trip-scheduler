@@ -194,7 +194,7 @@ function openExpanded() {
           :key="key"
           class="mini-metric-item"
           :class="[getMetricColorClass(Number(val)), { dimmed: isDimmed(key) }]"
-          :title="`${METRIC_LABELS[key] || key}: ${val}/5`"
+          :data-kit-tooltip="`${METRIC_LABELS[key] || key}: ${val}/5`"
         >
           <Icon :icon="METRIC_ICONS[key] || 'mdi:star'" />
         </div>

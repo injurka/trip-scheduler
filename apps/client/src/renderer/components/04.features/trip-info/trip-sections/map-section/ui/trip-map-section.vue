@@ -935,7 +935,7 @@ function startDetailsResize(e: MouseEvent) {
                 size="sm"
                 :icon="isMobile ? 'mdi:close' : 'mdi:chevron-left'"
                 aria-label="Скрыть панель"
-                title="Скрыть панель"
+                data-kit-tooltip="Скрыть панель"
                 class="close-sidebar-btn"
                 @click="isSidebarVisible = false"
               />
@@ -965,7 +965,7 @@ function startDetailsResize(e: MouseEvent) {
                 icon="mdi:tune-variant"
                 aria-label="Настройки маршрута"
                 :aria-expanded="isRoutingExpanded"
-                title="Настройки маршрута"
+                data-kit-tooltip="Настройки маршрута"
                 @click="pane = 'list'; isRoutingExpanded = !isRoutingExpanded"
               />
             </div>
@@ -1036,7 +1036,7 @@ function startDetailsResize(e: MouseEvent) {
                   size="sm"
                   color="secondary"
                   icon="mdi:layers-outline"
-                  title="Легенда и фильтры"
+                  data-kit-tooltip="Легенда и фильтры"
                   aria-label="Легенда и фильтры"
                   :aria-pressed="pane === 'legend'"
                   @click="openPane('legend')"
@@ -1046,7 +1046,7 @@ function startDetailsResize(e: MouseEvent) {
                   size="sm"
                   color="secondary"
                   icon="mdi:chart-bar"
-                  title="Статистика"
+                  data-kit-tooltip="Статистика"
                   aria-label="Статистика"
                   :aria-pressed="pane === 'stats'"
                   @click="openPane('stats')"
@@ -1056,7 +1056,7 @@ function startDetailsResize(e: MouseEvent) {
                   variant="text"
                   color="secondary"
                   icon="mdi:play-circle-outline"
-                  title="Воспроизвести путешествие"
+                  data-kit-tooltip="Воспроизвести путешествие"
                   aria-label="Воспроизвести путешествие"
                   :disabled="!legs.length && !tracks.length"
                   @click="player = true"
@@ -1231,8 +1231,8 @@ function startDetailsResize(e: MouseEvent) {
                       :class="{ lit: allItems.get(hover ?? '')?.row.activity.id === r.activity.id }"
                     >
                       <div class="timeline-activity-header">
-                        <span :title="r.zone" class="timeline-time">{{ r.activity.startTime }}–{{ r.activity.endTime }}</span>
-                        <span class="timeline-title" :title="r.activity.title">{{ selectedDayId !== 'all' ? `${counters.get(r.activity.id)}. ` : '' }}{{ r.activity.title }}</span>
+                        <span :data-kit-tooltip="r.zone" class="timeline-time">{{ r.activity.startTime }}–{{ r.activity.endTime }}</span>
+                        <span class="timeline-title" :data-kit-tooltip="r.activity.title">{{ selectedDayId !== 'all' ? `${counters.get(r.activity.id)}. ` : '' }}{{ r.activity.title }}</span>
                       </div>
                       <small v-if="multipleZones" class="zone">{{ r.zone }}</small>
                       <div class="timeline-items">
@@ -1302,7 +1302,7 @@ function startDetailsResize(e: MouseEvent) {
           size="xs"
           color="secondary"
           aria-label="Показать список"
-          title="Показать список"
+          data-kit-tooltip="Показать список"
           @click="isSidebarVisible = true"
         />
 
@@ -1327,7 +1327,7 @@ function startDetailsResize(e: MouseEvent) {
           v-for="label in overviewLabels"
           :key="label.id"
           class="overview-label"
-          :title="label.name"
+          :data-kit-tooltip="label.name"
           :style="{ left: `${label.x}px`, top: `${label.y}px` }"
         >{{ label.name }}</span>
         <KitBtn

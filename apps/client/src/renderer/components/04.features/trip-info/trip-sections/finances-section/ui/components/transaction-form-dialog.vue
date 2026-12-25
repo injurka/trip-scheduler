@@ -470,7 +470,7 @@ onClickOutside(currencyPickerRef, () => {
       <div class="hero-amount-card">
         <div class="hero-top-row">
           <label class="hero-field-label">Сумма расхода</label>
-          <div v-if="conversionPreview?.convertedText" class="conversion-badge" :title="conversionPreview.rateText">
+          <div v-if="conversionPreview?.convertedText" class="conversion-badge" :data-kit-tooltip="conversionPreview.rateText">
             <Icon icon="mdi:swap-horizontal" class="swap-icon" />
             <span>{{ conversionPreview.convertedText }}</span>
           </div>
@@ -518,7 +518,8 @@ onClickOutside(currencyPickerRef, () => {
                   v-if="currencySearchQuery.trim().length === 3"
                   type="button"
                   class="apply-code-btn"
-                  title="Выбрать"
+                  aria-label="Выбрать"
+                  data-kit-tooltip
                   @click="applyCustomCurrency(currencySearchQuery)"
                 >
                   <Icon icon="mdi:check" />
@@ -586,7 +587,7 @@ onClickOutside(currencyPickerRef, () => {
             variant="text"
             size="sm"
             class="manage-categories-link"
-            title="Управлять категориями"
+            data-kit-tooltip="Управлять категориями"
             @click="$emit('openCategoryManager')"
           >
             Настроить

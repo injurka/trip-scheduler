@@ -628,7 +628,7 @@ onMounted(() => {
 
             <div class="legend-details">
               <div class="legend-main-row">
-                <span class="legend-title" :title="cat.name">{{ cat.name }}</span>
+                <span class="legend-title" :data-kit-tooltip="cat.name">{{ cat.name }}</span>
                 <div class="legend-values">
                   <span
                     v-if="(!props.statusFilter || props.statusFilter === 'all') && cat.budgetLimit && cat.budgetLimit > 0"
@@ -641,7 +641,7 @@ onMounted(() => {
                   <span class="legend-separator" />
                   <span
                     class="legend-amount"
-                    :title="getCategoryAmountTitle(cat)"
+                    :data-kit-tooltip="getCategoryAmountTitle(cat)"
                   >
                     <template v-if="(!props.statusFilter || props.statusFilter === 'all') && cat.budgetLimit && cat.budgetLimit > 0">
                       {{ formatCurrency(getCategoryActiveAmount(cat), mainCurrency) }} / {{ formatCurrency(cat.budgetLimit, mainCurrency) }}
@@ -660,7 +660,7 @@ onMounted(() => {
                       width: `${getCategoryPercent(getCategoryActiveAmount(cat))}%`,
                       backgroundColor: getCategoryColor(cat.colorIndex ?? index),
                     }"
-                    :title="getCategoryAmountTitle(cat)"
+                    :data-kit-tooltip="getCategoryAmountTitle(cat)"
                   />
                 </template>
                 <template v-else>
@@ -671,7 +671,7 @@ onMounted(() => {
                       width: `${cat.budgetLimit && cat.budgetLimit > 0 ? Math.min(100, Math.round(((cat.paidAmount || 0) / cat.budgetLimit) * 100)) : getCategoryPercent(getCategoryActiveAmount(cat))}%`,
                       backgroundColor: (cat.budgetLimit && (cat.paidAmount || 0) > cat.budgetLimit) ? '#EF4444' : getCategoryColor(cat.colorIndex ?? index),
                     }"
-                    :title="`Оплачено: ${formatCurrency(cat.paidAmount || 0, mainCurrency)}`"
+                    :data-kit-tooltip="`Оплачено: ${formatCurrency(cat.paidAmount || 0, mainCurrency)}`"
                   />
                   <div
                     v-if="cat.budgetLimit && cat.budgetLimit > 0 && (cat.plannedAmount || 0) > 0"
@@ -681,7 +681,7 @@ onMounted(() => {
                       width: `${Math.min(100 - Math.min(100, Math.round(((cat.paidAmount || 0) / cat.budgetLimit) * 100)), Math.round(((cat.plannedAmount || 0) / cat.budgetLimit) * 100))}%`,
                       backgroundColor: ((cat.paidAmount || 0) + (cat.plannedAmount || 0)) > cat.budgetLimit ? '#F87171' : getCategoryColor(cat.colorIndex ?? index),
                     }"
-                    :title="`В планах: ${formatCurrency(cat.plannedAmount || 0, mainCurrency)}`"
+                    :data-kit-tooltip="`В планах: ${formatCurrency(cat.plannedAmount || 0, mainCurrency)}`"
                   />
                 </template>
               </div>

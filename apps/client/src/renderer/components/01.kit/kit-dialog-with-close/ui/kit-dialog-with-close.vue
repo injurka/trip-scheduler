@@ -142,7 +142,7 @@ useDialogHistory(dialogId, visible, {
               class="dialog-control"
               :class="{ 'is-active': isFullscreen }"
               :aria-label="isFullscreen ? 'Свернуть из полноэкранного режима' : 'На весь экран'"
-              :title="isFullscreen ? 'Свернуть из полноэкранного режима' : 'На весь экран'"
+              :data-kit-tooltip="isFullscreen ? 'Свернуть из полноэкранного режима' : 'На весь экран'"
               @click="toggleFullscreen"
             >
               <Icon :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'" />

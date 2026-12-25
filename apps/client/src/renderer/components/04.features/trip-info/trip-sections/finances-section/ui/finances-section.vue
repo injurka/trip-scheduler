@@ -180,7 +180,8 @@ useResizeObserver(categoryPills, measureCategories)
         variant="solid"
         size="md"
         class="action-primary"
-        title="Добавить трату вручную"
+        aria-label="Добавить трату вручную"
+        data-kit-tooltip
         @click="openTransactionForm()"
       >
         <span>Добавить трату</span>
@@ -192,7 +193,8 @@ useResizeObserver(categoryPills, measureCategories)
         size="md"
         class="action-secondary"
         :class="{ 'is-active': isAiCreatorOpen }"
-        title="Быстрый ввод списка трат через AI или распознавание чека"
+        aria-label="Быстрый ввод списка трат через AI или распознавание чека"
+        data-kit-tooltip
         @click="isAiCreatorOpen = !isAiCreatorOpen"
       >
         <span>По чеку</span>
@@ -203,7 +205,7 @@ useResizeObserver(categoryPills, measureCategories)
         variant="text"
         size="md"
         class="settings-btn"
-        title="Настройки бюджета и валют"
+        data-kit-tooltip="Настройки бюджета и валют"
         aria-label="Настройки бюджета и валют"
         @click="isSettingsOpen = true"
       >
@@ -271,7 +273,8 @@ useResizeObserver(categoryPills, measureCategories)
             v-ripple
             type="button"
             class="reset-filters-btn"
-            title="Сбросить все активные фильтры"
+            aria-label="Сбросить все активные фильтры"
+            data-kit-tooltip
             @click="resetAllFilters"
           >
             <Icon icon="mdi:filter-off-outline" class="reset-icon" />
@@ -313,7 +316,8 @@ useResizeObserver(categoryPills, measureCategories)
             v-ripple
             type="button"
             class="filter-pill manage-categories-filter-pill"
-            title="Управление категориями"
+            aria-label="Управление категориями"
+            data-kit-tooltip
             @click="handleOpenCategoryManager"
           >
             <Icon icon="mdi:tag-outline" class="pill-icon" />

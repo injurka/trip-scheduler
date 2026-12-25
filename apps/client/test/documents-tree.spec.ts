@@ -133,7 +133,8 @@ it('keeps long deep names in single tree entries, hides empty expand controls an
     },
   })
   const deepest = wrapper.get('.tree-row:last-child .tree-entry')
-  expect(deepest.attributes('title')).toBe('Билет.pdf')
+  expect(deepest.attributes('data-kit-tooltip')).toBeDefined()
+  expect(deepest.attributes('aria-label')).toBe('Билет.pdf')
   expect(wrapper.findAll('.tree-row').every(row => Number((row.element as HTMLElement).style.getPropertyValue('--tree-depth')) <= 6)).toBe(true)
   const emptyFolder = wrapper.findAll('.tree-row').find(row => row.text() === deepFolders[9].name)!
   expect(emptyFolder.find('.tree-expand').exists()).toBe(false)
@@ -196,7 +197,7 @@ function renderHeader(compact: boolean, readonly = false) {
 it('keeps only the root, nearest parent and current title visible on desktop with access to intermediate folders', async () => {
   const wrapper = renderHeader(false)
   expect(wrapper.findAll('.breadcrumbs > .crumb').length).toBe(4)
-  expect(wrapper.get('.current-crumb').attributes('title')).toBe(breadcrumbs.map(crumb => crumb.name).join(' / '))
+  expect(wrapper.get('.current-crumb').attributes('data-kit-tooltip')).toBe(breadcrumbs.map(crumb => crumb.name).join(' / '))
   expect(wrapper.getComponent(KitDropdown as unknown as DefineComponent<{ items: { label: string }[] }>).props('items').map(item => item.label)).toEqual(['Азия', 'Тайвань'])
   await wrapper.get('.parent-crumb').trigger('click')
   expect(wrapper.emitted('selectCrumb')).toEqual([['c']])

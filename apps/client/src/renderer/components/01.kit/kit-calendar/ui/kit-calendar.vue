@@ -194,7 +194,8 @@ async function choose(index: number) {
         type="button"
         class="calendarHeading"
         :disabled="pickingYears"
-        :title="pickingYears ? undefined : view === 'days' ? 'Выбрать месяц' : 'Выбрать год'"
+        :aria-label="pickingYears ? undefined : view === 'days' ? 'Выбрать месяц' : 'Выбрать год'"
+        data-kit-tooltip
         @click="zoomOut"
       >
         <calendar.Heading v-if="view === 'days'" as="span" />

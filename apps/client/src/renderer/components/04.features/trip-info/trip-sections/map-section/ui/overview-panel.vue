@@ -35,7 +35,7 @@ const duration = computed(() => {
         color="secondary"
         size="sm"
         icon="mdi:fit-to-screen-outline"
-        title="Весь маршрут"
+        data-kit-tooltip="Весь маршрут"
         aria-label="Весь маршрут"
         @click="emit('reset')"
       />
@@ -44,7 +44,7 @@ const duration = computed(() => {
         variant="text"
         color="secondary"
         icon="mdi:download"
-        title="Сохранить карту в PNG"
+        data-kit-tooltip="Сохранить карту в PNG"
         aria-label="Сохранить карту в PNG"
         :disabled="busy || !stops.length"
         @click="emit('download')"
@@ -64,7 +64,8 @@ const duration = computed(() => {
           variant="text"
           size="sm"
           :aria-pressed="selected === stop.id"
-          :title="selected === stop.id ? 'Показать весь маршрут' : `Показать на карте · ${stop.name}`"
+          :aria-label="selected === stop.id ? 'Показать весь маршрут' : `Показать на карте · ${stop.name}`"
+          data-kit-tooltip
           @click="selected === stop.id ? emit('reset') : emit('focus', stop.id)"
         >
           <span class="dot" />

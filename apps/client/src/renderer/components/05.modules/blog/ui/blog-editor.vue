@@ -239,7 +239,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
           <span class="status-text">{{ localForm.published ? 'Опубликовано' : 'Черновик' }}</span>
         </div>
 
-        <div class="stats-preview" :title="`${contentStats.chars} символов, ${contentStats.words} слов`">
+        <div class="stats-preview" :data-kit-tooltip="`${contentStats.chars} символов, ${contentStats.words} слов`">
           <Icon icon="mdi:clock-outline" />
           <span>~{{ contentStats.readingTimeMin }} мин</span>
           <span class="stats-sep">·</span>
@@ -440,7 +440,12 @@ useEventListener('keydown', (e: KeyboardEvent) => {
             <div class="setting-card">
               <div class="slug-field-header">
                 <label class="setting-label">ЧПУ Slug (URL адрес)</label>
-                <button class="regenerate-slug-btn" title="Сгенерировать из заголовка" @click="regenerateSlug">
+                <button
+                  class="regenerate-slug-btn"
+                  aria-label="Сгенерировать из заголовка"
+                  data-kit-tooltip
+                  @click="regenerateSlug"
+                >
                   <Icon icon="mdi:auto-fix" />
                   <span>Авто</span>
                 </button>

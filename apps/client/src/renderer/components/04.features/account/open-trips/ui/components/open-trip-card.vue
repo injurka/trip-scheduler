@@ -92,11 +92,11 @@ function navigateToProfile(userId: string) {
       </div>
 
       <div class="card-content">
-        <div v-if="route" class="trip-route" :title="route">
+        <div v-if="route" class="trip-route" :data-kit-tooltip="route">
           <Icon icon="mdi:map-marker-path" />
           <span>{{ route }}</span>
         </div>
-        <div v-if="trip.descriptionShort" class="card-description" :title="trip.descriptionShort">
+        <div v-if="trip.descriptionShort" class="card-description" :data-kit-tooltip="trip.descriptionShort">
           {{ trip.descriptionShort }}
         </div>
         <div class="card-footer">

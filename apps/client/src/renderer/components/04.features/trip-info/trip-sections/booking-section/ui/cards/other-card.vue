@@ -97,7 +97,7 @@ function showLocation() {
     @update:title="updateTitle"
   >
     <template #badge>
-      <div v-if="photosList.length > 0" class="booking-photos-badge" :title="`Билетов/фото: ${photosList.length}`">
+      <div v-if="photosList.length > 0" class="booking-photos-badge" :data-kit-tooltip="`Билетов/фото: ${photosList.length}`">
         <Icon icon="mdi:camera-outline" />
         <span>{{ photosList.length }}</span>
       </div>
@@ -153,13 +153,15 @@ function showLocation() {
           <KitBtn
             v-if="!viewing"
             icon="mdi:map-marker-outline"
-            title="Указать на карте"
+            aria-label="Указать на карте"
+            data-kit-tooltip
             @click="isStartPickerOpen = true"
           />
           <KitBtn
             v-if="viewing && booking.data.startCoords"
             icon="mdi:map-search-outline"
-            title="Посмотреть на карте"
+            aria-label="Посмотреть на карте"
+            data-kit-tooltip
             variant="text"
             @click="isStartViewerOpen = true"
           />
@@ -177,13 +179,15 @@ function showLocation() {
           <KitBtn
             v-if="!viewing"
             icon="mdi:map-marker-outline"
-            title="Указать на карте"
+            aria-label="Указать на карте"
+            data-kit-tooltip
             @click="isEndPickerOpen = true"
           />
           <KitBtn
             v-if="viewing && booking.data.endCoords"
             icon="mdi:map-search-outline"
-            title="Посмотреть на карте"
+            aria-label="Посмотреть на карте"
+            data-kit-tooltip
             variant="text"
             @click="isEndViewerOpen = true"
           />

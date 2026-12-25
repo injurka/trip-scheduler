@@ -147,7 +147,7 @@ function updateKind(value?: string) {
     @update:title="updateTitle"
   >
     <template #badge>
-      <div v-if="photosList.length > 0" class="booking-photos-badge" :title="`Фото/документов: ${photosList.length}`">
+      <div v-if="photosList.length > 0" class="booking-photos-badge" :data-kit-tooltip="`Фото/документов: ${photosList.length}`">
         <Icon icon="mdi:camera-outline" />
         <span>{{ photosList.length }}</span>
       </div>
@@ -201,13 +201,15 @@ function updateKind(value?: string) {
           <KitBtn
             v-if="!viewing"
             icon="mdi:map-marker-outline"
-            title="Указать на карте"
+            aria-label="Указать на карте"
+            data-kit-tooltip
             @click="isPickupLocationPickerOpen = true"
           />
           <KitBtn
             v-if="viewing && booking.data.pickupCoords"
             icon="mdi:map-search-outline"
-            title="Посмотреть на карте"
+            aria-label="Посмотреть на карте"
+            data-kit-tooltip
             variant="text"
             @click="isPickupLocationViewerOpen = true"
           />
@@ -225,13 +227,15 @@ function updateKind(value?: string) {
           <KitBtn
             v-if="!viewing"
             icon="mdi:map-marker-outline"
-            title="Указать на карте"
+            aria-label="Указать на карте"
+            data-kit-tooltip
             @click="isDropoffLocationPickerOpen = true"
           />
           <KitBtn
             v-if="viewing && booking.data.dropoffCoords"
             icon="mdi:map-search-outline"
-            title="Посмотреть на карте"
+            aria-label="Посмотреть на карте"
+            data-kit-tooltip
             variant="text"
             @click="isDropoffLocationViewerOpen = true"
           />

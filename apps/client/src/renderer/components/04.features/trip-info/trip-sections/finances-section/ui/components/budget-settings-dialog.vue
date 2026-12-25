@@ -135,7 +135,8 @@ syncFromSettings(props.settings)
           <button
             class="delete-btn"
             type="button"
-            title="Удалить курс"
+            aria-label="Удалить курс"
+            data-kit-tooltip
             @click="removeRate(row.id)"
           >
             <Icon icon="mdi:trash-can-outline" />

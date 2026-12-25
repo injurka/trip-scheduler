@@ -592,7 +592,7 @@ onMounted(() => {
                 <button
                   type="button"
                   class="action-btn zoom-btn"
-                  :title="isImageOrVideoFile(file) ? 'Просмотр' : 'Открыть файл'"
+                  :data-kit-tooltip="isImageOrVideoFile(file) ? 'Просмотр' : 'Открыть файл'"
                   :aria-label="isImageOrVideoFile(file) ? 'Просмотр' : 'Открыть файл'"
                   @click.stop="openViewer(file.id)"
                 >
@@ -601,7 +601,7 @@ onMounted(() => {
                 <button
                   type="button"
                   class="action-btn delete-btn"
-                  title="Удалить файл"
+                  data-kit-tooltip="Удалить файл"
                   :disabled="!!deletingId"
                   aria-label="Удалить файл"
                   @click.stop="handleDeleteFile(file.id, file.originalName)"
@@ -683,7 +683,7 @@ onMounted(() => {
                       >
                         <Icon :icon="isVideo(file) ? 'mdi:play-circle-outline' : getFileTypeInfo(getFileExt(file)).icon" class="table-doc-icon" />
                       </div>
-                      <span class="table-file-name" :title="file.originalName">{{ file.originalName }}</span>
+                      <span class="table-file-name" :data-kit-tooltip="file.originalName">{{ file.originalName }}</span>
                     </div>
                   </td>
                   <td class="td-trip">
@@ -702,7 +702,7 @@ onMounted(() => {
                     <button
                       type="button"
                       class="table-action-btn delete"
-                      title="Удалить файл"
+                      data-kit-tooltip="Удалить файл"
                       :disabled="!!deletingId"
                       aria-label="Удалить файл"
                       @click="handleDeleteFile(file.id, file.originalName)"

@@ -124,7 +124,7 @@ async function handleDelete() {
           v-if="viewing || titleReadonly"
           class="card-title"
           :class="{ compact: routePlaces }"
-          :title="title"
+          :data-kit-tooltip="title"
         >
           {{ displayTitle }}
           <span v-if="service && service !== displayTitle" class="service"> · {{ service }}</span>

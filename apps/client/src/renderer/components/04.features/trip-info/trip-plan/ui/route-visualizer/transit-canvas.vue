@@ -567,10 +567,9 @@ onUnmounted(() => {
           :d="edge.pathD"
           class="track-path-base"
           :class="{ 'is-dashed': edge.isDashed }"
+          :data-kit-tooltip="getEdgeTooltip(edge)"
           @click.stop="handleEdgeClick(edge)"
-        >
-          <title>{{ getEdgeTooltip(edge) }}</title>
-        </path>
+        />
 
         <!-- Continuous Smooth Flowing Stream along tracks -->
         <path

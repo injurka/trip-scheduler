@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<Props>(), {
   <span
     class="booking-kind-badge"
     :class="[`is-${props.meta.token}`, `is-${props.size}`]"
-    :title="props.meta.label"
+    :data-kit-tooltip="props.meta.label"
   >
     <Icon :icon="props.meta.icon" class="kind-icon" />
     <span class="kind-label">{{ props.meta.label }}</span>

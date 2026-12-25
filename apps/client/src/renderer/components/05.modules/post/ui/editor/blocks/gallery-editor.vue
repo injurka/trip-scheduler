@@ -92,7 +92,7 @@ function getEditorThumbUrl(img: PostMedia) {
                 <Icon icon="mdi:play-circle" />
               </div>
 
-              <div v-if="element.isPrivate" class="private-badge" title="Приватное медиа (только для белого списка)">
+              <div v-if="element.isPrivate" class="private-badge" data-kit-tooltip="Приватное медиа (только для белого списка)">
                 <Icon icon="mdi:lock" />
               </div>
 

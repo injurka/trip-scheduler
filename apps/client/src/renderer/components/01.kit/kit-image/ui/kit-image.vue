@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
         variant="text"
         icon="mdi:refresh"
         aria-label="Повторить загрузку изображения"
-        title="Повторить загрузку изображения"
+        data-kit-tooltip="Повторить загрузку изображения"
         @click.stop="retry"
       />
       <span

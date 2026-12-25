@@ -441,13 +441,13 @@ onChange(uploadFiles)
               'is-private': media.isPrivate,
               'is-filtered-out': !visibleMediaIds.has(media.id),
             }"
-            :title="[media.originalName, getMediaCaptureDateTime(media)].filter(Boolean).join(' · ')"
+            :data-kit-tooltip="[media.originalName, getMediaCaptureDateTime(media)].filter(Boolean).join(' · ')"
             @click="toggleSelection(media.id)"
           >
             <div
               v-if="canReorder"
               class="drag-handle"
-              title="Перетащите, чтобы изменить порядок"
+              data-kit-tooltip="Перетащите, чтобы изменить порядок"
               @click.stop
             >
               <Icon icon="mdi:drag" />
@@ -465,7 +465,7 @@ onChange(uploadFiles)
               class="media-preview-btn"
               :class="{ 'is-video': media.type === 'video' }"
               :aria-label="`Открыть ${media.originalName || (media.type === 'video' ? 'видео' : 'фото')}`"
-              title="Просмотреть"
+              data-kit-tooltip="Просмотреть"
               @click.stop="openPreview(media)"
             >
               <Icon :icon="media.type === 'video' ? 'mdi:play' : 'mdi:fullscreen'" />
@@ -475,7 +475,7 @@ onChange(uploadFiles)
               type="button"
               class="privacy-btn"
               :class="{ active: media.isPrivate }"
-              :title="media.isPrivate ? 'Приватное (только для белого списка)' : 'Публичное медиа'"
+              :data-kit-tooltip="media.isPrivate ? 'Приватное (только для белого списка)' : 'Публичное медиа'"
               :aria-label="media.isPrivate ? 'Сделать медиа публичным' : 'Сделать медиа приватным'"
               :aria-pressed="media.isPrivate"
               @click.stop="togglePrivacy(media)"
@@ -496,13 +496,13 @@ onChange(uploadFiles)
               </div>
             </button>
 
-            <span v-if="getMediaCaptureDateTime(media)" class="media-caption" :title="getMediaCaptureDateTime(media)">
+            <span v-if="getMediaCaptureDateTime(media)" class="media-caption" :data-kit-tooltip="getMediaCaptureDateTime(media)">
               {{ getMediaCaptureDateTime(media, true) }}
             </span>
             <button
               type="button"
               class="delete-btn"
-              :title="`Удалить ${media.originalName || 'медиа'}`"
+              :data-kit-tooltip="`Удалить ${media.originalName || 'медиа'}`"
               :aria-label="`Удалить ${media.originalName || 'медиа'}`"
               @click.stop="handleDelete(media.id)"
             >

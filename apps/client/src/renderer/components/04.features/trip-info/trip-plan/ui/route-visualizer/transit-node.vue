@@ -105,7 +105,7 @@ function handleNodeClick() {
     <div
       v-if="isEditMode"
       class="node-drag-handle drag-handle"
-      title="Перетащите для изменения порядка"
+      data-kit-tooltip="Перетащите для изменения порядка"
       @click.stop
     >
       <Icon icon="mdi:drag" />
@@ -148,7 +148,7 @@ function handleNodeClick() {
         </div>
       </div>
 
-      <div class="node-title" :title="activity.title">
+      <div class="node-title" :data-kit-tooltip="activity.title">
         {{ activity.title || 'Без названия' }}
       </div>
 
@@ -188,13 +188,19 @@ function handleNodeClick() {
 
       <!-- Edit controls inside node -->
       <div v-if="isEditMode" class="node-edit-controls" @click.stop>
-        <button class="node-action-btn edit" title="Быстрое редактирование" @click.stop="emit('edit', activity)">
+        <button
+          class="node-action-btn edit"
+          aria-label="Быстрое редактирование"
+          data-kit-tooltip
+          @click.stop="emit('edit', activity)"
+        >
           <Icon icon="mdi:pencil" />
         </button>
         <button
           class="node-action-btn move"
           :disabled="isFirst"
-          title="Сдвинуть влево/вверх"
+          aria-label="Сдвинуть влево/вверх"
+          data-kit-tooltip
           @click.stop="emit('moveUp')"
         >
           <Icon :icon="orientation === 'horizontal' ? 'mdi:chevron-left' : 'mdi:chevron-up'" />
@@ -202,12 +208,18 @@ function handleNodeClick() {
         <button
           class="node-action-btn move"
           :disabled="isLast"
-          title="Сдвинуть вправо/вниз"
+          aria-label="Сдвинуть вправо/вниз"
+          data-kit-tooltip
           @click.stop="emit('moveDown')"
         >
           <Icon :icon="orientation === 'horizontal' ? 'mdi:chevron-right' : 'mdi:chevron-down'" />
         </button>
-        <button class="node-action-btn delete" title="Удалить активность" @click.stop="emit('delete', activity.id)">
+        <button
+          class="node-action-btn delete"
+          aria-label="Удалить активность"
+          data-kit-tooltip
+          @click.stop="emit('delete', activity.id)"
+        >
           <Icon icon="mdi:trash-can-outline" />
         </button>
       </div>

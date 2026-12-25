@@ -94,7 +94,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
               class="track-route-close"
               type="button"
               aria-label="Закрыть маршрут"
-              title="Закрыть"
+              data-kit-tooltip="Закрыть"
               @click="handleClose"
             >
               <Icon icon="mdi:close" />

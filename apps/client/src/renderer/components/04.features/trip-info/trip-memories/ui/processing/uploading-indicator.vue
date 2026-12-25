@@ -189,7 +189,8 @@ function handleRetryAll() {
               <button
                 class="queue-remove-btn"
                 type="button"
-                title="Удалить из очереди"
+                aria-label="Удалить из очереди"
+                data-kit-tooltip
                 @click.stop="emit('remove', item.tempId)"
               >
                 <Icon icon="mdi:close" />

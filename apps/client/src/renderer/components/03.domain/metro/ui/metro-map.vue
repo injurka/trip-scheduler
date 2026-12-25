@@ -135,7 +135,7 @@ watch(() => [props.active, props.system], () => {
         v-for="line in legend"
         :key="line.key"
         class="line-item"
-        :title="line.name"
+        :data-kit-tooltip="line.name"
       >
         <Icon icon="mdi:circle" :color="line.color" class="line-swatch" />
         <span v-if="line.number" class="line-code">{{ line.number }}</span>

@@ -71,7 +71,7 @@ onClickOutside(root, () => {
       icon="mdi:magnify"
       size="sm"
       class="search-btn"
-      title="Поиск места"
+      data-kit-tooltip="Поиск места"
       aria-label="Поиск по карте"
       @click="openSearch"
     />
@@ -84,7 +84,8 @@ onClickOutside(root, () => {
         size="sm"
         class="search-btn"
         type="button"
-        title="Закрыть поиск"
+        aria-label="Закрыть поиск"
+        data-kit-tooltip
         @click="closeSearch"
       />
       <input
@@ -108,7 +109,8 @@ onClickOutside(root, () => {
           size="sm"
           class="search-btn"
           type="button"
-          title="Очистить"
+          aria-label="Очистить"
+          data-kit-tooltip
           @click="clearQuery"
         />
         <KitBtn
@@ -118,7 +120,8 @@ onClickOutside(root, () => {
           size="sm"
           class="search-btn"
           type="submit"
-          title="Найти"
+          aria-label="Найти"
+          data-kit-tooltip
         />
       </template>
     </form>

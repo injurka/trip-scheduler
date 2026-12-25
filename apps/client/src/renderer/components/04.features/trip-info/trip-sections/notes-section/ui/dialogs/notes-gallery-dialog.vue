@@ -210,21 +210,24 @@ function openPreview(index: number): void {
               variant="tonal"
               size="sm"
               icon="mdi:file-document-arrow-right-outline"
-              title="Вставить в редактор"
+              aria-label="Вставить в редактор"
+              data-kit-tooltip
               @click="insertIntoEditor(img.sources.original)"
             />
             <KitBtn
               variant="tonal"
               size="sm"
               icon="mdi:language-markdown-outline"
-              title="Скопировать MD-ссылку"
+              aria-label="Скопировать MD-ссылку"
+              data-kit-tooltip
               @click="copyMarkdownLink(img.sources.original)"
             />
             <KitBtn
               variant="tonal"
               size="sm"
               icon="mdi:link-variant"
-              title="Скопировать URL"
+              aria-label="Скопировать URL"
+              data-kit-tooltip
               @click="copyUrl(img.sources.original)"
             />
             <KitBtn
@@ -233,7 +236,8 @@ function openPreview(index: number): void {
               size="sm"
               icon="mdi:trash-can-outline"
               class="btn-danger"
-              title="Удалить"
+              aria-label="Удалить"
+              data-kit-tooltip
               @click="deleteImage(img.id)"
             />
           </div>

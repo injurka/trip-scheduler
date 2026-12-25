@@ -247,7 +247,8 @@ function handleCardClick() {
         type="button"
         class="star-badge"
         :class="{ 'is-active': document.isFavorite }"
-        :title="document.isFavorite ? 'Убрать из важного' : 'Добавить в важное'"
+        :aria-label="document.isFavorite ? 'Убрать из важного' : 'Добавить в важное'"
+        data-kit-tooltip
         @click.stop="emit('toggleFavorite', document)"
       >
         <Icon :icon="document.isFavorite ? 'mdi:star' : 'mdi:star-outline'" width="18" height="18" />
@@ -270,7 +271,7 @@ function handleCardClick() {
         <span
           class="access-chip"
           :class="`access--${document.access}`"
-          :title="document.access === 'public' ? 'Публичный доступ (виден всем)' : 'Приватный (только для участников)'"
+          :data-kit-tooltip="document.access === 'public' ? 'Публичный доступ (виден всем)' : 'Приватный (только для участников)'"
           @click.stop="toggleAccess"
         >
           <Icon :icon="document.access === 'public' ? 'mdi:earth' : 'mdi:lock-outline'" width="13" height="13" />
@@ -295,7 +296,7 @@ function handleCardClick() {
           height="14"
           class="note-icon"
         />
-        <span class="card-note-text" :title="document.note">{{ document.note }}</span>
+        <span class="card-note-text" :data-kit-tooltip="document.note">{{ document.note }}</span>
       </div>
 
       <!-- Подвал карточки -->
@@ -440,10 +441,10 @@ function handleCardClick() {
     <!-- Название и заметка -->
     <div class="row-title-area">
       <div class="row-title-line">
-        <span class="row-main-title" :title="displayName">{{ displayName }}</span>
-        <span v-if="secondaryName" class="row-secondary-name" :title="secondaryName">({{ secondaryName }})</span>
+        <span class="row-main-title" :data-kit-tooltip="displayName">{{ displayName }}</span>
+        <span v-if="secondaryName" class="row-secondary-name" :data-kit-tooltip="secondaryName">({{ secondaryName }})</span>
       </div>
-      <span v-if="document.note" class="row-note-text" :title="document.note">
+      <span v-if="document.note" class="row-note-text" :data-kit-tooltip="document.note">
         <Icon icon="mdi:note-text-outline" width="13" height="13" />
         <span class="row-note-inner">{{ document.note }}</span>
       </span>
@@ -472,7 +473,8 @@ function handleCardClick() {
         class="access-chip"
         :class="`access--${document.access}`"
         :disabled="readonly"
-        :title="document.access === 'public' ? 'Публичный' : 'Приватный'"
+        :aria-label="document.access === 'public' ? 'Публичный' : 'Приватный'"
+        data-kit-tooltip
         @click.stop="toggleAccess"
       >
         <Icon :icon="document.access === 'public' ? 'mdi:earth' : 'mdi:lock-outline'" width="14" height="14" />
@@ -485,7 +487,8 @@ function handleCardClick() {
         type="button"
         class="star-badge"
         :class="{ 'is-active': document.isFavorite }"
-        :title="document.isFavorite ? 'Убрать из важного' : 'Добавить в важное'"
+        :aria-label="document.isFavorite ? 'Убрать из важного' : 'Добавить в важное'"
+        data-kit-tooltip
         @click.stop="emit('toggleFavorite', document)"
       >
         <Icon :icon="document.isFavorite ? 'mdi:star' : 'mdi:star-outline'" width="18" height="18" />
@@ -496,7 +499,7 @@ function handleCardClick() {
     <div class="row-actions-area" @click.stop>
       <KitDropdown align="end" :items="[]">
         <template #trigger>
-          <button class="footer-btn" title="Действия с документом">
+          <button class="footer-btn" aria-label="Действия с документом" data-kit-tooltip>
             <Icon icon="mdi:dots-vertical" width="17" height="17" />
           </button>
         </template>

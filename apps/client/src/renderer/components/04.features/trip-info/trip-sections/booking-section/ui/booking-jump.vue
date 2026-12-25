@@ -28,7 +28,7 @@ const schedule = computed(() => {
     variant="outlined"
     class="booking-jump"
     :class="{ active }"
-    :title="title"
+    :data-kit-tooltip="title"
     :aria-label="`Перейти к ${active ? 'текущему' : 'следующему'} бронированию: ${title} ${schedule}`"
   >
     <span class="symbol"><Icon :icon="entry.icon" /></span>

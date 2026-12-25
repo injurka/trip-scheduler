@@ -108,3 +108,66 @@ describe('kitTooltip touch vs mouse behavior', () => {
     wrapper.unmount()
   })
 })
+
+describe('delegated KitTooltip', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    const media = window.matchMedia('(hover: hover) and (pointer: fine)')
+    Object.defineProperty(media, 'matches', { value: true })
+    vi.spyOn(window, 'matchMedia').mockReturnValue(media)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  it('uses the nearest trigger, updates its text and closes on removal', async () => {
+    const wrapper = mount(KitTooltip, { props: { delegated: true } })
+    const button = document.createElement('button')
+    button.setAttribute('aria-label', 'Шаблонный вид')
+    button.dataset.kitTooltip = ''
+    const icon = document.createElement('span')
+    button.append(icon)
+    document.body.append(button)
+    await nextTick()
+
+    try {
+      icon.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }))
+      await vi.advanceTimersByTimeAsync(210)
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Шаблонный вид')
+      button.dataset.kitTooltip = 'Полотно'
+      await vi.advanceTimersByTimeAsync(10)
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Полотно')
+      button.remove()
+      await vi.advanceTimersByTimeAsync(10)
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    }
+    finally {
+      button.remove()
+      wrapper.unmount()
+    }
+  })
+
+  it('ignores touch and cancels pending hover on scroll', async () => {
+    const wrapper = mount(KitTooltip, { props: { delegated: true } })
+    const button = document.createElement('button')
+    button.dataset.kitTooltip = 'Подсказка'
+    document.body.append(button)
+    await nextTick()
+
+    try {
+      button.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'touch', bubbles: true }))
+      await vi.advanceTimersByTimeAsync(210)
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+      button.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }))
+      window.dispatchEvent(new Event('scroll'))
+      await vi.advanceTimersByTimeAsync(210)
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    }
+    finally {
+      button.remove()
+      wrapper.unmount()
+    }
+  })
+})

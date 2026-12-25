@@ -378,7 +378,7 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
     @update:title="updateTitle"
   >
     <template #badge>
-      <div v-if="photosList.length > 0" class="booking-photos-badge" :title="`Билетов/фото: ${photosList.length}`">
+      <div v-if="photosList.length > 0" class="booking-photos-badge" :data-kit-tooltip="`Билетов/фото: ${photosList.length}`">
         <Icon icon="mdi:ticket-outline" />
         <span>{{ photosList.length }}</span>
       </div>

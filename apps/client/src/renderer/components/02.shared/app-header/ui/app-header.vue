@@ -312,7 +312,7 @@ onMounted(() => {
                   <span class="nav-item-desc">{{ item.desc }}</span>
                 </div>
                 <div class="nav-item-end">
-                  <span v-if="isItemActive(item)" class="nav-item-active-indicator" title="Текущий раздел" />
+                  <span v-if="isItemActive(item)" class="nav-item-active-indicator" data-kit-tooltip="Текущий раздел" />
                   <Icon v-else icon="mdi:chevron-right" class="nav-arrow" />
                 </div>
               </button>

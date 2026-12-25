@@ -56,7 +56,7 @@ const emit = defineEmits<{
       <!-- Переместить в папку -->
       <KitDropdown v-if="selectedCount > 0 && folders.length > 0" align="end" :items="[]">
         <template #trigger>
-          <button class="bulk-btn" title="Переместить выбранные файлы">
+          <button class="bulk-btn" aria-label="Переместить выбранные файлы" data-kit-tooltip>
             <Icon icon="mdi:folder-move-outline" width="16" height="16" />
             <span>Переместить...</span>
             <Icon icon="mdi:chevron-down" width="14" height="14" />

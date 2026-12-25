@@ -687,7 +687,7 @@ onBeforeUnmount(() => mapExport.value?.abort())
             @click="citiesSummary.hasMore && (isCitiesDialogVisible = true)"
           >
             <Icon icon="mdi:map-marker-outline" />
-            <span class="cities-text" :title="displayCityLabels.join(', ')">
+            <span class="cities-text" :data-kit-tooltip="displayCityLabels.join(', ')">
               <span class="cities-full">{{ formattedCities }}</span>
               <span class="cities-compact">{{ citiesSummary.first }}</span>
             </span>

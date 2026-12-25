@@ -47,7 +47,7 @@ const current = computed(() => props.activeLayerId === 'custom'
         <DropdownMenuSubTrigger
           class="kit-dropdown-item kit-dropdown-item--md tile-menu-trigger"
           :class="{ active: current }"
-          :title="current?.name"
+          :data-kit-tooltip="current?.name"
         >
           <Icon :icon="current?.icon ?? 'mdi:map-plus'" class="item-icon" />
           <span class="item-label">{{ current?.name ?? 'Другие карты' }}</span>
@@ -65,7 +65,7 @@ const current = computed(() => props.activeLayerId === 'custom'
               :key="preset.id"
               class="kit-dropdown-item kit-dropdown-item--md"
               :class="{ active: current?.id === preset.id }"
-              :title="preset.name"
+              :data-kit-tooltip="preset.name"
               @select="emit('preset', preset.id)"
             >
               <Icon :icon="preset.icon" class="item-icon" />

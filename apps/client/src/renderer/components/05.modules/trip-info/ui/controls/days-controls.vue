@@ -228,7 +228,8 @@ onUnmounted(() => {
               variant="text"
               size="sm"
               class="unassign-btn"
-              title="Переместить в черновики (отвязать от даты)"
+              aria-label="Переместить в черновики (отвязать от даты)"
+              data-kit-tooltip
               @click="handleUnassignDay"
             >
               <Icon width="16" icon="mdi:archive-arrow-down-outline" />
@@ -240,7 +241,8 @@ onUnmounted(() => {
               variant="text"
               size="sm"
               class="delete-btn"
-              title="Удалить день"
+              aria-label="Удалить день"
+              data-kit-tooltip
               @click="handleDeleteDay"
             >
               <Icon width="18" icon="mdi:trash-can-outline" />
@@ -332,7 +334,8 @@ onUnmounted(() => {
                 variant="text"
                 size="sm"
                 class="unassign-btn"
-                title="Переместить в черновики (отвязать от даты)"
+                aria-label="Переместить в черновики (отвязать от даты)"
+                data-kit-tooltip
                 @click="handleUnassignDay"
               >
                 <Icon width="16" icon="mdi:archive-arrow-down-outline" />
@@ -344,7 +347,8 @@ onUnmounted(() => {
                 variant="text"
                 size="sm"
                 class="delete-btn"
-                title="Удалить день"
+                aria-label="Удалить день"
+                data-kit-tooltip
                 @click="handleDeleteDay"
               >
                 <Icon width="18" icon="mdi:trash-can-outline" />

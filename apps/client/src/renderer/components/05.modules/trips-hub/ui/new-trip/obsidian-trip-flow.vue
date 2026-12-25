@@ -515,7 +515,7 @@ onBeforeUnmount(() => worker?.terminate())
               <KitDisclosure v-slot="{ open: expanded }" :label="group.label" :count="group.count">
                 <template v-if="expanded">
                   <div v-if="group.key === 'images'" class="gallery">
-                    <figure v-for="picture in pictures" :key="picture.path" :title="picture.path">
+                    <figure v-for="picture in pictures" :key="picture.path" :data-kit-tooltip="picture.path">
                       <ObsidianThumbnail v-if="picture.file" :file="picture.file" />
                       <figcaption>{{ picture.path.split('/').pop() }}</figcaption>
                       <span v-if="picture.file">{{ fileSize(picture.file.size) }}</span>

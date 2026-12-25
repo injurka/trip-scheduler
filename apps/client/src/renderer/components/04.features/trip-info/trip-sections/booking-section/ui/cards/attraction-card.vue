@@ -130,7 +130,7 @@ function getEventTime(iso?: string): string | null {
     @update:title="updateTitle"
   >
     <template #badge>
-      <div v-if="photosList.length > 0" class="booking-photos-badge" :title="`Билетов/фото: ${photosList.length}`">
+      <div v-if="photosList.length > 0" class="booking-photos-badge" :data-kit-tooltip="`Билетов/фото: ${photosList.length}`">
         <Icon icon="mdi:ticket-outline" />
         <span>{{ photosList.length }}</span>
       </div>
@@ -153,7 +153,7 @@ function getEventTime(iso?: string): string | null {
               size="xs"
               icon="mdi:map-search-outline"
               class="attraction-map-btn"
-              title="Посмотреть на карте"
+              data-kit-tooltip="Посмотреть на карте"
               @click.stop="isLocationViewerOpen = true"
             >
               На карте
@@ -230,7 +230,12 @@ function getEventTime(iso?: string): string | null {
             :readonly="viewing"
             @update:model-value="updateDataField('address', $event)"
           />
-          <KitBtn icon="mdi:map-marker-outline" title="Указать на карте" @click="isLocationPickerOpen = true" />
+          <KitBtn
+            icon="mdi:map-marker-outline"
+            aria-label="Указать на карте"
+            data-kit-tooltip
+            @click="isLocationPickerOpen = true"
+          />
         </div>
         <BookingDateTimeField
           :model-value="booking.data.dateTime"

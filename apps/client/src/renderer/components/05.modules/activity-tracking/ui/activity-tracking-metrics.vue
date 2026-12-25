@@ -17,7 +17,7 @@ defineProps<Props>()
     <div v-if="selectedDays === 1">
       <dt>В покое</dt><dd>{{ restFormatted }}</dd>
     </div>
-    <div v-else title="Дни с подтверждённым движением">
+    <div v-else data-kit-tooltip="Дни с подтверждённым движением">
       <dt>Дней в движении</dt><dd>{{ activeDaysCount }}</dd>
     </div>
   </dl>

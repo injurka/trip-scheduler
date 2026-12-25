@@ -879,7 +879,12 @@ onMounted(async () => {
                 >
                   <KitAvatar :src="u.avatarUrl || ''" :name="u.name || 'Пользователь'" size="xs" />
                   <span class="chip-name">{{ u.name || u.email || 'Пользователь' }}</span>
-                  <button class="remove-chip-btn" title="Удалить из списка" @click="handleRemoveWhitelistUser(u.id)">
+                  <button
+                    class="remove-chip-btn"
+                    aria-label="Удалить из списка"
+                    data-kit-tooltip
+                    @click="handleRemoveWhitelistUser(u.id)"
+                  >
                     <Icon icon="mdi:close" />
                   </button>
                 </div>
@@ -916,14 +921,15 @@ onMounted(async () => {
             size="sm"
             icon="mdi:arrow-left"
             aria-label="Предыдущий раздел"
-            title="Предыдущий раздел"
+            data-kit-tooltip="Предыдущий раздел"
             @click="activeSection = activeSection === 'publish' ? 'story' : 'about'"
           />
           <KitBtn
             v-if="isDraft"
             variant="outlined"
             size="sm"
-            title="Сохранить черновик"
+            aria-label="Сохранить черновик"
+            data-kit-tooltip
             :disabled="isMediaBusy || isPublishing"
             @click="handleSaveDraft"
           >

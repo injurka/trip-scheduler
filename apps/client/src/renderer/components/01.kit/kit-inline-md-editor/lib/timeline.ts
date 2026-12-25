@@ -1,5 +1,5 @@
 function escapeText(value: string) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
 // Only handle plain timelines. Leave directives, sections and markup to Mermaid.
@@ -76,8 +76,7 @@ export function renderTimeline(code: string): string | undefined {
 
   const width = Math.max(x, measure(title) + 40)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="trip-timeline" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Rubik, sans-serif" font-size="15" fill="var(--fg-primary-color)">
-    <title>${escapeText(title || 'Timeline')}</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="trip-timeline" role="img" aria-label="${escapeText(title || 'Timeline')}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Rubik, sans-serif" font-size="15" fill="var(--fg-primary-color)">
     ${title ? `<text x="12" y="28" font-weight="600">${escapeText(title)}</text>` : ''}
     <path d="M12 ${top - 12} H${x - 14}" stroke="var(--border-primary-color)" stroke-width="2"/>
     ${cards.join('')}</svg>`

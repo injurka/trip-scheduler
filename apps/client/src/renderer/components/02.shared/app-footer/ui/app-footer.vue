@@ -134,7 +134,7 @@ onMounted(() => {
             <a
               :href="currentDeepLink"
               class="icon-link"
-              title="Открыть в приложении"
+              aria-label="Открыть в приложении"
             >
               <Icon icon="mdi:cellphone-link" />
             </a>
@@ -144,7 +144,7 @@ onMounted(() => {
             <router-link
               :to="{ name: AppRouteNames.UsefulLinks }"
               class="icon-link"
-              title="Полезные ссылки"
+              aria-label="Полезные ссылки"
             >
               <Icon icon="mdi:link-variant" />
             </router-link>
@@ -154,7 +154,7 @@ onMounted(() => {
             <router-link
               :to="{ name: AppRouteNames.Onboarding }"
               class="icon-link"
-              title="Гид по приложению"
+              aria-label="Гид по приложению"
             >
               <Icon icon="mdi:compass-outline" />
             </router-link>
@@ -164,7 +164,7 @@ onMounted(() => {
             <router-link
               :to="{ name: AppRouteNames.About }"
               class="icon-link"
-              title="О проекте"
+              aria-label="О проекте"
             >
               <Icon icon="mdi:information-outline" />
             </router-link>
@@ -176,7 +176,7 @@ onMounted(() => {
               target="_blank"
               rel="noopener noreferrer"
               class="icon-link"
-              title="GitHub"
+              aria-label="GitHub"
             >
               <Icon icon="mdi:github" />
             </a>

@@ -268,7 +268,8 @@ function scrollToTop() {
                       <button
                         v-if="canEdit && !ui.isViewMode && !['daily-route', 'overview', 'trip-map'].includes(item.id)"
                         class="section-item-edit-btn"
-                        title="Настроить раздел"
+                        aria-label="Настроить раздел"
+                        data-kit-tooltip
                         @click.stop="layout.openEditDialog(item.id)"
                       >
                         <Icon icon="mdi:pencil-outline" />

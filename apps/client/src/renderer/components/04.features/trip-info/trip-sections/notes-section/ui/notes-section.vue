@@ -267,7 +267,8 @@ onBeforeUnmount(() => {
                       icon="mdi:sort-variant"
                       variant="text"
                       size="sm"
-                      title="Сортировка"
+                      aria-label="Сортировка"
+                      data-kit-tooltip
                     />
                   </template>
                   <div class="sort-menu">
@@ -287,35 +288,40 @@ onBeforeUnmount(() => {
                   icon="mdi:magnify"
                   variant="text"
                   size="sm"
-                  title="Поиск (Ctrl+P)"
+                  aria-label="Поиск (Ctrl+P)"
+                  data-kit-tooltip
                   @click="isCommandPaletteOpen = true"
                 />
                 <KitBtn
                   icon="mdi:image-multiple-outline"
                   variant="text"
                   size="sm"
-                  title="Галерея изображений"
+                  aria-label="Галерея изображений"
+                  data-kit-tooltip
                   @click="openGallery"
                 />
                 <KitBtn
                   icon="mdi:folder-plus-outline"
                   variant="text"
                   size="sm"
-                  title="Новая папка"
+                  aria-label="Новая папка"
+                  data-kit-tooltip
                   @click="openCreateDialog('folder')"
                 />
                 <KitBtn
                   icon="mdi:file-document-plus-outline"
                   variant="text"
                   size="sm"
-                  title="Новая заметка"
+                  aria-label="Новая заметка"
+                  data-kit-tooltip
                   @click="openCreateDialog('markdown')"
                 />
                 <KitBtn
                   icon="mdi:draw-pen"
                   variant="text"
                   size="sm"
-                  title="Новый скетч"
+                  aria-label="Новый скетч"
+                  data-kit-tooltip
                   @click="openCreateDialog('excalidraw')"
                 />
               </div>
@@ -385,7 +391,8 @@ onBeforeUnmount(() => {
                     icon="mdi:link-variant"
                     variant="text"
                     size="sm"
-                    title="Скопировать ссылку"
+                    aria-label="Скопировать ссылку"
+                    data-kit-tooltip
                     @click="copyDirectLink"
                   />
                   <KitBtn
@@ -393,7 +400,8 @@ onBeforeUnmount(() => {
                     icon="mdi:image-plus-outline"
                     variant="text"
                     size="sm"
-                    title="Вставить фото"
+                    aria-label="Вставить фото"
+                    data-kit-tooltip
                     @click="openGallery"
                   />
                   <KitBtn
@@ -401,7 +409,8 @@ onBeforeUnmount(() => {
                     icon="mdi:download-outline"
                     variant="text"
                     size="sm"
-                    title="Скачать .md"
+                    aria-label="Скачать .md"
+                    data-kit-tooltip
                     @click="exportMarkdown"
                   />
                   <KitDropdown
@@ -415,7 +424,8 @@ onBeforeUnmount(() => {
                         icon="mdi:download-outline"
                         variant="text"
                         size="sm"
-                        title="Скачать скетч"
+                        aria-label="Скачать скетч"
+                        data-kit-tooltip
                       />
                     </template>
                     <div class="export-menu">
@@ -432,7 +442,8 @@ onBeforeUnmount(() => {
                   :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'"
                   variant="text"
                   size="sm"
-                  :title="isFullscreen ? 'Свернуть' : 'На весь экран'"
+                  :aria-label="isFullscreen ? 'Свернуть' : 'На весь экран'"
+                  data-kit-tooltip
                   @click="isFullscreen = !isFullscreen"
                 />
               </div>

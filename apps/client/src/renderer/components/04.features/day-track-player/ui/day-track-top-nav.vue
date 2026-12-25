@@ -119,7 +119,7 @@ function parseDay(day?: string): CalendarDate | undefined {
           <button
             type="button"
             class="day-current"
-            title="Выбрать день в календаре"
+            data-kit-tooltip="Выбрать день в календаре"
             aria-label="Выбрать день в календаре"
           >
             <Icon icon="mdi:calendar-month-outline" class="cal-icon" />
@@ -168,7 +168,7 @@ function parseDay(day?: string): CalendarDate | undefined {
             type="button"
             aria-label="Маршрут"
             :aria-pressed="viewMode === 'route'"
-            title="Отображать сегменты маршрута с классификацией"
+            data-kit-tooltip="Отображать сегменты маршрута с классификацией"
             @click="emit('update:viewMode', 'route')"
           >
             <Icon icon="mdi:map-marker-path" class="tab-icon" />
@@ -180,7 +180,7 @@ function parseDay(day?: string): CalendarDate | undefined {
             type="button"
             aria-label="Исходные точки"
             :aria-pressed="viewMode === 'points'"
-            title="Исходные измерения GPS: включая погрешности и дрейф на остановках"
+            data-kit-tooltip="Исходные измерения GPS: включая погрешности и дрейф на остановках"
             @click="emit('update:viewMode', 'points')"
           >
             <Icon icon="mdi:vector-bezier" class="tab-icon" />
@@ -197,7 +197,7 @@ function parseDay(day?: string): CalendarDate | undefined {
           :class="{ 'is-active': isPhotosVisible }"
           :aria-pressed="isPhotosVisible"
           :aria-label="isPhotosVisible ? `Скрыть фотографии (${totalPhotosCount})` : `Показать фотографии (${totalPhotosCount})`"
-          :title="isPhotosVisible
+          :data-kit-tooltip="isPhotosVisible
             ? `Скрыть фото (${locatedPhotosCount ?? 0} на карте${unlocatedPhotosCount ? `, ${unlocatedPhotosCount} без геоданных` : ''})`
             : `Показать фото (${locatedPhotosCount ?? 0} на карте${unlocatedPhotosCount ? `, ${unlocatedPhotosCount} без геоданных` : ''})`"
           type="button"

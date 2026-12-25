@@ -132,7 +132,8 @@ function removeRide(rideId: string) {
                   type="color"
                   :value="ride.color"
                   class="color-input"
-                  title="Цвет маршрута"
+                  aria-label="Цвет маршрута"
+                  data-kit-tooltip
                   @input="updateRide(ride.id, { color: ($event.target as HTMLInputElement).value })"
                 >
               </div>

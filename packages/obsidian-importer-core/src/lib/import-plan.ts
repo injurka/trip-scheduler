@@ -455,9 +455,12 @@ export interface ApplyImportPlanResult {
 }
 
 function noteImagePaths(plan: ImportPlan): Map<string, string> {
-  if (!plan.modules.notes || !plan.options.uploadImages)
+  if (!plan.options.uploadImages)
     return new Map()
-  const notes = [...plan.notes.rootNotes, ...plan.notes.folders.flatMap(folder => folder.files)]
+  const notes = [
+    ...(plan.modules.notes ? [...plan.notes.rootNotes, ...plan.notes.folders.flatMap(folder => folder.files)] : []),
+    ...(plan.modules.days ? plan.days.map(day => ({ content: day.note })) : []),
+  ]
   if (!notes.length)
     return new Map()
   const excluded = getPrivateDocumentPaths(plan.documents, plan.trip.coverImagePath)
@@ -893,11 +896,11 @@ export async function applyImportPlan(plan: ImportPlan, options: ApplyImportPlan
           step?.('days', result.daysCreated, day.title)
           log(`  ✔ [День ${day.dayNumber}] ${day.title} (${day.date})`)
 
-          if (day.meta.length > 0) {
+          if (day.meta.length > 0 || day.note) {
             try {
               await transport.updateDay(createdDay.id, {
-                meta: day.meta,
-                note: day.note,
+                ...(day.meta.length && { meta: day.meta }),
+                ...(day.note && { note: renderNoteImages(day.note, notePaths, uploadCache) }),
               })
               log(`    🏷️  Добавлено ${day.meta.length} ${plural(day.meta.length, 'инфо-блок', 'инфо-блока', 'инфо-блоков')} day.meta`)
             }

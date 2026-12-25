@@ -956,7 +956,8 @@ function timeRange(issue: TrackQualityIssue, timeZone?: string) {
           <button
             class="quality-issue-link"
             type="button"
-            title="Перейти к участку на карте"
+            aria-label="Перейти к участку на карте"
+            data-kit-tooltip
             @click="emit('seek', item.issue)"
           >
             <span class="quality-issue-meta">
@@ -973,7 +974,7 @@ function timeRange(issue: TrackQualityIssue, timeZone?: string) {
             <button
               type="button"
               class="quality-seek-btn"
-              title="Показать на карте"
+              data-kit-tooltip="Показать на карте"
               aria-label="Показать на карте"
               @click="emit('seek', item.issue)"
             >

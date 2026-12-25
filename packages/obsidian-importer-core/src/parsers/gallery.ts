@@ -187,3 +187,26 @@ export function extractGalleryBlocks(markdown: string, render?: (gallery: Parsed
 
   return { text: remaining.join('\n'), galleries }
 }
+
+export function hasGalleryBlocks(content: string): boolean {
+  return /^\s*```gallery\s*$/im.test(content)
+}
+
+// The notes editor uses CommonMark. Keep gallery syntax only in the source vault.
+export function renderGalleryMarkdown(content: string, resolve: (name: string) => string | undefined): string {
+  if (!hasGalleryBlocks(content))
+    return content
+  return extractGalleryBlocks(content, (gallery, original) => {
+    const title = gallery.title.replace(/[\\[\]*_<>\x60]/g, '\\$&')
+    const images = gallery.images.map((name) => {
+      const url = /^https?:\/\//i.test(name) ? name : resolve(name)
+      if (!url)
+        return null
+      const src = url.replace(/[\s()<>\\]/g, char => '%' + char.charCodeAt(0).toString(16))
+      return `![${title}](${src})`
+    })
+    if (!images.some(Boolean))
+      return original
+    return [title && `**${title}**`, ...images.map((image, i) => image ?? `\x60${gallery.images[i]}\x60`)].filter(Boolean).join('\n\n')
+  }).text
+}

@@ -358,7 +358,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="draft-clear-btn"
-                  title="Очистить черновик"
+                  data-kit-tooltip="Очистить черновик"
                   @click="clearDraft"
                 >
                   ✕
@@ -411,7 +411,8 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="voice-ctrl-btn"
-                  :title="voiceRecorder.status.value === 'recording' ? 'Приостановить' : 'Продолжить'"
+                  :aria-label="voiceRecorder.status.value === 'recording' ? 'Приостановить' : 'Продолжить'"
+                  data-kit-tooltip
                   @click="toggleVoiceRecording"
                 >
                   <Icon :icon="voiceRecorder.status.value === 'recording' ? 'mdi:pause' : 'mdi:play'" />
@@ -421,7 +422,8 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="voice-ctrl-btn primary"
-                  title="Завершить запись"
+                  aria-label="Завершить запись"
+                  data-kit-tooltip
                   @click="finishRecording"
                 >
                   <Icon icon="mdi:check" />
@@ -431,7 +433,8 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="voice-ctrl-btn danger"
-                  title="Отменить запись"
+                  aria-label="Отменить запись"
+                  data-kit-tooltip
                   @click="cancelRecording"
                 >
                   <Icon icon="mdi:delete-outline" />
@@ -464,7 +467,8 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="player-delete-btn"
-                  title="Удалить и перезаписать"
+                  aria-label="Удалить и перезаписать"
+                  data-kit-tooltip
                   :disabled="transcribing"
                   @click="cancelRecording"
                 >
@@ -533,7 +537,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="block-remove-btn"
-                title="Убрать блок"
+                aria-label="Убрать блок"
+                data-kit-tooltip
                 :disabled="busy"
                 @click="blocks.splice(index, 1)"
               >

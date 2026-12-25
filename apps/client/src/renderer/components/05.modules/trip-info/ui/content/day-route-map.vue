@@ -151,17 +151,17 @@ function pluralize(
         <div class="day-route-map-card__title-row">
           <span class="card-title">Карта дня</span>
           <div class="stat-pills">
-            <span v-if="locationsCount > 0" class="stat-pill" title="Отмеченные локации">
+            <span v-if="locationsCount > 0" class="stat-pill" data-kit-tooltip="Отмеченные локации">
               <Icon icon="mdi:map-marker-outline" />
               <span>{{ locationsLabel }}</span>
             </span>
 
-            <span v-if="routesCount > 0" class="stat-pill" title="Маршруты дня">
+            <span v-if="routesCount > 0" class="stat-pill" data-kit-tooltip="Маршруты дня">
               <Icon icon="mdi:routes" />
               <span>{{ routesLabel }}</span>
             </span>
 
-            <span v-if="distanceLabel" class="stat-pill stat-pill--highlight" title="Общая длина маршрутов">
+            <span v-if="distanceLabel" class="stat-pill stat-pill--highlight" data-kit-tooltip="Общая длина маршрутов">
               <Icon icon="mdi:navigation-variant-outline" />
               <span>{{ distanceLabel }}</span>
             </span>

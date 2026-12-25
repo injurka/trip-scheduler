@@ -322,7 +322,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
           class="tz-toggle-chip"
           :aria-label="`Переключить часовой пояс. Сейчас: ${timezoneMode === 'track' ? 'местное время записи' : 'время устройства'}`"
           :class="{ 'is-track': timezoneMode === 'track', 'is-device': timezoneMode === 'device' }"
-          :title="timezoneMode === 'track'
+          :data-kit-tooltip="timezoneMode === 'track'
             ? `Показывается местное время записи${trackTimezone ? ` (${trackTimezone})` : ''}. Нажмите для переключения на локальное время устройства (${deviceTimezone})`
             : `Показывается локальное время устройства (${deviceTimezone}). Нажмите для переключения на местное время записи${trackTimezone ? ` (${trackTimezone})` : ''}`"
           @click="emit('toggleTimezone')"
@@ -341,7 +341,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
               color="secondary"
               class="route-visibility-trigger"
               :aria-label="`Отображение маршрута: ${visibilityLabel}`"
-              :title="visibilityLabel"
+              :data-kit-tooltip="visibilityLabel"
             >
               <Icon :icon="visibilityIcon" />
               <span class="route-visibility-label">{{ visibilityLabel }}</span>
@@ -361,7 +361,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
               variant="text"
               color="secondary"
               :aria-label="`Длительность последнего отрезка: ${trailMinutes} минут`"
-              :title="`${trailMinutes} минут`"
+              :data-kit-tooltip="`${trailMinutes} минут`"
             >
               {{ trailMinutes }}<span class="trail-unit">мин</span>
               <Icon icon="mdi:chevron-down" class="visibility-chevron" />
@@ -378,7 +378,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
                 type="button"
                 class="telemetry-pill"
                 :aria-label="telemetryLabel"
-                :title="telemetryLabel"
+                :data-kit-tooltip="telemetryLabel"
                 :style="{ '--act-color': currentActivityColor }"
               >
                 <Icon :icon="currentActivityIcon" class="pill-icon" />
@@ -420,7 +420,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
               size="sm"
               class="quality-trigger"
               aria-label="Качество записи"
-              title="Качество записи"
+              data-kit-tooltip="Качество записи"
             >
               <Icon icon="mdi:chart-box-outline" />
             </KitBtn>
@@ -467,7 +467,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
                 color="secondary"
                 size="sm"
                 aria-label="Настройки воспроизведения"
-                :title="`${visibilityLabel}${routeVisibility === 'recent' ? ` · ${trailMinutes} мин` : ''}. ${timezoneChipLabel}`"
+                :data-kit-tooltip="`${visibilityLabel}${routeVisibility === 'recent' ? ` · ${trailMinutes} мин` : ''}. ${timezoneChipLabel}`"
               >
                 <Icon icon="mdi:tune-variant" />
               </KitBtn>
@@ -496,7 +496,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
                 '--seg-width': `${seg.widthPercent}%`,
                 '--seg-color': seg.color,
               }"
-              :title="`${seg.label}: ${seg.timeStr}`"
+              :data-kit-tooltip="`${seg.label}: ${seg.timeStr}`"
             />
           </div>
 
@@ -515,7 +515,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
               class="timeline-photo-tick"
               :class="{ 'is-active': Math.abs(currentT - pm.tsUtc) < 45_000 }"
               :style="{ left: `${pm.percent}%` }"
-              :title="`Фото: ${formatPhotoTime(pm.tsUtc)}${pm.photo.title ? ` (${pm.photo.title})` : ''}`"
+              :data-kit-tooltip="`Фото: ${formatPhotoTime(pm.tsUtc)}${pm.photo.title ? ` (${pm.photo.title})` : ''}`"
               :aria-label="`Перейти к фото: ${formatPhotoTime(pm.tsUtc)}${pm.photo.title ? ` (${pm.photo.title})` : ''}`"
               @click.stop="handlePhotoTickClick(pm.tsUtc)"
             />
@@ -576,7 +576,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         <span
           v-if="displayPointsCount && displayPointsCount > 0"
           class="points-badge"
-          :title="totalPointsCount && totalPointsCount !== displayPointsCount
+          :data-kit-tooltip="totalPointsCount && totalPointsCount !== displayPointsCount
             ? `Отображается ${displayPointsCount} объединенных точек из ${totalPointsCount} исходных`
             : `${displayPointsCount} точек маршрута`"
         >
@@ -590,7 +590,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         <button
           class="control-btn boundary-control"
           aria-label="В начало дня"
-          title="В начало дня"
+          data-kit-tooltip="В начало дня"
           @click="emit('seekStart')"
         >
           <Icon icon="mdi:skip-backward" />
@@ -599,7 +599,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         <button
           class="control-btn"
           aria-label="К предыдущему отрезку / движению"
-          title="Предыдущее движение (Shift + ←)"
+          data-kit-tooltip="Предыдущее движение (Shift + ←)"
           @click="emit('skipToPrevMovement')"
         >
           <Icon icon="mdi:step-backward" />
@@ -609,7 +609,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
           class="control-btn play-btn"
           :disabled="dayEnd <= dayStart"
           :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
-          :title="isPlaying ? 'Пауза (Пробел)' : 'Воспроизведение (Пробел)'"
+          :data-kit-tooltip="isPlaying ? 'Пауза (Пробел)' : 'Воспроизведение (Пробел)'"
           @click="emit('update:isPlaying', !isPlaying)"
         >
           <Icon :icon="isPlaying ? 'mdi:pause' : 'mdi:play'" />
@@ -618,7 +618,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         <button
           class="control-btn"
           aria-label="К следующему отрезку / движению"
-          title="Следующее движение (Shift + →)"
+          data-kit-tooltip="Следующее движение (Shift + →)"
           @click="emit('skipToNextMovement')"
         >
           <Icon icon="mdi:step-forward" />
@@ -627,7 +627,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         <button
           class="control-btn boundary-control"
           aria-label="В конец дня"
-          title="В конец дня"
+          data-kit-tooltip="В конец дня"
           @click="emit('seekEnd')"
         >
           <Icon icon="mdi:skip-forward" />
@@ -647,7 +647,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
             <button
               class="speed-pill-btn"
               type="button"
-              title="Скорость воспроизведения"
+              data-kit-tooltip="Скорость воспроизведения"
               :aria-label="`Скорость воспроизведения: ${speedMultiplier}×`"
             >
               <Icon icon="mdi:play-speed" class="speed-icon" />

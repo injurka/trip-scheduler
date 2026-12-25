@@ -1,6 +1,7 @@
 <script setup>
 import { useHead, useSeoMeta } from '@vueuse/head'
 import { ConfigProvider } from 'reka-ui'
+import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { AppUpdatePrompt } from '~/components/02.shared/app-update-prompt'
 import { ConfirmDialogManager } from '~/components/02.shared/confirm-dialog-manager'
 import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
@@ -128,6 +129,7 @@ onMounted(async () => {
 
     <ReloadPrompt />
     <AppUpdatePrompt />
+    <KitTooltip delegated />
     <ToastManager />
 
     <ConfirmDialogManager />

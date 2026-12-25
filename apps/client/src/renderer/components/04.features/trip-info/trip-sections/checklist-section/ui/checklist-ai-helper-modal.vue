@@ -671,7 +671,8 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="goto-item-btn"
-                  title="Показать задачу в чек-листе"
+                  aria-label="Показать задачу в чек-листе"
+                  data-kit-tooltip
                   @click="handleNavigateToItem(entry.item)"
                 >
                   <Icon icon="mdi:arrow-top-right" />

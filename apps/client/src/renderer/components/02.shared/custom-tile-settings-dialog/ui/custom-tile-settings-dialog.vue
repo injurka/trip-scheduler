@@ -96,7 +96,8 @@ function resetPreset() {
             class="preset-card"
             :class="{ 'is-active': selectedId === preset.id }"
             :aria-pressed="selectedId === preset.id"
-            :title="preset.name"
+            :aria-label="preset.name"
+            data-kit-tooltip
             @click="switchPreset(preset.id)"
             @dblclick="applyPreset"
           >

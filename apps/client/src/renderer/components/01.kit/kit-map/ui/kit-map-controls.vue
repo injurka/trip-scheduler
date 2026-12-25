@@ -107,7 +107,7 @@ onUnmounted(clearLocation)
       color="secondary"
       icon="mdi:crosshairs-gps"
       aria-label="Мое местоположение"
-      title="Мое местоположение"
+      data-kit-tooltip="Мое местоположение"
       @click="showCurrentLocation"
     />
     <div class="zoom-controls">
@@ -116,7 +116,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:plus"
         aria-label="Приблизить"
-        title="Приблизить"
+        data-kit-tooltip="Приблизить"
         @click="zoomIn"
       />
       <KitBtn
@@ -124,7 +124,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:minus"
         aria-label="Отдалить"
-        title="Отдалить"
+        data-kit-tooltip="Отдалить"
         @click="zoomOut"
       />
       <KitBtn
@@ -133,7 +133,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:fit-to-screen-outline"
         :aria-label="fitLabel"
-        :title="fitLabel"
+        :data-kit-tooltip="fitLabel"
         @click="emit('fitBounds')"
       />
     </div>
@@ -153,7 +153,7 @@ onUnmounted(clearLocation)
         color="secondary"
         icon="mdi:layers-outline"
         aria-label="Слои карты"
-        title="Слои карты"
+        data-kit-tooltip="Слои карты"
       />
     </KitMapLayerMenu>
     <KitBtn

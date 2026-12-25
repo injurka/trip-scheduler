@@ -135,7 +135,7 @@ function swapStations() {
         size="sm"
         color="secondary"
         aria-label="Поменять станции местами"
-        title="Поменять станции местами"
+        data-kit-tooltip="Поменять станции местами"
         :disabled="!ride.startStation && !ride.endStation"
         @click="swapStations"
       />
@@ -182,7 +182,7 @@ function swapStations() {
       color="secondary"
       size="sm"
       aria-label="Удалить отрезок"
-      title="Удалить отрезок"
+      data-kit-tooltip="Удалить отрезок"
       @click="emit('remove')"
     />
   </div>

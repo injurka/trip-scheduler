@@ -77,13 +77,13 @@ watch(() => props.selectedPoint?.point.clientPointId, () => {
           <Icon :icon="activityIcon" />
           <strong>{{ selectedPoint.point.stop && pointActivity === 'still' ? 'Остановка' : activityLabel }}</strong>
           <span v-if="selectedPoint.point.stop && stopDuration" class="stop-duration">{{ stopDuration }}</span>
-          <Icon v-if="conflictingSpeed" icon="mdi:alert-circle-outline" title="Скорость GPS не согласуется с ходьбой. Откройте подробности." />
+          <Icon v-if="conflictingSpeed" icon="mdi:alert-circle-outline" data-kit-tooltip="Скорость GPS не согласуется с ходьбой. Откройте подробности." />
         </div>
         <button
           type="button"
           class="icon-btn close-btn"
           aria-label="Закрыть"
-          title="Закрыть карточку"
+          data-kit-tooltip="Закрыть карточку"
           @click.stop="emit('close')"
         >
           <Icon icon="mdi:close" />
@@ -94,7 +94,7 @@ watch(() => props.selectedPoint?.point.clientPointId, () => {
       </p>
       <div class="popup-time-row">
         <span class="time-val"><Icon icon="mdi:clock-outline" />{{ formattedTime }}<template v-if="selectedPoint.point.stop"> – {{ formattedEndTime }}</template></span>
-        <span :title="timezoneMode === 'track' ? 'Местное время записи' : 'Время устройства'" :aria-label="timezoneMode === 'track' ? 'Местное время записи' : 'Время устройства'"><Icon :icon="timezoneMode === 'track' ? 'mdi:earth' : 'mdi:cellphone'" /></span>
+        <span :data-kit-tooltip="timezoneMode === 'track' ? 'Местное время записи' : 'Время устройства'" :aria-label="timezoneMode === 'track' ? 'Местное время записи' : 'Время устройства'"><Icon :icon="timezoneMode === 'track' ? 'mdi:earth' : 'mdi:cellphone'" /></span>
         <span class="popup-index">#{{ selectedPoint.index }} / {{ selectedPoint.total }}</span>
       </div>
       <dl class="primary-metrics">
@@ -132,7 +132,7 @@ watch(() => props.selectedPoint?.point.clientPointId, () => {
           type="button"
           class="icon-btn coords-card"
           :class="{ 'is-copied': isCopied }"
-          :title="isCopied ? 'Скопировано' : coordinates"
+          :data-kit-tooltip="isCopied ? 'Скопировано' : coordinates"
           :aria-label="isCopied ? 'Координаты скопированы' : `Скопировать координаты: ${coordinates}`"
           @click.stop="emit('copy', selectedPoint.point)"
         >
@@ -142,7 +142,7 @@ watch(() => props.selectedPoint?.point.clientPointId, () => {
       <div v-if="expanded" class="popup-details">
         <div class="activity-details">
           <span>{{ selectedPoint.point.activitySource === 'manual' ? 'Исправлено вручную' : 'Автоматически по участку' }}</span>
-          <span v-if="selectedPoint.point.activitySource !== 'manual' && selectedPoint.point.activityConfidence != null" class="confidence" title="Эвристическая оценка классификации">Уверенность {{ Math.round(selectedPoint.point.activityConfidence <= 1 ? selectedPoint.point.activityConfidence * 100 : selectedPoint.point.activityConfidence) }}%</span>
+          <span v-if="selectedPoint.point.activitySource !== 'manual' && selectedPoint.point.activityConfidence != null" class="confidence" data-kit-tooltip="Эвристическая оценка классификации">Уверенность {{ Math.round(selectedPoint.point.activityConfidence <= 1 ? selectedPoint.point.activityConfidence * 100 : selectedPoint.point.activityConfidence) }}%</span>
         </div>
         <p v-if="pointActivity === 'unknown'" class="classification-note">
           {{ classificationExplanation(selectedPoint.point) }}

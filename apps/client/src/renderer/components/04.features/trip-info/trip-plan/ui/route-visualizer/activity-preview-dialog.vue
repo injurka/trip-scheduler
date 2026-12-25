@@ -130,7 +130,8 @@ function handleScrollTo() {
             <!-- Subtle, non-intrusive jump button -->
             <button
               class="subtle-jump-btn"
-              title="Перейти к этой активности в списке дня"
+              aria-label="Перейти к этой активности в списке дня"
+              data-kit-tooltip
               @click="handleScrollTo"
             >
               <Icon icon="mdi:arrow-down-right" class="jump-icon" />

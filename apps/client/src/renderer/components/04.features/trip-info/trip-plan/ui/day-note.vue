@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { hasGalleryBlocks, renderGalleryMarkdown } from '@injurka/obsidian-importer-core/parsers/gallery'
 import { useDebounceFn } from '@vueuse/core'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitMarkdownViewer } from '~/components/01.kit/kit-markdown-viewer'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { trpc } from '~/shared/services/trpc/trpc.service'
 import { useDayNotesStore } from '../store/day-notes.store'
+import DayCanvasPreview from './day-canvas-preview.vue'
 import LlmCanvasAssistant from './llm-canvas-assistant.vue'
 
 interface Props { dayId: string }
+
 const props = defineProps<Props>()
 
-const { ui } = useModuleStore(['ui'])
+const { ui, plan, routeGallery } = useModuleStore(['ui', 'plan', 'routeGallery'])
 const notes = useDayNotesStore()
 const saveToDb = useDebounceFn((dayId: string) => notes.save(dayId), 1000)
 
@@ -24,8 +26,30 @@ const generatedDraft = ref<string | null>(null)
 const isGeneratingDraft = ref(false)
 
 const noteContent = computed(() => notes.notes.get(props.dayId) ?? '')
+const preview = computed(() => generatedDraft.value ?? noteContent.value)
+const galleryTripId = computed(() => hasGalleryBlocks(preview.value) ? plan.currentTripId : null)
+// Resolve older imports for display only. Never save a partially loaded gallery.
+const previewMarkdown = computed(() => {
+  if (!galleryTripId.value)
+    return preview.value
+
+  const urls = new Map<string, string>()
+
+  if (routeGallery.loadedTripId === galleryTripId.value) {
+    for (const image of routeGallery.tripImages)
+      urls.set(image.originalName, image.url)
+  }
+
+  return renderGalleryMarkdown(preview.value, name => urls.get(name.split('/').pop() ?? name))
+})
 const status = computed(() => notes.status.get(props.dayId))
 
+watch(galleryTripId, (tripId) => {
+  if (tripId) {
+    routeGallery.setTripId(tripId)
+    void routeGallery.fetchTripImages()
+  }
+}, { immediate: true })
 watch(() => props.dayId, (dayId, previous) => {
   if (previous)
     void saveToDb.flush()
@@ -147,16 +171,16 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="draft-editor-wrapper">
-          <KitMarkdownViewer
-            :markdown="generatedDraft"
+          <DayCanvasPreview
+            :markdown="previewMarkdown"
             class="note-editor draft-editor"
           />
         </div>
       </div>
 
-      <KitMarkdownViewer
+      <DayCanvasPreview
         v-else-if="isViewMode"
-        :markdown="noteContent"
+        :markdown="previewMarkdown"
         placeholder="Свободное полотно для заметок, идей и набросков этого дня..."
         class="note-editor"
       />

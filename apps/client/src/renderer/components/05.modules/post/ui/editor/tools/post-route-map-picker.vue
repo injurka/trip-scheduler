@@ -200,7 +200,8 @@ function handleConfirm() {
             icon="mdi:chevron-left"
             size="xs"
             variant="subtle"
-            title="Скрыть панель"
+            aria-label="Скрыть панель"
+            data-kit-tooltip
             @click="isSidebarVisible = false"
           />
         </div>

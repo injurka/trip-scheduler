@@ -43,7 +43,7 @@ const activeSegments = computed(() => {
         '--seg-width': `${seg.percentage}%`,
         '--seg-bg': seg.color,
       }"
-      :title="`${seg.label}: ${props.formatDistance(seg.distanceM)} (${seg.share}%)`"
+      :data-kit-tooltip="`${seg.label}: ${props.formatDistance(seg.distanceM)} (${seg.share}%)`"
     />
   </div>
 </template>

@@ -91,7 +91,7 @@ function handleSave() {
           <Icon :icon="fileTypeInfo.icon" width="28" height="28" />
         </div>
         <div class="file-summary-info">
-          <div class="file-orig-name" :title="document.originalName">
+          <div class="file-orig-name" :data-kit-tooltip="document.originalName">
             {{ document.originalName }}
           </div>
           <div class="file-meta-row">

@@ -50,7 +50,7 @@ const currentSortLabel = computed(() => {
       <!-- Дропдаун сортировки -->
       <KitDropdown align="end" :items="[]">
         <template #trigger>
-          <button class="sort-trigger-btn" :title="`Сортировка: ${currentSortLabel}`">
+          <button class="sort-trigger-btn" :aria-label="`Сортировка: ${currentSortLabel}`" data-kit-tooltip>
             <Icon icon="mdi:sort-variant" width="16" height="16" />
             <span class="sort-label">{{ currentSortLabel }}</span>
             <Icon icon="mdi:chevron-down" width="14" height="14" />

@@ -140,7 +140,7 @@ function formatTime(value: number) {
         <input aria-label="Позиция воспроизведения" type="range" min="0" :max="duration || 0" step="0.1" :value="time" :disabled="!duration" @input="seek">
       </div>
       <div class="controls-row">
-        <button :aria-label="playing ? 'Пауза' : 'Воспроизвести'" :title="playing ? 'Пауза' : 'Воспроизвести'" @click="togglePlay">
+        <button :aria-label="playing ? 'Пауза' : 'Воспроизвести'" :data-kit-tooltip="playing ? 'Пауза' : 'Воспроизвести'" @click="togglePlay">
           <Icon :icon="playing ? 'mdi:pause' : 'mdi:play'" />
         </button>
         <span class="video-time">{{ formatTime(time) }} <span>/ {{ formatTime(duration) }}</span></span>
@@ -154,7 +154,7 @@ function formatTime(value: number) {
             {{ speed }}×
           </option>
         </select>
-        <button aria-label="Полный экран" title="Полный экран" @click="fullscreen">
+        <button aria-label="Полный экран" data-kit-tooltip="Полный экран" @click="fullscreen">
           <Icon icon="mdi:fullscreen" />
         </button>
       </div>

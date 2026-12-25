@@ -240,7 +240,12 @@ function handleTransactionAction(action: string, tx: Transaction) {
             size="sm"
           >
             <template v-if="searchQuery" #append>
-              <button class="clear-search-btn" title="Очистить" @click="searchQuery = ''">
+              <button
+                class="clear-search-btn"
+                aria-label="Очистить"
+                data-kit-tooltip
+                @click="searchQuery = ''"
+              >
                 <Icon icon="mdi:close-circle" />
               </button>
             </template>
@@ -312,7 +317,7 @@ function handleTransactionAction(action: string, tx: Transaction) {
                   <span class="item-category">
                     {{ getCategory(tx.categoryId, categories)?.name || 'Прочее' }}
                   </span>
-                  <span v-if="tx.notes" class="item-notes" :title="tx.notes">
+                  <span v-if="tx.notes" class="item-notes" :data-kit-tooltip="tx.notes">
                     • {{ tx.notes }}
                   </span>
                 </div>
@@ -334,7 +339,7 @@ function handleTransactionAction(action: string, tx: Transaction) {
                   :key="`${tx.id}-photo-${photoIdx}`"
                   type="button"
                   class="tx-photo-thumb"
-                  :title="`Открыть фото (${photoIdx + 1} из ${tx.photos.length})`"
+                  :data-kit-tooltip="`Открыть фото (${photoIdx + 1} из ${tx.photos.length})`"
                   :aria-label="`Открыть фото ${photoIdx + 1} к трате ${tx.title}`"
                   @click.stop="openTransactionPhotos(tx, photoIdx)"
                 >
@@ -366,7 +371,8 @@ function handleTransactionAction(action: string, tx: Transaction) {
                       variant="text"
                       color="secondary"
                       size="sm"
-                      title="Действия"
+                      aria-label="Действия"
+                      data-kit-tooltip
                     />
                   </template>
                 </KitDropdown>

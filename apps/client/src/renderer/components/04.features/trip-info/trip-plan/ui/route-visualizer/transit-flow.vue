@@ -70,7 +70,8 @@ function scrollRight() {
     <button
       v-if="orientation === 'horizontal' && activities.length > 3"
       class="flow-nav-btn prev"
-      title="Прокрутить влево"
+      aria-label="Прокрутить влево"
+      data-kit-tooltip
       @click="scrollLeft"
     >
       <Icon icon="mdi:chevron-left" />
@@ -78,7 +79,8 @@ function scrollRight() {
     <button
       v-if="orientation === 'horizontal' && activities.length > 3"
       class="flow-nav-btn next"
-      title="Прокрутить вправо"
+      aria-label="Прокрутить вправо"
+      data-kit-tooltip
       @click="scrollRight"
     >
       <Icon icon="mdi:chevron-right" />
@@ -146,7 +148,12 @@ function scrollRight() {
       </draggable>
 
       <div class="flow-add-btn-wrapper" :class="`add-btn--${orientation}`">
-        <button class="flow-add-node-btn" title="Добавить активность в конец дня" @click="emit('addActivity')">
+        <button
+          class="flow-add-node-btn"
+          aria-label="Добавить активность в конец дня"
+          data-kit-tooltip
+          @click="emit('addActivity')"
+        >
           <Icon icon="mdi:plus" />
           <span>Добавить точку</span>
         </button>

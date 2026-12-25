@@ -243,7 +243,10 @@ export async function importTripFolderCore(
     const gpxIndex = buildGpxIndex(targetDir)
 
     const noteFolders = tripData.sectionFolders.filter(folder => !isTripMediaRootDirName(folder.folderName))
-    const notePaths = indexNoteImages(importNotes ? [...tripData.rootNotes, ...noteFolders.flatMap(folder => folder.files)] : [], imageIndex)
+    const notePaths = indexNoteImages([
+      ...(importNotes ? [...tripData.rootNotes, ...noteFolders.flatMap(folder => folder.files)] : []),
+      ...(importDays ? tripData.days.map(day => ({ content: day.rawContent })) : []),
+    ], imageIndex)
 
     // Pre-upload trip images concurrently with caching
     if (uploadImages && transport.uploadImage) {
@@ -393,10 +396,11 @@ export async function importTripFolderCore(
 
           dayIdMap.set(day.dayNumber, createdDay.id)
 
-          if (day.meta && day.meta.length > 0) {
+          const note = stripFrontmatter(day.rawContent)
+          if (day.meta?.length || note) {
             await safeCall(() => transport.updateDay(createdDay.id, {
-              meta: day.meta,
-              note: stripFrontmatter(day.rawContent),
+              ...(day.meta?.length && { meta: day.meta }),
+              ...(note && { note: renderNoteImages(note, notePaths, uploadCache) }),
             }), log, `day.meta дня ${day.dayNumber}`)
           }
         }

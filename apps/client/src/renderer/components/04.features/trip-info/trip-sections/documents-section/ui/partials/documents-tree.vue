@@ -197,7 +197,7 @@ function clearSearch() {
           type="button"
           class="tree-icon-button clear-search"
           aria-label="Очистить поиск"
-          title="Очистить поиск"
+          data-kit-tooltip="Очистить поиск"
           @click="clearSearch"
         >
           <Icon icon="mdi:close" />
@@ -210,7 +210,7 @@ function clearSearch() {
         :class="{ 'is-active': editor === 'create' }"
         :aria-expanded="editor === 'create'"
         aria-label="Создать папку в текущей папке"
-        title="Создать папку"
+        data-kit-tooltip="Создать папку"
         @click="openEditor('create')"
       >
         <Icon icon="mdi:folder-plus-outline" />
@@ -222,7 +222,7 @@ function clearSearch() {
         :class="{ 'is-active': editor === 'settings' }"
         :aria-expanded="editor === 'settings'"
         aria-label="Настроить текущую папку"
-        title="Настройки папки"
+        data-kit-tooltip="Настройки папки"
         @click="openEditor('settings')"
       >
         <Icon icon="mdi:folder-cog-outline" />
@@ -236,7 +236,7 @@ function clearSearch() {
           type="button"
           class="tree-icon-button"
           aria-label="Отменить"
-          title="Отменить"
+          data-kit-tooltip="Отменить"
           @click="editor = null"
         >
           <Icon icon="mdi:close" />
@@ -273,7 +273,7 @@ function clearSearch() {
             type="button"
             class="tree-icon-button tree-delete"
             aria-label="Удалить папку"
-            title="Удалить папку"
+            data-kit-tooltip="Удалить папку"
             @click="emit('deleteFolder', selectedFolder.id)"
           >
             <Icon icon="mdi:trash-can-outline" />
@@ -322,7 +322,8 @@ function clearSearch() {
               type="button"
               class="tree-entry folder-entry"
               :aria-current="currentFolderId === row.folder.id && !selectedDocumentId ? 'location' : undefined"
-              :title="row.folder.name"
+              :aria-label="row.folder.name"
+              data-kit-tooltip
               @click="selectFolder(row.folder.id)"
             >
               <Icon :icon="isExpanded(row.folder.id) && row.hasChildren ? 'mdi:folder-open-outline' : 'mdi:folder-outline'" class="entry-icon folder-icon" :style="row.folder.color ? { color: row.folder.color } : undefined" />
@@ -335,7 +336,8 @@ function clearSearch() {
               type="button"
               class="tree-entry tree-file"
               :aria-current="selectedDocumentId === row.document.id ? 'true' : undefined"
-              :title="row.document.title || row.document.originalName"
+              :aria-label="row.document.title || row.document.originalName"
+              data-kit-tooltip
               @click="emit('selectDocument', row.document)"
             >
               <Icon :icon="fileIcon(row.document)" class="entry-icon" /><span class="entry-name">{{ row.document.title || row.document.originalName }}</span>

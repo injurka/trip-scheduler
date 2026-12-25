@@ -341,7 +341,7 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
   // ── Close button ──
   const closeBtn = document.createElement('button')
   closeBtn.innerHTML = '✕'
-  closeBtn.title = 'Закрыть (Esc)'
+  closeBtn.dataset.kitTooltip = 'Закрыть (Esc)'
   closeBtn.setAttribute('aria-label', 'Закрыть')
   closeBtn.style.cssText = `
     position: fixed; top: calc(env(safe-area-inset-top, 0px) + 16px); right: calc(env(safe-area-inset-right, 0px) + 16px); z-index: 10001;
@@ -371,17 +371,17 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
   // ── Zoom controls ──
   const zoomIn = document.createElement('button')
   zoomIn.innerHTML = '＋'
-  zoomIn.title = 'Приблизить'
+  zoomIn.dataset.kitTooltip = 'Приблизить'
   zoomIn.setAttribute('aria-label', 'Приблизить')
 
   const zoomOut = document.createElement('button')
   zoomOut.innerHTML = '−'
-  zoomOut.title = 'Отдалить'
+  zoomOut.dataset.kitTooltip = 'Отдалить'
   zoomOut.setAttribute('aria-label', 'Отдалить')
 
   const resetBtn = document.createElement('button')
   resetBtn.innerHTML = '⟲'
-  resetBtn.title = 'Сбросить масштаб'
+  resetBtn.dataset.kitTooltip = 'Сбросить масштаб'
   resetBtn.setAttribute('aria-label', 'Сбросить масштаб')
 
   const controls = [zoomOut, resetBtn, zoomIn]
@@ -462,7 +462,8 @@ export function addFullscreenButton(container: HTMLElement, getSvg: () => SVGSVG
   const btn = document.createElement('button')
   btn.className = 'mermaid-fullscreen-btn'
   btn.innerHTML = '⛶'
-  btn.title = 'Открыть на весь экран'
+  btn.dataset.kitTooltip = 'Открыть на весь экран'
+  btn.setAttribute('aria-label', 'Открыть на весь экран')
   btn.style.cssText = `
     position: absolute; right: 8px; bottom: 8px; z-index: 10;
     width: 32px; height: 32px; border-radius: 8px;

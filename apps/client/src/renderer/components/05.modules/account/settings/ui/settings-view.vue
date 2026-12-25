@@ -202,7 +202,7 @@ function applyCrop() {
                   <button
                     type="button"
                     class="avatar-action-btn"
-                    title="Изменить фото профиля"
+                    data-kit-tooltip="Изменить фото профиля"
                     aria-label="Изменить фото профиля"
                     @click="avatarInput?.click()"
                   >

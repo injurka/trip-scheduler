@@ -189,7 +189,8 @@ onBeforeUnmount(() => {
               size="xs"
               color="secondary"
               :class="{ active: viewMode === 'template' && !isParallelPlanView }"
-              title="Шаблонный вид"
+              aria-label="Шаблонный вид"
+              data-kit-tooltip
               @click="setViewMode('template')"
             />
             <KitBtn
@@ -198,7 +199,8 @@ onBeforeUnmount(() => {
               size="xs"
               color="secondary"
               :class="{ active: viewMode === 'canvas' && !isParallelPlanView }"
-              title="Полотно (сплошной текст)"
+              aria-label="Полотно (сплошной текст)"
+              data-kit-tooltip
               @click="setViewMode('canvas')"
             />
           </div>
@@ -208,7 +210,8 @@ onBeforeUnmount(() => {
             size="xs"
             color="secondary"
             :class="{ active: isParallelPlanView }"
-            title="Параллельный просмотр"
+            aria-label="Параллельный просмотр"
+            data-kit-tooltip
             @click="toggleParallelView"
           >
             <Icon icon="mdi:view-column-outline" />
@@ -277,7 +280,8 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="activity-undo-dismiss"
-            title="Скрыть"
+            aria-label="Скрыть"
+            data-kit-tooltip
             @click="plan.dismissLastDeletedActivity()"
           >
             <Icon icon="mdi:close" />
@@ -294,7 +298,8 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="whats-next-close"
-            title="Скрыть подсказку"
+            aria-label="Скрыть подсказку"
+            data-kit-tooltip
             @click="toggleWhatsNextWidget"
           >
             <Icon icon="mdi:close" />

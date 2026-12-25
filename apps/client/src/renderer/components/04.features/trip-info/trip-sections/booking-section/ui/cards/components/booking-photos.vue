@@ -194,7 +194,7 @@ function handleAddLink() {
           size="xs"
           icon="mdi:upload"
           :loading="isUploading"
-          title="Загрузить фотографии с устройства"
+          data-kit-tooltip="Загрузить фотографии с устройства"
           @click.stop="triggerFileInput"
         >
           Загрузить
@@ -205,7 +205,7 @@ function handleAddLink() {
           size="xs"
           icon="mdi:link-variant"
           :disabled="isUploading"
-          title="Добавить фото по URL ссылке"
+          data-kit-tooltip="Добавить фото по URL ссылке"
           @click.stop="isLinkDialogOpen = true"
         >
           По ссылке
@@ -280,7 +280,7 @@ function handleAddLink() {
           <KitTooltip text="Удалить фото">
             <button
               class="photo-delete-btn"
-              title="Удалить фото"
+              aria-label="Удалить фото"
               @click.stop="deletePhoto(index)"
             >
               <Icon icon="mdi:trash-can-outline" />

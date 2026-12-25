@@ -67,7 +67,8 @@ function handleScrollToActivity(activityId: string) {
           :variant="isVisualizerOpen ? 'solid' : 'outlined'"
           :color="isVisualizerOpen ? 'primary' : 'secondary'"
           class="visualizer-toggle-btn"
-          :title="isVisualizerOpen ? 'Скрыть схему маршрута' : 'Показать интерактивную схему маршрута дня'"
+          :aria-label="isVisualizerOpen ? 'Скрыть схему маршрута' : 'Показать интерактивную схему маршрута дня'"
+          data-kit-tooltip
           @click="isVisualizerOpen = !isVisualizerOpen"
         >
           <Icon :icon="isVisualizerOpen ? 'mdi:transit-connection-variant' : 'mdi:map-marker-path'" class="toggle-icon" />

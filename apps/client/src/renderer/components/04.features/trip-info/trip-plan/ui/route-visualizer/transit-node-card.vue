@@ -136,7 +136,7 @@ function handleCardClick(e: MouseEvent) {
       </div>
 
       <!-- Title: Comfortable 2-Line Text -->
-      <div class="card-title" :class="{ 'title-done': isCompleted }" :title="activity.title">
+      <div class="card-title" :class="{ 'title-done': isCompleted }" :data-kit-tooltip="activity.title">
         {{ activity.title || 'Остановка маршрута' }}
       </div>
 
@@ -170,13 +170,19 @@ function handleCardClick(e: MouseEvent) {
 
       <!-- Edit Controls in Edit Mode -->
       <div v-if="isEditMode" class="card-edit-bar" @click.stop>
-        <button class="edit-btn" title="Редактировать" @click.stop="emit('edit', activity)">
+        <button
+          class="edit-btn"
+          aria-label="Редактировать"
+          data-kit-tooltip
+          @click.stop="emit('edit', activity)"
+        >
           <Icon icon="mdi:pencil" />
         </button>
         <button
           class="edit-btn"
           :disabled="isFirst"
-          title="Назад"
+          aria-label="Назад"
+          data-kit-tooltip
           @click.stop="emit('moveUp')"
         >
           <Icon icon="mdi:arrow-left" />
@@ -184,12 +190,18 @@ function handleCardClick(e: MouseEvent) {
         <button
           class="edit-btn"
           :disabled="isLast"
-          title="Вперед"
+          aria-label="Вперед"
+          data-kit-tooltip
           @click.stop="emit('moveDown')"
         >
           <Icon icon="mdi:arrow-right" />
         </button>
-        <button class="edit-btn delete" title="Удалить" @click.stop="emit('delete', activity.id)">
+        <button
+          class="edit-btn delete"
+          aria-label="Удалить"
+          data-kit-tooltip
+          @click.stop="emit('delete', activity.id)"
+        >
           <Icon icon="mdi:trash-can-outline" />
         </button>
       </div>

@@ -64,7 +64,7 @@ function openDay(day: string, view = 'plan') {
         <div class="summary-label">
           {{ today ? 'Сегодня' : 'Ночной маршрут' }}
           <small v-if="today" class="day-count">День {{ days.indexOf(today) + 1 }} из {{ days.length }}</small>
-          <small :title="clock.zone" :aria-label="`Местное время ${minutesToTime(clock.minutes)}`" class="local-time">
+          <small :data-kit-tooltip="clock.zone" :aria-label="`Местное время ${minutesToTime(clock.minutes)}`" class="local-time">
             <Icon icon="mdi:clock-outline" />
             {{ minutesToTime(clock.minutes) }}
           </small>
@@ -73,7 +73,7 @@ function openDay(day: string, view = 'plan') {
           v-if="!finished"
           class="cache"
           :aria-label="downloadLabel"
-          :title="downloadLabel"
+          :data-kit-tooltip="downloadLabel"
           variant="text"
           size="sm"
           :icon="downloading ? 'mdi:cloud-sync-outline' : cached ? 'mdi:cloud-check-outline' : 'mdi:cloud-download-outline'"

@@ -227,7 +227,7 @@ function handleAddCategory() {
           class="category-item"
         >
           <!-- Icon Picker -->
-          <div class="cat-icon-container" title="Нажмите, чтобы изменить иконку">
+          <div class="cat-icon-container" data-kit-tooltip="Нажмите, чтобы изменить иконку">
             <FinancesIconPicker
               :model-value="cat.icon"
               size="md"
@@ -240,7 +240,7 @@ function handleAddCategory() {
           <div class="cat-name-container">
             <div v-if="cat.isDefault" class="default-category-title">
               <span class="name-text">{{ cat.name }}</span>
-              <span class="default-tag" title="Базовая системная категория">Базовая</span>
+              <span class="default-tag" data-kit-tooltip="Базовая системная категория">Базовая</span>
             </div>
 
             <input
@@ -279,7 +279,8 @@ function handleAddCategory() {
               v-if="!cat.isDefault"
               type="button"
               class="delete-btn"
-              title="Удалить категорию"
+              aria-label="Удалить категорию"
+              data-kit-tooltip
               @click="emit('delete', cat.id)"
             >
               <Icon icon="mdi:trash-can-outline" />
@@ -287,7 +288,7 @@ function handleAddCategory() {
             <span
               v-else
               class="locked-icon"
-              title="Базовая категория не может быть удалена"
+              data-kit-tooltip="Базовая категория не может быть удалена"
             >
               <Icon icon="mdi:lock-outline" />
             </span>

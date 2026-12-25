@@ -87,7 +87,7 @@ function handleAddFolder() {
           <span
             v-if="editingFolderId !== folder.id"
             class="folder-name"
-            :title="folder.name"
+            :data-kit-tooltip="folder.name"
           >
             {{ folder.name }}
           </span>
@@ -112,7 +112,7 @@ function handleAddFolder() {
         <div v-if="!readonly" class="folder-actions" @click.stop>
           <KitDropdown align="end" :items="[]">
             <template #trigger>
-              <button class="folder-menu-btn" title="Опции папки">
+              <button class="folder-menu-btn" aria-label="Опции папки" data-kit-tooltip>
                 <Icon icon="mdi:dots-vertical" width="16" height="16" />
               </button>
             </template>

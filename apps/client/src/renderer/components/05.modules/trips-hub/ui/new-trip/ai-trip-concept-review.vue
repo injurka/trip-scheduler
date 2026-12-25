@@ -389,7 +389,7 @@ function handleConfirm() {
           </template>
         </div>
 
-        <span v-if="formattedBudget" class="budget-badge" title="Ориентировочный бюджет на 1 человека">
+        <span v-if="formattedBudget" class="budget-badge" data-kit-tooltip="Ориентировочный бюджет на 1 человека">
           <Icon icon="mdi:cash-multiple" />
           {{ formattedBudget }}
         </span>

@@ -201,7 +201,8 @@ async function handleGenerateAllCities(forceRefresh = false) {
           class="action-btn"
           :class="{ 'is-loading': isGenerating }"
           :disabled="isGenerating"
-          title="Обновить контекст через AI"
+          aria-label="Обновить контекст через AI"
+          data-kit-tooltip
           @click="handleGenerateWeather(true)"
         >
           <Icon :icon="isGenerating ? 'mdi:loading' : 'mdi:refresh'" :class="{ spin: isGenerating }" />

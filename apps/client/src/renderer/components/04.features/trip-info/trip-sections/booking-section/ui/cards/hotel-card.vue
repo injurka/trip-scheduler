@@ -186,7 +186,8 @@ function formatStayDate(iso?: string): string {
               size="xs"
               icon="mdi:map-search-outline"
               class="hotel-map-btn"
-              title="Посмотреть на карте"
+              aria-label="Посмотреть на карте"
+              data-kit-tooltip
               @click.stop="isLocationViewerOpen = true"
             >
               <span class="hotel-map-btn-text">На карте</span>
@@ -221,7 +222,12 @@ function formatStayDate(iso?: string): string {
             :readonly="viewing"
             @update:model-value="updateDataField('address', $event)"
           />
-          <KitBtn icon="mdi:map-marker-outline" title="Указать на карте" @click="isLocationPickerOpen = true" />
+          <KitBtn
+            icon="mdi:map-marker-outline"
+            aria-label="Указать на карте"
+            data-kit-tooltip
+            @click="isLocationPickerOpen = true"
+          />
         </div>
 
         <BookingDateTimeField

@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
               :class="{ 'is-active': trackActive }"
               :aria-pressed="trackActive"
               aria-label="Трек активности"
-              :title="trackActive ? 'Скрыть трек активности' : 'Показать трек активности'"
+              :data-kit-tooltip="trackActive ? 'Скрыть трек активности' : 'Показать трек активности'"
               @click="showTrack = !trackActive"
             >
               <Icon icon="mdi:map-marker-path" />
@@ -479,7 +479,7 @@ onBeforeUnmount(() => {
               :class="{ 'is-active': showPhotoPoints }"
               :aria-pressed="showPhotoPoints"
               aria-label="Показать точки фото"
-              title="Точки фото"
+              data-kit-tooltip="Точки фото"
               @click="showPhotoPoints = !showPhotoPoints"
             >
               <Icon icon="mdi:camera" />
@@ -510,7 +510,7 @@ onBeforeUnmount(() => {
             :class="{ 'is-active': trackActive }"
             :aria-pressed="trackActive"
             aria-label="Трек активности"
-            :title="trackActive ? 'Скрыть трек активности' : 'Показать трек активности'"
+            :data-kit-tooltip="trackActive ? 'Скрыть трек активности' : 'Показать трек активности'"
             @click="showTrack = !trackActive"
           >
             <Icon icon="mdi:map-marker-path" />

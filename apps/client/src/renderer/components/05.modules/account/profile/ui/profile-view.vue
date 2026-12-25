@@ -160,7 +160,7 @@ function toggleStatsAndQuotas() {
             type="button"
             class="profile-action-btn"
             :class="{ 'is-active': isActionActive }"
-            :title="actionTooltip"
+            :data-kit-tooltip="actionTooltip"
             :aria-label="actionTooltip"
             @click="toggleStatsAndQuotas"
           >
@@ -170,7 +170,7 @@ function toggleStatsAndQuotas() {
           <button
             type="button"
             class="profile-action-btn"
-            title="Редактировать профиль"
+            data-kit-tooltip="Редактировать профиль"
             aria-label="Редактировать профиль"
             @click="router.push(AppRoutePaths.User.Settings(userProfile.id))"
           >

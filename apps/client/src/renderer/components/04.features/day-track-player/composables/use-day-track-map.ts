@@ -818,23 +818,23 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       badge.className = 'photo-marker-badge'
       badge.textContent = String(cluster.count)
       body.appendChild(badge)
-      el.title = `${cluster.count} фото в этой точке`
+      el.dataset.kitTooltip = `${cluster.count} фото в этой точке`
     }
     else {
       const photo = cluster.representativePhoto
-      el.title = photo.title || photo.comment || 'Фото'
+      el.dataset.kitTooltip = photo.title || photo.comment || 'Фото'
 
       if (photo.source === 'gps') {
         const icon = document.createElement('span')
         icon.className = 'photo-marker-source-icon source-gps'
-        icon.title = 'GPS из фото'
+        icon.dataset.kitTooltip = 'GPS из фото'
         icon.innerHTML = `<svg viewBox="0 0 24 24" width="9" height="9"><circle cx="12" cy="12" r="6" fill="#16a34a"/><circle cx="12" cy="12" r="10" fill="none" stroke="#16a34a" stroke-width="2.5"/></svg>`
         body.appendChild(icon)
       }
       else if (photo.source === 'interpolated') {
         const icon = document.createElement('span')
         icon.className = 'photo-marker-source-icon source-interpolated'
-        icon.title = 'Привязано по треку'
+        icon.dataset.kitTooltip = 'Привязано по треку'
         icon.innerHTML = `<svg viewBox="0 0 24 24" width="9" height="9"><path fill="#2563eb" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 11h-4V7h2v4h2z"/></svg>`
         body.appendChild(icon)
       }

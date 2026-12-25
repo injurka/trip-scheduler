@@ -57,7 +57,7 @@ const emit = defineEmits<{
           size="xs"
           class="refresh-btn"
           :disabled="props.isLoading || props.isRefreshing"
-          title="Обновить"
+          data-kit-tooltip="Обновить"
           aria-label="Обновить"
           @click="emit('refresh')"
         >

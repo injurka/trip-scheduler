@@ -203,18 +203,18 @@ onClickOutside(titleEditorRef, saveTitle)
         <div
           v-if="isFullScreen && group.activity?.sourceActivityId"
           class="fullscreen-imported-pill"
-          title="Связано с активностью из плана поездки"
+          data-kit-tooltip="Связано с активностью из плана поездки"
         >
           <Icon icon="mdi:import" class="imported-icon" />
           <span>Из плана</span>
         </div>
 
         <div v-if="isFullScreen && (photosCount > 0 || notesCount > 0)" class="memories-count-group">
-          <span v-if="photosCount > 0" class="count-pill photos-pill" title="Количество фотографий и видео">
+          <span v-if="photosCount > 0" class="count-pill photos-pill" data-kit-tooltip="Количество фотографий и видео">
             <Icon icon="mdi:image-multiple-outline" class="count-icon" />
             <span>{{ photosCount }}</span>
           </span>
-          <span v-if="notesCount > 0" class="count-pill notes-pill" title="Количество заметок">
+          <span v-if="notesCount > 0" class="count-pill notes-pill" data-kit-tooltip="Количество заметок">
             <Icon icon="mdi:note-text-outline" class="count-icon" />
             <span>{{ notesCount }}</span>
           </span>

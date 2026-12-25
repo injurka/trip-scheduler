@@ -369,7 +369,7 @@ onUnmounted(() => {
         <button
           type="button"
           class="fullscreen-panel-close-btn"
-          title="Скрыть панель"
+          data-kit-tooltip="Скрыть панель"
           aria-label="Скрыть панель"
           @click="isPanelVisible = false"
         >
@@ -435,7 +435,7 @@ onUnmounted(() => {
               <span class="coord-badge">
                 {{ selectedLocation.coords[1].toFixed(5) }}, {{ selectedLocation.coords[0].toFixed(5) }}
               </span>
-              <span v-if="selectedLocation.address" class="address-snippet" :title="selectedLocation.address">
+              <span v-if="selectedLocation.address" class="address-snippet" :data-kit-tooltip="selectedLocation.address">
                 {{ selectedLocation.address }}
               </span>
             </template>
@@ -515,7 +515,8 @@ onUnmounted(() => {
             <button
               type="button"
               class="action-chip secondary icon-only"
-              title="Центрировать карту"
+              aria-label="Центрировать карту"
+              data-kit-tooltip
               :disabled="!selectedLocation"
               @click="handleCenterOnSelection"
             >

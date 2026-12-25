@@ -682,7 +682,7 @@ onUnmounted(() => {
         @touchcancel="handleTouchEndCombined"
       >
         <div class="viewer-wrapper">
-          <button type="button" class="viewer-close-btn" aria-label="Закрыть просмотр" title="Закрыть (Esc)" @click.stop="close">
+          <button type="button" class="viewer-close-btn" aria-label="Закрыть просмотр" data-kit-tooltip="Закрыть (Esc)" @click.stop="close">
             <Icon icon="mdi:close" />
           </button>
           <Transition name="controls-fade">
@@ -871,7 +871,7 @@ onUnmounted(() => {
                   v-if="imageLoadStates[currentIndex]?.error && hasPreview(currentIndex)"
                   type="button"
                   class="image-load-status preview-retry"
-                  title="Не удалось загрузить фото в выбранном качестве. Повторить"
+                  data-kit-tooltip="Не удалось загрузить фото в выбранном качестве. Повторить"
                   aria-label="Повторить загрузку фото в выбранном качестве"
                   @click.stop="retryImage(currentIndex)"
                 >

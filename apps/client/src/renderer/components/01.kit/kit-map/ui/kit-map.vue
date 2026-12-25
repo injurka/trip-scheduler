@@ -295,7 +295,7 @@ onMounted(initializeKitMap)
                   size="sm"
                   color="secondary"
                   :aria-label="externalMapLabel"
-                  :title="externalMapLabel"
+                  :data-kit-tooltip="externalMapLabel"
                 />
               </template>
             </KitDropdown>

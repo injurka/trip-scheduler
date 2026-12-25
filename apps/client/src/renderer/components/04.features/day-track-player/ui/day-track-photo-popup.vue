@@ -80,7 +80,7 @@ function getSourceBadge(source: TrackPhoto['source']) {
         <span
           class="source-chip"
           :class="getSourceBadge(primaryPhoto.source).class"
-          :title="getSourceBadge(primaryPhoto.source).label"
+          :data-kit-tooltip="getSourceBadge(primaryPhoto.source).label"
         >
           <Icon :icon="getSourceBadge(primaryPhoto.source).icon" />
           <span class="chip-text">{{ getSourceBadge(primaryPhoto.source).label }}</span>
@@ -90,7 +90,7 @@ function getSourceBadge(source: TrackPhoto['source']) {
       <button
         class="popup-close-btn"
         type="button"
-        title="Закрыть"
+        data-kit-tooltip="Закрыть"
         aria-label="Закрыть"
         @click="emit('close')"
       >
@@ -136,7 +136,7 @@ function getSourceBadge(source: TrackPhoto['source']) {
           v-for="p in activePhotos"
           :key="p.id"
           class="cluster-thumb-item"
-          :title="`Открыть фото (${formatTime(p.tsUtc)})`"
+          :data-kit-tooltip="`Открыть фото (${formatTime(p.tsUtc)})`"
           @click="emit('openViewer', p)"
         >
           <img

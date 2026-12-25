@@ -145,7 +145,7 @@ useSwipe(computed(() => org.value[0]), {
     <button
       class="skip-btn"
       type="button"
-      title="Закрыть и перейти к приложению"
+      data-kit-tooltip="Закрыть и перейти к приложению"
       aria-label="Пропустить"
       @click="handleClose"
     >
@@ -297,13 +297,13 @@ useSwipe(computed(() => org.value[0]), {
                     </div>
 
                     <!-- Точка старта на карте -->
-                    <div class="map-pin pin-start" title="Старт тропы">
+                    <div class="map-pin pin-start" data-kit-tooltip="Старт тропы">
                       <Icon :ssr="true" icon="mdi:flag-checkered" />
                       <span class="pin-label">Старт</span>
                     </div>
 
                     <!-- Точка вершины с маркером -->
-                    <div class="map-pin pin-peak" title="Смотровая площадка">
+                    <div class="map-pin pin-peak" data-kit-tooltip="Смотровая площадка">
                       <div class="pin-radar" />
                       <Icon :ssr="true" icon="mdi:map-marker" class="peak-icon" />
                       <span class="pin-label">Пик 1250 м</span>
@@ -337,21 +337,21 @@ useSwipe(computed(() => org.value[0]), {
 
                   <!-- Подблок с 3 фотографиями к активности -->
                   <div class="activity-photos-strip">
-                    <div class="activity-photo-card photo-sunset-1" title="Маяк на закате">
+                    <div class="activity-photo-card photo-sunset-1" data-kit-tooltip="Маяк на закате">
                       <div class="photo-bg-wrap">
                         <Icon :ssr="true" icon="mdi:lighthouse" class="photo-subject-icon" />
                       </div>
                       <span class="photo-mini-label">Маяк</span>
                     </div>
 
-                    <div class="activity-photo-card photo-sunset-2" title="Золотые волны">
+                    <div class="activity-photo-card photo-sunset-2" data-kit-tooltip="Золотые волны">
                       <div class="photo-bg-wrap">
                         <Icon :ssr="true" icon="mdi:waves" class="photo-subject-icon" />
                       </div>
                       <span class="photo-mini-label">Залив</span>
                     </div>
 
-                    <div class="activity-photo-card photo-sunset-3" title="Вечернее солнце">
+                    <div class="activity-photo-card photo-sunset-3" data-kit-tooltip="Вечернее солнце">
                       <div class="photo-bg-wrap">
                         <Icon :ssr="true" icon="mdi:weather-sunset-up" class="photo-subject-icon" />
                       </div>

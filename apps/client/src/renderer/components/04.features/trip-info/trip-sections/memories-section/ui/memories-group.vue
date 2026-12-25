@@ -73,7 +73,8 @@ function handleGoToPlan() {
           v-ripple
           type="button"
           class="chip-toggle-btn"
-          :title="isCollapsed ? 'Развернуть день' : 'Свернуть день'"
+          :aria-label="isCollapsed ? 'Развернуть день' : 'Свернуть день'"
+          data-kit-tooltip
           @click="handleToggleCollapse"
         >
           <Icon
@@ -87,12 +88,12 @@ function handleGoToPlan() {
           />
           <span class="group-title">{{ group.title }}</span>
 
-          <span v-if="matchedDay && isCustomDayTitle" class="day-badge" :title="matchedDay.title">
+          <span v-if="matchedDay && isCustomDayTitle" class="day-badge" :data-kit-tooltip="matchedDay.title">
             {{ matchedDay.title }}
           </span>
         </button>
 
-        <span class="count-badge" :title="`Всего фото: ${group.items.length}`">
+        <span class="count-badge" :data-kit-tooltip="`Всего фото: ${group.items.length}`">
           {{ group.items.length }}
         </span>
 

@@ -1,3 +1,4 @@
+import { hasGalleryBlocks, renderGalleryMarkdown } from '@injurka/obsidian-importer-core/parsers/gallery'
 import { MarkdownLibrarySchema } from '@injurka/trip-contract/markdown'
 import { describe, expect, it } from 'bun:test'
 import { renderMarkdown } from '../src/renderer/components/01.kit/kit-markdown-viewer/ui/markdown-appearance'
@@ -84,5 +85,18 @@ describe('styled Markdown rendering', () => {
     expect(html).not.toContain('md-amount')
     expect(html).toContain('200–500 ₽')
     expect(html).toContain('[[Отель]]')
+  })
+})
+
+describe('imported day canvas', () => {
+  it('renders multiline Obsidian galleries in source order when media becomes available', () => {
+    const source = 'Before\n\n```gallery\ntitle: "Changi"\nimages: [\n"02.png",\n"01.png"\n]\n```\n\nAfter'
+    expect(hasGalleryBlocks(source)).toBe(true)
+    expect(renderGalleryMarkdown(source, () => undefined)).toBe(source)
+    const html = renderMarkdown(renderGalleryMarkdown(source, name => `trips/day/route/${name}`))
+    expect(html.match(/<img /g)).toHaveLength(2)
+    expect(html.indexOf('02.png')).toBeLessThan(html.indexOf('01.png'))
+    expect(html).toContain('<strong>Changi</strong>')
+    expect(html).not.toContain('<pre>')
   })
 })

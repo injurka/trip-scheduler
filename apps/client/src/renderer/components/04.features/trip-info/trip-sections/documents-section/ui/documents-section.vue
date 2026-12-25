@@ -287,20 +287,20 @@ onFileChange((files) => {
             <button
               type="button"
               class="reader-action"
-              title="Вернуться к папке"
+              data-kit-tooltip="Вернуться к папке"
               aria-label="Вернуться к папке"
               @click="activeDocument = null"
             >
               <Icon icon="mdi:arrow-left" />
             </button>
-            <h3 :title="activeDocument.title || activeDocument.originalName">
+            <h3 :data-kit-tooltip="activeDocument.title || activeDocument.originalName">
               {{ activeDocument.title || activeDocument.originalName }}
             </h3>
             <button
               type="button"
               class="reader-action"
               aria-label="Открыть документ на весь экран"
-              title="Открыть документ на весь экран"
+              data-kit-tooltip="Открыть документ на весь экран"
               @click="handleOpenPreview(activeDocument)"
             >
               <Icon icon="mdi:fullscreen" />
