@@ -1,0 +1,259 @@
+{
+  "id": "jp-fukuoka",
+  "city": "Фукуока",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-fukuoka-line-k",
+      "lineNumber": "K",
+      "name": "Airport Line",
+      "color": "#F28B00",
+      "stations": [
+        {
+          "id": "jp-fukuoka-meinohama",
+          "name": "Meinohama (K01) · 姪浜",
+          "latitude": 33.58358,
+          "longitude": 130.325065
+        },
+        {
+          "id": "jp-fukuoka-muromi",
+          "name": "Muromi (K02) · 室見",
+          "latitude": 33.580675,
+          "longitude": 130.33986
+        },
+        {
+          "id": "jp-fukuoka-fujisaki",
+          "name": "Fujisaki (K03) · 藤崎",
+          "latitude": 33.581349,
+          "longitude": 130.348295
+        },
+        {
+          "id": "jp-fukuoka-nishijin",
+          "name": "Nishijin (K04) · 西新",
+          "latitude": 33.583765,
+          "longitude": 130.359525
+        },
+        {
+          "id": "jp-fukuoka-tojinmachi",
+          "name": "Tojinmachi (K05) · 唐人町",
+          "latitude": 33.5901,
+          "longitude": 130.369939
+        },
+        {
+          "id": "jp-fukuoka-ohori-park",
+          "name": "Ohori Park (K06) · 大濠公園 · Ohorikoen",
+          "latitude": 33.589955,
+          "longitude": 130.379615
+        },
+        {
+          "id": "jp-fukuoka-akasaka",
+          "name": "Akasaka (K07) · 赤坂",
+          "latitude": 33.589025,
+          "longitude": 130.390515
+        },
+        {
+          "id": "jp-fukuoka-tenjin",
+          "name": "Tenjin (K08) · 天神",
+          "latitude": 33.59126,
+          "longitude": 130.39863
+        },
+        {
+          "id": "jp-fukuoka-nakasu-kawabata",
+          "name": "Nakasu-Kawabata (K09 / H01) · 中洲川端",
+          "latitude": 33.59461,
+          "longitude": 130.406345
+        },
+        {
+          "id": "jp-fukuoka-gion",
+          "name": "Gion (K10) · 祇園",
+          "latitude": 33.59407,
+          "longitude": 130.414385
+        },
+        {
+          "id": "jp-fukuoka-hakata",
+          "name": "Hakata (K11 / N18) · 博多",
+          "latitude": 33.589875,
+          "longitude": 130.419621
+        },
+        {
+          "id": "jp-fukuoka-higashi-hie",
+          "name": "Higashi-Hie (K12) · 東比恵",
+          "latitude": 33.589765,
+          "longitude": 130.43125
+        },
+        {
+          "id": "jp-fukuoka-fukuoka-airport",
+          "name": "Fukuoka Airport (K13) · 福岡空港 · Fukuokakuko",
+          "latitude": 33.597375,
+          "longitude": 130.447975
+        }
+      ]
+    },
+    {
+      "id": "jp-fukuoka-line-h",
+      "lineNumber": "H",
+      "name": "Hakozaki Line",
+      "color": "#0077C6",
+      "stations": [
+        {
+          "id": "jp-fukuoka-nakasu-kawabata",
+          "name": "Nakasu-Kawabata (K09 / H01) · 中洲川端",
+          "latitude": 33.59461,
+          "longitude": 130.406345
+        },
+        {
+          "id": "jp-fukuoka-gofukumachi",
+          "name": "Gofukumachi (H02) · 呉服町",
+          "latitude": 33.597835,
+          "longitude": 130.40957
+        },
+        {
+          "id": "jp-fukuoka-chiyo-kenchoguchi",
+          "name": "Chiyo-Kenchoguchi (H03) · 千代県庁口",
+          "latitude": 33.60231,
+          "longitude": 130.41416
+        },
+        {
+          "id": "jp-fukuoka-maidashi-kyudaibyoinmae",
+          "name": "Maidashi-Kyudaibyoinmae (H04) · 馬出九大病院前",
+          "latitude": 33.60962,
+          "longitude": 130.419645
+        },
+        {
+          "id": "jp-fukuoka-hakozaki-miyamae",
+          "name": "Hakozaki-Miyamae (H05) · 箱崎宮前",
+          "latitude": 33.61608,
+          "longitude": 130.419365
+        },
+        {
+          "id": "jp-fukuoka-hakozaki-kyudai-mae",
+          "name": "Hakozaki-Kyudai-mae (H06) · 箱崎九大前",
+          "latitude": 33.622015,
+          "longitude": 130.421065
+        },
+        {
+          "id": "jp-fukuoka-kaizuka",
+          "name": "Kaizuka (H07) · 貝塚",
+          "latitude": 33.631863,
+          "longitude": 130.42559
+        }
+      ]
+    },
+    {
+      "id": "jp-fukuoka-line-n",
+      "lineNumber": "N",
+      "name": "Nanakuma Line",
+      "color": "#00884E",
+      "stations": [
+        {
+          "id": "jp-fukuoka-hashimoto",
+          "name": "Hashimoto (N01) · 橋本",
+          "latitude": 33.555115,
+          "longitude": 130.320965
+        },
+        {
+          "id": "jp-fukuoka-jiromaru",
+          "name": "Jiromaru (N02) · 次郎丸",
+          "latitude": 33.55241,
+          "longitude": 130.329795
+        },
+        {
+          "id": "jp-fukuoka-kamo",
+          "name": "Kamo (N03) · 賀茂",
+          "latitude": 33.550475,
+          "longitude": 130.337865
+        },
+        {
+          "id": "jp-fukuoka-noke",
+          "name": "Noke (N04) · 野芥",
+          "latitude": 33.54822,
+          "longitude": 130.34673
+        },
+        {
+          "id": "jp-fukuoka-umebayashi",
+          "name": "Umebayashi (N05) · 梅林",
+          "latitude": 33.545645,
+          "longitude": 130.354785
+        },
+        {
+          "id": "jp-fukuoka-fukudai-mae",
+          "name": "Fukudai-mae (N06) · 福大前",
+          "latitude": 33.547455,
+          "longitude": 130.36226
+        },
+        {
+          "id": "jp-fukuoka-nanakuma",
+          "name": "Nanakuma (N07) · 七隈",
+          "latitude": 33.55293,
+          "longitude": 130.3617
+        },
+        {
+          "id": "jp-fukuoka-kanayama",
+          "name": "Kanayama (N08) · 金山",
+          "latitude": 33.55961,
+          "longitude": 130.361745
+        },
+        {
+          "id": "jp-fukuoka-chayama",
+          "name": "Chayama (N09) · 茶山",
+          "latitude": 33.566205,
+          "longitude": 130.365465
+        },
+        {
+          "id": "jp-fukuoka-befu",
+          "name": "Befu (N10) · 別府",
+          "latitude": 33.574126,
+          "longitude": 130.369591
+        },
+        {
+          "id": "jp-fukuoka-ropponmatsu",
+          "name": "Ropponmatsu (N11) · 六本松",
+          "latitude": 33.5776,
+          "longitude": 130.377385
+        },
+        {
+          "id": "jp-fukuoka-sakurazaka",
+          "name": "Sakurazaka (N12) · 桜坂",
+          "latitude": 33.57725,
+          "longitude": 130.38713
+        },
+        {
+          "id": "jp-fukuoka-yakuin-odori",
+          "name": "Yakuin-odori (N13) · 薬院大通",
+          "latitude": 33.580555,
+          "longitude": 130.396655
+        },
+        {
+          "id": "jp-fukuoka-yakuin",
+          "name": "Yakuin (N14) · 薬院",
+          "latitude": 33.581755,
+          "longitude": 130.4022
+        },
+        {
+          "id": "jp-fukuoka-watanabe-dori",
+          "name": "Watanabe-dori (N15) · 渡辺通",
+          "latitude": 33.584065,
+          "longitude": 130.404955
+        },
+        {
+          "id": "jp-fukuoka-tenjin-minami",
+          "name": "Tenjin-minami (N16) · 天神南",
+          "latitude": 33.58846,
+          "longitude": 130.402377
+        },
+        {
+          "id": "jp-fukuoka-kushida-shrine",
+          "name": "Kushida Shrine (N17) · 櫛田神社前",
+          "latitude": 33.591322,
+          "longitude": 130.411586
+        },
+        {
+          "id": "jp-fukuoka-hakata",
+          "name": "Hakata (K11 / N18) · 博多",
+          "latitude": 33.589875,
+          "longitude": 130.419621
+        }
+      ]
+    }
+  ]
+}

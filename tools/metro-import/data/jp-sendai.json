@@ -1,0 +1,203 @@
+{
+  "id": "jp-sendai",
+  "city": "Сэндай",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-sendai-line-n",
+      "lineNumber": "N",
+      "name": "Namboku Line",
+      "color": "#339933",
+      "stations": [
+        {
+          "id": "jp-sendai-izumi-chuo",
+          "name": "Izumi-chuo (N01) · 泉中央",
+          "latitude": 38.322965,
+          "longitude": 140.880665
+        },
+        {
+          "id": "jp-sendai-yaotome",
+          "name": "Yaotome (N02) · 八乙女",
+          "latitude": 38.312941,
+          "longitude": 140.884111
+        },
+        {
+          "id": "jp-sendai-kuromatsu",
+          "name": "Kuromatsu (N03) · 黒松",
+          "latitude": 38.303151,
+          "longitude": 140.886271
+        },
+        {
+          "id": "jp-sendai-asahigaoka",
+          "name": "Asahigaoka (N04) · 旭ヶ丘",
+          "latitude": 38.29592,
+          "longitude": 140.883705
+        },
+        {
+          "id": "jp-sendai-dainohara",
+          "name": "Dainohara (N05) · 台原",
+          "latitude": 38.288274,
+          "longitude": 140.878261
+        },
+        {
+          "id": "jp-sendai-kita-sendai",
+          "name": "Kita-Sendai (N06) · 北仙台",
+          "latitude": 38.28244,
+          "longitude": 140.86883
+        },
+        {
+          "id": "jp-sendai-kita-yobancho",
+          "name": "Kita-Yobancho (N07) · 北四番丁",
+          "latitude": 38.2721,
+          "longitude": 140.86911
+        },
+        {
+          "id": "jp-sendai-kotodai-koen",
+          "name": "Kotodai-Koen (N08) · 勾当台公園",
+          "latitude": 38.26673,
+          "longitude": 140.8712
+        },
+        {
+          "id": "jp-sendai-hirose-dori",
+          "name": "Hirose-dori (N09) · 広瀬通",
+          "latitude": 38.262847,
+          "longitude": 140.875635
+        },
+        {
+          "id": "jp-sendai-sendai",
+          "name": "Sendai (N10 / T07) · 仙台",
+          "latitude": 38.259735,
+          "longitude": 140.880056
+        },
+        {
+          "id": "jp-sendai-itsutsubashi",
+          "name": "Itsutsubashi (N11) · 五橋",
+          "latitude": 38.2518,
+          "longitude": 140.881102
+        },
+        {
+          "id": "jp-sendai-atago-bashi",
+          "name": "Atago-bashi (N12) · 愛宕橋",
+          "latitude": 38.247376,
+          "longitude": 140.881583
+        },
+        {
+          "id": "jp-sendai-kawaramachi",
+          "name": "Kawaramachi (N13) · 河原町",
+          "latitude": 38.240631,
+          "longitude": 140.887798
+        },
+        {
+          "id": "jp-sendai-nagamachi-itchome",
+          "name": "Nagamachi-Itchome (N14) · 長町一丁目",
+          "latitude": 38.234289,
+          "longitude": 140.887516
+        },
+        {
+          "id": "jp-sendai-nagamachi",
+          "name": "Nagamachi (N15) · 長町",
+          "latitude": 38.228475,
+          "longitude": 140.884777
+        },
+        {
+          "id": "jp-sendai-nagamachi-minami",
+          "name": "Nagamachi-minami (N16) · 長町南",
+          "latitude": 38.224715,
+          "longitude": 140.87699
+        },
+        {
+          "id": "jp-sendai-tomizawa",
+          "name": "Tomizawa (N17) · 富沢",
+          "latitude": 38.214145,
+          "longitude": 140.8706
+        }
+      ]
+    },
+    {
+      "id": "jp-sendai-line-t",
+      "lineNumber": "T",
+      "name": "Tozai Line",
+      "color": "#0070C0",
+      "stations": [
+        {
+          "id": "jp-sendai-yagiyama-zoological-park",
+          "name": "Yagiyama Zoological Park (T01) · 八木山動物公園",
+          "latitude": 38.243329,
+          "longitude": 140.844018
+        },
+        {
+          "id": "jp-sendai-aobayama",
+          "name": "Aobayama (T02) · 青葉山",
+          "latitude": 38.255154,
+          "longitude": 140.835337
+        },
+        {
+          "id": "jp-sendai-kawauchi",
+          "name": "Kawauchi (T03) · 川内",
+          "latitude": 38.260829,
+          "longitude": 140.850368
+        },
+        {
+          "id": "jp-sendai-international-center",
+          "name": "International Center (T04) · 国際センター",
+          "latitude": 38.2602,
+          "longitude": 140.856834
+        },
+        {
+          "id": "jp-sendai-omachi-nishi-koen",
+          "name": "Omachi Nishi-koen (T05) · 大町西公園",
+          "latitude": 38.25893,
+          "longitude": 140.864586
+        },
+        {
+          "id": "jp-sendai-aoba-dori-ichibancho",
+          "name": "Aoba-dori Ichibancho (T06) · 青葉通一番町",
+          "latitude": 38.259672,
+          "longitude": 140.872062
+        },
+        {
+          "id": "jp-sendai-sendai",
+          "name": "Sendai (N10 / T07) · 仙台",
+          "latitude": 38.259735,
+          "longitude": 140.880056
+        },
+        {
+          "id": "jp-sendai-miyagino-dori",
+          "name": "Miyagino-Dori (T08) · 宮城野通",
+          "latitude": 38.258048,
+          "longitude": 140.88582
+        },
+        {
+          "id": "jp-sendai-rembo",
+          "name": "Rembo (T09) · 連坊",
+          "latitude": 38.251138,
+          "longitude": 140.893236
+        },
+        {
+          "id": "jp-sendai-yakushido",
+          "name": "Yakushido (T10) · 薬師堂",
+          "latitude": 38.249575,
+          "longitude": 140.906062
+        },
+        {
+          "id": "jp-sendai-oroshimachi",
+          "name": "Oroshimachi (T11) · 卸町",
+          "latitude": 38.251552,
+          "longitude": 140.920908
+        },
+        {
+          "id": "jp-sendai-rokuchonome",
+          "name": "Rokuchonome (T12) · 六丁の目",
+          "latitude": 38.250929,
+          "longitude": 140.935684
+        },
+        {
+          "id": "jp-sendai-arai",
+          "name": "Arai (T13) · 荒井",
+          "latitude": 38.244894,
+          "longitude": 140.948406
+        }
+      ]
+    }
+  ]
+}

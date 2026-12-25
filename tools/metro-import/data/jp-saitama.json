@@ -1,0 +1,63 @@
+{
+  "id": "jp-saitama",
+  "city": "Сайтама",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-saitama-line-sr",
+      "lineNumber": "SR",
+      "name": "Saitama Stadium Line",
+      "color": "#3565AD",
+      "stations": [
+        {
+          "id": "jp-saitama-akabane-iwabuchi",
+          "name": "Akabane-iwabuchi (SR19) · 赤羽岩淵",
+          "latitude": 35.783355,
+          "longitude": 139.72211
+        },
+        {
+          "id": "jp-saitama-kawaguchi-motogo",
+          "name": "Kawaguchi-motogo (SR20) · 川口元郷",
+          "latitude": 35.800084,
+          "longitude": 139.729963
+        },
+        {
+          "id": "jp-saitama-minami-hatogaya",
+          "name": "Minami-hatogaya (SR21) · 南鳩ヶ谷",
+          "latitude": 35.81608,
+          "longitude": 139.736095
+        },
+        {
+          "id": "jp-saitama-hatogaya",
+          "name": "Hatogaya (SR22) · 鳩ヶ谷",
+          "latitude": 35.8308,
+          "longitude": 139.73616
+        },
+        {
+          "id": "jp-saitama-araijuku",
+          "name": "Araijuku (SR23) · 新井宿",
+          "latitude": 35.84295,
+          "longitude": 139.738115
+        },
+        {
+          "id": "jp-saitama-tozuka-angyo",
+          "name": "Tozuka-angyo (SR24) · 戸塚安行",
+          "latitude": 35.85907,
+          "longitude": 139.753775
+        },
+        {
+          "id": "jp-saitama-higashi-kawaguchi",
+          "name": "Higashi-kawaguchi (SR25) · 東川口",
+          "latitude": 35.87662,
+          "longitude": 139.74367
+        },
+        {
+          "id": "jp-saitama-urawa-misono",
+          "name": "Urawa-misono (SR26) · 浦和美園",
+          "latitude": 35.893675,
+          "longitude": 139.727825
+        }
+      ]
+    }
+  ]
+}

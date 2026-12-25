@@ -131,6 +131,29 @@ describe('Transport Booking Parser · разделы «Авто» и «Друг�
   })
 })
 
+it('использует объявленный часовой пояс для местных остановок без города в названии', () => {
+  const transport = parseTransportMarkdown(`
+> **Часовой пояс:** UTC+10:00 (местное время Владивостока).
+
+| День | Сегмент | Транспорт | Время | Статус |
+| --- | --- | --- | --- | --- |
+| **03 (07.09)** | Бухта Карпинского ➔ Развилка мыса Вятлина | Такси | 14:00–14:25 | План |
+| **04 (08.09)** | Токаревская кошка ➔ Токаревская кошка | Катер | 08:00–16:00 | План |
+`, '2027-09-05')
+
+  expect(transport).toHaveLength(2)
+  expect(transport[0]).toMatchObject({ data: {
+    pickupDateTime: '2027-09-07T14:00:00',
+    pickupTimeZone: '+10:00',
+    dropoffTimeZone: '+10:00',
+  } })
+  expect(transport[1]).toMatchObject({ data: {
+    startDateTime: '2027-09-08T08:00:00',
+    startTimeZone: '+10:00',
+    endTimeZone: '+10:00',
+  } })
+})
+
 it('keeps transport estimates separate from scheduled departures and arrivals', () => {
   const result = parseTransportMarkdown(`
 | Дата | Переезд | Транспорт | Время | Статус |

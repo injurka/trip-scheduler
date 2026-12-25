@@ -28,6 +28,20 @@ interface SignInResponse {
   }
 }
 
+const japanCities = [
+  'jp-sapporo',
+  'jp-sendai',
+  'jp-tokyo',
+  'jp-saitama',
+  'jp-yokohama',
+  'jp-nagoya',
+  'jp-kyoto',
+  'jp-osaka',
+  'jp-kobe',
+  'jp-hiroshima',
+  'jp-fukuoka',
+] as const
+
 const availableCities = [
   'taipei',
   'kaohsiung',
@@ -37,6 +51,7 @@ const availableCities = [
   'chengdu',
   'singapore',
   'kuala-lumpur',
+  ...japanCities,
 ] as const
 type City = typeof availableCities[number]
 const availableCitySet: ReadonlySet<string> = new Set(availableCities)
@@ -65,11 +80,16 @@ async function request<T>(baseUrl: string, path: string, body?: unknown, token?:
 async function main(): Promise<void> {
   const cityIndex = Bun.argv.indexOf('--city')
   const requestedCity = cityIndex >= 0 ? Bun.argv[cityIndex + 1] : 'taipei'
+  const all = Bun.argv.includes('--all')
+  const japan = Bun.argv.includes('--japan')
+
+  if (japan && (all || cityIndex >= 0))
+    throw new Error('Используйте --japan, --all или --city отдельно')
 
   if (!isCity(requestedCity))
     throw new Error(`--city: ${availableCities.join(', ')}`)
 
-  const selectedCities: readonly City[] = Bun.argv.includes('--all') ? availableCities : [requestedCity]
+  const selectedCities: readonly City[] = all ? availableCities : japan ? japanCities : [requestedCity]
   const systems: System[] = await Promise.all(selectedCities.map(async (city) => {
     const file = Bun.file(new URL(`./data/${city}.json`, import.meta.url))
     return await file.json() as System
@@ -95,7 +115,7 @@ async function main(): Promise<void> {
       }
     }
 
-    console.log(`${data.city}: ${data.lines.length} линий/направлений, ${stationIds.size} кодов станций`)
+    console.log(`${data.city}: ${data.lines.length} линий/направлений, ${stationIds.size} станций`)
   }
 
   if (!Bun.argv.includes('--apply')) {

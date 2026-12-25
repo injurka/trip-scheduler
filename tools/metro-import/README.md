@@ -217,6 +217,121 @@ bun tools/metro-import/import.ts --city kuala-lumpur
 Для записи на сервер добавьте `--apply` и задайте переменные окружения из
 инструкции выше. Префикс ID `my-kuala-lumpur`.
 
+## Япония
+
+Каталоги проверены 25 декабря 2026 года. В 11 городах 52 маршрутные записи
+и 720 станционных записей. Состав сети взят из обзора публичных и частных
+систем Ассоциации метро Японии. К ним добавлены Yurikamome в Токио, New Tram
+и сквозной участок Kita-Osaka Kyuko в Осаке.
+[Ассоциация метро Японии](https://www.jametro.or.jp/worldplaza/en/japan/).
+
+| Город    | Файл                | Линии и направления | Станции |
+| -------- | ------------------- | ------------------: | ------: |
+| Саппоро  | `jp-sapporo.json`   |                   3 |      46 |
+| Сэндай   | `jp-sendai.json`    |                   2 |      29 |
+| Токио    | `jp-tokyo.json`     |                  20 |     275 |
+| Сайтама  | `jp-saitama.json`   |                   1 |       8 |
+| Иокогама | `jp-yokohama.json`  |                   3 |      45 |
+| Нагоя    | `jp-nagoya.json`    |                   6 |      87 |
+| Киото    | `jp-kyoto.json`     |                   2 |      31 |
+| Осака    | `jp-osaka.json`     |                   9 |     115 |
+| Кобе     | `jp-kobe.json`      |                   2 |      26 |
+| Хиросима | `jp-hiroshima.json` |                   1 |      22 |
+| Фукуока  | `jp-fukuoka.json`   |                   3 |      36 |
+
+Маршруты содержат все остановки в пассажирском порядке. Названия даны
+латиницей и по-японски. Станционные комплексы внутри города используют общий
+ID и пассажирские коды обслуживающих линий. Asakusa у Tsukuba Express и Imazato
+у Imazatosuji хранятся отдельно от одноимённых станций в других частях
+района. На карте линии соединяют центры станций. Раздельные станции с
+пешеходной пересадкой выбираются вручную.
+
+- В Токио добавлены девять линий Tokyo Metro, четыре линии Toei и Rinkai,
+  Hokuso, Toyo Rapid, Tsukuba Express и Yurikamome. Ветка Honancho (`Mb`)
+  продолжается по Marunouchi до Ikebukuro. У Oedo общий участок E01–E38
+  и замыкающий отрезок E28–E01 записаны отдельно, чтобы сохранить порядок
+  станций при повторном проходе через Tochomae.
+  [Tokyo Metro](https://www.tokyometro.jp/en/route_station/index.html),
+  [коды Mb](https://www.tokyometro.jp/news/images_h/metroNews20161104_1.pdf),
+  [Toei](https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf#page=5),
+  [Rinkai](https://www.twr.co.jp/Default.aspx?TabId=237),
+  [Hokuso](https://www.hokuso-railway.co.jp/en/railway/route_map.html),
+  [Toyo Rapid](https://www.toyokosoku.co.jp/en),
+  [Tsukuba Express](https://www.mir.co.jp/en/howto/route_map/index.html),
+  [Yurikamome](https://www.yurikamome.co.jp/en/).
+- Сайтама включает всю Saitama Stadium Line, а Иокогама включает Blue, Green и
+  Minatomirai. Akabane-iwabuchi служит границей между Saitama Stadium и Namboku.
+  [Сайтама](https://www.s-rail.co.jp/english/),
+  [муниципальное метро Иокогамы](https://www.city.yokohama.lg.jp/lang/residents/en/bus-subway/default20200310.html),
+  [Minatomirai](https://www.mm21railway.co.jp/global/english/info/route_map.html).
+- В Нагое Meijo замкнута через M28–M01, а Meiko начинается в общем комплексе
+  Kanayama. В Осаке Chuo начинается в Yumeshima (C09), Midosuji включает
+  остановки M06–M10 Kita-Osaka Kyuko. В Кобе маршрут S включает Hokushin и
+  Seishin-Yamate от Tanigami до Seishin-chuo.
+  [Нагоя](https://map.kotsu.city.nagoya.jp/rp/subway/),
+  [Osaka Metro](https://subway.osakametro.co.jp/en/station_guide/index.php),
+  [Kita-Osaka Kyuko](https://www.kita-kyu.co.jp/wp/wp-content/uploads/2024/10/226.pdf#page=2),
+  [Кобе](https://kotsu.city.kobe.lg.jp/subway/timetable/).
+- Остальные сети сверены по схемам операторов. У Astram Line в Хиросиме
+  станции подписаны именами, поскольку оператор использует их на пассажирской
+  схеме. В Фукуоке Nanakuma включает Kushida Shrine и продлена до Hakata.
+  [Саппоро](https://www.city.sapporo.jp/st/s107/77432.html),
+  [Сэндай](https://www.kotsu.city.sendai.jp/images/sbway/route_map.pdf),
+  [Киото](https://www2.city.kyoto.lg.jp/kotsu/webguide/en/tika/tika_route_info.html),
+  [Хиросима](https://www.astramline.co.jp/qa/),
+  [Фукуока](https://subway.city.fukuoka.lg.jp/eng/route/).
+
+Координаты взяты из набора Минтранса Японии «国土数値情報（鉄道データ）», N02-25
+на 31 декабря 2025 года. Для карты используются центры станционных сегментов JGD2011.
+Для общих комплексов взято среднее по центрам платформ. Номера станций,
+латинские подписи и цвета дополнительно сверены по StationAPI.
+[Данные MLIT](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+[StationAPI](https://github.com/TrainLCD/StationAPI/tree/fe830720440ea986545c5273c54f1abd46bb5187/data),
+[палитра Tokyo Metro](https://www.colordic.org/m).
+
+<details>
+<summary>Лицензия StationAPI</summary>
+
+```text
+MIT License
+
+Copyright (c) 2019 TinyKitten
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+</details>
+
+Проверка всех японских каталогов и загрузка одного города или всей группы
+из корня репозитория.
+
+```bash
+bun tools/metro-import/import.ts --japan
+bun tools/metro-import/import.ts --city jp-tokyo --apply
+bun tools/metro-import/import.ts --japan --apply
+```
+
+Для записи используются `METRO_API_URL`, `METRO_EMAIL` и `METRO_PASSWORD`.
+`--japan --apply` записывает и проверяет города по одному в порядке таблицы.
+Повторная загрузка обновляет записи по тем же ID.
+
 ## Гаосюн и Тайчжун
 
 Проверено 21 октября 2026 года:

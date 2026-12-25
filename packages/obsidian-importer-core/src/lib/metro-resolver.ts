@@ -31,14 +31,16 @@ export type MetroActivityResolver = (activity: ActivityPayload, cityContext?: st
 function normalize(value: string): string {
   return value.normalize('NFKC').toLocaleLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
+const letterCodePattern = /\b[A-Z]{1,3}[- ‐‑–]?\d{1,3}[A-Z]?\b/gi
+
 function codes(value: string): string[] {
-  const text = value.toUpperCase()
-  const letterCodes = [...text.matchAll(/(?:^|[^A-Z\d])([A-Z]{1,3}\d{1,3}[A-Z]?)(?=$|[^A-Z\d])/g)].map(match => match[1])
+  const text = value.normalize('NFKC').toUpperCase()
+  const letterCodes = [...text.matchAll(letterCodePattern)].map(match => match[0].replace(/[^A-Z\d]/g, ''))
   const numericCodes = [...text.matchAll(/(?:^|\()(\d{3}[A-Z]?)(?=$|[\s)])/g)].map(match => match[1])
   return [...new Set([...letterCodes, ...numericCodes])]
 }
 function stationNameMatches(input: string, station: MetroCatalogStation): boolean {
-  const removeCodes = (text: string) => normalize(text.replace(/\b(?:[A-Z]{1,3}\d{1,3}[A-Z]?|\d{3}[A-Z]?)\b/gi, ''))
+  const removeCodes = (text: string) => normalize(text.normalize('NFKC').replace(letterCodePattern, '').replace(/\b\d{3}[A-Z]?\b/gi, ''))
   const expected = removeCodes(input)
   return !!expected && station.name.split(/[·|]/).some(alias => removeCodes(alias) === expected)
 }
@@ -131,15 +133,27 @@ function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | nu
   }
 }
 
+const cityAliases = [
+  ['гаосюн', 'kaohsiung', '高雄'],
+  ['тайчжун', 'taichung', '台中', '臺中'],
+  ['тайбэй', 'тайбей', 'taipei', '台北', '臺北'],
+  ['сингапур', 'singapore', 'singapura', '新加坡'],
+  ['куала-лумпур', 'kuala lumpur', '吉隆坡'],
+  ['саппоро', 'sapporo', '札幌', '札幌市'],
+  ['сэндай', 'сендай', 'sendai', '仙台', '仙台市'],
+  ['токио', 'tokyo', 'tōkyō', '東京', '東京都'],
+  ['сайтама', 'сайтама-сити', 'saitama', 'さいたま', 'さいたま市', 'кавагути', 'kawaguchi', '川口', '川口市'],
+  ['иокогама', 'йокогама', 'yokohama', '横浜', '横浜市'],
+  ['нагоя', 'nagoya', '名古屋', '名古屋市'],
+  ['киото', 'kyoto', 'kyōto', '京都', '京都市'],
+  ['осака', 'osaka', 'ōsaka', '大阪', '大阪市'],
+  ['кобе', 'kobe', 'kōbe', '神戸', '神戸市'],
+  ['хиросима', 'hiroshima', '広島', '広島市'],
+  ['фукуока', 'fukuoka', '福岡', '福岡市'],
+]
+
 function cityMatches(city: string, context: string): boolean {
   const name = normalize(city)
-  const cityAliases = [
-    ['гаосюн', 'kaohsiung', '高雄'],
-    ['тайчжун', 'taichung', '台中', '臺中'],
-    ['тайбэй', 'тайбей', 'taipei', '台北', '臺北'],
-    ['сингапур', 'singapore', 'singapura', '新加坡'],
-    ['куала-лумпур', 'kuala lumpur', '吉隆坡'],
-  ]
   const aliases = cityAliases.find(aliases => aliases.some(alias => normalize(alias) === name)) || [name]
   const text = ` ${normalize(context)} `
   return aliases.some(alias => text.includes(` ${normalize(alias)} `))

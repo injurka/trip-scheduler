@@ -1,0 +1,325 @@
+{
+  "id": "jp-sapporo",
+  "city": "Саппоро",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-sapporo-line-n",
+      "lineNumber": "N",
+      "name": "Namboku Line",
+      "color": "#1A8245",
+      "stations": [
+        {
+          "id": "jp-sapporo-asabu",
+          "name": "Asabu (N01) · 麻生",
+          "latitude": 43.10834,
+          "longitude": 141.33848
+        },
+        {
+          "id": "jp-sapporo-kita-34-jo",
+          "name": "Kita 34 jo (N02) · 北34条",
+          "latitude": 43.100105,
+          "longitude": 141.34213
+        },
+        {
+          "id": "jp-sapporo-kita-24-jo",
+          "name": "Kita 24 jo (N03) · 北24条",
+          "latitude": 43.08961,
+          "longitude": 141.344825
+        },
+        {
+          "id": "jp-sapporo-kita-18-jo",
+          "name": "Kita 18 jo (N04) · 北18条",
+          "latitude": 43.081645,
+          "longitude": 141.346755
+        },
+        {
+          "id": "jp-sapporo-kita-12-jo",
+          "name": "Kita 12 jo (N05) · 北12条",
+          "latitude": 43.0747,
+          "longitude": 141.348495
+        },
+        {
+          "id": "jp-sapporo-sapporo",
+          "name": "Sapporo (N06 / H07) · さっぽろ",
+          "latitude": 43.06605,
+          "longitude": 141.352275
+        },
+        {
+          "id": "jp-sapporo-odori",
+          "name": "Odori (N07 / T09 / H08) · 大通",
+          "latitude": 43.060284,
+          "longitude": 141.353254
+        },
+        {
+          "id": "jp-sapporo-susukino",
+          "name": "Susukino (N08) · すすきの",
+          "latitude": 43.0553,
+          "longitude": 141.353365
+        },
+        {
+          "id": "jp-sapporo-nakajima-koen",
+          "name": "Nakajima koen (N09) · 中島公園",
+          "latitude": 43.048475,
+          "longitude": 141.355055
+        },
+        {
+          "id": "jp-sapporo-horohira-bashi",
+          "name": "Horohira bashi (N10) · 幌平橋",
+          "latitude": 43.04022,
+          "longitude": 141.355835
+        },
+        {
+          "id": "jp-sapporo-nakanoshima",
+          "name": "Nakanoshima (N11) · 中の島",
+          "latitude": 43.03745,
+          "longitude": 141.361195
+        },
+        {
+          "id": "jp-sapporo-hiragishi",
+          "name": "Hiragishi (N12) · 平岸",
+          "latitude": 43.03462,
+          "longitude": 141.36837
+        },
+        {
+          "id": "jp-sapporo-minami-hiragishi",
+          "name": "Minami Hiragishi (N13) · 南平岸",
+          "latitude": 43.026731,
+          "longitude": 141.371357
+        },
+        {
+          "id": "jp-sapporo-sumikawa",
+          "name": "Sumikawa (N14) · 澄川",
+          "latitude": 43.016825,
+          "longitude": 141.36736
+        },
+        {
+          "id": "jp-sapporo-jieitai-mae",
+          "name": "Jieitai mae (N15) · 自衛隊前",
+          "latitude": 43.006005,
+          "longitude": 141.364915
+        },
+        {
+          "id": "jp-sapporo-makomanai",
+          "name": "Makomanai (N16) · 真駒内",
+          "latitude": 42.99118,
+          "longitude": 141.358545
+        }
+      ]
+    },
+    {
+      "id": "jp-sapporo-line-t",
+      "lineNumber": "T",
+      "name": "Tozai Line",
+      "color": "#ED9D21",
+      "stations": [
+        {
+          "id": "jp-sapporo-miyanosawa",
+          "name": "Miyanosawa (T01) · 宮の沢",
+          "latitude": 43.089525,
+          "longitude": 141.27776
+        },
+        {
+          "id": "jp-sapporo-hassamu-minami",
+          "name": "Hassamu minami (T02) · 発寒南",
+          "latitude": 43.08153,
+          "longitude": 141.29022
+        },
+        {
+          "id": "jp-sapporo-kotoni",
+          "name": "Kotoni (T03) · 琴似",
+          "latitude": 43.075445,
+          "longitude": 141.304445
+        },
+        {
+          "id": "jp-sapporo-nijuyonken",
+          "name": "Nijuyonken (T04) · 二十四軒",
+          "latitude": 43.07045,
+          "longitude": 141.313605
+        },
+        {
+          "id": "jp-sapporo-nishi-28-chome",
+          "name": "Nishi 28 chome (T05) · 西28丁目",
+          "latitude": 43.060965,
+          "longitude": 141.314565
+        },
+        {
+          "id": "jp-sapporo-maruyama-koen",
+          "name": "Maruyama koen (T06) · 円山公園",
+          "latitude": 43.055735,
+          "longitude": 141.319515
+        },
+        {
+          "id": "jp-sapporo-nishi-18-chome",
+          "name": "Nishi 18 chome (T07) · 西18丁目",
+          "latitude": 43.05724,
+          "longitude": 141.330405
+        },
+        {
+          "id": "jp-sapporo-nishi-11-chome",
+          "name": "Nishi 11 chome (T08) · 西11丁目",
+          "latitude": 43.058685,
+          "longitude": 141.341395
+        },
+        {
+          "id": "jp-sapporo-odori",
+          "name": "Odori (N07 / T09 / H08) · 大通",
+          "latitude": 43.060284,
+          "longitude": 141.353254
+        },
+        {
+          "id": "jp-sapporo-bus-center-mae",
+          "name": "Bus Center mae (T10) · バスセンター前",
+          "latitude": 43.061525,
+          "longitude": 141.361925
+        },
+        {
+          "id": "jp-sapporo-kikusui",
+          "name": "Kikusui (T11) · 菊水",
+          "latitude": 43.05726,
+          "longitude": 141.372755
+        },
+        {
+          "id": "jp-sapporo-higashi-sapporo",
+          "name": "Higashi Sapporo (T12) · 東札幌",
+          "latitude": 43.051772,
+          "longitude": 141.384737
+        },
+        {
+          "id": "jp-sapporo-shiroishi",
+          "name": "Shiroishi (T13) · 白石",
+          "latitude": 43.04635,
+          "longitude": 141.395705
+        },
+        {
+          "id": "jp-sapporo-nango-7-chome",
+          "name": "Nango 7 chome (T14) · 南郷7丁目",
+          "latitude": 43.040265,
+          "longitude": 141.41097
+        },
+        {
+          "id": "jp-sapporo-nango-13-chome",
+          "name": "Nango 13 chome (T15) · 南郷13丁目",
+          "latitude": 43.035725,
+          "longitude": 141.422965
+        },
+        {
+          "id": "jp-sapporo-nango-18-chome",
+          "name": "Nango 18 chome (T16) · 南郷18丁目",
+          "latitude": 43.03033,
+          "longitude": 141.435165
+        },
+        {
+          "id": "jp-sapporo-oyachi",
+          "name": "Oyachi (T17) · 大谷地",
+          "latitude": 43.02793,
+          "longitude": 141.453145
+        },
+        {
+          "id": "jp-sapporo-hibarigaoka",
+          "name": "Hibarigaoka (T18) · ひばりが丘",
+          "latitude": 43.032105,
+          "longitude": 141.46447
+        },
+        {
+          "id": "jp-sapporo-shin-sapporo",
+          "name": "Shin Sapporo (T19) · 新さっぽろ",
+          "latitude": 43.03893,
+          "longitude": 141.474015
+        }
+      ]
+    },
+    {
+      "id": "jp-sapporo-line-h",
+      "lineNumber": "H",
+      "name": "Toho Line",
+      "color": "#353F9A",
+      "stations": [
+        {
+          "id": "jp-sapporo-sakaemachi",
+          "name": "Sakaemachi (H01) · 栄町",
+          "latitude": 43.11302,
+          "longitude": 141.367145
+        },
+        {
+          "id": "jp-sapporo-shindo-higashi",
+          "name": "Shindo higashi (H02) · 新道東",
+          "latitude": 43.104825,
+          "longitude": 141.369151
+        },
+        {
+          "id": "jp-sapporo-motomachi",
+          "name": "Motomachi (H03) · 元町",
+          "latitude": 43.09404,
+          "longitude": 141.371785
+        },
+        {
+          "id": "jp-sapporo-kanjo-dori-higashi",
+          "name": "Kanjo dori higashi (H04) · 環状通東",
+          "latitude": 43.08238,
+          "longitude": 141.374425
+        },
+        {
+          "id": "jp-sapporo-higashi-kuyakusho-mae",
+          "name": "Higashi kuyakusho mae (H05) · 東区役所前",
+          "latitude": 43.078215,
+          "longitude": 141.36527
+        },
+        {
+          "id": "jp-sapporo-kita-13-jo-higashi",
+          "name": "Kita 13 jo Higashi (H06) · 北13条東",
+          "latitude": 43.076825,
+          "longitude": 141.354935
+        },
+        {
+          "id": "jp-sapporo-sapporo",
+          "name": "Sapporo (N06 / H07) · さっぽろ",
+          "latitude": 43.06605,
+          "longitude": 141.352275
+        },
+        {
+          "id": "jp-sapporo-odori",
+          "name": "Odori (N07 / T09 / H08) · 大通",
+          "latitude": 43.060284,
+          "longitude": 141.353254
+        },
+        {
+          "id": "jp-sapporo-hosui-susukino",
+          "name": "Hosui Susukino (H09) · 豊水すすきの",
+          "latitude": 43.054095,
+          "longitude": 141.35699
+        },
+        {
+          "id": "jp-sapporo-gakuen-mae",
+          "name": "Gakuen mae (H10) · 学園前",
+          "latitude": 43.04771,
+          "longitude": 141.368955
+        },
+        {
+          "id": "jp-sapporo-toyohira-koen",
+          "name": "Toyohira koen (H11) · 豊平公園",
+          "latitude": 43.04211,
+          "longitude": 141.376165
+        },
+        {
+          "id": "jp-sapporo-misono",
+          "name": "Misono (H12) · 美園",
+          "latitude": 43.03615,
+          "longitude": 141.385788
+        },
+        {
+          "id": "jp-sapporo-tsukisamu-chuo",
+          "name": "Tsukisamu chuo (H13) · 月寒中央",
+          "latitude": 43.029971,
+          "longitude": 141.396707
+        },
+        {
+          "id": "jp-sapporo-fukuzumi",
+          "name": "Fukuzumi (H14) · 福住",
+          "latitude": 43.021825,
+          "longitude": 141.402885
+        }
+      ]
+    }
+  ]
+}

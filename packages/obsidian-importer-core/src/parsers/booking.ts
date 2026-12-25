@@ -164,6 +164,8 @@ function inferTimezone(airportOrCity?: string, fallback = '+03:00'): string {
     return '+03:00'
   if (/\bDOHA?\b|ДОХА/i.test(norm))
     return '+03:00'
+  if (/\b(?:VVO|VLADIVOSTOK|KNEVICHI)\b|ВЛАДИВОСТОК|КНЕВИЧ/i.test(norm))
+    return '+10:00'
   // Коды аэропортов не должны совпадать с частью названия города (например, Helsinki).
   if (/\b(?:SIN|PEN|KUL|KLIA[12]?)\b/i.test(norm))
     return '+08:00'
@@ -895,7 +897,8 @@ export function parseTransportMarkdown(content: string, startDateStr: string): B
   const startDate = new Date(startDateStr)
   const bookings: Booking[] = []
   const lines = content.split('\n')
-  const defaultTimezone = /тайван|taiwan|тайбэй|taipei|tpe/i.test(content) ? '+08:00' : '+03:00'
+  const localTimezone = content.match(/^>[ \t]*\*\*Часовой пояс:\*\*[ \t]*UTC([+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))\b/im)?.[1]
+  const defaultTimezone = localTimezone ?? (/тайван|taiwan|тайбэй|taipei|tpe/i.test(content) ? '+08:00' : '+03:00')
 
   // Собираем ссылки из текста советов в конце файла
   const urlMap = new Map<string, string>()

@@ -1,0 +1,319 @@
+{
+  "id": "jp-yokohama",
+  "city": "Иокогама",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-yokohama-line-b",
+      "lineNumber": "B",
+      "name": "Blue Line",
+      "color": "#005BA5",
+      "stations": [
+        {
+          "id": "jp-yokohama-shonandai",
+          "name": "Shonandai (B01) · 湘南台",
+          "latitude": 35.39624,
+          "longitude": 139.46612
+        },
+        {
+          "id": "jp-yokohama-shimoiida",
+          "name": "Shimoiida (B02) · 下飯田",
+          "latitude": 35.403375,
+          "longitude": 139.482885
+        },
+        {
+          "id": "jp-yokohama-tateba",
+          "name": "Tateba (B03) · 立場",
+          "latitude": 35.41438,
+          "longitude": 139.5007
+        },
+        {
+          "id": "jp-yokohama-nakada",
+          "name": "Nakada (B04) · 中田",
+          "latitude": 35.411155,
+          "longitude": 139.51122
+        },
+        {
+          "id": "jp-yokohama-odoriba",
+          "name": "Odoriba (B05) · 踊場",
+          "latitude": 35.405666,
+          "longitude": 139.518416
+        },
+        {
+          "id": "jp-yokohama-totsuka",
+          "name": "Totsuka (B06) · 戸塚",
+          "latitude": 35.401099,
+          "longitude": 139.534884
+        },
+        {
+          "id": "jp-yokohama-maioka",
+          "name": "Maioka (B07) · 舞岡",
+          "latitude": 35.402535,
+          "longitude": 139.551265
+        },
+        {
+          "id": "jp-yokohama-shimonagaya",
+          "name": "Shimonagaya (B08) · 下永谷",
+          "latitude": 35.40276,
+          "longitude": 139.559045
+        },
+        {
+          "id": "jp-yokohama-kaminagaya",
+          "name": "Kaminagaya (B09) · 上永谷",
+          "latitude": 35.40137,
+          "longitude": 139.57279
+        },
+        {
+          "id": "jp-yokohama-konanchuo",
+          "name": "Konanchuo (B10) · 港南中央",
+          "latitude": 35.40123,
+          "longitude": 139.591215
+        },
+        {
+          "id": "jp-yokohama-kamiooka",
+          "name": "Kamiooka (B11) · 上大岡",
+          "latitude": 35.409205,
+          "longitude": 139.59598
+        },
+        {
+          "id": "jp-yokohama-gumyoji",
+          "name": "Gumyoji (B12) · 弘明寺",
+          "latitude": 35.422975,
+          "longitude": 139.601981
+        },
+        {
+          "id": "jp-yokohama-maita",
+          "name": "Maita (B13) · 蒔田",
+          "latitude": 35.43031,
+          "longitude": 139.61053
+        },
+        {
+          "id": "jp-yokohama-yoshinocho",
+          "name": "Yoshinocho (B14) · 吉野町",
+          "latitude": 35.435364,
+          "longitude": 139.61847
+        },
+        {
+          "id": "jp-yokohama-bandobashi",
+          "name": "Bandobashi (B15) · 阪東橋",
+          "latitude": 35.437617,
+          "longitude": 139.625141
+        },
+        {
+          "id": "jp-yokohama-isezaki-chojamachi",
+          "name": "Isezaki-chojamachi (B16) · 伊勢佐木長者町",
+          "latitude": 35.440992,
+          "longitude": 139.632769
+        },
+        {
+          "id": "jp-yokohama-kannai",
+          "name": "Kannai (B17) · 関内",
+          "latitude": 35.44577,
+          "longitude": 139.63602
+        },
+        {
+          "id": "jp-yokohama-sakuragicho",
+          "name": "Sakuragicho (B18) · 桜木町",
+          "latitude": 35.449634,
+          "longitude": 139.630744
+        },
+        {
+          "id": "jp-yokohama-takashimacho",
+          "name": "Takashimacho (B19) · 高島町",
+          "latitude": 35.458695,
+          "longitude": 139.62365
+        },
+        {
+          "id": "jp-yokohama-yokohama",
+          "name": "Yokohama (B20 / MM01) · 横浜",
+          "latitude": 35.465919,
+          "longitude": 139.621253
+        },
+        {
+          "id": "jp-yokohama-mitsuzawa-shimocho",
+          "name": "Mitsuzawa-shimocho (B21) · 三ツ沢下町",
+          "latitude": 35.476485,
+          "longitude": 139.615215
+        },
+        {
+          "id": "jp-yokohama-mitsuzawa-kamicho",
+          "name": "Mitsuzawa-kamicho (B22) · 三ツ沢上町",
+          "latitude": 35.476417,
+          "longitude": 139.605455
+        },
+        {
+          "id": "jp-yokohama-katakuracho",
+          "name": "Katakuracho (B23) · 片倉町",
+          "latitude": 35.49,
+          "longitude": 139.60643
+        },
+        {
+          "id": "jp-yokohama-kishine-koen",
+          "name": "Kishine-koen (B24) · 岸根公園",
+          "latitude": 35.49551,
+          "longitude": 139.616545
+        },
+        {
+          "id": "jp-yokohama-shin-yokohama",
+          "name": "Shin-yokohama (B25) · 新横浜",
+          "latitude": 35.509055,
+          "longitude": 139.617245
+        },
+        {
+          "id": "jp-yokohama-kita-shin-yokohama",
+          "name": "Kita-shin-yokohama (B26) · 北新横浜",
+          "latitude": 35.519215,
+          "longitude": 139.61285
+        },
+        {
+          "id": "jp-yokohama-nippa",
+          "name": "Nippa (B27) · 新羽",
+          "latitude": 35.527325,
+          "longitude": 139.61204
+        },
+        {
+          "id": "jp-yokohama-nakamachidai",
+          "name": "Nakamachidai (B28) · 仲町台",
+          "latitude": 35.535315,
+          "longitude": 139.589515
+        },
+        {
+          "id": "jp-yokohama-center-minami",
+          "name": "Center Minami (B29 / G04) · センター南",
+          "latitude": 35.545274,
+          "longitude": 139.574408
+        },
+        {
+          "id": "jp-yokohama-center-kita",
+          "name": "Center Kita (B30 / G05) · センター北",
+          "latitude": 35.553105,
+          "longitude": 139.578278
+        },
+        {
+          "id": "jp-yokohama-nakagawa",
+          "name": "Nakagawa (B31) · 中川",
+          "latitude": 35.563085,
+          "longitude": 139.56968
+        },
+        {
+          "id": "jp-yokohama-azamino",
+          "name": "Azamino (B32) · あざみ野",
+          "latitude": 35.567955,
+          "longitude": 139.554155
+        }
+      ]
+    },
+    {
+      "id": "jp-yokohama-line-g",
+      "lineNumber": "G",
+      "name": "Green Line",
+      "color": "#40CC40",
+      "stations": [
+        {
+          "id": "jp-yokohama-nakayama",
+          "name": "Nakayama (G01) · 中山",
+          "latitude": 35.51474,
+          "longitude": 139.540265
+        },
+        {
+          "id": "jp-yokohama-kawawacho",
+          "name": "Kawawacho (G02) · 川和町",
+          "latitude": 35.528445,
+          "longitude": 139.548975
+        },
+        {
+          "id": "jp-yokohama-tsuzuki-fureainooka",
+          "name": "Tsuzuki-fureainooka (G03) · 都筑ふれあいの丘",
+          "latitude": 35.536556,
+          "longitude": 139.561301
+        },
+        {
+          "id": "jp-yokohama-center-minami",
+          "name": "Center Minami (B29 / G04) · センター南",
+          "latitude": 35.545274,
+          "longitude": 139.574408
+        },
+        {
+          "id": "jp-yokohama-center-kita",
+          "name": "Center Kita (B30 / G05) · センター北",
+          "latitude": 35.553105,
+          "longitude": 139.578278
+        },
+        {
+          "id": "jp-yokohama-kita-yamata",
+          "name": "Kita-yamata (G06) · 北山田",
+          "latitude": 35.561074,
+          "longitude": 139.592867
+        },
+        {
+          "id": "jp-yokohama-higashi-yamata",
+          "name": "Higashi-yamata (G07) · 東山田",
+          "latitude": 35.55421,
+          "longitude": 139.60604
+        },
+        {
+          "id": "jp-yokohama-takata",
+          "name": "Takata (G08) · 高田",
+          "latitude": 35.54955,
+          "longitude": 139.62059
+        },
+        {
+          "id": "jp-yokohama-hiyoshi-honcho",
+          "name": "Hiyoshi-honcho (G09) · 日吉本町",
+          "latitude": 35.549913,
+          "longitude": 139.633334
+        },
+        {
+          "id": "jp-yokohama-hiyoshi",
+          "name": "Hiyoshi (G10) · 日吉",
+          "latitude": 35.553325,
+          "longitude": 139.64684
+        }
+      ]
+    },
+    {
+      "id": "jp-yokohama-line-mm",
+      "lineNumber": "MM",
+      "name": "Minatomirai Line",
+      "color": "#013274",
+      "stations": [
+        {
+          "id": "jp-yokohama-yokohama",
+          "name": "Yokohama (B20 / MM01) · 横浜",
+          "latitude": 35.465919,
+          "longitude": 139.621253
+        },
+        {
+          "id": "jp-yokohama-shin-takashima",
+          "name": "Shin-Takashima (MM02) · 新高島",
+          "latitude": 35.461955,
+          "longitude": 139.626485
+        },
+        {
+          "id": "jp-yokohama-minatomirai",
+          "name": "Minatomirai (MM03) · みなとみらい",
+          "latitude": 35.457675,
+          "longitude": 139.63246
+        },
+        {
+          "id": "jp-yokohama-bashamichi",
+          "name": "Bashamichi (MM04) · 馬車道",
+          "latitude": 35.450075,
+          "longitude": 139.6362
+        },
+        {
+          "id": "jp-yokohama-nihon-odori",
+          "name": "Nihon-odori (MM05) · 日本大通り",
+          "latitude": 35.446795,
+          "longitude": 139.642725
+        },
+        {
+          "id": "jp-yokohama-motomachi-chukagai",
+          "name": "Motomachi-Chukagai (MM06) · 元町・中華街",
+          "latitude": 35.442305,
+          "longitude": 139.65074
+        }
+      ]
+    }
+  ]
+}

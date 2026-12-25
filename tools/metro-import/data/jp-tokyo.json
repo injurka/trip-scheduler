@@ -1,0 +1,2453 @@
+{
+  "id": "jp-tokyo",
+  "city": "Токио",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-tokyo-line-g",
+      "lineNumber": "G",
+      "name": "Ginza Line",
+      "color": "#FF9500",
+      "stations": [
+        {
+          "id": "jp-tokyo-shibuya",
+          "name": "Shibuya (G01 / Z01 / F16) · 渋谷",
+          "latitude": 35.659209,
+          "longitude": 139.702077
+        },
+        {
+          "id": "jp-tokyo-omote-sando",
+          "name": "Omote-sando (G02 / C04 / Z02) · 表参道",
+          "latitude": 35.665278,
+          "longitude": 139.712069
+        },
+        {
+          "id": "jp-tokyo-gaienmae",
+          "name": "Gaienmae (G03) · 外苑前",
+          "latitude": 35.670375,
+          "longitude": 139.717825
+        },
+        {
+          "id": "jp-tokyo-aoyama-itchome",
+          "name": "Aoyama-itchome (G04 / Z03 / E24) · 青山一丁目",
+          "latitude": 35.672889,
+          "longitude": 139.724068
+        },
+        {
+          "id": "jp-tokyo-akasaka-mitsuke",
+          "name": "Akasaka-mitsuke (G05 / M13) · 赤坂見附",
+          "latitude": 35.676834,
+          "longitude": 139.737326
+        },
+        {
+          "id": "jp-tokyo-tameike-sanno",
+          "name": "Tameike-sanno (G06 / N06) · 溜池山王",
+          "latitude": 35.6723,
+          "longitude": 139.741617
+        },
+        {
+          "id": "jp-tokyo-toranomon",
+          "name": "Toranomon (G07) · 虎ノ門",
+          "latitude": 35.67016,
+          "longitude": 139.75012
+        },
+        {
+          "id": "jp-tokyo-shimbashi",
+          "name": "Shimbashi (G08 / A10 / U01) · 新橋",
+          "latitude": 35.665886,
+          "longitude": 139.759091
+        },
+        {
+          "id": "jp-tokyo-ginza",
+          "name": "Ginza (G09 / M16 / H09) · 銀座",
+          "latitude": 35.672198,
+          "longitude": 139.764426
+        },
+        {
+          "id": "jp-tokyo-kyobashi",
+          "name": "Kyobashi (G10) · 京橋",
+          "latitude": 35.676707,
+          "longitude": 139.770104
+        },
+        {
+          "id": "jp-tokyo-nihombashi",
+          "name": "Nihombashi (G11 / T10 / A13) · 日本橋 · Nihonbashi",
+          "latitude": 35.681949,
+          "longitude": 139.774401
+        },
+        {
+          "id": "jp-tokyo-mitsukoshimae",
+          "name": "Mitsukoshimae (G12 / Z09) · 三越前",
+          "latitude": 35.686052,
+          "longitude": 139.773331
+        },
+        {
+          "id": "jp-tokyo-kanda",
+          "name": "Kanda (G13) · 神田",
+          "latitude": 35.693715,
+          "longitude": 139.77089
+        },
+        {
+          "id": "jp-tokyo-suehirocho",
+          "name": "Suehirocho (G14) · 末広町",
+          "latitude": 35.70278,
+          "longitude": 139.771762
+        },
+        {
+          "id": "jp-tokyo-ueno-hirokoji",
+          "name": "Ueno-hirokoji (G15) · 上野広小路",
+          "latitude": 35.707765,
+          "longitude": 139.773013
+        },
+        {
+          "id": "jp-tokyo-ueno",
+          "name": "Ueno (G16 / H18) · 上野",
+          "latitude": 35.711719,
+          "longitude": 139.776322
+        },
+        {
+          "id": "jp-tokyo-inaricho",
+          "name": "Inaricho (G17) · 稲荷町",
+          "latitude": 35.71139,
+          "longitude": 139.782211
+        },
+        {
+          "id": "jp-tokyo-tawaramachi",
+          "name": "Tawaramachi (G18) · 田原町",
+          "latitude": 35.709921,
+          "longitude": 139.790307
+        },
+        {
+          "id": "jp-tokyo-asakusa",
+          "name": "Asakusa (G19 / A18) · 浅草",
+          "latitude": 35.709869,
+          "longitude": 139.797183
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-m",
+      "lineNumber": "M",
+      "name": "Marunouchi Line",
+      "color": "#F62E36",
+      "stations": [
+        {
+          "id": "jp-tokyo-ogikubo",
+          "name": "Ogikubo (M01) · 荻窪",
+          "latitude": 35.704175,
+          "longitude": 139.61976
+        },
+        {
+          "id": "jp-tokyo-minami-asagaya",
+          "name": "Minami-asagaya (M02) · 南阿佐ケ谷",
+          "latitude": 35.699455,
+          "longitude": 139.635575
+        },
+        {
+          "id": "jp-tokyo-shin-koenji",
+          "name": "Shin-koenji (M03) · 新高円寺",
+          "latitude": 35.69786,
+          "longitude": 139.64851
+        },
+        {
+          "id": "jp-tokyo-higashi-koenji",
+          "name": "Higashi-koenji (M04) · 東高円寺",
+          "latitude": 35.697965,
+          "longitude": 139.658295
+        },
+        {
+          "id": "jp-tokyo-shin-nakano",
+          "name": "Shin-nakano (M05) · 新中野",
+          "latitude": 35.697475,
+          "longitude": 139.66951
+        },
+        {
+          "id": "jp-tokyo-nakano-sakaue",
+          "name": "Nakano-sakaue (M06 / E30) · 中野坂上",
+          "latitude": 35.69748,
+          "longitude": 139.682582
+        },
+        {
+          "id": "jp-tokyo-nishi-shinjuku",
+          "name": "Nishi-shinjuku (M07) · 西新宿",
+          "latitude": 35.694515,
+          "longitude": 139.69256
+        },
+        {
+          "id": "jp-tokyo-shinjuku",
+          "name": "Shinjuku (M08 / S01 / E27) · 新宿",
+          "latitude": 35.689507,
+          "longitude": 139.699505
+        },
+        {
+          "id": "jp-tokyo-shinjuku-sanchome",
+          "name": "Shinjuku-sanchome (M09 / F13 / S02) · 新宿三丁目",
+          "latitude": 35.690868,
+          "longitude": 139.705166
+        },
+        {
+          "id": "jp-tokyo-shinjuku-gyoenmae",
+          "name": "Shinjuku-gyoenmae (M10) · 新宿御苑前",
+          "latitude": 35.688525,
+          "longitude": 139.710915
+        },
+        {
+          "id": "jp-tokyo-yotsuya-sanchome",
+          "name": "Yotsuya-sanchome (M11) · 四谷三丁目",
+          "latitude": 35.687835,
+          "longitude": 139.719325
+        },
+        {
+          "id": "jp-tokyo-yotsuya",
+          "name": "Yotsuya (M12 / N08) · 四ツ谷",
+          "latitude": 35.685142,
+          "longitude": 139.729874
+        },
+        {
+          "id": "jp-tokyo-akasaka-mitsuke",
+          "name": "Akasaka-mitsuke (G05 / M13) · 赤坂見附",
+          "latitude": 35.676834,
+          "longitude": 139.737326
+        },
+        {
+          "id": "jp-tokyo-kokkai-gijidomae",
+          "name": "Kokkai-gijidomae (M14 / C07) · 国会議事堂前",
+          "latitude": 35.674215,
+          "longitude": 139.744352
+        },
+        {
+          "id": "jp-tokyo-kasumigaseki",
+          "name": "Kasumigaseki (M15 / H07 / C08) · 霞ケ関",
+          "latitude": 35.673557,
+          "longitude": 139.751837
+        },
+        {
+          "id": "jp-tokyo-ginza",
+          "name": "Ginza (G09 / M16 / H09) · 銀座",
+          "latitude": 35.672198,
+          "longitude": 139.764426
+        },
+        {
+          "id": "jp-tokyo-tokyo",
+          "name": "Tokyo (M17) · 東京",
+          "latitude": 35.681935,
+          "longitude": 139.7648
+        },
+        {
+          "id": "jp-tokyo-otemachi",
+          "name": "Otemachi (M18 / T09 / C11 / Z08 / I09) · 大手町",
+          "latitude": 35.685528,
+          "longitude": 139.764607
+        },
+        {
+          "id": "jp-tokyo-awajicho",
+          "name": "Awajicho (M19) · 淡路町",
+          "latitude": 35.69487,
+          "longitude": 139.767455
+        },
+        {
+          "id": "jp-tokyo-ochanomizu",
+          "name": "Ochanomizu (M20) · 御茶ノ水",
+          "latitude": 35.70043,
+          "longitude": 139.764405
+        },
+        {
+          "id": "jp-tokyo-hongo-sanchome",
+          "name": "Hongo-sanchome (M21 / E08) · 本郷三丁目",
+          "latitude": 35.707161,
+          "longitude": 139.760391
+        },
+        {
+          "id": "jp-tokyo-korakuen",
+          "name": "Korakuen (M22 / N11) · 後楽園",
+          "latitude": 35.707848,
+          "longitude": 139.751324
+        },
+        {
+          "id": "jp-tokyo-myogadani",
+          "name": "Myogadani (M23) · 茗荷谷",
+          "latitude": 35.7172,
+          "longitude": 139.736895
+        },
+        {
+          "id": "jp-tokyo-shin-otsuka",
+          "name": "Shin-otsuka (M24) · 新大塚",
+          "latitude": 35.726129,
+          "longitude": 139.729355
+        },
+        {
+          "id": "jp-tokyo-ikebukuro",
+          "name": "Ikebukuro (M25 / Y09 / F09) · 池袋",
+          "latitude": 35.729765,
+          "longitude": 139.711018
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-mb",
+      "lineNumber": "Mb",
+      "name": "Marunouchi Line · Honancho branch",
+      "color": "#F62E36",
+      "stations": [
+        {
+          "id": "jp-tokyo-honancho",
+          "name": "Honancho (Mb03) · 方南町",
+          "latitude": 35.683515,
+          "longitude": 139.657935
+        },
+        {
+          "id": "jp-tokyo-nakano-fujimicho",
+          "name": "Nakano-fujimicho (Mb04) · 中野富士見町",
+          "latitude": 35.69082,
+          "longitude": 139.668155
+        },
+        {
+          "id": "jp-tokyo-nakano-shimbashi",
+          "name": "Nakano-shimbashi (Mb05) · 中野新橋",
+          "latitude": 35.691669,
+          "longitude": 139.674013
+        },
+        {
+          "id": "jp-tokyo-nakano-sakaue",
+          "name": "Nakano-sakaue (M06 / E30) · 中野坂上",
+          "latitude": 35.69748,
+          "longitude": 139.682582
+        },
+        {
+          "id": "jp-tokyo-nishi-shinjuku",
+          "name": "Nishi-shinjuku (M07) · 西新宿",
+          "latitude": 35.694515,
+          "longitude": 139.69256
+        },
+        {
+          "id": "jp-tokyo-shinjuku",
+          "name": "Shinjuku (M08 / S01 / E27) · 新宿",
+          "latitude": 35.689507,
+          "longitude": 139.699505
+        },
+        {
+          "id": "jp-tokyo-shinjuku-sanchome",
+          "name": "Shinjuku-sanchome (M09 / F13 / S02) · 新宿三丁目",
+          "latitude": 35.690868,
+          "longitude": 139.705166
+        },
+        {
+          "id": "jp-tokyo-shinjuku-gyoenmae",
+          "name": "Shinjuku-gyoenmae (M10) · 新宿御苑前",
+          "latitude": 35.688525,
+          "longitude": 139.710915
+        },
+        {
+          "id": "jp-tokyo-yotsuya-sanchome",
+          "name": "Yotsuya-sanchome (M11) · 四谷三丁目",
+          "latitude": 35.687835,
+          "longitude": 139.719325
+        },
+        {
+          "id": "jp-tokyo-yotsuya",
+          "name": "Yotsuya (M12 / N08) · 四ツ谷",
+          "latitude": 35.685142,
+          "longitude": 139.729874
+        },
+        {
+          "id": "jp-tokyo-akasaka-mitsuke",
+          "name": "Akasaka-mitsuke (G05 / M13) · 赤坂見附",
+          "latitude": 35.676834,
+          "longitude": 139.737326
+        },
+        {
+          "id": "jp-tokyo-kokkai-gijidomae",
+          "name": "Kokkai-gijidomae (M14 / C07) · 国会議事堂前",
+          "latitude": 35.674215,
+          "longitude": 139.744352
+        },
+        {
+          "id": "jp-tokyo-kasumigaseki",
+          "name": "Kasumigaseki (M15 / H07 / C08) · 霞ケ関",
+          "latitude": 35.673557,
+          "longitude": 139.751837
+        },
+        {
+          "id": "jp-tokyo-ginza",
+          "name": "Ginza (G09 / M16 / H09) · 銀座",
+          "latitude": 35.672198,
+          "longitude": 139.764426
+        },
+        {
+          "id": "jp-tokyo-tokyo",
+          "name": "Tokyo (M17) · 東京",
+          "latitude": 35.681935,
+          "longitude": 139.7648
+        },
+        {
+          "id": "jp-tokyo-otemachi",
+          "name": "Otemachi (M18 / T09 / C11 / Z08 / I09) · 大手町",
+          "latitude": 35.685528,
+          "longitude": 139.764607
+        },
+        {
+          "id": "jp-tokyo-awajicho",
+          "name": "Awajicho (M19) · 淡路町",
+          "latitude": 35.69487,
+          "longitude": 139.767455
+        },
+        {
+          "id": "jp-tokyo-ochanomizu",
+          "name": "Ochanomizu (M20) · 御茶ノ水",
+          "latitude": 35.70043,
+          "longitude": 139.764405
+        },
+        {
+          "id": "jp-tokyo-hongo-sanchome",
+          "name": "Hongo-sanchome (M21 / E08) · 本郷三丁目",
+          "latitude": 35.707161,
+          "longitude": 139.760391
+        },
+        {
+          "id": "jp-tokyo-korakuen",
+          "name": "Korakuen (M22 / N11) · 後楽園",
+          "latitude": 35.707848,
+          "longitude": 139.751324
+        },
+        {
+          "id": "jp-tokyo-myogadani",
+          "name": "Myogadani (M23) · 茗荷谷",
+          "latitude": 35.7172,
+          "longitude": 139.736895
+        },
+        {
+          "id": "jp-tokyo-shin-otsuka",
+          "name": "Shin-otsuka (M24) · 新大塚",
+          "latitude": 35.726129,
+          "longitude": 139.729355
+        },
+        {
+          "id": "jp-tokyo-ikebukuro",
+          "name": "Ikebukuro (M25 / Y09 / F09) · 池袋",
+          "latitude": 35.729765,
+          "longitude": 139.711018
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-h",
+      "lineNumber": "H",
+      "name": "Hibiya Line",
+      "color": "#B5B5AC",
+      "stations": [
+        {
+          "id": "jp-tokyo-naka-meguro",
+          "name": "Naka-meguro (H01) · 中目黒",
+          "latitude": 35.644113,
+          "longitude": 139.698829
+        },
+        {
+          "id": "jp-tokyo-ebisu",
+          "name": "Ebisu (H02) · 恵比寿",
+          "latitude": 35.647015,
+          "longitude": 139.708726
+        },
+        {
+          "id": "jp-tokyo-hiro-o",
+          "name": "Hiro-o (H03) · 広尾",
+          "latitude": 35.6515,
+          "longitude": 139.722209
+        },
+        {
+          "id": "jp-tokyo-roppongi",
+          "name": "Roppongi (H04 / E23) · 六本木",
+          "latitude": 35.663432,
+          "longitude": 139.731215
+        },
+        {
+          "id": "jp-tokyo-kamiyacho",
+          "name": "Kamiyacho (H05) · 神谷町",
+          "latitude": 35.662625,
+          "longitude": 139.744725
+        },
+        {
+          "id": "jp-tokyo-toranomon-hills",
+          "name": "Toranomon Hills (H06) · 虎ノ門ヒルズ",
+          "latitude": 35.66733,
+          "longitude": 139.747775
+        },
+        {
+          "id": "jp-tokyo-kasumigaseki",
+          "name": "Kasumigaseki (M15 / H07 / C08) · 霞ケ関",
+          "latitude": 35.673557,
+          "longitude": 139.751837
+        },
+        {
+          "id": "jp-tokyo-hibiya",
+          "name": "Hibiya (H08 / C09 / I08) · 日比谷",
+          "latitude": 35.674949,
+          "longitude": 139.759837
+        },
+        {
+          "id": "jp-tokyo-ginza",
+          "name": "Ginza (G09 / M16 / H09) · 銀座",
+          "latitude": 35.672198,
+          "longitude": 139.764426
+        },
+        {
+          "id": "jp-tokyo-higashi-ginza",
+          "name": "Higashi-ginza (H10 / A11) · 東銀座",
+          "latitude": 35.66938,
+          "longitude": 139.76739
+        },
+        {
+          "id": "jp-tokyo-tsukiji",
+          "name": "Tsukiji (H11) · 築地",
+          "latitude": 35.667928,
+          "longitude": 139.772472
+        },
+        {
+          "id": "jp-tokyo-hatchobori",
+          "name": "Hatchobori (H12) · 八丁堀",
+          "latitude": 35.675371,
+          "longitude": 139.77733
+        },
+        {
+          "id": "jp-tokyo-kayabacho",
+          "name": "Kayabacho (H13 / T11) · 茅場町",
+          "latitude": 35.679714,
+          "longitude": 139.779443
+        },
+        {
+          "id": "jp-tokyo-ningyocho",
+          "name": "Ningyocho (H14 / A14) · 人形町",
+          "latitude": 35.686302,
+          "longitude": 139.782255
+        },
+        {
+          "id": "jp-tokyo-kodenmacho",
+          "name": "Kodenmacho (H15) · 小伝馬町",
+          "latitude": 35.690423,
+          "longitude": 139.778758
+        },
+        {
+          "id": "jp-tokyo-akihabara",
+          "name": "Akihabara (H16 / TX01) · 秋葉原",
+          "latitude": 35.698503,
+          "longitude": 139.774956
+        },
+        {
+          "id": "jp-tokyo-naka-okachimachi",
+          "name": "Naka-okachimachi (H17) · 仲御徒町",
+          "latitude": 35.706655,
+          "longitude": 139.77619
+        },
+        {
+          "id": "jp-tokyo-ueno",
+          "name": "Ueno (G16 / H18) · 上野",
+          "latitude": 35.711719,
+          "longitude": 139.776322
+        },
+        {
+          "id": "jp-tokyo-iriya",
+          "name": "Iriya (H19) · 入谷",
+          "latitude": 35.72056,
+          "longitude": 139.784472
+        },
+        {
+          "id": "jp-tokyo-minowa",
+          "name": "Minowa (H20) · 三ノ輪",
+          "latitude": 35.729285,
+          "longitude": 139.791165
+        },
+        {
+          "id": "jp-tokyo-minami-senju",
+          "name": "Minami-senju (H21 / TX04) · 南千住",
+          "latitude": 35.732647,
+          "longitude": 139.798865
+        },
+        {
+          "id": "jp-tokyo-kita-senju",
+          "name": "Kita-senju (H22 / C18 / TX05) · 北千住",
+          "latitude": 35.749657,
+          "longitude": 139.805057
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-t",
+      "lineNumber": "T",
+      "name": "Tozai Line",
+      "color": "#009BBF",
+      "stations": [
+        {
+          "id": "jp-tokyo-nakano",
+          "name": "Nakano (T01) · 中野",
+          "latitude": 35.70574,
+          "longitude": 139.665605
+        },
+        {
+          "id": "jp-tokyo-ochiai",
+          "name": "Ochiai (T02) · 落合",
+          "latitude": 35.710635,
+          "longitude": 139.685965
+        },
+        {
+          "id": "jp-tokyo-takadanobaba",
+          "name": "Takadanobaba (T03) · 高田馬場",
+          "latitude": 35.71328,
+          "longitude": 139.705045
+        },
+        {
+          "id": "jp-tokyo-waseda",
+          "name": "Waseda (T04) · 早稲田",
+          "latitude": 35.70568,
+          "longitude": 139.72219
+        },
+        {
+          "id": "jp-tokyo-kagurazaka",
+          "name": "Kagurazaka (T05) · 神楽坂",
+          "latitude": 35.703865,
+          "longitude": 139.73452
+        },
+        {
+          "id": "jp-tokyo-iidabashi",
+          "name": "Iidabashi (T06 / Y13 / N10 / E06) · 飯田橋",
+          "latitude": 35.701844,
+          "longitude": 139.744784
+        },
+        {
+          "id": "jp-tokyo-kudanshita",
+          "name": "Kudanshita (T07 / Z06 / S05) · 九段下",
+          "latitude": 35.695794,
+          "longitude": 139.751192
+        },
+        {
+          "id": "jp-tokyo-takebashi",
+          "name": "Takebashi (T08) · 竹橋",
+          "latitude": 35.69044,
+          "longitude": 139.75767
+        },
+        {
+          "id": "jp-tokyo-otemachi",
+          "name": "Otemachi (M18 / T09 / C11 / Z08 / I09) · 大手町",
+          "latitude": 35.685528,
+          "longitude": 139.764607
+        },
+        {
+          "id": "jp-tokyo-nihombashi",
+          "name": "Nihombashi (G11 / T10 / A13) · 日本橋 · Nihonbashi",
+          "latitude": 35.681949,
+          "longitude": 139.774401
+        },
+        {
+          "id": "jp-tokyo-kayabacho",
+          "name": "Kayabacho (H13 / T11) · 茅場町",
+          "latitude": 35.679714,
+          "longitude": 139.779443
+        },
+        {
+          "id": "jp-tokyo-monzen-nakacho",
+          "name": "Monzen-nakacho (T12 / E15) · 門前仲町",
+          "latitude": 35.672324,
+          "longitude": 139.795612
+        },
+        {
+          "id": "jp-tokyo-kiba",
+          "name": "Kiba (T13) · 木場",
+          "latitude": 35.66936,
+          "longitude": 139.807115
+        },
+        {
+          "id": "jp-tokyo-toyocho",
+          "name": "Toyocho (T14) · 東陽町",
+          "latitude": 35.66959,
+          "longitude": 139.81768
+        },
+        {
+          "id": "jp-tokyo-minami-sunamachi",
+          "name": "Minami-sunamachi (T15) · 南砂町",
+          "latitude": 35.668415,
+          "longitude": 139.831695
+        },
+        {
+          "id": "jp-tokyo-nishi-kasai",
+          "name": "Nishi-kasai (T16) · 西葛西",
+          "latitude": 35.664564,
+          "longitude": 139.8596
+        },
+        {
+          "id": "jp-tokyo-kasai",
+          "name": "Kasai (T17) · 葛西",
+          "latitude": 35.663616,
+          "longitude": 139.87253
+        },
+        {
+          "id": "jp-tokyo-urayasu",
+          "name": "Urayasu (T18) · 浦安",
+          "latitude": 35.665902,
+          "longitude": 139.893236
+        },
+        {
+          "id": "jp-tokyo-minami-gyotoku",
+          "name": "Minami-gyotoku (T19) · 南行徳",
+          "latitude": 35.67273,
+          "longitude": 139.902275
+        },
+        {
+          "id": "jp-tokyo-gyotoku",
+          "name": "Gyotoku (T20) · 行徳",
+          "latitude": 35.682619,
+          "longitude": 139.914186
+        },
+        {
+          "id": "jp-tokyo-myoden",
+          "name": "Myoden (T21) · 妙典",
+          "latitude": 35.69102,
+          "longitude": 139.924282
+        },
+        {
+          "id": "jp-tokyo-baraki-nakayama",
+          "name": "Baraki-nakayama (T22) · 原木中山",
+          "latitude": 35.7033,
+          "longitude": 139.941915
+        },
+        {
+          "id": "jp-tokyo-nishi-funabashi",
+          "name": "Nishi-funabashi (T23 / TR01) · 西船橋",
+          "latitude": 35.707265,
+          "longitude": 139.958835
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-c",
+      "lineNumber": "C",
+      "name": "Chiyoda Line",
+      "color": "#00BB85",
+      "stations": [
+        {
+          "id": "jp-tokyo-yoyogi-uehara",
+          "name": "Yoyogi-uehara (C01) · 代々木上原",
+          "latitude": 35.66902,
+          "longitude": 139.679883
+        },
+        {
+          "id": "jp-tokyo-yoyogi-koen",
+          "name": "Yoyogi-koen (C02) · 代々木公園",
+          "latitude": 35.669107,
+          "longitude": 139.689791
+        },
+        {
+          "id": "jp-tokyo-meiji-jingumae",
+          "name": "Meiji-jingumae (C03 / F15) · 明治神宮前〈原宿〉 · 明治神宮前 · Meiji-jingumae (Harajuku) · Harajuku",
+          "latitude": 35.668665,
+          "longitude": 139.704593
+        },
+        {
+          "id": "jp-tokyo-omote-sando",
+          "name": "Omote-sando (G02 / C04 / Z02) · 表参道",
+          "latitude": 35.665278,
+          "longitude": 139.712069
+        },
+        {
+          "id": "jp-tokyo-nogizaka",
+          "name": "Nogizaka (C05) · 乃木坂",
+          "latitude": 35.666584,
+          "longitude": 139.726235
+        },
+        {
+          "id": "jp-tokyo-akasaka",
+          "name": "Akasaka (C06) · 赤坂",
+          "latitude": 35.672126,
+          "longitude": 139.736396
+        },
+        {
+          "id": "jp-tokyo-kokkai-gijidomae",
+          "name": "Kokkai-gijidomae (M14 / C07) · 国会議事堂前",
+          "latitude": 35.674215,
+          "longitude": 139.744352
+        },
+        {
+          "id": "jp-tokyo-kasumigaseki",
+          "name": "Kasumigaseki (M15 / H07 / C08) · 霞ケ関",
+          "latitude": 35.673557,
+          "longitude": 139.751837
+        },
+        {
+          "id": "jp-tokyo-hibiya",
+          "name": "Hibiya (H08 / C09 / I08) · 日比谷",
+          "latitude": 35.674949,
+          "longitude": 139.759837
+        },
+        {
+          "id": "jp-tokyo-nijubashimae",
+          "name": "Nijubashimae (C10) · 二重橋前",
+          "latitude": 35.680505,
+          "longitude": 139.76178
+        },
+        {
+          "id": "jp-tokyo-otemachi",
+          "name": "Otemachi (M18 / T09 / C11 / Z08 / I09) · 大手町",
+          "latitude": 35.685528,
+          "longitude": 139.764607
+        },
+        {
+          "id": "jp-tokyo-shin-ochanomizu",
+          "name": "Shin-ochanomizu (C12) · 新御茶ノ水",
+          "latitude": 35.696925,
+          "longitude": 139.76545
+        },
+        {
+          "id": "jp-tokyo-yushima",
+          "name": "Yushima (C13) · 湯島",
+          "latitude": 35.706805,
+          "longitude": 139.769981
+        },
+        {
+          "id": "jp-tokyo-nezu",
+          "name": "Nezu (C14) · 根津",
+          "latitude": 35.717325,
+          "longitude": 139.76575
+        },
+        {
+          "id": "jp-tokyo-sendagi",
+          "name": "Sendagi (C15) · 千駄木",
+          "latitude": 35.725745,
+          "longitude": 139.763305
+        },
+        {
+          "id": "jp-tokyo-nishi-nippori",
+          "name": "Nishi-nippori (C16) · 西日暮里",
+          "latitude": 35.732357,
+          "longitude": 139.766889
+        },
+        {
+          "id": "jp-tokyo-machiya",
+          "name": "Machiya (C17) · 町屋",
+          "latitude": 35.742068,
+          "longitude": 139.780048
+        },
+        {
+          "id": "jp-tokyo-kita-senju",
+          "name": "Kita-senju (H22 / C18 / TX05) · 北千住",
+          "latitude": 35.749657,
+          "longitude": 139.805057
+        },
+        {
+          "id": "jp-tokyo-ayase",
+          "name": "Ayase (C19) · 綾瀬",
+          "latitude": 35.762285,
+          "longitude": 139.82489
+        },
+        {
+          "id": "jp-tokyo-kita-ayase",
+          "name": "Kita-ayase (C20) · 北綾瀬",
+          "latitude": 35.77689,
+          "longitude": 139.832095
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-y",
+      "lineNumber": "Y",
+      "name": "Yurakucho Line",
+      "color": "#C1A470",
+      "stations": [
+        {
+          "id": "jp-tokyo-wakoshi",
+          "name": "Wakoshi (Y01 / F01) · 和光市",
+          "latitude": 35.78835,
+          "longitude": 139.612865
+        },
+        {
+          "id": "jp-tokyo-chikatetsu-narimasu",
+          "name": "Chikatetsu-narimasu (Y02 / F02) · 地下鉄成増",
+          "latitude": 35.77674,
+          "longitude": 139.63117
+        },
+        {
+          "id": "jp-tokyo-chikatetsu-akatsuka",
+          "name": "Chikatetsu-akatsuka (Y03 / F03) · 地下鉄赤塚",
+          "latitude": 35.769981,
+          "longitude": 139.644
+        },
+        {
+          "id": "jp-tokyo-heiwadai",
+          "name": "Heiwadai (Y04 / F04) · 平和台",
+          "latitude": 35.757555,
+          "longitude": 139.6543
+        },
+        {
+          "id": "jp-tokyo-hikawadai",
+          "name": "Hikawadai (Y05 / F05) · 氷川台",
+          "latitude": 35.74962,
+          "longitude": 139.66547
+        },
+        {
+          "id": "jp-tokyo-kotake-mukaihara",
+          "name": "Kotake-mukaihara (Y06 / F06) · 小竹向原",
+          "latitude": 35.743395,
+          "longitude": 139.67952
+        },
+        {
+          "id": "jp-tokyo-senkawa",
+          "name": "Senkawa (Y07 / F07) · 千川",
+          "latitude": 35.738175,
+          "longitude": 139.6894
+        },
+        {
+          "id": "jp-tokyo-kanamecho",
+          "name": "Kanamecho (Y08 / F08) · 要町",
+          "latitude": 35.733215,
+          "longitude": 139.69848
+        },
+        {
+          "id": "jp-tokyo-ikebukuro",
+          "name": "Ikebukuro (M25 / Y09 / F09) · 池袋",
+          "latitude": 35.729765,
+          "longitude": 139.711018
+        },
+        {
+          "id": "jp-tokyo-higashi-ikebukuro",
+          "name": "Higashi-ikebukuro (Y10) · 東池袋",
+          "latitude": 35.72595,
+          "longitude": 139.718865
+        },
+        {
+          "id": "jp-tokyo-gokokuji",
+          "name": "Gokokuji (Y11) · 護国寺",
+          "latitude": 35.71918,
+          "longitude": 139.72745
+        },
+        {
+          "id": "jp-tokyo-edogawabashi",
+          "name": "Edogawabashi (Y12) · 江戸川橋",
+          "latitude": 35.709295,
+          "longitude": 139.73413
+        },
+        {
+          "id": "jp-tokyo-iidabashi",
+          "name": "Iidabashi (T06 / Y13 / N10 / E06) · 飯田橋",
+          "latitude": 35.701844,
+          "longitude": 139.744784
+        },
+        {
+          "id": "jp-tokyo-ichigaya",
+          "name": "Ichigaya (Y14 / N09 / S04) · 市ケ谷",
+          "latitude": 35.692303,
+          "longitude": 139.736872
+        },
+        {
+          "id": "jp-tokyo-kojimachi",
+          "name": "Kojimachi (Y15) · 麴町",
+          "latitude": 35.684785,
+          "longitude": 139.73735
+        },
+        {
+          "id": "jp-tokyo-nagatacho",
+          "name": "Nagatacho (Y16 / Z04 / N07) · 永田町",
+          "latitude": 35.6782,
+          "longitude": 139.73997
+        },
+        {
+          "id": "jp-tokyo-sakuradamon",
+          "name": "Sakuradamon (Y17) · 桜田門",
+          "latitude": 35.677455,
+          "longitude": 139.751887
+        },
+        {
+          "id": "jp-tokyo-yurakucho",
+          "name": "Yurakucho (Y18) · 有楽町",
+          "latitude": 35.675973,
+          "longitude": 139.762286
+        },
+        {
+          "id": "jp-tokyo-ginza-itchome",
+          "name": "Ginza-itchome (Y19) · 銀座一丁目",
+          "latitude": 35.674525,
+          "longitude": 139.766789
+        },
+        {
+          "id": "jp-tokyo-shintomicho",
+          "name": "Shintomicho (Y20) · 新富町",
+          "latitude": 35.670528,
+          "longitude": 139.773594
+        },
+        {
+          "id": "jp-tokyo-tsukishima",
+          "name": "Tsukishima (Y21 / E16) · 月島",
+          "latitude": 35.664303,
+          "longitude": 139.784245
+        },
+        {
+          "id": "jp-tokyo-toyosu",
+          "name": "Toyosu (Y22 / U16) · 豊洲",
+          "latitude": 35.654428,
+          "longitude": 139.795713
+        },
+        {
+          "id": "jp-tokyo-tatsumi",
+          "name": "Tatsumi (Y23) · 辰巳",
+          "latitude": 35.645775,
+          "longitude": 139.81033
+        },
+        {
+          "id": "jp-tokyo-shin-kiba",
+          "name": "Shin-kiba (Y24 / R01) · 新木場",
+          "latitude": 35.645805,
+          "longitude": 139.826602
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-z",
+      "lineNumber": "Z",
+      "name": "Hanzomon Line",
+      "color": "#8F76D6",
+      "stations": [
+        {
+          "id": "jp-tokyo-shibuya",
+          "name": "Shibuya (G01 / Z01 / F16) · 渋谷",
+          "latitude": 35.659209,
+          "longitude": 139.702077
+        },
+        {
+          "id": "jp-tokyo-omote-sando",
+          "name": "Omote-sando (G02 / C04 / Z02) · 表参道",
+          "latitude": 35.665278,
+          "longitude": 139.712069
+        },
+        {
+          "id": "jp-tokyo-aoyama-itchome",
+          "name": "Aoyama-itchome (G04 / Z03 / E24) · 青山一丁目",
+          "latitude": 35.672889,
+          "longitude": 139.724068
+        },
+        {
+          "id": "jp-tokyo-nagatacho",
+          "name": "Nagatacho (Y16 / Z04 / N07) · 永田町",
+          "latitude": 35.6782,
+          "longitude": 139.73997
+        },
+        {
+          "id": "jp-tokyo-hanzomon",
+          "name": "Hanzomon (Z05) · 半蔵門",
+          "latitude": 35.68538,
+          "longitude": 139.741695
+        },
+        {
+          "id": "jp-tokyo-kudanshita",
+          "name": "Kudanshita (T07 / Z06 / S05) · 九段下",
+          "latitude": 35.695794,
+          "longitude": 139.751192
+        },
+        {
+          "id": "jp-tokyo-jimbocho",
+          "name": "Jimbocho (Z07 / I10 / S06) · 神保町",
+          "latitude": 35.695664,
+          "longitude": 139.758015
+        },
+        {
+          "id": "jp-tokyo-otemachi",
+          "name": "Otemachi (M18 / T09 / C11 / Z08 / I09) · 大手町",
+          "latitude": 35.685528,
+          "longitude": 139.764607
+        },
+        {
+          "id": "jp-tokyo-mitsukoshimae",
+          "name": "Mitsukoshimae (G12 / Z09) · 三越前",
+          "latitude": 35.686052,
+          "longitude": 139.773331
+        },
+        {
+          "id": "jp-tokyo-suitengumae",
+          "name": "Suitengumae (Z10) · 水天宮前",
+          "latitude": 35.683003,
+          "longitude": 139.785174
+        },
+        {
+          "id": "jp-tokyo-kiyosumi-shirakawa",
+          "name": "Kiyosumi-shirakawa (Z11 / E14) · 清澄白河",
+          "latitude": 35.682529,
+          "longitude": 139.79925
+        },
+        {
+          "id": "jp-tokyo-sumiyoshi",
+          "name": "Sumiyoshi (Z12 / S13) · 住吉",
+          "latitude": 35.688829,
+          "longitude": 139.815706
+        },
+        {
+          "id": "jp-tokyo-kinshicho",
+          "name": "Kinshicho (Z13) · 錦糸町",
+          "latitude": 35.69744,
+          "longitude": 139.814956
+        },
+        {
+          "id": "jp-tokyo-oshiage",
+          "name": "Oshiage (Z14 / A20) · 押上〈スカイツリー前〉 · 押上 · Oshiage (Skytree) · Skytree",
+          "latitude": 35.709343,
+          "longitude": 139.813071
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-n",
+      "lineNumber": "N",
+      "name": "Namboku Line",
+      "color": "#00AC9B",
+      "stations": [
+        {
+          "id": "jp-tokyo-meguro",
+          "name": "Meguro (N01 / I01) · 目黒",
+          "latitude": 35.632485,
+          "longitude": 139.71566
+        },
+        {
+          "id": "jp-tokyo-shirokanedai",
+          "name": "Shirokanedai (N02 / I02) · 白金台",
+          "latitude": 35.63777,
+          "longitude": 139.72586
+        },
+        {
+          "id": "jp-tokyo-shirokane-takanawa",
+          "name": "Shirokane-takanawa (N03 / I03) · 白金高輪",
+          "latitude": 35.643145,
+          "longitude": 139.734285
+        },
+        {
+          "id": "jp-tokyo-azabu-juban",
+          "name": "Azabu-juban (N04 / E22) · 麻布十番",
+          "latitude": 35.65565,
+          "longitude": 139.736575
+        },
+        {
+          "id": "jp-tokyo-roppongi-itchome",
+          "name": "Roppongi-itchome (N05) · 六本木一丁目",
+          "latitude": 35.665075,
+          "longitude": 139.7389
+        },
+        {
+          "id": "jp-tokyo-tameike-sanno",
+          "name": "Tameike-sanno (G06 / N06) · 溜池山王",
+          "latitude": 35.6723,
+          "longitude": 139.741617
+        },
+        {
+          "id": "jp-tokyo-nagatacho",
+          "name": "Nagatacho (Y16 / Z04 / N07) · 永田町",
+          "latitude": 35.6782,
+          "longitude": 139.73997
+        },
+        {
+          "id": "jp-tokyo-yotsuya",
+          "name": "Yotsuya (M12 / N08) · 四ツ谷",
+          "latitude": 35.685142,
+          "longitude": 139.729874
+        },
+        {
+          "id": "jp-tokyo-ichigaya",
+          "name": "Ichigaya (Y14 / N09 / S04) · 市ケ谷",
+          "latitude": 35.692303,
+          "longitude": 139.736872
+        },
+        {
+          "id": "jp-tokyo-iidabashi",
+          "name": "Iidabashi (T06 / Y13 / N10 / E06) · 飯田橋",
+          "latitude": 35.701844,
+          "longitude": 139.744784
+        },
+        {
+          "id": "jp-tokyo-korakuen",
+          "name": "Korakuen (M22 / N11) · 後楽園",
+          "latitude": 35.707848,
+          "longitude": 139.751324
+        },
+        {
+          "id": "jp-tokyo-todaimae",
+          "name": "Todaimae (N12) · 東大前",
+          "latitude": 35.71803,
+          "longitude": 139.757915
+        },
+        {
+          "id": "jp-tokyo-hon-komagome",
+          "name": "Hon-komagome (N13) · 本駒込",
+          "latitude": 35.724364,
+          "longitude": 139.753809
+        },
+        {
+          "id": "jp-tokyo-komagome",
+          "name": "Komagome (N14) · 駒込",
+          "latitude": 35.735915,
+          "longitude": 139.746914
+        },
+        {
+          "id": "jp-tokyo-nishigahara",
+          "name": "Nishigahara (N15) · 西ケ原",
+          "latitude": 35.745945,
+          "longitude": 139.74226
+        },
+        {
+          "id": "jp-tokyo-oji",
+          "name": "Oji (N16) · 王子",
+          "latitude": 35.754448,
+          "longitude": 139.737296
+        },
+        {
+          "id": "jp-tokyo-oji-kamiya",
+          "name": "Oji-kamiya (N17) · 王子神谷",
+          "latitude": 35.765292,
+          "longitude": 139.735643
+        },
+        {
+          "id": "jp-tokyo-shimo",
+          "name": "Shimo (N18) · 志茂",
+          "latitude": 35.778025,
+          "longitude": 139.7325
+        },
+        {
+          "id": "jp-tokyo-akabane-iwabuchi",
+          "name": "Akabane-iwabuchi (N19) · 赤羽岩淵",
+          "latitude": 35.783355,
+          "longitude": 139.72211
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-f",
+      "lineNumber": "F",
+      "name": "Fukutoshin Line",
+      "color": "#9C5E31",
+      "stations": [
+        {
+          "id": "jp-tokyo-wakoshi",
+          "name": "Wakoshi (Y01 / F01) · 和光市",
+          "latitude": 35.78835,
+          "longitude": 139.612865
+        },
+        {
+          "id": "jp-tokyo-chikatetsu-narimasu",
+          "name": "Chikatetsu-narimasu (Y02 / F02) · 地下鉄成増",
+          "latitude": 35.77674,
+          "longitude": 139.63117
+        },
+        {
+          "id": "jp-tokyo-chikatetsu-akatsuka",
+          "name": "Chikatetsu-akatsuka (Y03 / F03) · 地下鉄赤塚",
+          "latitude": 35.769981,
+          "longitude": 139.644
+        },
+        {
+          "id": "jp-tokyo-heiwadai",
+          "name": "Heiwadai (Y04 / F04) · 平和台",
+          "latitude": 35.757555,
+          "longitude": 139.6543
+        },
+        {
+          "id": "jp-tokyo-hikawadai",
+          "name": "Hikawadai (Y05 / F05) · 氷川台",
+          "latitude": 35.74962,
+          "longitude": 139.66547
+        },
+        {
+          "id": "jp-tokyo-kotake-mukaihara",
+          "name": "Kotake-mukaihara (Y06 / F06) · 小竹向原",
+          "latitude": 35.743395,
+          "longitude": 139.67952
+        },
+        {
+          "id": "jp-tokyo-senkawa",
+          "name": "Senkawa (Y07 / F07) · 千川",
+          "latitude": 35.738175,
+          "longitude": 139.6894
+        },
+        {
+          "id": "jp-tokyo-kanamecho",
+          "name": "Kanamecho (Y08 / F08) · 要町",
+          "latitude": 35.733215,
+          "longitude": 139.69848
+        },
+        {
+          "id": "jp-tokyo-ikebukuro",
+          "name": "Ikebukuro (M25 / Y09 / F09) · 池袋",
+          "latitude": 35.729765,
+          "longitude": 139.711018
+        },
+        {
+          "id": "jp-tokyo-zoshigaya",
+          "name": "Zoshigaya (F10) · 雑司が谷",
+          "latitude": 35.7202,
+          "longitude": 139.714715
+        },
+        {
+          "id": "jp-tokyo-nishi-waseda",
+          "name": "Nishi-waseda (F11) · 西早稲田",
+          "latitude": 35.707808,
+          "longitude": 139.709109
+        },
+        {
+          "id": "jp-tokyo-higashi-shinjuku",
+          "name": "Higashi-shinjuku (F12 / E02) · 東新宿",
+          "latitude": 35.698862,
+          "longitude": 139.707769
+        },
+        {
+          "id": "jp-tokyo-shinjuku-sanchome",
+          "name": "Shinjuku-sanchome (M09 / F13 / S02) · 新宿三丁目",
+          "latitude": 35.690868,
+          "longitude": 139.705166
+        },
+        {
+          "id": "jp-tokyo-kita-sando",
+          "name": "Kita-sando (F14) · 北参道",
+          "latitude": 35.678505,
+          "longitude": 139.705472
+        },
+        {
+          "id": "jp-tokyo-meiji-jingumae",
+          "name": "Meiji-jingumae (C03 / F15) · 明治神宮前〈原宿〉 · 明治神宮前 · Meiji-jingumae (Harajuku) · Harajuku",
+          "latitude": 35.668665,
+          "longitude": 139.704593
+        },
+        {
+          "id": "jp-tokyo-shibuya",
+          "name": "Shibuya (G01 / Z01 / F16) · 渋谷",
+          "latitude": 35.659209,
+          "longitude": 139.702077
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-a",
+      "lineNumber": "A",
+      "name": "Asakusa Line",
+      "color": "#EC6E65",
+      "stations": [
+        {
+          "id": "jp-tokyo-nishi-magome",
+          "name": "Nishi-magome (A01) · 西馬込",
+          "latitude": 35.587305,
+          "longitude": 139.70632
+        },
+        {
+          "id": "jp-tokyo-magome",
+          "name": "Magome (A02) · 馬込",
+          "latitude": 35.596444,
+          "longitude": 139.711855
+        },
+        {
+          "id": "jp-tokyo-nakanobu",
+          "name": "Nakanobu (A03) · 中延",
+          "latitude": 35.605175,
+          "longitude": 139.71359
+        },
+        {
+          "id": "jp-tokyo-togoshi",
+          "name": "Togoshi (A04) · 戸越",
+          "latitude": 35.614425,
+          "longitude": 139.716375
+        },
+        {
+          "id": "jp-tokyo-gotanda",
+          "name": "Gotanda (A05) · 五反田",
+          "latitude": 35.62711,
+          "longitude": 139.724185
+        },
+        {
+          "id": "jp-tokyo-takanawadai",
+          "name": "Takanawadai (A06) · 高輪台",
+          "latitude": 35.631673,
+          "longitude": 139.73037
+        },
+        {
+          "id": "jp-tokyo-sengakuji",
+          "name": "Sengakuji (A07) · 泉岳寺",
+          "latitude": 35.63813,
+          "longitude": 139.73973
+        },
+        {
+          "id": "jp-tokyo-mita",
+          "name": "Mita (A08 / I04) · 三田",
+          "latitude": 35.648033,
+          "longitude": 139.749175
+        },
+        {
+          "id": "jp-tokyo-daimon",
+          "name": "Daimon (A09 / E20) · 大門",
+          "latitude": 35.656662,
+          "longitude": 139.755185
+        },
+        {
+          "id": "jp-tokyo-shimbashi",
+          "name": "Shimbashi (G08 / A10 / U01) · 新橋",
+          "latitude": 35.665886,
+          "longitude": 139.759091
+        },
+        {
+          "id": "jp-tokyo-higashi-ginza",
+          "name": "Higashi-ginza (H10 / A11) · 東銀座",
+          "latitude": 35.66938,
+          "longitude": 139.76739
+        },
+        {
+          "id": "jp-tokyo-takaracho",
+          "name": "Takaracho (A12) · 宝町",
+          "latitude": 35.675684,
+          "longitude": 139.77209
+        },
+        {
+          "id": "jp-tokyo-nihombashi",
+          "name": "Nihombashi (G11 / T10 / A13) · 日本橋 · Nihonbashi",
+          "latitude": 35.681949,
+          "longitude": 139.774401
+        },
+        {
+          "id": "jp-tokyo-ningyocho",
+          "name": "Ningyocho (H14 / A14) · 人形町",
+          "latitude": 35.686302,
+          "longitude": 139.782255
+        },
+        {
+          "id": "jp-tokyo-higashi-nihombashi",
+          "name": "Higashi-nihombashi (A15) · 東日本橋",
+          "latitude": 35.691782,
+          "longitude": 139.78478
+        },
+        {
+          "id": "jp-tokyo-asakusabashi",
+          "name": "Asakusabashi (A16) · 浅草橋",
+          "latitude": 35.697605,
+          "longitude": 139.786455
+        },
+        {
+          "id": "jp-tokyo-kuramae",
+          "name": "Kuramae (A17 / E11) · 蔵前",
+          "latitude": 35.704329,
+          "longitude": 139.791553
+        },
+        {
+          "id": "jp-tokyo-asakusa",
+          "name": "Asakusa (G19 / A18) · 浅草",
+          "latitude": 35.709869,
+          "longitude": 139.797183
+        },
+        {
+          "id": "jp-tokyo-honjo-azumabashi",
+          "name": "Honjo-azumabashi (A19) · 本所吾妻橋",
+          "latitude": 35.708604,
+          "longitude": 139.804559
+        },
+        {
+          "id": "jp-tokyo-oshiage",
+          "name": "Oshiage (Z14 / A20) · 押上〈スカイツリー前〉 · 押上 · Oshiage (Skytree) · Skytree",
+          "latitude": 35.709343,
+          "longitude": 139.813071
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-i",
+      "lineNumber": "I",
+      "name": "Mita Line",
+      "color": "#0079C2",
+      "stations": [
+        {
+          "id": "jp-tokyo-meguro",
+          "name": "Meguro (N01 / I01) · 目黒",
+          "latitude": 35.632485,
+          "longitude": 139.71566
+        },
+        {
+          "id": "jp-tokyo-shirokanedai",
+          "name": "Shirokanedai (N02 / I02) · 白金台",
+          "latitude": 35.63777,
+          "longitude": 139.72586
+        },
+        {
+          "id": "jp-tokyo-shirokane-takanawa",
+          "name": "Shirokane-takanawa (N03 / I03) · 白金高輪",
+          "latitude": 35.643145,
+          "longitude": 139.734285
+        },
+        {
+          "id": "jp-tokyo-mita",
+          "name": "Mita (A08 / I04) · 三田",
+          "latitude": 35.648033,
+          "longitude": 139.749175
+        },
+        {
+          "id": "jp-tokyo-shibakoen",
+          "name": "Shibakoen (I05) · 芝公園",
+          "latitude": 35.653455,
+          "longitude": 139.74972
+        },
+        {
+          "id": "jp-tokyo-onarimon",
+          "name": "Onarimon (I06) · 御成門",
+          "latitude": 35.660978,
+          "longitude": 139.751499
+        },
+        {
+          "id": "jp-tokyo-uchisaiwaicho",
+          "name": "Uchisaiwaicho (I07) · 内幸町",
+          "latitude": 35.66918,
+          "longitude": 139.75533
+        },
+        {
+          "id": "jp-tokyo-hibiya",
+          "name": "Hibiya (H08 / C09 / I08) · 日比谷",
+          "latitude": 35.674949,
+          "longitude": 139.759837
+        },
+        {
+          "id": "jp-tokyo-otemachi",
+          "name": "Otemachi (M18 / T09 / C11 / Z08 / I09) · 大手町",
+          "latitude": 35.685528,
+          "longitude": 139.764607
+        },
+        {
+          "id": "jp-tokyo-jimbocho",
+          "name": "Jimbocho (Z07 / I10 / S06) · 神保町",
+          "latitude": 35.695664,
+          "longitude": 139.758015
+        },
+        {
+          "id": "jp-tokyo-suidobashi",
+          "name": "Suidobashi (I11) · 水道橋",
+          "latitude": 35.703641,
+          "longitude": 139.755123
+        },
+        {
+          "id": "jp-tokyo-kasuga",
+          "name": "Kasuga (I12 / E07) · 春日",
+          "latitude": 35.709222,
+          "longitude": 139.752703
+        },
+        {
+          "id": "jp-tokyo-hakusan",
+          "name": "Hakusan (I13) · 白山",
+          "latitude": 35.721334,
+          "longitude": 139.752212
+        },
+        {
+          "id": "jp-tokyo-sengoku",
+          "name": "Sengoku (I14) · 千石",
+          "latitude": 35.727965,
+          "longitude": 139.744745
+        },
+        {
+          "id": "jp-tokyo-sugamo",
+          "name": "Sugamo (I15) · 巣鴨",
+          "latitude": 35.73378,
+          "longitude": 139.738035
+        },
+        {
+          "id": "jp-tokyo-nishi-sugamo",
+          "name": "Nishi-sugamo (I16) · 西巣鴨",
+          "latitude": 35.743415,
+          "longitude": 139.728725
+        },
+        {
+          "id": "jp-tokyo-shin-itabashi",
+          "name": "Shin-itabashi (I17) · 新板橋",
+          "latitude": 35.74884,
+          "longitude": 139.719365
+        },
+        {
+          "id": "jp-tokyo-itabashi-kuyakushomae",
+          "name": "Itabashi-kuyakushomae (I18) · 板橋区役所前",
+          "latitude": 35.751305,
+          "longitude": 139.710055
+        },
+        {
+          "id": "jp-tokyo-itabashi-honcho",
+          "name": "Itabashi-honcho (I19) · 板橋本町",
+          "latitude": 35.7611,
+          "longitude": 139.705605
+        },
+        {
+          "id": "jp-tokyo-moto-hasunuma",
+          "name": "Moto-hasunuma (I20) · 本蓮沼",
+          "latitude": 35.768985,
+          "longitude": 139.70211
+        },
+        {
+          "id": "jp-tokyo-shimura-sakaue",
+          "name": "Shimura-sakaue (I21) · 志村坂上",
+          "latitude": 35.77634,
+          "longitude": 139.69473
+        },
+        {
+          "id": "jp-tokyo-shimura-sanchome",
+          "name": "Shimura-sanchome (I22) · 志村三丁目",
+          "latitude": 35.777465,
+          "longitude": 139.68586
+        },
+        {
+          "id": "jp-tokyo-hasune",
+          "name": "Hasune (I23) · 蓮根",
+          "latitude": 35.784055,
+          "longitude": 139.67906
+        },
+        {
+          "id": "jp-tokyo-nishidai",
+          "name": "Nishidai (I24) · 西台",
+          "latitude": 35.78708,
+          "longitude": 139.67268
+        },
+        {
+          "id": "jp-tokyo-takashimadaira",
+          "name": "Takashimadaira (I25) · 高島平",
+          "latitude": 35.788935,
+          "longitude": 139.661295
+        },
+        {
+          "id": "jp-tokyo-shin-takashimadaira",
+          "name": "Shin-takashimadaira (I26) · 新高島平",
+          "latitude": 35.79022,
+          "longitude": 139.65433
+        },
+        {
+          "id": "jp-tokyo-nishi-takashimadaira",
+          "name": "Nishi-takashimadaira (I27) · 西高島平",
+          "latitude": 35.791895,
+          "longitude": 139.645685
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-s",
+      "lineNumber": "S",
+      "name": "Shinjuku Line",
+      "color": "#B0BF1E",
+      "stations": [
+        {
+          "id": "jp-tokyo-shinjuku",
+          "name": "Shinjuku (M08 / S01 / E27) · 新宿",
+          "latitude": 35.689507,
+          "longitude": 139.699505
+        },
+        {
+          "id": "jp-tokyo-shinjuku-sanchome",
+          "name": "Shinjuku-sanchome (M09 / F13 / S02) · 新宿三丁目",
+          "latitude": 35.690868,
+          "longitude": 139.705166
+        },
+        {
+          "id": "jp-tokyo-akebonobashi",
+          "name": "Akebonobashi (S03) · 曙橋",
+          "latitude": 35.69233,
+          "longitude": 139.72258
+        },
+        {
+          "id": "jp-tokyo-ichigaya",
+          "name": "Ichigaya (Y14 / N09 / S04) · 市ケ谷",
+          "latitude": 35.692303,
+          "longitude": 139.736872
+        },
+        {
+          "id": "jp-tokyo-kudanshita",
+          "name": "Kudanshita (T07 / Z06 / S05) · 九段下",
+          "latitude": 35.695794,
+          "longitude": 139.751192
+        },
+        {
+          "id": "jp-tokyo-jimbocho",
+          "name": "Jimbocho (Z07 / I10 / S06) · 神保町",
+          "latitude": 35.695664,
+          "longitude": 139.758015
+        },
+        {
+          "id": "jp-tokyo-ogawamachi",
+          "name": "Ogawamachi (S07) · 小川町",
+          "latitude": 35.695216,
+          "longitude": 139.76686
+        },
+        {
+          "id": "jp-tokyo-iwamotocho",
+          "name": "Iwamotocho (S08) · 岩本町",
+          "latitude": 35.695577,
+          "longitude": 139.775185
+        },
+        {
+          "id": "jp-tokyo-bakuroyokoyama",
+          "name": "Bakuroyokoyama (S09) · 馬喰横山",
+          "latitude": 35.692007,
+          "longitude": 139.782923
+        },
+        {
+          "id": "jp-tokyo-hamacho",
+          "name": "Hamacho (S10) · 浜町",
+          "latitude": 35.68859,
+          "longitude": 139.788125
+        },
+        {
+          "id": "jp-tokyo-morishita",
+          "name": "Morishita (S11 / E13) · 森下",
+          "latitude": 35.688027,
+          "longitude": 139.79819
+        },
+        {
+          "id": "jp-tokyo-kikukawa",
+          "name": "Kikukawa (S12) · 菊川",
+          "latitude": 35.688405,
+          "longitude": 139.806125
+        },
+        {
+          "id": "jp-tokyo-sumiyoshi",
+          "name": "Sumiyoshi (Z12 / S13) · 住吉",
+          "latitude": 35.688829,
+          "longitude": 139.815706
+        },
+        {
+          "id": "jp-tokyo-nishi-ojima",
+          "name": "Nishi-ojima (S14) · 西大島",
+          "latitude": 35.689358,
+          "longitude": 139.82632
+        },
+        {
+          "id": "jp-tokyo-ojima",
+          "name": "Ojima (S15) · 大島",
+          "latitude": 35.689761,
+          "longitude": 139.83436
+        },
+        {
+          "id": "jp-tokyo-higashi-ojima",
+          "name": "Higashi-ojima (S16) · 東大島",
+          "latitude": 35.689922,
+          "longitude": 139.847307
+        },
+        {
+          "id": "jp-tokyo-funabori",
+          "name": "Funabori (S17) · 船堀",
+          "latitude": 35.683785,
+          "longitude": 139.863855
+        },
+        {
+          "id": "jp-tokyo-ichinoe",
+          "name": "Ichinoe (S18) · 一之江",
+          "latitude": 35.68594,
+          "longitude": 139.88289
+        },
+        {
+          "id": "jp-tokyo-mizue",
+          "name": "Mizue (S19) · 瑞江",
+          "latitude": 35.69339,
+          "longitude": 139.89781
+        },
+        {
+          "id": "jp-tokyo-shinozaki",
+          "name": "Shinozaki (S20) · 篠崎",
+          "latitude": 35.70612,
+          "longitude": 139.903885
+        },
+        {
+          "id": "jp-tokyo-motoyawata",
+          "name": "Motoyawata (S21) · 本八幡",
+          "latitude": 35.72335,
+          "longitude": 139.92688
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-e",
+      "lineNumber": "E",
+      "name": "Oedo Line",
+      "color": "#B6007A",
+      "stations": [
+        {
+          "id": "jp-tokyo-shinjuku-nishiguchi",
+          "name": "Shinjuku-nishiguchi (E01) · 新宿西口",
+          "latitude": 35.69316,
+          "longitude": 139.69916
+        },
+        {
+          "id": "jp-tokyo-higashi-shinjuku",
+          "name": "Higashi-shinjuku (F12 / E02) · 東新宿",
+          "latitude": 35.698862,
+          "longitude": 139.707769
+        },
+        {
+          "id": "jp-tokyo-wakamatsu-kawada",
+          "name": "Wakamatsu-kawada (E03) · 若松河田",
+          "latitude": 35.699165,
+          "longitude": 139.718185
+        },
+        {
+          "id": "jp-tokyo-ushigome-yanagicho",
+          "name": "Ushigome-yanagicho (E04) · 牛込柳町",
+          "latitude": 35.69946,
+          "longitude": 139.72519
+        },
+        {
+          "id": "jp-tokyo-ushigome-kagurazaka",
+          "name": "Ushigome-kagurazaka (E05) · 牛込神楽坂",
+          "latitude": 35.700915,
+          "longitude": 139.73604
+        },
+        {
+          "id": "jp-tokyo-iidabashi",
+          "name": "Iidabashi (T06 / Y13 / N10 / E06) · 飯田橋",
+          "latitude": 35.701844,
+          "longitude": 139.744784
+        },
+        {
+          "id": "jp-tokyo-kasuga",
+          "name": "Kasuga (I12 / E07) · 春日",
+          "latitude": 35.709222,
+          "longitude": 139.752703
+        },
+        {
+          "id": "jp-tokyo-hongo-sanchome",
+          "name": "Hongo-sanchome (M21 / E08) · 本郷三丁目",
+          "latitude": 35.707161,
+          "longitude": 139.760391
+        },
+        {
+          "id": "jp-tokyo-ueno-okachimachi",
+          "name": "Ueno-okachimachi (E09) · 上野御徒町",
+          "latitude": 35.707959,
+          "longitude": 139.773065
+        },
+        {
+          "id": "jp-tokyo-shin-okachimachi",
+          "name": "Shin-okachimachi (E10 / TX02) · 新御徒町",
+          "latitude": 35.70694,
+          "longitude": 139.782125
+        },
+        {
+          "id": "jp-tokyo-kuramae",
+          "name": "Kuramae (A17 / E11) · 蔵前",
+          "latitude": 35.704329,
+          "longitude": 139.791553
+        },
+        {
+          "id": "jp-tokyo-ryogoku",
+          "name": "Ryogoku (E12) · 両国",
+          "latitude": 35.69677,
+          "longitude": 139.797432
+        },
+        {
+          "id": "jp-tokyo-morishita",
+          "name": "Morishita (S11 / E13) · 森下",
+          "latitude": 35.688027,
+          "longitude": 139.79819
+        },
+        {
+          "id": "jp-tokyo-kiyosumi-shirakawa",
+          "name": "Kiyosumi-shirakawa (Z11 / E14) · 清澄白河",
+          "latitude": 35.682529,
+          "longitude": 139.79925
+        },
+        {
+          "id": "jp-tokyo-monzen-nakacho",
+          "name": "Monzen-nakacho (T12 / E15) · 門前仲町",
+          "latitude": 35.672324,
+          "longitude": 139.795612
+        },
+        {
+          "id": "jp-tokyo-tsukishima",
+          "name": "Tsukishima (Y21 / E16) · 月島",
+          "latitude": 35.664303,
+          "longitude": 139.784245
+        },
+        {
+          "id": "jp-tokyo-kachidoki",
+          "name": "Kachidoki (E17) · 勝どき",
+          "latitude": 35.658949,
+          "longitude": 139.777152
+        },
+        {
+          "id": "jp-tokyo-tsukijishijo",
+          "name": "Tsukijishijo (E18) · 築地市場",
+          "latitude": 35.66496,
+          "longitude": 139.76675
+        },
+        {
+          "id": "jp-tokyo-shiodome",
+          "name": "Shiodome (E19 / U02) · 汐留",
+          "latitude": 35.663949,
+          "longitude": 139.760674
+        },
+        {
+          "id": "jp-tokyo-daimon",
+          "name": "Daimon (A09 / E20) · 大門",
+          "latitude": 35.656662,
+          "longitude": 139.755185
+        },
+        {
+          "id": "jp-tokyo-akabanebashi",
+          "name": "Akabanebashi (E21) · 赤羽橋",
+          "latitude": 35.65497,
+          "longitude": 139.744195
+        },
+        {
+          "id": "jp-tokyo-azabu-juban",
+          "name": "Azabu-juban (N04 / E22) · 麻布十番",
+          "latitude": 35.65565,
+          "longitude": 139.736575
+        },
+        {
+          "id": "jp-tokyo-roppongi",
+          "name": "Roppongi (H04 / E23) · 六本木",
+          "latitude": 35.663432,
+          "longitude": 139.731215
+        },
+        {
+          "id": "jp-tokyo-aoyama-itchome",
+          "name": "Aoyama-itchome (G04 / Z03 / E24) · 青山一丁目",
+          "latitude": 35.672889,
+          "longitude": 139.724068
+        },
+        {
+          "id": "jp-tokyo-kokuritsu-kyogijo",
+          "name": "Kokuritsu-kyogijo (E25) · 国立競技場",
+          "latitude": 35.679858,
+          "longitude": 139.714876
+        },
+        {
+          "id": "jp-tokyo-yoyogi",
+          "name": "Yoyogi (E26) · 代々木",
+          "latitude": 35.68378,
+          "longitude": 139.701525
+        },
+        {
+          "id": "jp-tokyo-shinjuku",
+          "name": "Shinjuku (M08 / S01 / E27) · 新宿",
+          "latitude": 35.689507,
+          "longitude": 139.699505
+        },
+        {
+          "id": "jp-tokyo-tochomae",
+          "name": "Tochomae (E28) · 都庁前",
+          "latitude": 35.69059,
+          "longitude": 139.692625
+        },
+        {
+          "id": "jp-tokyo-nishi-shinjuku-gochome",
+          "name": "Nishi-shinjuku-gochome (E29) · 西新宿五丁目",
+          "latitude": 35.6899,
+          "longitude": 139.684665
+        },
+        {
+          "id": "jp-tokyo-nakano-sakaue",
+          "name": "Nakano-sakaue (M06 / E30) · 中野坂上",
+          "latitude": 35.69748,
+          "longitude": 139.682582
+        },
+        {
+          "id": "jp-tokyo-higashi-nakano",
+          "name": "Higashi-nakano (E31) · 東中野",
+          "latitude": 35.70737,
+          "longitude": 139.68325
+        },
+        {
+          "id": "jp-tokyo-nakai",
+          "name": "Nakai (E32) · 中井",
+          "latitude": 35.713865,
+          "longitude": 139.68631
+        },
+        {
+          "id": "jp-tokyo-ochiai-minami-nagasaki",
+          "name": "Ochiai-minami-nagasaki (E33) · 落合南長崎",
+          "latitude": 35.72336,
+          "longitude": 139.683472
+        },
+        {
+          "id": "jp-tokyo-shin-egota",
+          "name": "Shin-egota (E34) · 新江古田",
+          "latitude": 35.732492,
+          "longitude": 139.670566
+        },
+        {
+          "id": "jp-tokyo-nerima",
+          "name": "Nerima (E35) · 練馬",
+          "latitude": 35.737315,
+          "longitude": 139.65457
+        },
+        {
+          "id": "jp-tokyo-toshimaen",
+          "name": "Toshimaen (E36) · 豊島園",
+          "latitude": 35.74161,
+          "longitude": 139.649205
+        },
+        {
+          "id": "jp-tokyo-nerima-kasugacho",
+          "name": "Nerima-kasugacho (E37) · 練馬春日町",
+          "latitude": 35.75136,
+          "longitude": 139.64076
+        },
+        {
+          "id": "jp-tokyo-hikarigaoka",
+          "name": "Hikarigaoka (E38) · 光が丘",
+          "latitude": 35.75847,
+          "longitude": 139.62924
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-e-tochomae",
+      "lineNumber": "E",
+      "name": "Oedo Line · Tochomae link",
+      "color": "#B6007A",
+      "stations": [
+        {
+          "id": "jp-tokyo-tochomae",
+          "name": "Tochomae (E28) · 都庁前",
+          "latitude": 35.69059,
+          "longitude": 139.692625
+        },
+        {
+          "id": "jp-tokyo-shinjuku-nishiguchi",
+          "name": "Shinjuku-nishiguchi (E01) · 新宿西口",
+          "latitude": 35.69316,
+          "longitude": 139.69916
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-r",
+      "lineNumber": "R",
+      "name": "Rinkai Line",
+      "color": "#00418E",
+      "stations": [
+        {
+          "id": "jp-tokyo-shin-kiba",
+          "name": "Shin-kiba (Y24 / R01) · 新木場",
+          "latitude": 35.645805,
+          "longitude": 139.826602
+        },
+        {
+          "id": "jp-tokyo-shinonome",
+          "name": "Shinonome (R02) · 東雲",
+          "latitude": 35.64082,
+          "longitude": 139.80416
+        },
+        {
+          "id": "jp-tokyo-kokusai-tenjijo",
+          "name": "Kokusai-tenjijo (R03) · 国際展示場",
+          "latitude": 35.63441,
+          "longitude": 139.791695
+        },
+        {
+          "id": "jp-tokyo-tokyo-teleport",
+          "name": "Tokyo Teleport (R04) · 東京テレポート",
+          "latitude": 35.627085,
+          "longitude": 139.77806
+        },
+        {
+          "id": "jp-tokyo-tennozu-isle",
+          "name": "Tennozu Isle (R05) · 天王洲アイル",
+          "latitude": 35.62072,
+          "longitude": 139.750885
+        },
+        {
+          "id": "jp-tokyo-shinagawa-seaside",
+          "name": "Shinagawa Seaside (R06) · 品川シーサイド",
+          "latitude": 35.60979,
+          "longitude": 139.749795
+        },
+        {
+          "id": "jp-tokyo-oimachi",
+          "name": "Oimachi (R07) · 大井町",
+          "latitude": 35.607385,
+          "longitude": 139.734355
+        },
+        {
+          "id": "jp-tokyo-osaki",
+          "name": "Osaki (R08) · 大崎",
+          "latitude": 35.61975,
+          "longitude": 139.727895
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-u",
+      "lineNumber": "U",
+      "name": "Yurikamome Line",
+      "color": "#0068B7",
+      "stations": [
+        {
+          "id": "jp-tokyo-shimbashi",
+          "name": "Shimbashi (G08 / A10 / U01) · 新橋",
+          "latitude": 35.665886,
+          "longitude": 139.759091
+        },
+        {
+          "id": "jp-tokyo-shiodome",
+          "name": "Shiodome (E19 / U02) · 汐留",
+          "latitude": 35.663949,
+          "longitude": 139.760674
+        },
+        {
+          "id": "jp-tokyo-takeshiba",
+          "name": "Takeshiba (U03) · 竹芝",
+          "latitude": 35.654065,
+          "longitude": 139.762015
+        },
+        {
+          "id": "jp-tokyo-hinode",
+          "name": "Hinode (U04) · 日の出",
+          "latitude": 35.64926,
+          "longitude": 139.75916
+        },
+        {
+          "id": "jp-tokyo-shibaura-futo",
+          "name": "Shibaura-futo (U05) · 芝浦ふ頭",
+          "latitude": 35.64222,
+          "longitude": 139.75787
+        },
+        {
+          "id": "jp-tokyo-odaiba-kaihinkoen",
+          "name": "Odaiba-kaihinkoen (U06) · お台場海浜公園",
+          "latitude": 35.629805,
+          "longitude": 139.77853
+        },
+        {
+          "id": "jp-tokyo-daiba",
+          "name": "Daiba (U07) · 台場",
+          "latitude": 35.62587,
+          "longitude": 139.771375
+        },
+        {
+          "id": "jp-tokyo-tokyo-international-cruise-terminal",
+          "name": "Tokyo International Cruise Terminal (U08) · 東京国際クルーズターミナル",
+          "latitude": 35.621357,
+          "longitude": 139.773103
+        },
+        {
+          "id": "jp-tokyo-telecom-center",
+          "name": "Telecom Center (U09) · テレコムセンター",
+          "latitude": 35.617725,
+          "longitude": 139.779665
+        },
+        {
+          "id": "jp-tokyo-aomi",
+          "name": "Aomi (U10) · 青海",
+          "latitude": 35.6248,
+          "longitude": 139.781315
+        },
+        {
+          "id": "jp-tokyo-tokyo-big-sight",
+          "name": "Tokyo Big Sight (U11) · 東京ビッグサイト",
+          "latitude": 35.63021,
+          "longitude": 139.7913
+        },
+        {
+          "id": "jp-tokyo-ariake",
+          "name": "Ariake (U12) · 有明",
+          "latitude": 35.63455,
+          "longitude": 139.79334
+        },
+        {
+          "id": "jp-tokyo-ariake-tennis-no-mori",
+          "name": "Ariake-tennis-no-mori (U13) · 有明テニスの森",
+          "latitude": 35.63998,
+          "longitude": 139.788895
+        },
+        {
+          "id": "jp-tokyo-shijo-mae",
+          "name": "Shijo-mae (U14) · 市場前",
+          "latitude": 35.64569,
+          "longitude": 139.78565
+        },
+        {
+          "id": "jp-tokyo-shin-toyosu",
+          "name": "Shin-toyosu (U15) · 新豊洲",
+          "latitude": 35.64871,
+          "longitude": 139.790115
+        },
+        {
+          "id": "jp-tokyo-toyosu",
+          "name": "Toyosu (Y22 / U16) · 豊洲",
+          "latitude": 35.654428,
+          "longitude": 139.795713
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-tx",
+      "lineNumber": "TX",
+      "name": "Tsukuba Express",
+      "color": "#273E6C",
+      "stations": [
+        {
+          "id": "jp-tokyo-akihabara",
+          "name": "Akihabara (H16 / TX01) · 秋葉原",
+          "latitude": 35.698503,
+          "longitude": 139.774956
+        },
+        {
+          "id": "jp-tokyo-shin-okachimachi",
+          "name": "Shin-okachimachi (E10 / TX02) · 新御徒町",
+          "latitude": 35.70694,
+          "longitude": 139.782125
+        },
+        {
+          "id": "jp-tokyo-asakusa-tx",
+          "name": "Asakusa (TX03) · 浅草",
+          "latitude": 35.71393,
+          "longitude": 139.792455
+        },
+        {
+          "id": "jp-tokyo-minami-senju",
+          "name": "Minami-senju (H21 / TX04) · 南千住",
+          "latitude": 35.732647,
+          "longitude": 139.798865
+        },
+        {
+          "id": "jp-tokyo-kita-senju",
+          "name": "Kita-senju (H22 / C18 / TX05) · 北千住",
+          "latitude": 35.749657,
+          "longitude": 139.805057
+        },
+        {
+          "id": "jp-tokyo-aoi",
+          "name": "Aoi (TX06) · 青井",
+          "latitude": 35.772,
+          "longitude": 139.820245
+        },
+        {
+          "id": "jp-tokyo-rokucho",
+          "name": "Rokucho (TX07) · 六町",
+          "latitude": 35.78478,
+          "longitude": 139.821805
+        },
+        {
+          "id": "jp-tokyo-yashio",
+          "name": "Yashio (TX08) · 八潮",
+          "latitude": 35.807765,
+          "longitude": 139.844735
+        },
+        {
+          "id": "jp-tokyo-misato-chuo",
+          "name": "Misato-chuo (TX09) · 三郷中央",
+          "latitude": 35.824485,
+          "longitude": 139.87837
+        },
+        {
+          "id": "jp-tokyo-minami-nagareyama",
+          "name": "Minami-Nagareyama (TX10) · 南流山",
+          "latitude": 35.83843,
+          "longitude": 139.902795
+        },
+        {
+          "id": "jp-tokyo-nagareyama-centralpark",
+          "name": "Nagareyama-centralpark (TX11) · 流山セントラルパーク",
+          "latitude": 35.85459,
+          "longitude": 139.91518
+        },
+        {
+          "id": "jp-tokyo-nagareyama-otakanomori",
+          "name": "Nagareyama-otakanomori (TX12) · 流山おおたかの森",
+          "latitude": 35.871755,
+          "longitude": 139.924955
+        },
+        {
+          "id": "jp-tokyo-kashiwanoha-campus",
+          "name": "Kashiwanoha-campus (TX13) · 柏の葉キャンパス",
+          "latitude": 35.893315,
+          "longitude": 139.952525
+        },
+        {
+          "id": "jp-tokyo-kashiwa-tanaka",
+          "name": "Kashiwa-Tanaka (TX14) · 柏たなか",
+          "latitude": 35.91086,
+          "longitude": 139.957515
+        },
+        {
+          "id": "jp-tokyo-moriya",
+          "name": "Moriya (TX15) · 守谷",
+          "latitude": 35.950015,
+          "longitude": 139.99201
+        },
+        {
+          "id": "jp-tokyo-miraidaira",
+          "name": "Miraidaira (TX16) · みらい平",
+          "latitude": 35.994405,
+          "longitude": 140.038345
+        },
+        {
+          "id": "jp-tokyo-midorino",
+          "name": "Midorino (TX17) · みどりの",
+          "latitude": 36.02992,
+          "longitude": 140.056205
+        },
+        {
+          "id": "jp-tokyo-bampaku-kinenkoen",
+          "name": "Bampaku-kinenkoen (TX18) · 万博記念公園",
+          "latitude": 36.0584,
+          "longitude": 140.059375
+        },
+        {
+          "id": "jp-tokyo-kenkyu-gakuen",
+          "name": "Kenkyu-gakuen (TX19) · 研究学園",
+          "latitude": 36.082165,
+          "longitude": 140.08228
+        },
+        {
+          "id": "jp-tokyo-tsukuba",
+          "name": "Tsukuba (TX20) · つくば",
+          "latitude": 36.082425,
+          "longitude": 140.110545
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-tr",
+      "lineNumber": "TR",
+      "name": "Toyo Rapid Railway Line",
+      "color": "#66CC00",
+      "stations": [
+        {
+          "id": "jp-tokyo-nishi-funabashi",
+          "name": "Nishi-funabashi (T23 / TR01) · 西船橋",
+          "latitude": 35.707265,
+          "longitude": 139.958835
+        },
+        {
+          "id": "jp-tokyo-higashi-kaijin",
+          "name": "Higashi-kaijin (TR02) · 東海神",
+          "latitude": 35.70596,
+          "longitude": 139.980555
+        },
+        {
+          "id": "jp-tokyo-hasama",
+          "name": "Hasama (TR03) · 飯山満",
+          "latitude": 35.714,
+          "longitude": 140.0223
+        },
+        {
+          "id": "jp-tokyo-kita-narashino",
+          "name": "Kita-narashino (TR04) · 北習志野",
+          "latitude": 35.721657,
+          "longitude": 140.042355
+        },
+        {
+          "id": "jp-tokyo-funabashi-nichidai-mae",
+          "name": "Funabashi-nichidai-mae (TR05) · 船橋日大前",
+          "latitude": 35.727245,
+          "longitude": 140.060075
+        },
+        {
+          "id": "jp-tokyo-yachiyo-midorigaoka",
+          "name": "Yachiyo-midorigaoka (TR06) · 八千代緑が丘",
+          "latitude": 35.72894,
+          "longitude": 140.073205
+        },
+        {
+          "id": "jp-tokyo-yachiyo-chuo",
+          "name": "Yachiyo-chuo (TR07) · 八千代中央",
+          "latitude": 35.727875,
+          "longitude": 140.103305
+        },
+        {
+          "id": "jp-tokyo-murakami",
+          "name": "Murakami (TR08) · 村上",
+          "latitude": 35.72378,
+          "longitude": 140.118635
+        },
+        {
+          "id": "jp-tokyo-toyo-katsutadai",
+          "name": "Toyo-katsutadai (TR09) · 東葉勝田台",
+          "latitude": 35.716704,
+          "longitude": 140.125714
+        }
+      ]
+    },
+    {
+      "id": "jp-tokyo-line-hs",
+      "lineNumber": "HS",
+      "name": "Hokuso Line",
+      "color": "#3333FF",
+      "stations": [
+        {
+          "id": "jp-tokyo-keisei-takasago",
+          "name": "Keisei-Takasago (KS10) · 京成高砂",
+          "latitude": 35.75087,
+          "longitude": 139.86659
+        },
+        {
+          "id": "jp-tokyo-shin-shibamata",
+          "name": "Shin-Shibamata (HS01) · 新柴又",
+          "latitude": 35.75135,
+          "longitude": 139.87982
+        },
+        {
+          "id": "jp-tokyo-yagiri",
+          "name": "Yagiri (HS02) · 矢切",
+          "latitude": 35.757505,
+          "longitude": 139.900555
+        },
+        {
+          "id": "jp-tokyo-kita-kokubun",
+          "name": "Kita-Kokubun (HS03) · 北国分",
+          "latitude": 35.76286,
+          "longitude": 139.91422
+        },
+        {
+          "id": "jp-tokyo-akiyama",
+          "name": "Akiyama (HS04) · 秋山",
+          "latitude": 35.76543,
+          "longitude": 139.931344
+        },
+        {
+          "id": "jp-tokyo-higashi-matsudo",
+          "name": "Higashi-Matsudo (HS05) · 東松戸",
+          "latitude": 35.769951,
+          "longitude": 139.943019
+        },
+        {
+          "id": "jp-tokyo-matsuhidai",
+          "name": "Matsuhidai (HS06) · 松飛台",
+          "latitude": 35.775329,
+          "longitude": 139.95756
+        },
+        {
+          "id": "jp-tokyo-omachi",
+          "name": "Omachi (HS07) · 大町",
+          "latitude": 35.775149,
+          "longitude": 139.973405
+        },
+        {
+          "id": "jp-tokyo-shin-kamagaya",
+          "name": "Shin-Kamagaya (HS08) · 新鎌ヶ谷",
+          "latitude": 35.77961,
+          "longitude": 139.998355
+        },
+        {
+          "id": "jp-tokyo-nishi-shiroi",
+          "name": "Nishi-Shiroi (HS09) · 西白井",
+          "latitude": 35.78444,
+          "longitude": 140.031745
+        },
+        {
+          "id": "jp-tokyo-shiroi",
+          "name": "Shiroi (HS10) · 白井",
+          "latitude": 35.784749,
+          "longitude": 140.053975
+        },
+        {
+          "id": "jp-tokyo-komuro",
+          "name": "Komuro (HS11) · 小室",
+          "latitude": 35.787032,
+          "longitude": 140.07602
+        },
+        {
+          "id": "jp-tokyo-chiba-newtown-chuo",
+          "name": "Chiba Newtown Chuo (HS12) · 千葉ニュータウン中央 · Chiba New Town Chuo",
+          "latitude": 35.800202,
+          "longitude": 140.116199
+        },
+        {
+          "id": "jp-tokyo-inzaimakinohara",
+          "name": "Inzaimakinohara (HS13) · 印西牧の原",
+          "latitude": 35.803632,
+          "longitude": 140.167125
+        },
+        {
+          "id": "jp-tokyo-imba-nihon-idai",
+          "name": "Imba Nihon-idai (HS14) · 印旛日本医大",
+          "latitude": 35.787815,
+          "longitude": 140.202759
+        }
+      ]
+    }
+  ]
+}

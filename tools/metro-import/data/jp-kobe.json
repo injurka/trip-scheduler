@@ -1,0 +1,185 @@
+{
+  "id": "jp-kobe",
+  "city": "Кобе",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-kobe-line-s",
+      "lineNumber": "S",
+      "name": "Seishin-Yamate / Hokushin Line",
+      "color": "#01AF98",
+      "stations": [
+        {
+          "id": "jp-kobe-tanigami",
+          "name": "Tanigami (S01) · 谷上",
+          "latitude": 34.761555,
+          "longitude": 135.171305
+        },
+        {
+          "id": "jp-kobe-shin-kobe",
+          "name": "Shin-Kobe (S02) · 新神戸",
+          "latitude": 34.704685,
+          "longitude": 135.19566
+        },
+        {
+          "id": "jp-kobe-sannomiya",
+          "name": "Sannomiya (S03) · 三宮",
+          "latitude": 34.693885,
+          "longitude": 135.192415
+        },
+        {
+          "id": "jp-kobe-kenchomae",
+          "name": "Kenchomae (S04) · 県庁前",
+          "latitude": 34.690988,
+          "longitude": 135.183967
+        },
+        {
+          "id": "jp-kobe-okurayama",
+          "name": "Okurayama (S05) · 大倉山",
+          "latitude": 34.6847,
+          "longitude": 135.174675
+        },
+        {
+          "id": "jp-kobe-minatogawa-koen",
+          "name": "Minatogawa-koen (S06) · 湊川公園",
+          "latitude": 34.67881,
+          "longitude": 135.166625
+        },
+        {
+          "id": "jp-kobe-kamisawa",
+          "name": "Kamisawa (S07) · 上沢",
+          "latitude": 34.673505,
+          "longitude": 135.158775
+        },
+        {
+          "id": "jp-kobe-nagata",
+          "name": "Nagata (S08) · 長田",
+          "latitude": 34.668395,
+          "longitude": 135.1513
+        },
+        {
+          "id": "jp-kobe-shin-nagata",
+          "name": "Shin-Nagata (S09 / K10) · 新長田",
+          "latitude": 34.657393,
+          "longitude": 135.14548
+        },
+        {
+          "id": "jp-kobe-itayado",
+          "name": "Itayado (S10) · 板宿",
+          "latitude": 34.66012,
+          "longitude": 135.134295
+        },
+        {
+          "id": "jp-kobe-myohoji",
+          "name": "Myohoji (S11) · 妙法寺",
+          "latitude": 34.675,
+          "longitude": 135.110365
+        },
+        {
+          "id": "jp-kobe-myodani",
+          "name": "Myodani (S12) · 名谷",
+          "latitude": 34.679265,
+          "longitude": 135.09438
+        },
+        {
+          "id": "jp-kobe-sogo-undo-koen",
+          "name": "Sogo-Undo-Koen (S13) · 総合運動公園",
+          "latitude": 34.681655,
+          "longitude": 135.075314
+        },
+        {
+          "id": "jp-kobe-gakuentoshi",
+          "name": "Gakuentoshi (S14) · 学園都市",
+          "latitude": 34.681429,
+          "longitude": 135.05747
+        },
+        {
+          "id": "jp-kobe-ikawadani",
+          "name": "Ikawadani (S15) · 伊川谷",
+          "latitude": 34.687823,
+          "longitude": 135.041398
+        },
+        {
+          "id": "jp-kobe-seishin-minami",
+          "name": "Seishin-minami (S16) · 西神南",
+          "latitude": 34.6994,
+          "longitude": 135.030195
+        },
+        {
+          "id": "jp-kobe-seishin-chuo",
+          "name": "Seishin-chuo (S17) · 西神中央",
+          "latitude": 34.719985,
+          "longitude": 135.01716
+        }
+      ]
+    },
+    {
+      "id": "jp-kobe-line-k",
+      "lineNumber": "K",
+      "name": "Kaigan Line",
+      "color": "#0388C0",
+      "stations": [
+        {
+          "id": "jp-kobe-sannomiya-hanadokei-mae",
+          "name": "Sannomiya-Hanadokei-mae (K01) · 三宮・花時計前",
+          "latitude": 34.691805,
+          "longitude": 135.195975
+        },
+        {
+          "id": "jp-kobe-kyukyoryuchi-daimaru-mae",
+          "name": "Kyukyoryuchi-Daimaru-mae (K02) · 旧居留地・大丸前",
+          "latitude": 34.689494,
+          "longitude": 135.190396
+        },
+        {
+          "id": "jp-kobe-minatomotomachi",
+          "name": "Minatomotomachi (K03) · みなと元町",
+          "latitude": 34.68585,
+          "longitude": 135.18391
+        },
+        {
+          "id": "jp-kobe-harborland",
+          "name": "Harborland (K04) · ハーバーランド",
+          "latitude": 34.67808,
+          "longitude": 135.178545
+        },
+        {
+          "id": "jp-kobe-chuo-ichiba-mae",
+          "name": "Chuo-Ichiba-mae (K05) · 中央市場前",
+          "latitude": 34.665995,
+          "longitude": 135.17588
+        },
+        {
+          "id": "jp-kobe-wadamisaki",
+          "name": "Wadamisaki (K06) · 和田岬",
+          "latitude": 34.657935,
+          "longitude": 135.176055
+        },
+        {
+          "id": "jp-kobe-misakikoen",
+          "name": "Misakikoen (K07) · 御崎公園",
+          "latitude": 34.65472,
+          "longitude": 135.165265
+        },
+        {
+          "id": "jp-kobe-karumo",
+          "name": "Karumo (K08) · 苅藻",
+          "latitude": 34.653715,
+          "longitude": 135.156665
+        },
+        {
+          "id": "jp-kobe-komagabayashi",
+          "name": "Komagabayashi (K09) · 駒ヶ林",
+          "latitude": 34.652225,
+          "longitude": 135.14949
+        },
+        {
+          "id": "jp-kobe-shin-nagata",
+          "name": "Shin-Nagata (S09 / K10) · 新長田",
+          "latitude": 34.657393,
+          "longitude": 135.14548
+        }
+      ]
+    }
+  ]
+}

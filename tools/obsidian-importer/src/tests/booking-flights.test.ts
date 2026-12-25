@@ -84,6 +84,34 @@ it('использует название города при отсутстви
   })
 })
 
+it('сохраняет местные часы перелётов между Москвой и Владивостоком', () => {
+  const flights = parseFlightsMarkdown(`
+## Перелет туда: Москва ➔ Владивосток
+| Маршрут | Рейс | Отправление | Прибытие |
+| --- | --- | --- | --- |
+| Москва (SVO) ➔ Владивосток (VVO) | SU1702 | 4 сен 20:30 | 5 сен 11:50 |
+
+## Перелет обратно: Владивосток ➔ Москва
+| Маршрут | Рейс | Отправление | Прибытие |
+| --- | --- | --- | --- |
+| Владивосток (VVO) ➔ Москва (SVO) | SU1703 | 11 сен 13:50 | 11 сен 15:45 |
+`, '2027-09-05', '2027-09-11')
+
+  expect(flights).toHaveLength(2)
+  expect(flights[0]).toMatchObject({ data: { segments: [{
+    departureDateTime: '2027-09-04T20:30:00',
+    departureTimeZone: '+03:00',
+    arrivalDateTime: '2027-09-05T11:50:00',
+    arrivalTimeZone: '+10:00',
+  }] } })
+  expect(flights[1]).toMatchObject({ data: { segments: [{
+    departureDateTime: '2027-09-11T13:50:00',
+    departureTimeZone: '+10:00',
+    arrivalDateTime: '2027-09-11T15:45:00',
+    arrivalTimeZone: '+03:00',
+  }] } })
+})
+
 describe('Flight parser · даты через Новый год', () => {
   it('ставит следующий год на даты после 31 декабря', () => {
     const flights = parseFlightsMarkdown(flightFile, '2026-12-31', '2027-01-23')

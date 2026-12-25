@@ -1,0 +1,656 @@
+{
+  "id": "jp-nagoya",
+  "city": "Нагоя",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-nagoya-line-h",
+      "lineNumber": "H",
+      "name": "Higashiyama Line",
+      "color": "#FFCC00",
+      "stations": [
+        {
+          "id": "jp-nagoya-takabata",
+          "name": "Takabata (H01) · 高畑",
+          "latitude": 35.139085,
+          "longitude": 136.853514
+        },
+        {
+          "id": "jp-nagoya-hatta",
+          "name": "Hatta (H02) · 八田",
+          "latitude": 35.148456,
+          "longitude": 136.85329
+        },
+        {
+          "id": "jp-nagoya-iwatsuka",
+          "name": "Iwatsuka (H03) · 岩塚",
+          "latitude": 35.158164,
+          "longitude": 136.854423
+        },
+        {
+          "id": "jp-nagoya-nakamura-koen",
+          "name": "Nakamura Koen (H04) · 中村公園",
+          "latitude": 35.16773,
+          "longitude": 136.854925
+        },
+        {
+          "id": "jp-nagoya-nakamura-nisseki",
+          "name": "Nakamura Nisseki (H05) · 中村日赤",
+          "latitude": 35.1727,
+          "longitude": 136.862295
+        },
+        {
+          "id": "jp-nagoya-honjin",
+          "name": "Honjin (H06) · 本陣",
+          "latitude": 35.17699,
+          "longitude": 136.867245
+        },
+        {
+          "id": "jp-nagoya-kamejima",
+          "name": "Kamejima (H07) · 亀島",
+          "latitude": 35.17755,
+          "longitude": 136.87746
+        },
+        {
+          "id": "jp-nagoya-nagoya",
+          "name": "Nagoya (H08 / S02) · 名古屋",
+          "latitude": 35.171197,
+          "longitude": 136.882995
+        },
+        {
+          "id": "jp-nagoya-fushimi",
+          "name": "Fushimi (H09 / T07) · 伏見",
+          "latitude": 35.169082,
+          "longitude": 136.897376
+        },
+        {
+          "id": "jp-nagoya-sakae",
+          "name": "Sakae (H10 / M05) · 栄",
+          "latitude": 35.169728,
+          "longitude": 136.908617
+        },
+        {
+          "id": "jp-nagoya-shinsakae-machi",
+          "name": "Shinsakae-machi (H11) · 新栄町",
+          "latitude": 35.17067,
+          "longitude": 136.920105
+        },
+        {
+          "id": "jp-nagoya-chikusa",
+          "name": "Chikusa (H12) · 千種",
+          "latitude": 35.17066,
+          "longitude": 136.92997
+        },
+        {
+          "id": "jp-nagoya-imaike",
+          "name": "Imaike (H13 / S08) · 今池",
+          "latitude": 35.16938,
+          "longitude": 136.93754
+        },
+        {
+          "id": "jp-nagoya-ikeshita",
+          "name": "Ikeshita (H14) · 池下",
+          "latitude": 35.167825,
+          "longitude": 136.946025
+        },
+        {
+          "id": "jp-nagoya-kakuozan",
+          "name": "Kakuozan (H15) · 覚王山",
+          "latitude": 35.166545,
+          "longitude": 136.952505
+        },
+        {
+          "id": "jp-nagoya-motoyama",
+          "name": "Motoyama (H16 / M17) · 本山",
+          "latitude": 35.163378,
+          "longitude": 136.96375
+        },
+        {
+          "id": "jp-nagoya-higashiyama-koen",
+          "name": "Higashiyama Koen (H17) · 東山公園",
+          "latitude": 35.16063,
+          "longitude": 136.97264
+        },
+        {
+          "id": "jp-nagoya-hoshigaoka",
+          "name": "Hoshigaoka (H18) · 星ヶ丘",
+          "latitude": 35.16277,
+          "longitude": 136.98589
+        },
+        {
+          "id": "jp-nagoya-issha",
+          "name": "Issha (H19) · 一社",
+          "latitude": 35.1683,
+          "longitude": 136.99599
+        },
+        {
+          "id": "jp-nagoya-kamiyashiro",
+          "name": "Kamiyashiro (H20) · 上社",
+          "latitude": 35.17348,
+          "longitude": 137.00659
+        },
+        {
+          "id": "jp-nagoya-hongo",
+          "name": "Hongo (H21) · 本郷",
+          "latitude": 35.175325,
+          "longitude": 137.01359
+        },
+        {
+          "id": "jp-nagoya-fujigaoka",
+          "name": "Fujigaoka (H22) · 藤が丘",
+          "latitude": 35.182555,
+          "longitude": 137.021445
+        }
+      ]
+    },
+    {
+      "id": "jp-nagoya-line-m",
+      "lineNumber": "M",
+      "name": "Meijo Line",
+      "color": "#9B74C1",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "jp-nagoya-kanayama",
+          "name": "Kanayama (M01 / E01) · 金山",
+          "latitude": 35.143875,
+          "longitude": 136.901935
+        },
+        {
+          "id": "jp-nagoya-higashi-betsuin",
+          "name": "Higashi Betsuin (M02) · 東別院",
+          "latitude": 35.149935,
+          "longitude": 136.904575
+        },
+        {
+          "id": "jp-nagoya-kamimaezu",
+          "name": "Kamimaezu (M03 / T09) · 上前津",
+          "latitude": 35.157488,
+          "longitude": 136.906609
+        },
+        {
+          "id": "jp-nagoya-yabacho",
+          "name": "Yabacho (M04) · 矢場町",
+          "latitude": 35.163305,
+          "longitude": 136.908725
+        },
+        {
+          "id": "jp-nagoya-sakae",
+          "name": "Sakae (H10 / M05) · 栄",
+          "latitude": 35.169728,
+          "longitude": 136.908617
+        },
+        {
+          "id": "jp-nagoya-hisaya-odori",
+          "name": "Hisaya-odori (M06 / S05) · 久屋大通",
+          "latitude": 35.17379,
+          "longitude": 136.907906
+        },
+        {
+          "id": "jp-nagoya-nagoyajo",
+          "name": "Nagoyajo (M07) · 名古屋城 · Nagoya Castle",
+          "latitude": 35.18147,
+          "longitude": 136.905575
+        },
+        {
+          "id": "jp-nagoya-meijo-koen",
+          "name": "Meijo Koen (M08) · 名城公園",
+          "latitude": 35.190515,
+          "longitude": 136.904792
+        },
+        {
+          "id": "jp-nagoya-kurokawa",
+          "name": "Kurokawa (M09) · 黒川",
+          "latitude": 35.19716,
+          "longitude": 136.910155
+        },
+        {
+          "id": "jp-nagoya-shiga-hondori",
+          "name": "Shiga-hondori (M10) · 志賀本通",
+          "latitude": 35.196275,
+          "longitude": 136.921215
+        },
+        {
+          "id": "jp-nagoya-heian-dori",
+          "name": "Heian-dori (M11 / K01) · 平安通",
+          "latitude": 35.196053,
+          "longitude": 136.929802
+        },
+        {
+          "id": "jp-nagoya-ozone",
+          "name": "Ozone (M12) · 大曽根",
+          "latitude": 35.192755,
+          "longitude": 136.936175
+        },
+        {
+          "id": "jp-nagoya-nagoya-dome-mae-yada",
+          "name": "Nagoya Dome-mae Yada (M13) · ナゴヤドーム前矢田",
+          "latitude": 35.190925,
+          "longitude": 136.94399
+        },
+        {
+          "id": "jp-nagoya-sunada-bashi",
+          "name": "Sunada-bashi (M14) · 砂田橋",
+          "latitude": 35.188705,
+          "longitude": 136.954635
+        },
+        {
+          "id": "jp-nagoya-chayagasaka",
+          "name": "Chayagasaka (M15) · 茶屋ヶ坂",
+          "latitude": 35.18466,
+          "longitude": 136.962125
+        },
+        {
+          "id": "jp-nagoya-jiyugaoka",
+          "name": "Jiyugaoka (M16) · 自由ヶ丘",
+          "latitude": 35.17539,
+          "longitude": 136.966805
+        },
+        {
+          "id": "jp-nagoya-motoyama",
+          "name": "Motoyama (H16 / M17) · 本山",
+          "latitude": 35.163378,
+          "longitude": 136.96375
+        },
+        {
+          "id": "jp-nagoya-nagoya-daigaku",
+          "name": "Nagoya Daigaku (M18) · 名古屋大学",
+          "latitude": 35.154554,
+          "longitude": 136.966599
+        },
+        {
+          "id": "jp-nagoya-yagoto-nisseki",
+          "name": "Yagoto Nisseki (M19) · 八事日赤",
+          "latitude": 35.144649,
+          "longitude": 136.964898
+        },
+        {
+          "id": "jp-nagoya-yagoto",
+          "name": "Yagoto (M20 / T15) · 八事",
+          "latitude": 35.137058,
+          "longitude": 136.964181
+        },
+        {
+          "id": "jp-nagoya-sogo-rihabiri-center",
+          "name": "Sogo Rihabiri Center (M21) · 総合リハビリセンター",
+          "latitude": 35.130603,
+          "longitude": 136.954518
+        },
+        {
+          "id": "jp-nagoya-mizuho-undojo-higashi",
+          "name": "Mizuho Undojo Higashi (M22) · 瑞穂運動場東",
+          "latitude": 35.123008,
+          "longitude": 136.948595
+        },
+        {
+          "id": "jp-nagoya-aratama-bashi",
+          "name": "Aratama-bashi (M23 / S14) · 新瑞橋",
+          "latitude": 35.118315,
+          "longitude": 136.9368
+        },
+        {
+          "id": "jp-nagoya-myoon-dori",
+          "name": "Myoon-dori (M24) · 妙音通",
+          "latitude": 35.11712,
+          "longitude": 136.92958
+        },
+        {
+          "id": "jp-nagoya-horita",
+          "name": "Horita (M25) · 堀田",
+          "latitude": 35.116455,
+          "longitude": 136.92146
+        },
+        {
+          "id": "jp-nagoya-atsuta-jingu-temma-cho",
+          "name": "Atsuta Jingu Temma-cho (M26) · 熱田神宮伝馬町",
+          "latitude": 35.120875,
+          "longitude": 136.91044
+        },
+        {
+          "id": "jp-nagoya-atsuta-jingu-nishi",
+          "name": "Atsuta Jingu Nishi (M27) · 熱田神宮西",
+          "latitude": 35.12765,
+          "longitude": 136.90682
+        },
+        {
+          "id": "jp-nagoya-nishi-takakura",
+          "name": "Nishi Takakura (M28) · 西高蔵",
+          "latitude": 35.134865,
+          "longitude": 136.901805
+        }
+      ]
+    },
+    {
+      "id": "jp-nagoya-line-e",
+      "lineNumber": "E",
+      "name": "Meiko Line",
+      "color": "#9B74C1",
+      "stations": [
+        {
+          "id": "jp-nagoya-kanayama",
+          "name": "Kanayama (M01 / E01) · 金山",
+          "latitude": 35.143875,
+          "longitude": 136.901935
+        },
+        {
+          "id": "jp-nagoya-hibino",
+          "name": "Hibino (E02) · 日比野",
+          "latitude": 35.132765,
+          "longitude": 136.89309
+        },
+        {
+          "id": "jp-nagoya-rokuban-cho",
+          "name": "Rokuban-cho (E03) · 六番町",
+          "latitude": 35.124105,
+          "longitude": 136.88839
+        },
+        {
+          "id": "jp-nagoya-tokai-dori",
+          "name": "Tokai-dori (E04) · 東海通",
+          "latitude": 35.113475,
+          "longitude": 136.886045
+        },
+        {
+          "id": "jp-nagoya-minato-kuyakusho",
+          "name": "Minato Kuyakusho (E05) · 港区役所",
+          "latitude": 35.106505,
+          "longitude": 136.884795
+        },
+        {
+          "id": "jp-nagoya-tsukiji-guchi",
+          "name": "Tsukiji-guchi (E06) · 築地口",
+          "latitude": 35.099945,
+          "longitude": 136.8832
+        },
+        {
+          "id": "jp-nagoya-nagoyako",
+          "name": "Nagoyako (E07) · 名古屋港",
+          "latitude": 35.093205,
+          "longitude": 136.881915
+        }
+      ]
+    },
+    {
+      "id": "jp-nagoya-line-t",
+      "lineNumber": "T",
+      "name": "Tsurumai Line",
+      "color": "#04ACDD",
+      "stations": [
+        {
+          "id": "jp-nagoya-kami-otai",
+          "name": "Kami-otai (T01) · 上小田井",
+          "latitude": 35.2233,
+          "longitude": 136.877015
+        },
+        {
+          "id": "jp-nagoya-shonai-ryokuchi-koen",
+          "name": "Shonai Ryokuchi Koen (T02) · 庄内緑地公園",
+          "latitude": 35.215025,
+          "longitude": 136.886615
+        },
+        {
+          "id": "jp-nagoya-shonai-dori",
+          "name": "Shonai-dori (T03) · 庄内通",
+          "latitude": 35.203815,
+          "longitude": 136.891005
+        },
+        {
+          "id": "jp-nagoya-joshin",
+          "name": "Joshin (T04) · 浄心",
+          "latitude": 35.192095,
+          "longitude": 136.89079
+        },
+        {
+          "id": "jp-nagoya-sengen-cho",
+          "name": "Sengen-cho (T05) · 浅間町",
+          "latitude": 35.183315,
+          "longitude": 136.890205
+        },
+        {
+          "id": "jp-nagoya-marunouchi",
+          "name": "Marunouchi (T06 / S04) · 丸の内",
+          "latitude": 35.173983,
+          "longitude": 136.897685
+        },
+        {
+          "id": "jp-nagoya-fushimi",
+          "name": "Fushimi (H09 / T07) · 伏見",
+          "latitude": 35.169082,
+          "longitude": 136.897376
+        },
+        {
+          "id": "jp-nagoya-osu-kannon",
+          "name": "Osu Kannon (T08) · 大須観音",
+          "latitude": 35.16141,
+          "longitude": 136.898075
+        },
+        {
+          "id": "jp-nagoya-kamimaezu",
+          "name": "Kamimaezu (M03 / T09) · 上前津",
+          "latitude": 35.157488,
+          "longitude": 136.906609
+        },
+        {
+          "id": "jp-nagoya-tsurumai",
+          "name": "Tsurumai (T10) · 鶴舞",
+          "latitude": 35.156155,
+          "longitude": 136.91525
+        },
+        {
+          "id": "jp-nagoya-arahata",
+          "name": "Arahata (T11) · 荒畑",
+          "latitude": 35.1496,
+          "longitude": 136.92523
+        },
+        {
+          "id": "jp-nagoya-gokiso",
+          "name": "Gokiso (T12 / S10) · 御器所",
+          "latitude": 35.14966,
+          "longitude": 136.933848
+        },
+        {
+          "id": "jp-nagoya-kawana",
+          "name": "Kawana (T13) · 川名",
+          "latitude": 35.148715,
+          "longitude": 136.94826
+        },
+        {
+          "id": "jp-nagoya-irinaka",
+          "name": "Irinaka (T14) · いりなか",
+          "latitude": 35.14387,
+          "longitude": 136.95454
+        },
+        {
+          "id": "jp-nagoya-yagoto",
+          "name": "Yagoto (M20 / T15) · 八事",
+          "latitude": 35.137058,
+          "longitude": 136.964181
+        },
+        {
+          "id": "jp-nagoya-shiogama-guchi",
+          "name": "Shiogama-guchi (T16) · 塩釜口",
+          "latitude": 35.13243,
+          "longitude": 136.97863
+        },
+        {
+          "id": "jp-nagoya-ueda",
+          "name": "Ueda (T17) · 植田",
+          "latitude": 35.1285,
+          "longitude": 136.988555
+        },
+        {
+          "id": "jp-nagoya-hara",
+          "name": "Hara (T18) · 原",
+          "latitude": 35.126027,
+          "longitude": 136.997109
+        },
+        {
+          "id": "jp-nagoya-hirabari",
+          "name": "Hirabari (T19) · 平針",
+          "latitude": 35.1227,
+          "longitude": 137.007215
+        },
+        {
+          "id": "jp-nagoya-akaike",
+          "name": "Akaike (T20) · 赤池",
+          "latitude": 35.121035,
+          "longitude": 137.018205
+        }
+      ]
+    },
+    {
+      "id": "jp-nagoya-line-s",
+      "lineNumber": "S",
+      "name": "Sakuradori Line",
+      "color": "#FF0000",
+      "stations": [
+        {
+          "id": "jp-nagoya-taiko-dori",
+          "name": "Taiko-dori (S01) · 太閤通",
+          "latitude": 35.16763,
+          "longitude": 136.873385
+        },
+        {
+          "id": "jp-nagoya-nagoya",
+          "name": "Nagoya (H08 / S02) · 名古屋",
+          "latitude": 35.171197,
+          "longitude": 136.882995
+        },
+        {
+          "id": "jp-nagoya-kokusai-center",
+          "name": "Kokusai Center (S03) · 国際センター · International Center",
+          "latitude": 35.172055,
+          "longitude": 136.888975
+        },
+        {
+          "id": "jp-nagoya-marunouchi",
+          "name": "Marunouchi (T06 / S04) · 丸の内",
+          "latitude": 35.173983,
+          "longitude": 136.897685
+        },
+        {
+          "id": "jp-nagoya-hisaya-odori",
+          "name": "Hisaya-odori (M06 / S05) · 久屋大通",
+          "latitude": 35.17379,
+          "longitude": 136.907906
+        },
+        {
+          "id": "jp-nagoya-takaoka",
+          "name": "Takaoka (S06) · 高岳",
+          "latitude": 35.174165,
+          "longitude": 136.916185
+        },
+        {
+          "id": "jp-nagoya-kurumamichi",
+          "name": "Kurumamichi (S07) · 車道",
+          "latitude": 35.173405,
+          "longitude": 136.92949
+        },
+        {
+          "id": "jp-nagoya-imaike",
+          "name": "Imaike (H13 / S08) · 今池",
+          "latitude": 35.16938,
+          "longitude": 136.93754
+        },
+        {
+          "id": "jp-nagoya-fukiage",
+          "name": "Fukiage (S09) · 吹上",
+          "latitude": 35.158805,
+          "longitude": 136.93522
+        },
+        {
+          "id": "jp-nagoya-gokiso",
+          "name": "Gokiso (T12 / S10) · 御器所",
+          "latitude": 35.14966,
+          "longitude": 136.933848
+        },
+        {
+          "id": "jp-nagoya-sakurayama",
+          "name": "Sakurayama (S11) · 桜山",
+          "latitude": 35.13993,
+          "longitude": 136.933321
+        },
+        {
+          "id": "jp-nagoya-mizuho-kuyakusho",
+          "name": "Mizuho Kuyakusho (S12) · 瑞穂区役所",
+          "latitude": 35.13203,
+          "longitude": 136.93439
+        },
+        {
+          "id": "jp-nagoya-mizuho-undojo-nishi",
+          "name": "Mizuho Undojo Nishi (S13) · 瑞穂運動場西",
+          "latitude": 35.125095,
+          "longitude": 136.935435
+        },
+        {
+          "id": "jp-nagoya-aratama-bashi",
+          "name": "Aratama-bashi (M23 / S14) · 新瑞橋",
+          "latitude": 35.118315,
+          "longitude": 136.9368
+        },
+        {
+          "id": "jp-nagoya-sakura-hommachi",
+          "name": "Sakura-hommachi (S15) · 桜本町",
+          "latitude": 35.109315,
+          "longitude": 136.93684
+        },
+        {
+          "id": "jp-nagoya-tsurusato",
+          "name": "Tsurusato (S16) · 鶴里",
+          "latitude": 35.105565,
+          "longitude": 136.9442
+        },
+        {
+          "id": "jp-nagoya-nonami",
+          "name": "Nonami (S17) · 野並",
+          "latitude": 35.102605,
+          "longitude": 136.954895
+        },
+        {
+          "id": "jp-nagoya-naruko-kita",
+          "name": "Naruko Kita (S18) · 鳴子北",
+          "latitude": 35.102695,
+          "longitude": 136.9661
+        },
+        {
+          "id": "jp-nagoya-aioiyama",
+          "name": "Aioiyama (S19) · 相生山",
+          "latitude": 35.102514,
+          "longitude": 136.976248
+        },
+        {
+          "id": "jp-nagoya-kamisawa",
+          "name": "Kamisawa (S20) · 神沢",
+          "latitude": 35.098669,
+          "longitude": 136.989347
+        },
+        {
+          "id": "jp-nagoya-tokushige",
+          "name": "Tokushige (S21) · 徳重",
+          "latitude": 35.094903,
+          "longitude": 136.997635
+        }
+      ]
+    },
+    {
+      "id": "jp-nagoya-line-k",
+      "lineNumber": "K",
+      "name": "Kamiida Line",
+      "color": "#FF66C4",
+      "stations": [
+        {
+          "id": "jp-nagoya-heian-dori",
+          "name": "Heian-dori (M11 / K01) · 平安通",
+          "latitude": 35.196053,
+          "longitude": 136.929802
+        },
+        {
+          "id": "jp-nagoya-kamiiida",
+          "name": "Kamiiida (K02) · 上飯田",
+          "latitude": 35.203605,
+          "longitude": 136.92968
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 import type { ActivityPayload, ActivitySectionMetro, MetroRide } from '../types'
 import { describe, expect, test } from 'bun:test'
+import nagoya from '../../../metro-import/data/jp-nagoya.json'
+import osaka from '../../../metro-import/data/jp-osaka.json'
+import tokyo from '../../../metro-import/data/jp-tokyo.json'
 import kaohsiung from '../../../metro-import/data/kaohsiung.json'
 import kualaLumpur from '../../../metro-import/data/kuala-lumpur.json'
 import singapore from '../../../metro-import/data/singapore.json'
@@ -136,6 +139,39 @@ describe('metro catalog resolution', () => {
     const parsed = parseActivitiesFromMarkdown(markdown)[0]!
     const result = await enrichActivityWithMediaAndLocation(parsed, new Map(), null, null, new Map(), new Map(), { uploadImages: false, geocode: false, metroCityContext: 'Тайбэй', resolveMetro: createMetroActivityResolver(catalog) })
     expect(metro(result).rides[0]).toMatchObject({ id: metro(parsed).rides[0]!.id, lineId: 'tw-taipei-g', stops: 1 })
+  })
+})
+
+describe('Japan catalogs', () => {
+  const catalogs = [nagoya, osaka, tokyo]
+  const resolve = createMetroActivityResolver({
+    listMetroSystems: async () => catalogs.map(({ id, city }) => ({ id, city })),
+    getMetroSystemDetails: async id => catalogs.find(catalog => catalog.id === id)!,
+  })
+
+  test('links Marunouchi and Ginza via a shared station using Japanese names and station codes', async () => {
+    const original = activity({ lineNumber: 'M', startStation: 'Nishi-Shinjuku (M-07)', endStation: 'Akasaka-mitsuke (M 13)' })
+    metro(original).rides.push({ ...metro(original).rides[0]!, id: 'ginza', lineNumber: 'G', startStation: '赤坂見附 (Ｇ０５)', endStation: '浅草' })
+
+    const result = metro(await resolve(original, '東京都'))
+    expect(result.systemId).toBe('jp-tokyo')
+    expect(result.rides).toMatchObject([
+      { lineId: 'jp-tokyo-line-m', endStationId: 'jp-tokyo-akasaka-mitsuke', stops: 6 },
+      { lineId: 'jp-tokyo-line-g', startStationId: 'jp-tokyo-akasaka-mitsuke', stops: 14 },
+    ])
+  })
+
+  test('selects the city when routes use the same station codes', async () => {
+    const result = metro(await resolve(activity({ lineNumber: 'M', startStation: 'M13', endStation: 'M20' }), 'Osaka'))
+    expect(result.systemId).toBe('jp-osaka')
+    expect(result.rides[0]).toMatchObject({ startStationId: 'jp-osaka-shin-osaka', endStationId: 'jp-osaka-namba', stops: 7 })
+  })
+
+  test('includes the Marunouchi branch and closes the Meijo loop', async () => {
+    const branch = metro(await resolve(activity({ lineNumber: 'Mb', startStation: 'Mb-03', endStation: 'M08' }), 'Tokyo'))
+    expect(branch.rides[0]).toMatchObject({ lineId: 'jp-tokyo-line-mb', stops: 5 })
+    const loop = metro(await resolve(activity({ lineNumber: 'M', startStation: 'M28', endStation: 'M01', direction: '' }), '名古屋'))
+    expect(loop.rides[0]).toMatchObject({ lineId: 'jp-nagoya-line-m', stops: 1 })
   })
 })
 

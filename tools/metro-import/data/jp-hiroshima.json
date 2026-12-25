@@ -1,0 +1,147 @@
+{
+  "id": "jp-hiroshima",
+  "city": "Хиросима",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-hiroshima-line-astram",
+      "lineNumber": null,
+      "name": "Astram Line",
+      "color": "#FFA500",
+      "stations": [
+        {
+          "id": "jp-hiroshima-hondori",
+          "name": "Hondori · 本通",
+          "latitude": 34.393465,
+          "longitude": 132.45708
+        },
+        {
+          "id": "jp-hiroshima-kencho-mae",
+          "name": "Kencho-mae · 県庁前",
+          "latitude": 34.396705,
+          "longitude": 132.458169
+        },
+        {
+          "id": "jp-hiroshima-johoku",
+          "name": "Johoku · 城北",
+          "latitude": 34.40538,
+          "longitude": 132.45895
+        },
+        {
+          "id": "jp-hiroshima-shin-hakushima",
+          "name": "Shin-Hakushima · 新白島",
+          "latitude": 34.40833,
+          "longitude": 132.461221
+        },
+        {
+          "id": "jp-hiroshima-hakushima",
+          "name": "Hakushima · 白島",
+          "latitude": 34.410995,
+          "longitude": 132.46281
+        },
+        {
+          "id": "jp-hiroshima-ushita",
+          "name": "Ushita · 牛田",
+          "latitude": 34.41704,
+          "longitude": 132.464645
+        },
+        {
+          "id": "jp-hiroshima-fudoin-mae",
+          "name": "Fudoin-mae · 不動院前",
+          "latitude": 34.42665,
+          "longitude": 132.46906
+        },
+        {
+          "id": "jp-hiroshima-gion-shinbashi-kita",
+          "name": "Gion-shinbashi-kita · 祇園新橋北",
+          "latitude": 34.4354,
+          "longitude": 132.471065
+        },
+        {
+          "id": "jp-hiroshima-nishihara",
+          "name": "Nishihara · 西原",
+          "latitude": 34.44333,
+          "longitude": 132.47477
+        },
+        {
+          "id": "jp-hiroshima-nakasuji",
+          "name": "Nakasuji · 中筋",
+          "latitude": 34.451765,
+          "longitude": 132.47694
+        },
+        {
+          "id": "jp-hiroshima-furuichi",
+          "name": "Furuichi · 古市",
+          "latitude": 34.457525,
+          "longitude": 132.475365
+        },
+        {
+          "id": "jp-hiroshima-omachi",
+          "name": "Omachi · 大町",
+          "latitude": 34.461515,
+          "longitude": 132.47072
+        },
+        {
+          "id": "jp-hiroshima-bishamondai",
+          "name": "Bishamondai · 毘沙門台",
+          "latitude": 34.469458,
+          "longitude": 132.462873
+        },
+        {
+          "id": "jp-hiroshima-yasuhigashi",
+          "name": "Yasuhigashi · 安東",
+          "latitude": 34.47488,
+          "longitude": 132.45349
+        },
+        {
+          "id": "jp-hiroshima-kamiyasu",
+          "name": "Kamiyasu · 上安",
+          "latitude": 34.47571,
+          "longitude": 132.44501
+        },
+        {
+          "id": "jp-hiroshima-takatori",
+          "name": "Takatori · 高取",
+          "latitude": 34.47524,
+          "longitude": 132.43841
+        },
+        {
+          "id": "jp-hiroshima-chorakuji",
+          "name": "Chorakuji · 長楽寺",
+          "latitude": 34.472925,
+          "longitude": 132.43091
+        },
+        {
+          "id": "jp-hiroshima-tomo",
+          "name": "Tomo · 伴",
+          "latitude": 34.469885,
+          "longitude": 132.419185
+        },
+        {
+          "id": "jp-hiroshima-obara",
+          "name": "Obara · 大原",
+          "latitude": 34.46284,
+          "longitude": 132.412335
+        },
+        {
+          "id": "jp-hiroshima-tomo-chuo",
+          "name": "Tomo-chuo · 伴中央",
+          "latitude": 34.455615,
+          "longitude": 132.40504
+        },
+        {
+          "id": "jp-hiroshima-ozuka",
+          "name": "Ozuka · 大塚",
+          "latitude": 34.441805,
+          "longitude": 132.40294
+        },
+        {
+          "id": "jp-hiroshima-koiki-koen-mae",
+          "name": "Koiki-koen-mae · 広域公園前",
+          "latitude": 34.43544,
+          "longitude": 132.40012
+        }
+      ]
+    }
+  ]
+}

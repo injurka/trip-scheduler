@@ -1,0 +1,215 @@
+{
+  "id": "jp-kyoto",
+  "city": "Киото",
+  "country": "Япония",
+  "lines": [
+    {
+      "id": "jp-kyoto-line-k",
+      "lineNumber": "K",
+      "name": "Karasuma Line",
+      "color": "#66CC99",
+      "stations": [
+        {
+          "id": "jp-kyoto-kokusaikaikan",
+          "name": "Kokusaikaikan (K01) · 国際会館",
+          "latitude": 35.062876,
+          "longitude": 135.785082
+        },
+        {
+          "id": "jp-kyoto-matsugasaki",
+          "name": "Matsugasaki (K02) · 松ヶ崎",
+          "latitude": 35.0516,
+          "longitude": 135.776775
+        },
+        {
+          "id": "jp-kyoto-kitayama",
+          "name": "Kitayama (K03) · 北山",
+          "latitude": 35.051261,
+          "longitude": 135.76561
+        },
+        {
+          "id": "jp-kyoto-kitaoji",
+          "name": "Kitaoji (K04) · 北大路",
+          "latitude": 35.04463,
+          "longitude": 135.758375
+        },
+        {
+          "id": "jp-kyoto-kuramaguchi",
+          "name": "Kuramaguchi (K05) · 鞍馬口",
+          "latitude": 35.03719,
+          "longitude": 135.75933
+        },
+        {
+          "id": "jp-kyoto-imadegawa",
+          "name": "Imadegawa (K06) · 今出川",
+          "latitude": 35.02992,
+          "longitude": 135.75934
+        },
+        {
+          "id": "jp-kyoto-marutamachi",
+          "name": "Marutamachi (K07) · 丸太町",
+          "latitude": 35.016195,
+          "longitude": 135.759502
+        },
+        {
+          "id": "jp-kyoto-karasuma-oike",
+          "name": "Karasuma Oike (K08 / T13) · 烏丸御池",
+          "latitude": 35.010503,
+          "longitude": 135.759628
+        },
+        {
+          "id": "jp-kyoto-shijo",
+          "name": "Shijo (K09) · 四条",
+          "latitude": 35.00275,
+          "longitude": 135.759673
+        },
+        {
+          "id": "jp-kyoto-gojo",
+          "name": "Gojo (K10) · 五条",
+          "latitude": 34.99535,
+          "longitude": 135.759734
+        },
+        {
+          "id": "jp-kyoto-kyoto",
+          "name": "Kyoto (K11) · 京都",
+          "latitude": 34.986565,
+          "longitude": 135.75988
+        },
+        {
+          "id": "jp-kyoto-kujo",
+          "name": "Kujo (K12) · 九条",
+          "latitude": 34.979085,
+          "longitude": 135.75975
+        },
+        {
+          "id": "jp-kyoto-jujo",
+          "name": "Jujo (K13) · 十条",
+          "latitude": 34.972305,
+          "longitude": 135.759731
+        },
+        {
+          "id": "jp-kyoto-kuinabashi",
+          "name": "Kuinabashi (K14) · くいな橋",
+          "latitude": 34.962565,
+          "longitude": 135.757415
+        },
+        {
+          "id": "jp-kyoto-takeda",
+          "name": "Takeda (K15) · 竹田",
+          "latitude": 34.95599,
+          "longitude": 135.75616
+        }
+      ]
+    },
+    {
+      "id": "jp-kyoto-line-t",
+      "lineNumber": "T",
+      "name": "Tozai Line",
+      "color": "#FF6600",
+      "stations": [
+        {
+          "id": "jp-kyoto-rokujizo",
+          "name": "Rokujizo (T01) · 六地蔵",
+          "latitude": 34.933824,
+          "longitude": 135.796482
+        },
+        {
+          "id": "jp-kyoto-ishida",
+          "name": "Ishida (T02) · 石田",
+          "latitude": 34.94055,
+          "longitude": 135.803875
+        },
+        {
+          "id": "jp-kyoto-daigo",
+          "name": "Daigo (T03) · 醍醐",
+          "latitude": 34.950434,
+          "longitude": 135.810587
+        },
+        {
+          "id": "jp-kyoto-ono",
+          "name": "Ono (T04) · 小野",
+          "latitude": 34.96122,
+          "longitude": 135.812721
+        },
+        {
+          "id": "jp-kyoto-nagitsuji",
+          "name": "Nagitsuji (T05) · 椥辻",
+          "latitude": 34.972685,
+          "longitude": 135.814916
+        },
+        {
+          "id": "jp-kyoto-higashino",
+          "name": "Higashino (T06) · 東野",
+          "latitude": 34.982366,
+          "longitude": 135.816826
+        },
+        {
+          "id": "jp-kyoto-yamashina",
+          "name": "Yamashina (T07) · 山科",
+          "latitude": 34.99133,
+          "longitude": 135.817355
+        },
+        {
+          "id": "jp-kyoto-misasagi",
+          "name": "Misasagi (T08) · 御陵",
+          "latitude": 34.99598,
+          "longitude": 135.801885
+        },
+        {
+          "id": "jp-kyoto-keage",
+          "name": "Keage (T09) · 蹴上",
+          "latitude": 35.008144,
+          "longitude": 135.790314
+        },
+        {
+          "id": "jp-kyoto-higashiyama",
+          "name": "Higashiyama (T10) · 東山",
+          "latitude": 35.00945,
+          "longitude": 135.779851
+        },
+        {
+          "id": "jp-kyoto-sanjo-keihan",
+          "name": "Sanjo Keihan (T11) · 三条京阪",
+          "latitude": 35.009226,
+          "longitude": 135.773775
+        },
+        {
+          "id": "jp-kyoto-kyoto-shiyakusho-mae",
+          "name": "Kyoto Shiyakusho-mae (T12) · 京都市役所前 · Kyoto City Hall",
+          "latitude": 35.01091,
+          "longitude": 135.76895
+        },
+        {
+          "id": "jp-kyoto-karasuma-oike",
+          "name": "Karasuma Oike (K08 / T13) · 烏丸御池",
+          "latitude": 35.010503,
+          "longitude": 135.759628
+        },
+        {
+          "id": "jp-kyoto-nijojo-mae",
+          "name": "Nijojo-mae (T14) · 二条城前 · Nijo Castle",
+          "latitude": 35.011905,
+          "longitude": 135.75039
+        },
+        {
+          "id": "jp-kyoto-nijo",
+          "name": "Nijo (T15) · 二条",
+          "latitude": 35.01202,
+          "longitude": 135.74177
+        },
+        {
+          "id": "jp-kyoto-nishioji-oike",
+          "name": "Nishioji-Oike (T16) · 西大路御池",
+          "latitude": 35.010961,
+          "longitude": 135.730617
+        },
+        {
+          "id": "jp-kyoto-uzumasa-tenjingawa",
+          "name": "Uzumasa Tenjingawa (T17) · 太秦天神川",
+          "latitude": 35.01094,
+          "longitude": 135.716055
+        }
+      ]
+    }
+  ]
+}
