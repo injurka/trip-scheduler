@@ -32,7 +32,8 @@ class S3Service {
   }
 
   async uploadFile(key: string, buffer: Uint8Array | Buffer, contentType?: string) {
-    await this.client.send(
+    const startedAt = performance.now()
+    const { $metadata } = await this.client.send(
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: key,
@@ -40,6 +41,16 @@ class S3Service {
         ContentType: contentType,
       }),
     )
+    const elapsedMs = Math.round(performance.now() - startedAt)
+    if (elapsedMs >= 10_000 || ($metadata.attempts ?? 1) > 1) {
+      console.warn('[S3] Slow or retried PutObject', {
+        scope: key.startsWith('dumps/') ? 'dump' : 'media',
+        bytes: buffer.length,
+        elapsedMs,
+        attempts: $metadata.attempts,
+        retryDelayMs: $metadata.totalRetryDelay,
+      })
+    }
   }
 
   async createMultipartUpload(key: string, contentType?: string): Promise<string> {

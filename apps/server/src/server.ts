@@ -72,10 +72,12 @@ try {
   await updateDatabaseMetrics()
 
   if (dumpEnabled) {
-    createDump('Запуск дампа базы данных...')
-    cron.schedule('0 3 * * 0', async () => {
-      createDump('Запуск еженедельного дампа базы данных по расписанию...')
-    })
+    cron.schedule(
+      '0 3 * * 0',
+      () => createDump('Запуск еженедельного дампа базы данных по расписанию...'),
+      { noOverlap: true },
+    )
+    logger.info('Дамп базы данных запланирован на воскресенье, 03:00 по времени сервера')
   }
 
   void processStorageCleanup()

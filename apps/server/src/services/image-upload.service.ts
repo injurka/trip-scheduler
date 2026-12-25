@@ -142,6 +142,45 @@ const handlers: Record<EntityType, IUploadHandler> = {
 
 export class ImageUploadService {
   async processUpload(entityType: EntityType, ctx: UploadContext): Promise<UploadResult> {
+    const uploadId = crypto.randomUUID()
+    const startedAt = performance.now()
+    const stageMs: Record<string, number> = {}
+    let stage = 'validate'
+    let stageStartedAt = startedAt
+
+    const setStage = (nextStage: string) => {
+      const now = performance.now()
+      stageMs[stage] = Math.round(now - stageStartedAt)
+      stage = nextStage
+      stageStartedAt = now
+    }
+
+    const details = () => ({
+      uploadId,
+      entityType,
+      bytes: ctx.buffer.length,
+      stage,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      stageMs: { ...stageMs, [stage]: Math.round(performance.now() - stageStartedAt) },
+    })
+    const pending = setInterval(() => console.warn('[Upload] Still processing', details()), 30_000)
+
+    try {
+      const result = await this.storeUpload(entityType, ctx, setStage)
+      if (performance.now() - startedAt >= 10_000)
+        console.warn('[Upload] Slow upload completed', details())
+      return result
+    }
+    catch (error) {
+      console.warn('[Upload] Failed', details())
+      throw error
+    }
+    finally {
+      clearInterval(pending)
+    }
+  }
+
+  private async storeUpload(entityType: EntityType, ctx: UploadContext, setStage: (stage: string) => void): Promise<UploadResult> {
     const handler = handlers[entityType]
     if (!handler)
       throw new HTTPException(400, { message: 'Неизвестный тип сущности.' })
@@ -163,6 +202,7 @@ export class ImageUploadService {
     if (isImage) {
       try {
         if (entityType === 'avatar') {
+          setStage('avatar')
           processedBuffer = await sharp(ctx.buffer).resize({ width: 400, height: 400, fit: 'cover' }).webp({ quality: 90 }).toBuffer()
           thumbhash = await generateThumbHash(processedBuffer)
           if (thumbhash) {
@@ -171,6 +211,7 @@ export class ImageUploadService {
           }
         }
         else {
+          setStage('metadata')
           const metaResult = await extractAndStructureMetadata(ctx.buffer)
           thumbhash = metaResult.metadata.metadata?.thumbhash ?? null
           metadata = { ...metadata, ...metaResult.metadata }
@@ -178,6 +219,7 @@ export class ImageUploadService {
             ...(metaResult.metadata?.metadata || {}),
             ...ctx.customMetadata,
           }
+          setStage('variants')
           const generated = await generateImageVariants(ctx.buffer)
           variants = generated.variants
           metadata.metadata.variantDimensions = generated.variantDimensions
@@ -197,9 +239,11 @@ export class ImageUploadService {
     const variantUrls: Record<string, string> = {}
     let variantsTotalSize = 0
 
+    setStage('trackPendingPost')
     if (entityType === 'post')
       await trackPendingPostUpload([paths.path, ...Object.keys(variants).map(paths.getVariantPaths)], paths.path)
 
+    setStage('s3Variants')
     await Promise.all(
       Object.entries(variants).map(async ([name, variantBuffer]) => {
         const vPaths = paths.getVariantPaths(name)
@@ -214,10 +258,12 @@ export class ImageUploadService {
     }
 
     const originalMime = entityType === 'avatar' ? 'image/webp' : ctx.file.type
+    setStage('s3Original')
     await saveFile(paths.path, processedBuffer, originalMime)
 
     const totalSize = processedBuffer.length + variantsTotalSize
 
+    setStage('saveRecord')
     const dbRecord = await handler.afterSave(ctx, { url: paths.path, variants: variantUrls, size: totalSize, metadata, mediaType })
 
     if (mediaType === 'video' && dbRecord && 'id' in dbRecord && typeof dbRecord.id === 'string') {
@@ -227,6 +273,7 @@ export class ImageUploadService {
     }
 
     if (entityType !== 'avatar' && entityType !== 'blog' && entityType !== 'post') {
+      setStage('storageQuota')
       await quotaService.incrementStorageUsage(ctx.userId, totalSize)
     }
 
