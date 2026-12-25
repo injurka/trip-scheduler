@@ -732,18 +732,11 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border-secondary-color);
+  gap: 0.5rem;
+}
 
-  &.is-active-segment {
-    border-bottom-color: var(--fg-info-color);
-
-    .segment-header-content {
-      color: var(--fg-primary-color);
-    }
-  }
+.is-active-segment .segment-header-content {
+  color: var(--fg-primary-color);
 }
 
 .active-segment-pill {
@@ -863,9 +856,6 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
     font-weight: 600;
     white-space: nowrap;
   }
-}
-.layover-details + .segment-header {
-  margin-top: 0;
 }
 
 @container (max-width: 530px) {

@@ -231,7 +231,10 @@ async function handleDelete() {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: all 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
   min-width: 0;
 
   &.icon-tone-flight {

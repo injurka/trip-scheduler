@@ -467,7 +467,7 @@ onMounted(() => {
   }
   &:focus-visible :deep(.booking-card) {
     outline: 2px solid var(--fg-accent-color);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   scroll-margin-top: calc(var(--header-height, 60px) + var(--safe-area-inset-top, 0px) + 20px);
