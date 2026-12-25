@@ -58,6 +58,9 @@ const duration = computed(() => {
     </p>
     <ol>
       <li v-for="stop in stops" :key="stop.id">
+        <div v-if="stop.transfers.length" class="transfers">
+          {{ stop.transfers.length === 1 ? 'Пересадка' : 'Пересадки' }} · {{ stop.transfers.join(' → ') }}
+        </div>
         <KitBtn
           class="visit"
           color="secondary"
@@ -111,14 +114,20 @@ ol {
 }
 li {
   position: relative;
-  &:not(:last-child)::before {
+  &:not(:only-child)::before {
     content: '';
     position: absolute;
-    top: 50%;
-    height: 100%;
+    top: 0;
+    bottom: 0;
     left: 15px;
     width: 2px;
     background: var(--border-primary-color);
+  }
+  &:first-child::before {
+    top: 20px;
+  }
+  &:last-child::before {
+    bottom: 20px;
   }
   &:first-child .dot,
   &:last-child .dot {
@@ -127,6 +136,13 @@ li {
   &:last-child .dot {
     background: var(--fg-accent-color);
   }
+}
+.transfers {
+  padding: 2px 8px 3px 34px;
+  color: var(--fg-secondary-color);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .visit.kit-btn {
   width: 100%;

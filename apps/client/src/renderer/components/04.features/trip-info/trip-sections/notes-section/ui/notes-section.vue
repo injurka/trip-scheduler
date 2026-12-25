@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import type { SortMode } from '../composables/use-notes-section'
+import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { NoteType } from '~/shared/services/api/model/types'
 import { Icon } from '@iconify/vue'
-import { onKeyStroke, useClipboard, useWindowSize } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onKeyStroke, useClipboard, useStorage, useTimeoutFn, useWindowSize } from '@vueuse/core'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
+import { KitSlider } from '~/components/01.kit/kit-slider'
 import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
 import { useRequest } from '~/plugins/request'
 import { useConnectivity } from '~/shared/lib/connectivity'
@@ -13,10 +16,13 @@ import { resolveApiUrl } from '~/shared/lib/url'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useNotesSection } from '../composables/use-notes-section'
 import { toggleMarkdownChecklistTask } from '../lib/markdown-checklist'
+import NoteBreadcrumbs from './components/note-breadcrumbs.vue'
+import NotesLibrary from './components/notes-library.vue'
 import NotesTree from './components/notes-tree.vue'
 import CommandPaletteDialog from './dialogs/command-palette-dialog.vue'
 import CreateNoteDialog from './dialogs/create-note-dialog.vue'
 import NotesGalleryDialog from './dialogs/notes-gallery-dialog.vue'
+import NotesSkeleton from './notes-skeleton.vue'
 
 interface TripSection {
   tripId: string
@@ -29,21 +35,26 @@ interface Props {
 interface ExcalidrawEditorInstance {
   exportImage: (format: 'png' | 'svg', title?: string) => Promise<void>
 }
+type NoteAction = 'copy' | 'image' | 'markdown' | 'png' | 'svg'
 
 const props = defineProps<Props>()
 
 const { width } = useWindowSize()
 const { copy } = useClipboard()
+const noteWidthPercent = useStorage('trip-notes:width-percent', 100)
+const { isPending: showNoteWidthPercent, start: showNoteWidthTemporarily } = useTimeoutFn(() => {}, 800, { immediate: false })
 const { isOnline } = useConnectivity()
 const offlineStore = useOfflineStore()
+const sidebarId = useId()
+const treeId = useId()
 
 const NoteEditorExcalidraw = lazyComponent(() => import('./components/note-editor-excalidraw.vue'), { showLoader: true })
 const NoteEditorMd = lazyComponent(() => import('./components/note-editor-md.vue'), { showLoader: true })
-const isSidebarOpen = ref(false)
+const isInitialLoading = ref(true)
+const isSidebarOpen = ref(true)
+const collapsedFolders = ref(new Set<string>())
 const isFullscreen = ref(false)
 const isCommandPaletteOpen = ref(false)
-const isExportMenuOpen = ref(false)
-const isSortMenuOpen = ref(false)
 const excalidrawRef = ref<ExcalidrawEditorInstance | null>(null)
 const editorBodyRef = ref<HTMLElement | null>(null)
 const isCreateDialogOpen = ref(false)
@@ -53,6 +64,16 @@ const dataviewRefreshKey = ref(0)
 let dataviewRefreshTimer: ReturnType<typeof setTimeout> | undefined
 const isGalleryOpen = ref(false)
 const isUploadingPastedImage = ref(false)
+const createItems: KitDropdownItem<NoteType>[] = [
+  { value: 'markdown', label: 'Новая заметка', icon: 'mdi:file-document-plus-outline' },
+  { value: 'folder', label: 'Новая папка', icon: 'mdi:folder-plus-outline' },
+  { value: 'excalidraw', label: 'Новый скетч', icon: 'mdi:draw-pen' },
+]
+const sortItems: KitDropdownItem<SortMode>[] = [
+  { value: 'manual', label: 'Вручную', icon: 'mdi:hand-back-right-outline' },
+  { value: 'name', label: 'По имени', icon: 'mdi:sort-alphabetical-variant' },
+  { value: 'date', label: 'По дате изменения', icon: 'mdi:clock-outline' },
+]
 
 const isOfflineUnavailable = computed(() => {
   if (isOnline.value)
@@ -69,11 +90,14 @@ const {
   notes,
   notesTree,
   flatFiles,
+  libraryItems,
+  libraryPath,
+  activeNotePath,
+  browseFolder,
   activeNote,
   activeNoteId,
   navigateToNote,
   noteHref,
-  isLoading,
   saveStatus,
   sortMode,
   fetchNotes,
@@ -88,22 +112,49 @@ const {
 } = useNotesSection(tripIdRef, readonlyRef)
 
 const isMobile = computed(() => width.value <= 768)
+const folderIds = computed(() => notes.value.filter(note => note.type === 'folder').map(note => note.id))
+const hasExpandedFolders = computed(() => folderIds.value.some(id => !collapsedFolders.value.has(id)))
+const toggleFoldersLabel = computed(() => hasExpandedFolders.value ? 'Свернуть всё' : 'Развернуть всё')
+const noteWidthScale = computed(() => noteWidthPercent.value / 100)
+const isSketch = computed(() => activeNote.value?.type === 'excalidraw')
+const sidebarLabel = computed(() => isSidebarOpen.value ? 'Скрыть дерево файлов' : 'Показать дерево файлов')
+const noteActions = computed((): KitDropdownItem<NoteAction>[] => {
+  const actions: KitDropdownItem<NoteAction>[] = [{ value: 'copy', label: 'Скопировать ссылку', icon: 'mdi:link-variant' }]
 
-watch([isMobile, activeNoteId], ([mobile, noteId]) => {
-  if (mobile && !noteId)
-    isSidebarOpen.value = true
-}, { immediate: true })
+  if (isSketch.value) {
+    actions.push({ value: 'png', label: 'Скачать скетч как PNG', icon: 'mdi:download-outline' }, { value: 'svg', label: 'Скачать скетч как SVG', icon: 'mdi:download-outline' })
+  }
+  else {
+    if (!props.readonly)
+      actions.push({ value: 'image', label: 'Вставить фото', icon: 'mdi:image-plus-outline' })
+
+    actions.push({ value: 'markdown', label: 'Скачать .md', icon: 'mdi:download-outline' })
+  }
+
+  return actions
+})
+
 watch(activeNoteId, (id) => {
   flushPendingSave()
 
+  for (const folder of activeNotePath.value)
+    collapsedFolders.value.delete(folder.id)
+
   if (isMobile.value && id)
     isSidebarOpen.value = false
+
+  if (!id)
+    isFullscreen.value = false
 
   nextTick(() => {
     if (editorBodyRef.value) {
       editorBodyRef.value.scrollTop = 0
     }
   })
+})
+watch(() => libraryPath.value.at(-1)?.id, () => {
+  if (!activeNoteId.value && editorBodyRef.value)
+    editorBodyRef.value.scrollTop = 0
 })
 watch(() => notes.value.map(note => [note.id, note.content]), () => {
   if (dataviewRefreshTimer)
@@ -173,6 +224,23 @@ function selectNote(id: string): void {
   if (isMobile.value)
     isSidebarOpen.value = false
 }
+function toggleFolder(id: string): void {
+  if (!collapsedFolders.value.delete(id))
+    collapsedFolders.value.add(id)
+}
+function toggleAllFolders(): void {
+  collapsedFolders.value = new Set(hasExpandedFolders.value ? folderIds.value : [])
+}
+function setNoteWidth(value: number): void {
+  noteWidthPercent.value = value
+  showNoteWidthTemporarily()
+}
+function openFolder(id: string | null): void {
+  if (isMobile.value)
+    isSidebarOpen.value = false
+
+  void browseFolder(id)
+}
 function toggleChecklistTask(payload: { noteId: string, lineIndex: number }): void {
   if (props.readonly)
     return
@@ -213,7 +281,15 @@ function exportExcalidraw(format: 'png' | 'svg'): void {
     return
 
   excalidrawRef.value.exportImage(format, activeNote.value.title)
-  isExportMenuOpen.value = false
+}
+function handleNoteAction(action: NoteAction): void {
+  switch (action) {
+    case 'copy': return copyDirectLink()
+    case 'image': return openGallery()
+    case 'markdown': return exportMarkdown()
+    case 'png':
+    case 'svg': return exportExcalidraw(action)
+  }
 }
 
 onKeyStroke('Escape', () => {
@@ -227,7 +303,14 @@ onKeyStroke('p', (e) => {
   }
 })
 
-onMounted(() => fetchNotes())
+onMounted(async () => {
+  try {
+    await fetchNotes()
+  }
+  finally {
+    isInitialLoading.value = false
+  }
+})
 onBeforeUnmount(() => {
   if (dataviewRefreshTimer)
     clearTimeout(dataviewRefreshTimer)
@@ -237,7 +320,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="notes-section">
+  <NotesSkeleton v-if="isInitialLoading && !isOfflineUnavailable" :readonly="readonly" />
+
+  <div v-else class="notes-section">
     <div v-if="isOfflineUnavailable" class="notes-offline-placeholder">
       <ErrorPlaceholder
         title="Недоступно офлайн"
@@ -245,96 +330,96 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <div v-else-if="isLoading && notesTree.length === 0" class="loading-state">
-      <span class="loading-spinner" />
-      Загрузка заметок...
-    </div>
-
     <template v-else>
       <Teleport to="body" :disabled="!isFullscreen">
-        <div class="notes-layout" :class="{ 'is-fullscreen': isFullscreen }">
-          <div v-if="isMobile && isSidebarOpen" class="sidebar-overlay" @click="isSidebarOpen = false" />
+        <div class="notes-layout async-content-reveal" :class="{ 'is-fullscreen': isFullscreen }">
+          <button
+            v-if="isMobile && isSidebarOpen"
+            class="sidebar-overlay"
+            type="button"
+            aria-label="Закрыть дерево файлов"
+            @click="isSidebarOpen = false"
+          />
 
-          <aside class="notes-sidebar" :class="{ 'is-open': isSidebarOpen }">
+          <aside
+            v-show="isSidebarOpen"
+            :id="sidebarId"
+            class="notes-sidebar"
+            aria-label="Дерево файлов"
+          >
             <div class="sidebar-header">
               <span class="sidebar-title">Файлы</span>
-
-              <div v-if="!readonly" class="sidebar-actions">
-                <!-- ... Шаблон сайдбара без изменений ... -->
-                <KitDropdown align="end" :open="isSortMenuOpen" @update:open="val => isSortMenuOpen = val!">
-                  <template #trigger>
-                    <KitBtn
-                      icon="mdi:sort-variant"
-                      variant="text"
-                      size="sm"
-                      aria-label="Сортировка"
-                      data-kit-tooltip
-                    />
-                  </template>
-                  <div class="sort-menu">
-                    <button :class="{ active: sortMode === 'manual' }" @click="sortMode = 'manual'; isSortMenuOpen = false">
-                      <Icon icon="mdi:hand-back-right-outline" /> Вручную
-                    </button>
-                    <button :class="{ active: sortMode === 'name' }" @click="sortMode = 'name'; isSortMenuOpen = false">
-                      <Icon icon="mdi:sort-alphabetical-variant" /> По имени
-                    </button>
-                    <button :class="{ active: sortMode === 'date' }" @click="sortMode = 'date'; isSortMenuOpen = false">
-                      <Icon icon="mdi:clock-outline" /> По дате изменения
-                    </button>
-                  </div>
-                </KitDropdown>
-
-                <KitBtn
-                  icon="mdi:magnify"
-                  variant="text"
-                  size="sm"
-                  aria-label="Поиск (Ctrl+P)"
-                  data-kit-tooltip
-                  @click="isCommandPaletteOpen = true"
-                />
-                <KitBtn
-                  icon="mdi:image-multiple-outline"
-                  variant="text"
-                  size="sm"
-                  aria-label="Галерея изображений"
-                  data-kit-tooltip
-                  @click="openGallery"
-                />
-                <KitBtn
-                  icon="mdi:folder-plus-outline"
-                  variant="text"
-                  size="sm"
-                  aria-label="Новая папка"
-                  data-kit-tooltip
-                  @click="openCreateDialog('folder')"
-                />
-                <KitBtn
-                  icon="mdi:file-document-plus-outline"
-                  variant="text"
-                  size="sm"
-                  aria-label="Новая заметка"
-                  data-kit-tooltip
-                  @click="openCreateDialog('markdown')"
-                />
-                <KitBtn
-                  icon="mdi:draw-pen"
-                  variant="text"
-                  size="sm"
-                  aria-label="Новый скетч"
-                  data-kit-tooltip
-                  @click="openCreateDialog('excalidraw')"
-                />
-              </div>
+              <KitBtn
+                v-if="folderIds.length > 0"
+                :icon="hasExpandedFolders ? 'mdi:chevron-double-up' : 'mdi:chevron-double-down'"
+                variant="text"
+                color="secondary"
+                size="sm"
+                :aria-label="toggleFoldersLabel"
+                :aria-controls="treeId"
+                data-kit-tooltip
+                @click="toggleAllFolders"
+              />
+              <KitDropdown v-model="sortMode" align="end" :items="sortItems">
+                <template #trigger>
+                  <KitBtn
+                    icon="mdi:sort-variant"
+                    variant="text"
+                    color="secondary"
+                    size="sm"
+                    aria-label="Сортировка файлов"
+                    data-kit-tooltip
+                  />
+                </template>
+              </KitDropdown>
+              <KitBtn
+                v-if="!readonly"
+                icon="mdi:image-multiple-outline"
+                variant="text"
+                color="secondary"
+                size="sm"
+                aria-label="Галерея изображений"
+                data-kit-tooltip
+                @click="openGallery"
+              />
+              <KitDropdown
+                v-if="!readonly"
+                align="end"
+                :items="createItems"
+                @update:model-value="openCreateDialog"
+              >
+                <template #trigger>
+                  <KitBtn
+                    icon="mdi:plus"
+                    variant="text"
+                    color="secondary"
+                    size="sm"
+                    aria-label="Создать файл или папку"
+                    data-kit-tooltip
+                  />
+                </template>
+              </KitDropdown>
+              <KitBtn
+                icon="mdi:close"
+                variant="text"
+                color="secondary"
+                size="sm"
+                aria-label="Закрыть панель файлов"
+                data-kit-tooltip
+                @click="isSidebarOpen = false"
+              />
             </div>
 
-            <div class="tree-wrapper">
+            <div :id="treeId" class="tree-wrapper">
               <NotesTree
                 :nodes="notesTree"
                 :active-id="activeNoteId"
+                :collapsed-folders="collapsedFolders"
                 :readonly="readonly"
                 :sort-mode="sortMode"
                 :parent-id="null"
                 @select="selectNote"
+                @toggle-folder="toggleFolder"
                 @create-in="(parentId, type) => openCreateDialog(type, parentId)"
                 @delete="deleteNote"
                 @rename="(id, title) => updateNote(id, { title })"
@@ -342,117 +427,100 @@ onBeforeUnmount(() => {
                 @update-list="applyListUpdate"
               />
               <p v-if="notesTree.length === 0" class="empty-tree">
-                Создайте первую заметку или папку
+                Здесь пока нет файлов
               </p>
             </div>
           </aside>
 
-          <main class="notes-editor">
-            <!-- ... Шаблон редактора без изменений ... -->
-            <div class="editor-header">
+          <section class="notes-pane" aria-label="Заметки путешествия" :inert="isMobile && isSidebarOpen">
+            <div v-if="activeNote" class="editor-header">
               <div class="editor-header-left">
                 <KitBtn
-                  v-if="isMobile"
-                  icon="mdi:menu"
+                  icon="mdi:arrow-left"
                   variant="text"
+                  color="secondary"
                   size="sm"
-                  class="mobile-menu-btn"
-                  @click="isSidebarOpen = true"
+                  aria-label="Вернуться в библиотеку"
+                  data-kit-tooltip
+                  @click="openFolder(activeNote.parentId)"
+                >
+                  <span class="library-back-label">Библиотека</span>
+                </KitBtn>
+                <KitBtn
+                  icon="mdi:page-layout-sidebar-left"
+                  :variant="isSidebarOpen ? 'tonal' : 'text'"
+                  :color="isSidebarOpen ? 'primary' : 'secondary'"
+                  size="sm"
+                  class="sidebar-toggle"
+                  :aria-label="sidebarLabel"
+                  :aria-expanded="isSidebarOpen"
+                  :aria-controls="sidebarId"
+                  data-kit-tooltip
+                  @click="isSidebarOpen = !isSidebarOpen"
                 />
-                <template v-if="activeNote">
-                  <Icon :icon="activeNote.type === 'excalidraw' ? 'mdi:draw' : 'mdi:file-document-outline'" class="editor-type-icon" :class="activeNote.type" />
-                  <div class="editor-title-wrapper">
-                    <span class="editor-title">{{ activeNote.title }}</span>
-                  </div>
-                  <div v-if="!readonly" class="save-status-indicator">
-                    <template v-if="isUploadingPastedImage">
-                      <Icon icon="mdi:loading" class="spin status-icon text-accent" /><span>Загрузка...</span>
-                    </template>
-                    <template v-else-if="saveStatus === 'saving'">
-                      <Icon icon="mdi:loading" class="spin status-icon text-accent" /><span>Сохраняется...</span>
-                    </template>
-                    <template v-else-if="saveStatus === 'pending'">
-                      <Icon icon="mdi:pencil-outline" class="status-icon text-tertiary" /><span class="text-tertiary">Изменено</span>
-                    </template>
-                    <template v-else-if="saveStatus === 'error'">
-                      <Icon icon="mdi:cloud-alert" class="status-icon text-error" /><span class="text-error">Ошибка</span>
-                    </template>
-                    <template v-else>
-                      <Icon icon="mdi:cloud-check-outline" class="status-icon text-success" /><span class="text-success">Сохранено</span>
-                    </template>
-                  </div>
-                </template>
-                <span v-else class="editor-title is-empty">Нет открытого файла</span>
+                <h1 v-if="isSketch" class="sketch-title">
+                  {{ activeNote.title }}
+                </h1>
               </div>
 
               <div class="editor-header-actions">
-                <template v-if="activeNote">
-                  <KitBtn
-                    icon="mdi:link-variant"
-                    variant="text"
-                    size="sm"
-                    aria-label="Скопировать ссылку"
-                    data-kit-tooltip
-                    @click="copyDirectLink"
-                  />
-                  <KitBtn
-                    v-if="!readonly && activeNote.type === 'markdown'"
-                    icon="mdi:image-plus-outline"
-                    variant="text"
-                    size="sm"
-                    aria-label="Вставить фото"
-                    data-kit-tooltip
-                    @click="openGallery"
-                  />
-                  <KitBtn
-                    v-if="activeNote.type === 'markdown'"
-                    icon="mdi:download-outline"
-                    variant="text"
-                    size="sm"
-                    aria-label="Скачать .md"
-                    data-kit-tooltip
-                    @click="exportMarkdown"
-                  />
-                  <KitDropdown
-                    v-if="activeNote.type === 'excalidraw'"
-                    :open="isExportMenuOpen"
-                    align="end"
-                    @update:open="val => isExportMenuOpen = val!"
-                  >
-                    <template #trigger>
-                      <KitBtn
-                        icon="mdi:download-outline"
-                        variant="text"
-                        size="sm"
-                        aria-label="Скачать скетч"
-                        data-kit-tooltip
-                      />
-                    </template>
-                    <div class="export-menu">
-                      <button @click="exportExcalidraw('png')">
-                        Скачать как PNG
-                      </button>
-                      <button @click="exportExcalidraw('svg')">
-                        Скачать как SVG
-                      </button>
-                    </div>
-                  </KitDropdown>
-                </template>
+                <div v-if="!readonly" class="save-status-indicator" role="status">
+                  <template v-if="isUploadingPastedImage">
+                    <Icon icon="mdi:loading" class="spin status-icon text-accent" /><span>Загрузка…</span>
+                  </template>
+                  <template v-else-if="saveStatus === 'saving'">
+                    <Icon icon="mdi:loading" class="spin status-icon text-accent" /><span>Сохраняется…</span>
+                  </template>
+                  <template v-else-if="saveStatus === 'pending'">
+                    <Icon icon="mdi:pencil-outline" class="status-icon" /><span>Изменено</span>
+                  </template>
+                  <template v-else-if="saveStatus === 'error'">
+                    <Icon icon="mdi:cloud-alert" class="status-icon text-error" /><span>Ошибка сохранения</span>
+                  </template>
+                  <template v-else>
+                    <Icon icon="mdi:cloud-check-outline" class="status-icon text-success" /><span>Сохранено</span>
+                  </template>
+                </div>
+                <KitBtn
+                  icon="mdi:magnify"
+                  variant="text"
+                  color="secondary"
+                  size="sm"
+                  aria-label="Поиск по заметкам"
+                  data-kit-tooltip
+                  @click="isCommandPaletteOpen = true"
+                />
+                <KitDropdown align="end" :items="noteActions" @update:model-value="handleNoteAction">
+                  <template #trigger>
+                    <KitBtn
+                      icon="mdi:dots-horizontal"
+                      variant="text"
+                      color="secondary"
+                      size="sm"
+                      aria-label="Действия с заметкой"
+                      data-kit-tooltip
+                    />
+                  </template>
+                </KitDropdown>
                 <KitBtn
                   :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'"
                   variant="text"
+                  color="secondary"
                   size="sm"
-                  :aria-label="isFullscreen ? 'Свернуть' : 'На весь экран'"
+                  :aria-label="isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'"
                   data-kit-tooltip
                   @click="isFullscreen = !isFullscreen"
                 />
               </div>
             </div>
 
-            <div ref="editorBodyRef" class="editor-body">
-              <template v-if="activeNote">
+            <div ref="editorBodyRef" class="editor-body" :class="{ 'has-sketch': isSketch }">
+              <article v-if="activeNote?.type === 'markdown'" class="note-article">
+                <header class="note-article-header">
+                  <NoteBreadcrumbs v-if="activeNotePath.length" :folders="activeNotePath" @browse="openFolder" />
+                  <h1>{{ activeNote.title }}</h1>
+                </header>
                 <NoteEditorMd
-                  v-if="activeNote.type === 'markdown'"
                   :key="activeNote.id"
                   :note-id="activeNote.id"
                   :content="activeNote.content"
@@ -464,25 +532,66 @@ onBeforeUnmount(() => {
                   @select-note="selectNote"
                   @toggle-task="toggleChecklistTask"
                 />
-                <NoteEditorExcalidraw
-                  v-else-if="activeNote.type === 'excalidraw'"
-                  :key="activeNote.id + 2"
-                  ref="excalidrawRef"
-                  :note-id="activeNote.id"
-                  :content="activeNote.content"
-                  :readonly="readonly"
-                  @update:content="saveContent"
-                />
-              </template>
-              <div v-else class="editor-empty">
-                <Icon icon="mdi:note-edit-outline" class="editor-empty-icon" />
-                <p>Выберите файл слева для редактирования</p>
-                <p class="editor-hint">
-                  Нажмите <kbd>Ctrl</kbd> + <kbd>P</kbd> для поиска
-                </p>
-              </div>
+              </article>
+              <NoteEditorExcalidraw
+                v-else-if="activeNote?.type === 'excalidraw'"
+                :key="activeNote.id"
+                ref="excalidrawRef"
+                :note-id="activeNote.id"
+                :content="activeNote.content"
+                :readonly="readonly"
+                @update:content="saveContent"
+              />
+              <NotesLibrary
+                v-else
+                :folders="libraryPath"
+                :items="libraryItems"
+                @search="isCommandPaletteOpen = true"
+                @browse="openFolder"
+                @select="selectNote"
+              >
+                <template #sidebar>
+                  <KitBtn
+                    icon="mdi:page-layout-sidebar-left"
+                    :variant="isSidebarOpen ? 'tonal' : 'text'"
+                    :color="isSidebarOpen ? 'primary' : 'secondary'"
+                    class="sidebar-toggle"
+                    :aria-label="sidebarLabel"
+                    :aria-expanded="isSidebarOpen"
+                    :aria-controls="sidebarId"
+                    data-kit-tooltip
+                    @click="isSidebarOpen = !isSidebarOpen"
+                  />
+                </template>
+                <template v-if="!readonly" #actions>
+                  <KitDropdown
+                    align="end"
+                    :items="createItems"
+                    @update:model-value="type => openCreateDialog(type, libraryPath.at(-1)?.id ?? null)"
+                  >
+                    <template #trigger>
+                      <KitBtn icon="mdi:plus" variant="tonal" color="primary">
+                        Создать
+                      </KitBtn>
+                    </template>
+                  </KitDropdown>
+                </template>
+              </NotesLibrary>
             </div>
-          </main>
+            <div v-if="!isMobile && activeNote?.type === 'markdown'" class="note-width-control">
+              <span v-if="showNoteWidthPercent" class="note-width-value" aria-hidden="true">
+                {{ noteWidthPercent }}%
+              </span>
+              <KitSlider
+                :model-value="noteWidthPercent"
+                aria-label="Ширина заметки"
+                :min="60"
+                :max="250"
+                :step="5"
+                @update:model-value="setNoteWidth"
+              />
+            </div>
+          </section>
         </div>
       </Teleport>
     </template>
@@ -506,96 +615,64 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
-.notes-section {
+.notes-section,
+.notes-layout,
+.notes-pane {
+  display: flex;
   flex: 1;
-  height: 100%;
   min-height: 0;
-  max-width: 1800px;
+  min-width: 0;
   width: 100%;
-  display: flex;
-  margin: 0 auto;
-  flex-direction: column;
-  padding: 10px;
   overflow: hidden;
+}
 
-  @media (max-width: 768px) {
-    padding: 0px;
+.notes-section,
+.notes-pane {
+  flex-direction: column;
+}
+
+.notes-pane,
+.notes-sidebar {
+  padding-top: var(--notes-content-top, 0px);
+}
+
+.notes-pane {
+  position: relative;
+}
+
+.sidebar-toggle.kit-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: var(--r-full);
+  box-shadow: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
   }
-}
-
-.loading-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 100%;
-  color: var(--fg-secondary-color);
-  font-size: 0.9rem;
-}
-
-.loading-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--border-secondary-color);
-  border-top-color: var(--fg-accent-color);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  flex-shrink: 0;
 }
 
 .notes-layout {
-  display: flex;
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  flex: 1;
+  --notes-safe-top: 0px;
+  --notes-safe-right: 0px;
+  --notes-safe-bottom: 0px;
+  --notes-safe-left: 0px;
 
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-m);
+  position: relative;
   background: var(--bg-primary-color);
 
-  @media (max-width: 768px) {
-    border-radius: 0;
-  }
-
   &.is-fullscreen {
+    --notes-safe-top: var(--safe-area-inset-top, 0px);
+    --notes-safe-right: var(--safe-area-inset-right, 0px);
+    --notes-safe-bottom: var(--safe-area-inset-bottom, 0px);
+    --notes-safe-left: var(--safe-area-inset-left, 0px);
+
     position: fixed;
     inset: 0;
+    height: var(--visible-height, 100dvh);
     z-index: 995;
-    border-radius: 0;
-    border: none;
-    margin: 0;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-
-    .editor-header {
-      padding-top: calc(6px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
-      height: calc(50px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
-      padding-left: calc(16px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
-      padding-right: calc(16px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
-    }
-
-    .sidebar-header {
-      padding-top: calc(3px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
-      height: calc(50px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
-      padding-left: calc(12px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
-    }
-
-    .editor-body {
-      padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-      padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
-      padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
-    }
-
-    .tree-wrapper {
-      padding-bottom: calc(6px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-      padding-left: calc(6px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
-    }
   }
 }
 
@@ -604,306 +681,234 @@ onBeforeUnmount(() => {
   inset: 0;
   background: rgba(0, 0, 0, 0.4);
   z-index: 40;
-  backdrop-filter: blur(2px);
 }
 
 .notes-sidebar {
-  width: 300px;
-  min-width: 220px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--border-secondary-color);
-  background: var(--bg-secondary-color);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  z-index: 9;
+  flex-shrink: 0;
+  min-height: 0;
+  width: clamp(250px, 23vw, 320px);
+  border-right: 1px solid var(--border-secondary-color);
+  background: var(--bg-secondary-color);
+}
 
-  @media (max-width: 768px) {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    max-width: 85%;
-    transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 50;
+.sidebar-header,
+.editor-header {
+  display: flex;
+  align-items: center;
+  min-height: calc(50px + var(--notes-safe-top));
+  padding-top: var(--notes-safe-top);
+  border-bottom: 1px solid var(--border-secondary-color);
+  flex-shrink: 0;
 
-    &.is-open {
-      transform: translateX(0);
-      z-index: 50;
-    }
+  :deep(.kit-btn:focus-visible) {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
   }
 }
 
 .sidebar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 3px 12px;
-  border-bottom: 1px solid var(--border-secondary-color);
-  gap: 8px;
-  flex-shrink: 0;
-  height: 50px;
+  gap: 2px;
+  border-bottom: 0;
+  padding-left: calc(10px + var(--notes-safe-left));
+  padding-right: 6px;
 }
 
 .sidebar-title {
+  flex: 1;
+  padding-left: 4px;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--fg-primary-color);
-  white-space: nowrap;
-}
-
-.sidebar-actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.sort-menu {
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  min-width: 180px;
-
-  button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    background: transparent;
-    border: none;
-    text-align: left;
-    border-radius: var(--r-xs);
-    cursor: pointer;
-    font-size: 0.875rem;
-    color: var(--fg-primary-color);
-    width: 100%;
-    transition: background-color 0.15s;
-
-    &:hover {
-      background: var(--bg-hover-color);
-    }
-
-    &.active {
-      color: var(--fg-accent-color);
-      background: rgba(var(--bg-accent-overlay-color-rgb), 0.3);
-    }
-
-    .iconify {
-      font-size: 1.1rem;
-      flex-shrink: 0;
-    }
-  }
+  font-weight: 650;
 }
 
 .tree-wrapper {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 6px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  overscroll-behavior: contain;
+  padding: 8px 8px calc(8px + var(--notes-safe-bottom)) calc(8px + var(--notes-safe-left));
 }
 
 .empty-tree {
-  padding: 24px 12px;
-  text-align: center;
-  color: var(--fg-tertiary-color);
-  font-size: 0.825rem;
   margin: 0;
-}
-
-.notes-editor {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--bg-primary-color);
+  padding: 8px;
+  color: var(--fg-secondary-color);
+  font-size: 0.875rem;
 }
 
 .editor-header {
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: calc(12px + var(--notes-safe-left));
+  padding-right: calc(12px + var(--notes-safe-right));
+  background: var(--bg-primary-color);
+}
+
+.editor-header-left,
+.editor-header-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--border-secondary-color);
-  background-color: var(--bg-secondary-color);
-  flex-shrink: 0;
-  height: 50px;
+  gap: 2px;
 }
 
 .editor-header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   flex: 1;
   min-width: 0;
 }
 
-.mobile-menu-btn {
-  margin-left: -8px;
-}
-
-.editor-type-icon {
-  font-size: 1.1rem;
+.editor-header-actions {
   flex-shrink: 0;
-  color: var(--fg-secondary-color);
-  width: 22px;
-  height: 22px;
 }
 
-.editor-title-wrapper {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.editor-title {
-  font-size: 1rem;
-  font-weight: 600;
-  white-space: nowrap;
+.sketch-title {
+  margin: 0 0 0 8px;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.2;
-
-  &.is-empty {
-    color: var(--fg-tertiary-color);
-    font-weight: normal;
-    font-size: 0.9rem;
-  }
+  white-space: nowrap;
+  font-size: 1rem;
 }
 
 .save-status-indicator {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding-inline: 8px;
   font-size: 0.75rem;
-  font-weight: 500;
-  padding: 4px 8px;
-  border-radius: var(--r-xs);
-  background: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  margin-left: auto;
-
-  span {
-    white-space: nowrap;
-  }
+  color: var(--fg-secondary-color);
+  white-space: nowrap;
 
   .status-icon {
-    font-size: 0.9rem;
+    font-size: 1rem;
+    flex-shrink: 0;
   }
 
   .text-success {
     color: var(--fg-success-color);
   }
+
   .text-accent {
     color: var(--fg-accent-color);
   }
-  .text-tertiary {
-    color: var(--fg-tertiary-color);
-  }
+
   .text-error {
     color: var(--fg-error-color);
   }
 }
 
-.editor-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.export-menu {
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  min-width: 160px;
-
-  button {
-    padding: 8px 12px;
-    background: transparent;
-    border: none;
-    text-align: left;
-    border-radius: var(--r-xs);
-    cursor: pointer;
-    font-size: 0.875rem;
-    color: var(--fg-primary-color);
-    width: 100%;
-    transition: background-color 0.15s;
-
-    &:hover {
-      background: var(--bg-hover-color);
-    }
-  }
-}
-
 .editor-body {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  position: relative;
   min-width: 0;
   min-height: 0;
-  width: 100%;
-  max-width: 100%;
+  overflow: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  padding: 0 var(--notes-safe-right) var(--notes-safe-bottom) var(--notes-safe-left);
 
-  &::-webkit-scrollbar {
-    display: none;
+  &.has-sketch {
+    overflow: hidden;
   }
 }
 
-.editor-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: var(--fg-tertiary-color);
-  gap: 12px;
+.note-article {
+  width: min(100%, 900px);
+  padding: clamp(24px, 4vw, 60px) clamp(18px, 3.5vw, 56px) 48px;
+  margin-inline: auto;
 
-  p {
-    margin: 0;
-    font-size: 0.9rem;
+  @media (width > 768px) {
+    width: min(100%, calc(min(100%, 900px) * v-bind(noteWidthScale)));
+  }
+
+  :deep(.ProseMirror[contenteditable='false']) {
+    font-size: clamp(1rem, 1.3vw, 1.0625rem);
+    line-height: 1.7;
+  }
+}
+
+.note-width-control {
+  position: absolute;
+  right: calc(16px + var(--notes-safe-right));
+  bottom: calc(12px + var(--notes-safe-bottom));
+  z-index: 1;
+  width: 96px;
+  opacity: 0.55;
+
+  &:hover,
+  &:has(:deep(.kit-slider-thumb:focus-visible)),
+  &:has(.note-width-value) {
+    opacity: 1;
+  }
+
+  :deep(.kit-slider-track) {
+    height: 3px;
+  }
+
+  :deep(.kit-slider-thumb) {
+    width: 12px;
+    height: 12px;
+  }
+
+  :deep(.kit-slider-thumb:focus-visible) {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.note-width-value {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  color: var(--fg-primary-color);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.note-article-header {
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-secondary-color);
+
+  h1 {
+    margin: 8px 0 0;
+    font: 650 clamp(1.7rem, 3.2vw, 2.8rem) / 1.15 var(--font-accent);
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
   }
 }
 
 .notes-offline-placeholder {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 400px;
-  padding: 32px 16px;
+  padding: 24px 16px;
+  padding-top: calc(24px + var(--notes-content-top, 0px));
+  overflow-y: auto;
 }
 
-.editor-empty-icon {
-  font-size: 3rem;
-  opacity: 0.35;
-}
+@media (max-width: 768px) {
+  .notes-sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(320px, 90%);
+    box-shadow: var(--s-xl);
+  }
 
-.editor-hint {
-  font-size: 0.8rem !important;
-  opacity: 0.7;
-  margin-top: 8px !important;
+  .editor-header {
+    padding-left: calc(6px + var(--notes-safe-left));
+    padding-right: calc(6px + var(--notes-safe-right));
+  }
 
-  kbd {
-    background: var(--bg-secondary-color);
-    border: 1px solid var(--border-secondary-color);
-    border-radius: var(--r-xs);
-    padding: 2px 6px;
-    font-family: inherit;
-    font-size: 0.75rem;
+  .library-back-label,
+  .save-status-indicator span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
   }
 }
 

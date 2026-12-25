@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PostDetail } from '~/shared/types/models/post'
 import { useRoute, useRouter } from 'vue-router'
+import { PageContent } from '~/components/02.shared/page-content'
 import { PostDetailsView } from '~/components/05.modules/post'
 import { usePostStore } from '~/components/05.modules/post/store/post.store'
 import PostDetailsSkeleton from '~/components/05.modules/post/ui/details/skeletons/post-details-skeleton.vue'
@@ -37,7 +38,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="content-wrapper" :class="{ 'is-wide': isMapPinned }">
+  <PageContent :class="{ 'is-wide': isMapPinned }">
     <PostDetailsSkeleton v-if="!post" />
 
     <PostDetailsView v-else :post="post" @map-pinned-change="isMapPinned = $event">
@@ -45,7 +46,7 @@ onMounted(async () => {
         <PostTimelineSkeleton v-if="isLoadingDetails && !hasDetails" />
       </template>
     </PostDetailsView>
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

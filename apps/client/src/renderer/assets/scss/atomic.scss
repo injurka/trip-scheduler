@@ -12,6 +12,7 @@
   --safe-area-inset-right: env(safe-area-inset-right, 0px);
   --header-height: var(--header-base-height);
   --footer-height: var(--footer-base-height);
+  --trip-days-panel-width: 440px;
   // Keyboard-Aware Layout (обновляются useKeyboardAwareLayout): видимая область над клавиатурой
   --visible-height: 100dvh;
   --visible-top: 0px;
@@ -37,6 +38,8 @@ textarea,
 .content-wrapper {
   @include default-font();
 
+  --page-content-background: rgba(var(--bg-primary-color-rgb), var(--content-bg-opacity));
+
   position: relative;
   isolation: isolate;
   display: flex;
@@ -47,39 +50,11 @@ textarea,
   min-height: 100%;
   width: 100%;
   margin: 0 auto;
-  background-color: rgba(var(--bg-primary-color-rgb), var(--content-bg-opacity));
+  background-color: var(--page-content-background);
   transition: background-color 0.3s ease;
 
   @include media-down(md) {
     padding: 16px 6px calc(var(--footer-height) + var(--safe-area-inset-bottom) + 12px);
-  }
-
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: var(--content-gradient-width);
-    pointer-events: none;
-    z-index: -1;
-    background-color: rgba(var(--bg-primary-color-rgb), var(--content-bg-opacity));
-    transition: background-color 0.3s ease;
-    -webkit-mask-image: linear-gradient(to left, black, transparent);
-    mask-image: linear-gradient(to left, black, transparent);
-  }
-
-  &::before {
-    right: 100%;
-    -webkit-mask-image: linear-gradient(to left, black, transparent);
-    mask-image: linear-gradient(to left, black, transparent);
-  }
-
-  &::after {
-    left: 100%;
-    -webkit-mask-image: linear-gradient(to right, black, transparent);
-    mask-image: linear-gradient(to right, black, transparent);
   }
 }
 

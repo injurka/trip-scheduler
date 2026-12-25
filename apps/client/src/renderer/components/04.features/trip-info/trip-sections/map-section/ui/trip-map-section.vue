@@ -74,7 +74,7 @@ const isRoutingExpanded = ref(false)
 const isSidebarVisible = ref(!isSmallScreen.value)
 const sidebarPanel = ref<HTMLElement>()
 const panelBelowControls = ref(false)
-const sidebarWidth = ref(320)
+const sidebarWidth = ref(400)
 const isSidebarResizing = ref(false)
 const detailsPanelRef = ref<HTMLElement | null>(null)
 const detailsWidth = ref(480)
@@ -88,7 +88,7 @@ const showPhotos = ref(false)
 const showGps = ref(false)
 const colorMode = ref<'transport' | 'day' | 'status'>('transport')
 const disabled = ref(new Set<Mode>())
-const collapsed = ref(new Set<string>())
+const expandedDays = ref(new Set<string>())
 const expanded = ref(new Set<string>())
 const hover = ref<string | null>(null)
 const sheet = ref(1)
@@ -629,13 +629,20 @@ function fit(points = geolocationMapPoints.value, routes = geolocationMapRoutes.
   const padding = fitPadding(box)
   mapController.value?.fitToContent(points, routes, { padding, maxZoom: 16, duration: 380 })
 }
+function fitPaddingStart(box: HTMLElement, overlayTop: number) {
+  const sidebarSize = isSidebarVisible.value ? sidebarPanel.value?.offsetWidth ?? 0 : 0
+  const left = sidebarSize && (overlayTop || !isSmallScreen.value) ? sidebarSize + 36 : 24
+  const top = overlayTop ? overlayTop + 16 : isMobile.value ? 72 : 36
+
+  return { left: Math.min(left, box.clientWidth / 2), top: Math.min(top, box.clientHeight * 0.3) }
+}
 function fitPadding(box: HTMLElement) {
-  const left = isSidebarVisible.value && !isSmallScreen.value ? sidebarWidth.value + 36 : 24
+  const overlayTop = isFullscreen.value ? 0 : Number.parseFloat(getComputedStyle(box).getPropertyValue('--trip-map-overlay-top'))
   const panel = detailsPanelRef.value
-  const width = isLargeScreen.value && panel ? panel.offsetWidth + 96 : 56
+  const width = isLargeScreen.value && panel ? panel.offsetWidth + 96 : overlayTop ? 68 : 56
   const height = panel && !isLargeScreen.value ? panel.offsetHeight + 70 : compactPanel.value ? box.clientHeight * 0.44 : 40
 
-  return { left: Math.min(left, box.clientWidth / 2), top: isMobile.value ? 72 : 36, right: width, bottom: Math.min(box.clientHeight * 0.6, height) }
+  return { ...fitPaddingStart(box, overlayTop), right: width, bottom: Math.min(box.clientHeight * 0.6, height) }
 }
 function fitAll() {
   selectedVisit.value = undefined
@@ -769,7 +776,7 @@ function focusOnItem(item: MapRoute | MapPoint, fly = true) {
   const target = allItems.value.get(item.id)
 
   if (target) {
-    collapsed.value.delete(target.row.day.id)
+    expandedDays.value.add(target.row.day.id)
 
     if ('coordinates' in item)
       expanded.value.add(target.row.activity.id)
@@ -904,12 +911,13 @@ function startDetailsResize(e: MouseEvent) {
 <template>
   <div ref="mapSectionWrapperRef" class="trip-map-section-wrapper" :class="{ 'is-fullscreen': isFullscreen }">
     <div class="trip-map-section">
-      <main class="map-view">
+      <div class="map-view">
         <Transition name="slide-left">
           <aside
             v-show="isSidebarVisible"
             ref="sidebarPanel"
             class="sidebar"
+            aria-label="Маршрут на карте"
             :class="{ compact: view !== 'plan', wide: panelBelowControls }"
             :style="{ width: !isSmallScreen ? `${sidebarWidth}px` : undefined }"
           >
@@ -934,8 +942,8 @@ function startDetailsResize(e: MouseEvent) {
                 color="secondary"
                 size="sm"
                 :icon="isMobile ? 'mdi:close' : 'mdi:chevron-left'"
-                aria-label="Скрыть панель"
-                data-kit-tooltip="Скрыть панель"
+                aria-label="Свернуть панель маршрута"
+                data-kit-tooltip="Свернуть панель маршрута"
                 class="close-sidebar-btn"
                 @click="isSidebarVisible = false"
               />
@@ -967,56 +975,6 @@ function startDetailsResize(e: MouseEvent) {
                 :aria-expanded="isRoutingExpanded"
                 data-kit-tooltip="Настройки маршрута"
                 @click="pane = 'list'; isRoutingExpanded = !isRoutingExpanded"
-              />
-            </div>
-            <div v-if="view !== 'overview'" class="sidebar-routing">
-              <label v-if="isRoutingExpanded" class="road-route-switch">
-                <span>По дорогам и тропам</span>
-                <KitSwitch v-model="useRoadRoutes" size="sm" />
-              </label>
-              <label v-if="isRoutingExpanded" class="road-route-switch">
-                <span>Названия активностей</span>
-                <KitSwitch v-model="showActivityLabels" size="sm" />
-              </label>
-              <label v-if="isRoutingExpanded && hasMetro" class="road-route-switch metro-switch">
-                <span>Метро</span>
-                <KitSwitch v-model="showMetro" size="sm" />
-              </label>
-              <div v-if="showMetro && hasMetro && (isRoutingExpanded || pending.size || hasError || incomplete)" class="metro-status" role="status">
-                <div v-if="pending.size" class="routing-note">
-                  Загружаем станции…
-                </div>
-                <div v-else-if="hasError" class="routing-note">
-                  Не все линии загружены
-                  <KitBtn size="sm" variant="text" @click="reload">
-                    Повторить
-                  </KitBtn>
-                </div>
-                <div v-else-if="incomplete" class="routing-note">
-                  Для части поездок нет координат станций
-                </div>
-                <div v-else class="routing-note">
-                  Метро показано схематично. Время оценено по длине перегонов без ожидания поезда.
-                </div>
-              </div>
-              <div v-if="routingStatus" class="routing-note" role="status">
-                <span>{{ routingStatus }}</span>
-                <span v-if="isRouting" class="routing-count">{{ completed }} / {{ total }}</span>
-              </div>
-              <KitBtn
-                v-if="!fetchEnabled && isOnline && hasUnresolvedRoutes"
-                variant="text"
-                size="xs"
-                @click="prepareAll = true"
-              >
-                Построить все маршруты
-              </KitBtn>
-              <progress
-                v-if="isRouting"
-                class="routing-progress"
-                aria-label="Построение маршрутов"
-                :value="completed"
-                :max="total"
               />
             </div>
             <div v-if="view === 'plan'" class="tools">
@@ -1086,6 +1044,54 @@ function startDetailsResize(e: MouseEvent) {
                 @plan="setView('plan')"
               />
               <div v-if="isRoutingExpanded" class="box">
+                <label class="road-route-switch">
+                  <span>По дорогам и тропам</span>
+                  <KitSwitch v-model="useRoadRoutes" size="sm" />
+                </label>
+                <label class="road-route-switch">
+                  <span>Названия активностей</span>
+                  <KitSwitch v-model="showActivityLabels" size="sm" />
+                </label>
+                <label v-if="hasMetro" class="road-route-switch">
+                  <span>Метро</span>
+                  <KitSwitch v-model="showMetro" size="sm" />
+                </label>
+                <div v-if="showMetro && hasMetro" role="status">
+                  <div v-if="pending.size" class="routing-note">
+                    Загружаем станции…
+                  </div>
+                  <div v-else-if="hasError" class="routing-note">
+                    Не все линии загружены
+                    <KitBtn size="sm" variant="text" @click="reload">
+                      Повторить
+                    </KitBtn>
+                  </div>
+                  <div v-else-if="incomplete" class="routing-note">
+                    Для части поездок нет координат станций
+                  </div>
+                  <div v-else class="routing-note">
+                    Метро показано схематично. Время оценено по длине перегонов без ожидания поезда.
+                  </div>
+                </div>
+                <div v-if="routingStatus" class="routing-note" role="status">
+                  <span>{{ routingStatus }}</span>
+                  <span v-if="isRouting" class="routing-count">{{ completed }} / {{ total }}</span>
+                </div>
+                <KitBtn
+                  v-if="!fetchEnabled && isOnline && hasUnresolvedRoutes"
+                  variant="text"
+                  size="xs"
+                  @click="prepareAll = true"
+                >
+                  Построить все маршруты
+                </KitBtn>
+                <progress
+                  v-if="isRouting"
+                  class="routing-progress"
+                  aria-label="Построение маршрутов"
+                  :value="completed"
+                  :max="total"
+                />
                 <strong>Цвет маршрутов</strong>
                 <div class="bar">
                   <KitBtn
@@ -1215,15 +1221,14 @@ function startDetailsResize(e: MouseEvent) {
                       size="sm"
                       variant="text"
                       color="secondary"
-                      :aria-expanded="!collapsed.has(g.day.id)"
-                      @click="change(collapsed, g.day.id)"
+                      :aria-expanded="expandedDays.has(g.day.id)"
+                      @click="change(expandedDays, g.day.id)"
                     >
-                      <Icon :icon="collapsed.has(g.day.id) ? 'mdi:chevron-right' : 'mdi:chevron-down'" />
                       <Icon v-if="colorMode === 'day'" icon="mdi:circle" :color="dayColor(g.entries[0].number)" />
                       {{ g.entries[0].number }} · {{ g.day.title || g.day.date }}
                     </KitBtn>
                   </div>
-                  <div v-if="!collapsed.has(g.day.id)">
+                  <div v-if="expandedDays.has(g.day.id)">
                     <article
                       v-for="r in g.entries"
                       :key="r.activity.id"
@@ -1287,7 +1292,7 @@ function startDetailsResize(e: MouseEvent) {
                 Нет мест по этим условиям
               </div>
             </div>
-            <div v-if="hasResolvedRoutes" class="map-credits">
+            <div v-if="hasResolvedRoutes || hasUnresolvedRoutes" class="map-credits">
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
               <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Исправить карту</a>
             </div>
@@ -1297,14 +1302,16 @@ function startDetailsResize(e: MouseEvent) {
         <KitBtn
           v-show="!isSidebarVisible && !player"
           class="sidebar-open-btn"
-          icon="mdi:menu"
+          icon="mdi:format-list-bulleted"
           variant="solid"
           size="xs"
           color="secondary"
-          aria-label="Показать список"
-          data-kit-tooltip="Показать список"
+          aria-label="Открыть панель маршрута"
+          data-kit-tooltip="Открыть панель маршрута"
           @click="isSidebarVisible = true"
-        />
+        >
+          <span class="sidebar-open-label">Маршрут</span>
+        </KitBtn>
 
         <div v-if="view === 'plan' && isMobile && !isSidebarVisible && !player" class="stepper">
           <KitBtn
@@ -1362,7 +1369,7 @@ function startDetailsResize(e: MouseEvent) {
         <MapPlaceMenu
           v-if="choices.length || info"
           :anchor="anchor"
-          :left="isSidebarVisible ? sidebarWidth + 32 : 12"
+          :left="isSidebarVisible ? (isSmallScreen ? 320 : sidebarWidth) + 32 : 12"
           :items="menuItems"
           :info="info"
           @close="closeMenu"
@@ -1546,7 +1553,7 @@ function startDetailsResize(e: MouseEvent) {
             </TripMapDetailsItem>
           </div>
         </Transition>
-      </main>
+      </div>
     </div>
   </div>
 </template>
@@ -1558,6 +1565,10 @@ function startDetailsResize(e: MouseEvent) {
   width: 100%;
   position: relative;
   z-index: 6;
+
+  &:not(.is-fullscreen) {
+    --map-panel-top: var(--trip-map-overlay-top, 12px);
+  }
 }
 
 .is-fullscreen,
@@ -1599,7 +1610,7 @@ function startDetailsResize(e: MouseEvent) {
 
 .sidebar {
   position: absolute;
-  top: 12px;
+  top: var(--map-panel-top, 12px);
   left: 12px;
   bottom: 12px;
   z-index: 20;
@@ -1635,7 +1646,7 @@ function startDetailsResize(e: MouseEvent) {
 }
 
 .sidebar-header {
-  padding: 10px 10px 0;
+  padding: 10px 10px 6px;
   background: var(--bg-secondary-color);
   border-radius: var(--r-m) var(--r-m) 0 0;
   display: flex;
@@ -1683,10 +1694,14 @@ function startDetailsResize(e: MouseEvent) {
 
 .sidebar-open-btn {
   position: absolute;
-  top: 12px;
+  top: var(--map-panel-top, 12px);
   left: 12px;
   z-index: 7;
   box-shadow: var(--s-m);
+}
+
+.sidebar-open-label {
+  display: none;
 }
 
 .sidebar-content {
@@ -1730,24 +1745,6 @@ function startDetailsResize(e: MouseEvent) {
   }
 }
 
-.sidebar-routing {
-  background: var(--bg-secondary-color);
-  padding: 2px 14px 6px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--border-secondary-color);
-}
-
-.road-route-switch {
-  display: flex;
-  min-height: 40px;
-  font-weight: 500;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-
 .routing-note,
 .map-credits {
   display: flex;
@@ -1756,10 +1753,6 @@ function startDetailsResize(e: MouseEvent) {
   gap: 6px;
   color: var(--fg-secondary-color);
   font-size: 0.75rem;
-}
-
-.routing-note {
-  padding-bottom: 5px;
 }
 
 .routing-count {
@@ -1771,7 +1764,7 @@ function startDetailsResize(e: MouseEvent) {
   display: block;
   width: 100%;
   height: 4px;
-  margin-bottom: 6px;
+  margin: 0;
   border: none;
   border-radius: var(--r-full);
   overflow: hidden;
@@ -1883,12 +1876,12 @@ function startDetailsResize(e: MouseEvent) {
   box-shadow: var(--s-xl);
 
   &.is-side-panel {
-    top: 12px;
+    top: var(--map-panel-top, 12px);
     bottom: auto;
     right: 60px;
     left: auto;
     max-width: none;
-    max-height: calc(100% - 24px);
+    max-height: calc(100% - var(--map-panel-top, 12px) - 12px);
   }
 }
 
@@ -2014,6 +2007,57 @@ function startDetailsResize(e: MouseEvent) {
   }
 }
 
+@media (min-width: 960px) {
+  .trip-map-canvas {
+    border-radius: 0;
+  }
+
+  .trip-map-section-wrapper:not(.is-fullscreen) :deep(.kit-map-controls) {
+    --controls-top: var(--map-panel-top);
+  }
+
+  .sidebar {
+    bottom: auto;
+    max-height: calc(100% - var(--map-panel-top, 12px) - 16px);
+    border-radius: var(--r-l);
+  }
+
+  .sidebar-open-btn.kit-btn {
+    height: 40px;
+    padding-inline: 14px;
+    color: var(--fg-primary-color);
+    background: var(--bg-secondary-color);
+    border: 1px solid var(--border-secondary-color);
+    border-radius: var(--r-full);
+  }
+
+  .sidebar-open-label {
+    display: inline;
+  }
+
+  .trip-map-canvas :deep(.kit-map-controls .kit-btn) {
+    width: 40px;
+    height: 40px;
+    box-shadow: var(--s-m);
+    border-radius: var(--r-full);
+  }
+
+  .trip-map-canvas :deep(.zoom-controls) {
+    gap: 0;
+    border: 1px solid var(--border-secondary-color);
+    border-radius: var(--r-full);
+    background: var(--bg-secondary-color);
+    box-shadow: var(--s-m);
+
+    .kit-btn {
+      width: 38px;
+      height: 36px;
+      border: 0;
+      box-shadow: none;
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .trip-map-section-wrapper {
     padding: 0;
@@ -2089,36 +2133,8 @@ function startDetailsResize(e: MouseEvent) {
       border-radius: 0;
     }
 
-    .sidebar-routing {
-      order: -1;
-      display: flex;
-      flex-direction: column;
-      padding: 4px 12px;
-      border-top: 1px solid var(--border-secondary-color);
-      border-bottom: none;
-
-      &:empty {
-        display: none;
-      }
-    }
-
-    .road-route-switch {
-      min-height: 36px;
-      font-size: 0.8125rem;
-    }
-
-    .metro-switch,
-    .metro-status {
-      order: 1;
-    }
-
     .routing-note {
-      padding: 0 0 4px;
       line-height: 1.35;
-    }
-
-    .routing-progress {
-      margin: 2px 0 4px;
     }
 
     .map-credits {
@@ -2135,6 +2151,7 @@ function startDetailsResize(e: MouseEvent) {
 .tools {
   padding: 0 10px 0;
   background: var(--bg-secondary-color);
+  border-bottom: 1px solid var(--border-secondary-color);
 }
 .bar,
 .route-row,
@@ -2155,6 +2172,13 @@ function startDetailsResize(e: MouseEvent) {
   font-size: 0.82rem;
   background: var(--bg-primary-color);
   border-radius: var(--r-m);
+
+  .road-route-switch {
+    min-height: 32px;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
 }
 .color-legend {
   display: grid;
@@ -2189,8 +2213,16 @@ function startDetailsResize(e: MouseEvent) {
 }
 .day-head {
   width: 100%;
+  height: auto;
+  min-height: 38px;
+  padding-inline: 4px;
   justify-content: flex-start;
   text-align: left;
+
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
+  }
 }
 .day-head,
 .floating {
@@ -2359,10 +2391,6 @@ function startDetailsResize(e: MouseEvent) {
   max-height: 76%;
   height: 76%;
 }
-.sidebar-routing {
-  max-height: 28%;
-  overflow-y: auto;
-}
 .sidebar-content {
   min-height: 0;
 }
@@ -2426,9 +2454,7 @@ function startDetailsResize(e: MouseEvent) {
   min-height: 30px;
 }
 .inspector {
-  background: var(--bg-primary-color);
-  padding: 12px;
-  border-radius: 15px;
+  padding: 4px;
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
   header,
@@ -2461,6 +2487,11 @@ function startDetailsResize(e: MouseEvent) {
   font-size: 0.77rem;
   font-weight: 600;
   color: var(--fg-secondary-color);
+
+  header + & {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 .mode {
   width: 100%;
@@ -2528,7 +2559,7 @@ function startDetailsResize(e: MouseEvent) {
 }
 .metrics div {
   padding: 10px;
-  background: var(--bg-secondary-color);
+  background: var(--bg-tertiary-color);
   border-radius: 11px;
 }
 .metrics strong {

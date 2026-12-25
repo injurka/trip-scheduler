@@ -1,9 +1,31 @@
 import type { Node as ProseMirrorNode } from '@milkdown/kit/prose/model'
 import type { NodeView } from '@milkdown/kit/prose/view'
 import type { TripNote } from '~/shared/services/api/model/types'
+import scrollbarStyles from '~/assets/scss/scrollbar.css?inline'
+import outputStyles from './dataviewjs-output.css?inline'
 import { parseMarkdownChecklistTasks } from './markdown-checklist'
 
 const MESSAGE_CHANNEL = 'trip-scheduler-dataviewjs'
+const MAX_FRAME_HEIGHT = 520
+const FRAME_THEME_PROPERTIES = [
+  '--font-base',
+  '--r-xs',
+  '--bg-tertiary-color',
+  '--fg-primary-color',
+  '--fg-secondary-color',
+  '--fg-tertiary-color',
+  '--fg-accent-color',
+  '--fg-success-color',
+  '--fg-error-color',
+  '--border-secondary-color',
+  'color-scheme',
+]
+
+function readFrameTheme(): Record<string, string> {
+  const styles = getComputedStyle(document.documentElement)
+
+  return Object.fromEntries(FRAME_THEME_PROPERTIES.map(name => [name, styles.getPropertyValue(name).trim()]))
+}
 
 export interface DataviewJsRendererOptions {
   getNotes: () => TripNote[]
@@ -104,17 +126,31 @@ function createSandboxDocument(
   currentNoteId: string,
   token: string,
   readonly: boolean,
-  linkColor: string,
-  successColor: string,
+  theme: Record<string, string>,
 ): string {
   const script = `(() => {
     const token = ${serializeForScript(token)};
     const payload = ${serializeForScript({ pages, currentNoteId, readonly })};
-    document.documentElement.style.setProperty('--success', ${serializeForScript(successColor)});
-    document.documentElement.style.setProperty('--dataview-link-color', ${serializeForScript(linkColor)});
+    const applyTheme = theme => {
+      for (const [name, value] of Object.entries(theme))
+        document.documentElement.style.setProperty(name, value);
+    };
+    applyTheme(${serializeForScript(theme)});
+    window.addEventListener('message', event => {
+      if (event.source === window.parent && event.data?.channel === '${MESSAGE_CHANNEL}' &&
+        event.data.token === token && event.data.type === 'theme')
+        applyTheme(event.data.theme);
+    });
     const root = document.getElementById('output');
     const status = document.getElementById('status');
     const send = (message) => window.parent.postMessage({ channel: '${MESSAGE_CHANNEL}', token, ...message }, '*');
+    let lastHeight = 0;
+    new ResizeObserver(() => {
+      const height = Math.min(${MAX_FRAME_HEIGHT}, Math.ceil(document.body.getBoundingClientRect().height));
+      if (height === lastHeight) return;
+      lastHeight = height;
+      send({ type: 'height', height });
+    }).observe(document.body);
 
     const asArray = (items) => {
       const values = Array.from(items || []);
@@ -180,7 +216,7 @@ function createSandboxDocument(
 
     const appendInline = (parent, input) => {
       const text = String(input ?? '');
-      const tokenPattern = /<progress\\b[^>]*><\\/progress>|\\[([^\\]]+)\\]\\(([^\\s)]+)\\)|\\*\\*([\\s\\S]+?)\\*\\*|__([\\s\\S]+?)__|~~([\\s\\S]+?)~~|\\*([^*\\n]+?)\\*|_([^_\\n]+?)_|(?<!!)\\[\\[([^\\[\\]|\\r\\n]+)(?:\\|([^\\[\\]\\r\\n]*))?\\]\\]/gi;
+      const tokenPattern = /<progress\\b[^>]*><\\/progress>|\\[([^\\]]+)\\]\\(([^\\s)]+)\\)|\\*\\*([\\s\\S]+?)\\*\\*|__([\\s\\S]+?)__|~~([\\s\\S]+?)~~|\\*([^*\\n]+?)\\*|_([^_\\n]+?)_|(?<!!)\\[\\[([^\\[\\]|\\r\\n]+)(?:\\|([^\\[\\]\\r\\n]*))?\\]\\]|\\x60(?<code>[^\\x60\\r\\n]+)\\x60/gi;
       let cursor = 0;
       let match;
       while ((match = tokenPattern.exec(text)) !== null) {
@@ -238,6 +274,11 @@ function createSandboxDocument(
           }
           else parent.append(document.createTextNode(label));
         }
+        else if (match.groups.code !== undefined) {
+          const code = document.createElement('code');
+          code.textContent = match.groups.code;
+          parent.append(code);
+        }
         else {
           const progressMatch = /\\bvalue\\s*=\\s*["']?([0-9.]+)/i.exec(match[0]);
           const maxMatch = /\\bmax\\s*=\\s*["']?([0-9.]+)/i.exec(match[0]);
@@ -256,7 +297,6 @@ function createSandboxDocument(
       const element = document.createElement(allowed.has(String(tag).toLowerCase()) ? String(tag).toLowerCase() : 'span');
       appendInline(element, text);
       root.append(element);
-      sendHeight();
       return element;
     };
 
@@ -283,6 +323,7 @@ function createSandboxDocument(
       for (const [key, group] of groups) {
         if (groupByFile && group.length) {
           const heading = document.createElement('h5');
+          heading.className = 'task-group-title';
           heading.textContent = group[0].file?.name || group[0].noteTitle || key;
           root.append(heading);
         }
@@ -303,17 +344,20 @@ function createSandboxDocument(
             const item = document.createElement('li');
             const row = document.createElement('div');
             row.className = 'task-row';
+            const label = document.createElement('span');
+            appendInline(label, task.text);
             if (payload.readonly) {
               const status = document.createElement('span');
               status.setAttribute('role', 'img');
               status.setAttribute('aria-label', task.completed ? 'Выполнено' : 'Не выполнено');
-              status.textContent = task.completed ? '✓' : '×';
-              status.className = task.completed ? 'complete' : 'pending';
+              status.className = task.completed ? 'task-marker complete' : 'task-marker';
               row.append(status);
             }
             else {
               const checkbox = document.createElement('input');
               checkbox.type = 'checkbox';
+              checkbox.className = 'task-marker';
+              checkbox.setAttribute('aria-label', label.textContent);
               checkbox.checked = Boolean(task.completed);
               checkbox.addEventListener('change', () => send({
                 type: 'toggle-task',
@@ -322,8 +366,6 @@ function createSandboxDocument(
               }));
               row.append(checkbox);
             }
-            const label = document.createElement('span');
-            appendInline(label, task.text);
             row.append(label);
             item.append(row);
             if (node.children.length) {
@@ -338,7 +380,6 @@ function createSandboxDocument(
         appendTaskNodes(list, roots);
         root.append(list);
       }
-      sendHeight();
     };
 
     const renderList = (input) => {
@@ -349,7 +390,6 @@ function createSandboxDocument(
         list.append(item);
       }
       root.append(list);
-      sendHeight();
     };
 
     const dv = {
@@ -387,19 +427,13 @@ function createSandboxDocument(
         }
         table.append(body);
         root.append(table);
-        sendHeight();
       },
     };
-
-    function sendHeight() {
-      requestAnimationFrame(() => send({ type: 'height', height: Math.min(520, Math.max(100, document.body.scrollHeight + 16)) }));
-    }
 
     const showError = error => {
       status?.remove();
       root.className = 'error';
       root.textContent = 'Ошибка DataviewJS: ' + (error?.message || String(error));
-      sendHeight();
     };
 
     try {
@@ -408,7 +442,6 @@ function createSandboxDocument(
       Promise.resolve(execute(dv)).then(() => {
         status?.remove();
         if (!root.childNodes.length) root.textContent = 'DataviewJS выполнен без вывода.';
-        sendHeight();
       }).catch(showError);
     }
     catch (error) {
@@ -418,27 +451,7 @@ function createSandboxDocument(
 
   const csp = 'default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; font-src \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\''
 
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-    :root{color-scheme:light dark;font:14px/1.5 system-ui,sans-serif;color:#292524;background:transparent}
-    @media(prefers-color-scheme:dark){:root{color:#e7e5e4}}
-    a.dataview-link{color:var(--dataview-link-color,#e16032);text-decoration:underline;text-underline-offset:3px;transition:opacity .15s ease}
-    a.dataview-link:hover{opacity:.8}
-    body{margin:0;padding:8px;overflow-wrap:anywhere}
-    #output>*:first-child{margin-top:0}
-    p{margin:0 0 10px}
-    h1,h2,h3,h4,h5,h6{margin:12px 0 6px;line-height:1.3}
-    progress{display:block;width:100%;height:10px;margin:8px 0 12px;accent-color:#ed704f}
-    .task-list{list-style:none;padding:0;margin:6px 0 12px}
-    .task-list li{margin:5px 0}
-    .task-row{display:flex;align-items:flex-start;gap:8px}
-    .task-list-nested{margin:4px 0 4px 22px}
-    .task-row>.complete{color:var(--success);font-weight:bold}
-    .task-row>.pending{opacity:.7}
-    .task-list input{margin:4px 0 0;flex:none}
-    table{border-collapse:collapse;width:100%;margin:8px 0}
-    th,td{border:1px solid #8885;padding:5px 8px;text-align:left}
-    .error{color:#b42318;background:#fee4e2;padding:8px;border-radius:6px}
-  </style></head><body><div id="status">Запуск DataviewJS…</div><div id="output"></div><script>${script}</script></body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${scrollbarStyles}\n${outputStyles}</style></head><body><div id="status">Запуск DataviewJS…</div><div id="output"></div><script>${script}</script></body></html>`
 }
 
 export function createDataviewJsNodeView(node: ProseMirrorNode, options: DataviewJsRendererOptions): NodeView {
@@ -461,15 +474,14 @@ export function createDataviewJsNodeView(node: ProseMirrorNode, options: Datavie
   frame.className = 'dataviewjs-output'
   frame.title = 'Результат DataviewJS'
   frame.setAttribute('sandbox', 'allow-scripts')
-  frame.height = '140'
-  dom.append(frame)
+  frame.height = '56'
+  dom.prepend(frame)
 
   let token = crypto.randomUUID()
   let currentCode = node.textContent
 
   const render = () => {
     const pages = buildPages(options.getNotes())
-    const linkColor = getComputedStyle(document.documentElement).getPropertyValue('--fg-accent-color').trim() || '#e16032'
     token = crypto.randomUUID()
     frame.srcdoc = createSandboxDocument(
       currentCode,
@@ -477,10 +489,19 @@ export function createDataviewJsNodeView(node: ProseMirrorNode, options: Datavie
       options.currentNoteId,
       token,
       options.readonly(),
-      linkColor,
-      getComputedStyle(document.documentElement).getPropertyValue('--fg-success-color').trim() || '#269d69',
+      readFrameTheme(),
     )
   }
+
+  const syncTheme = () => frame.contentWindow?.postMessage({
+    channel: MESSAGE_CHANNEL,
+    token,
+    type: 'theme',
+    theme: readFrameTheme(),
+  }, '*')
+  const themeObserver = new MutationObserver(syncTheme)
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] })
+  frame.addEventListener('load', syncTheme)
 
   function selectNote(id: unknown) {
     if (typeof id === 'string' && options.getNotes().some(note => note.type === 'markdown' && note.id === id))
@@ -491,7 +512,7 @@ export function createDataviewJsNodeView(node: ProseMirrorNode, options: Datavie
     const height = Number(value)
 
     if (Number.isFinite(height))
-      frame.height = String(Math.min(520, Math.max(100, height)))
+      frame.height = String(Math.min(MAX_FRAME_HEIGHT, Math.max(48, height)))
   }
 
   const handleMessage = (event: MessageEvent) => {
@@ -532,6 +553,8 @@ export function createDataviewJsNodeView(node: ProseMirrorNode, options: Datavie
     destroy: () => {
       window.removeEventListener('message', handleMessage)
       dom.removeEventListener('dataviewjs-refresh', handleRefresh)
+      frame.removeEventListener('load', syncTheme)
+      themeObserver.disconnect()
     },
   }
 }

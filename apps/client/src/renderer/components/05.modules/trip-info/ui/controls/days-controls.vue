@@ -29,7 +29,7 @@ const appStore = useAppStore(['layout'])
 const { canEdit } = useTripPermissions()
 const confirm = useConfirm()
 const toast = useToast()
-const { mdAndUp } = useDisplay()
+const { mdAndUp, lgAndUp } = useDisplay()
 const { width: windowWidth } = useWindowSize()
 
 const { isDaysPanelPinned, isDaysPanelOpen, isViewMode } = storeToRefs(store.ui)
@@ -51,6 +51,7 @@ const { stop: stopIntersectionObserver } = useIntersectionObserver(controlsRef, 
   controlsAreVisible.value = isIntersecting
 }, { threshold: 0.9 })
 
+const isPanelPinned = computed(() => lgAndUp.value && isDaysPanelPinned.value)
 const isDayInfoLoading = computed(() => isLoading.value || isLoadingNewDay.value)
 const selectedCalendarDate = computed<CalendarDate | null>({
   get: () => {
@@ -124,13 +125,13 @@ function formatDayWeekday(date: string): string {
 function handleAddNewDay() {
   store.plan.addNewDay()
 
-  if (!store.ui.isDaysPanelPinned)
+  if (!isPanelPinned.value)
     store.ui.closeDaysPanel()
 }
 function handleAddNewDraftDay() {
   store.plan.addNewDraftDay()
 
-  if (!store.ui.isDaysPanelPinned)
+  if (!isPanelPinned.value)
     store.ui.closeDaysPanel()
 }
 async function handleDeleteDay() {
@@ -170,7 +171,7 @@ onUnmounted(() => {
   <div>
     <div ref="controlsRef" class="controls">
       <div class="left-controls">
-        <KitTooltip v-if="!isDaysPanelPinned" text="Открыть меню дней">
+        <KitTooltip v-if="!isPanelPinned" text="Открыть меню дней">
           <button
             class="menu-btn"
             aria-label="Открыть список дней"
@@ -261,9 +262,12 @@ onUnmounted(() => {
     <Teleport to="body">
       <DaysPanel
         :is-open="isDaysPanelOpen"
+        :is-pinned="isPanelPinned"
+        :can-pin="lgAndUp"
         :days="getAllDays"
         :selected-day-id="getSelectedDay?.id"
         @close="isDaysPanelOpen = false"
+        @toggle-pin="store.ui.toggleDaysPanelPinned()"
         @select-day="setCurrentDay"
         @add-new-day="handleAddNewDay"
         @add-new-draft-day="handleAddNewDraftDay"
@@ -276,7 +280,7 @@ onUnmounted(() => {
         :style="fixedLeftControlsStyle"
       >
         <div class="left-controls">
-          <KitTooltip v-if="!isDaysPanelPinned" text="Открыть меню дней">
+          <KitTooltip v-if="!isPanelPinned" text="Открыть меню дней">
             <button
               class="menu-btn"
               aria-label="Открыть список дней"

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 import { UsefulLinks } from '~/components/05.modules/useful-links'
 </script>
 
 <template>
-  <section class="content-wrapper">
+  <PageContent>
     <NavigationBack />
     <UsefulLinks />
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

@@ -126,7 +126,7 @@ async function handleNavigateToItem(payload: { itemId: string, tabId: ChecklistT
 </script>
 
 <template>
-  <div class="checklist-section">
+  <div class="checklist-section async-content-reveal">
     <!-- Шапка вкладок с кнопками создания/настройки -->
     <div class="tabs-header-wrapper">
       <div class="tabs-control">

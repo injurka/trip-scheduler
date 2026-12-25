@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { PageContent } from '~/components/02.shared/page-content'
 import { QuotaView } from '~/components/05.modules/account/quota'
 </script>
 
 <template>
-  <section class="content-wrapper">
+  <PageContent>
     <QuotaView />
-  </section>
+  </PageContent>
 </template>
 
 <style lang="scss" scoped>

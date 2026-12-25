@@ -54,7 +54,14 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
   const isUpdating = useRequestStatusByPrefix(NOTES_KEYS.UPDATE_NOTE)
 
   const flatFiles = computed(() => notes.value.filter(n => n.type !== 'folder'))
-  const { activeNoteId, navigateToNote, noteHref, clearNote } = useNoteNavigation(flatFiles)
+  const {
+    activeNoteId,
+    folderId,
+    browseFolder,
+    navigateToNote,
+    noteHref,
+    clearNote,
+  } = useNoteNavigation(flatFiles)
   const activeNote = computed((): TripNote | null =>
     notes.value.find(n => n.id === activeNoteId.value) ?? null)
 
@@ -104,6 +111,24 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
 
     return roots
   })
+  const foldersById = computed(() => new Map(notes.value.filter(note => note.type === 'folder').map(note => [note.id, note])))
+  const libraryPath = computed(() => getFolderPath(folderId.value))
+  const activeNotePath = computed(() => getFolderPath(activeNote.value?.parentId ?? null))
+  const libraryItems = computed(() => libraryPath.value.reduce((items, folder) => items.find(node => node.id === folder.id)?.children ?? [], notesTree.value))
+
+  function getFolderPath(id: string | null) {
+    const path: TripNote[] = []
+    const visited = new Set<string>()
+    let folder = id ? foldersById.value.get(id) : undefined
+
+    while (folder && !visited.has(folder.id)) {
+      visited.add(folder.id)
+      path.unshift(folder)
+      folder = folder.parentId ? foldersById.value.get(folder.parentId) : undefined
+    }
+
+    return path
+  }
 
   async function fetchNotes(): Promise<void> {
     const offlineStore = useOfflineStore()
@@ -357,6 +382,10 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
     notes,
     notesTree,
     flatFiles,
+    libraryItems,
+    libraryPath,
+    activeNotePath,
+    browseFolder,
     activeNoteId,
     navigateToNote,
     noteHref,

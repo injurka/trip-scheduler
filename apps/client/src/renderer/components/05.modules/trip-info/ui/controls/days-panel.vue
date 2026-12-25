@@ -4,12 +4,13 @@ import { Icon } from '@iconify/vue'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { useTripClock } from '~/components/04.features/trip-info/composables/use-trip-clock'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
-import { useDisplay } from '~/shared/composables/use-display'
 
 interface Props {
   days: Day[]
   selectedDayId?: string
   isOpen: boolean
+  isPinned: boolean
+  canPin: boolean
 }
 
 const props = defineProps<Props>()
@@ -18,16 +19,13 @@ const emit = defineEmits<{
   (e: 'addNewDay'): void
   (e: 'addNewDraftDay'): void
   (e: 'close'): void
+  (e: 'togglePin'): void
 }>()
 
 const { ui } = useModuleStore(['ui'])
-const { mdAndDown } = useDisplay()
-const appStore = useAppStore(['layout'])
 const { today } = useTripClock()
 
-const { isHeaderVisible } = storeToRefs(appStore.layout)
-const { isDaysPanelPinned, isViewMode } = storeToRefs(ui)
-const { toggleDaysPanelPinned } = ui
+const { isViewMode } = storeToRefs(ui)
 
 const calendarDays = computed(() =>
   props.days
@@ -43,7 +41,7 @@ const isToday = (day: Day) => day.id === today.value?.id
 function onSelectDay(dayId: string) {
   emit('selectDay', dayId)
 
-  if (!isDaysPanelPinned.value)
+  if (!props.isPinned)
     emit('close')
 }
 function formatDayShortDate(date: string): string {
@@ -66,7 +64,7 @@ function getDayActivitiesCount(day: Day): number {
 
 <template>
   <div
-    v-if="(isOpen && !isDaysPanelPinned) || (isOpen && mdAndDown)"
+    v-if="isOpen && !isPinned"
     class="backdrop"
     @click="$emit('close')"
   />
@@ -74,9 +72,8 @@ function getDayActivitiesCount(day: Day): number {
   <aside
     class="panel"
     :class="{
-      'open': isOpen,
-      'pinned': !mdAndDown && isDaysPanelPinned,
-      'header-hidden': !isHeaderVisible,
+      open: isOpen,
+      pinned: isPinned,
     }"
   >
     <header class="panel-header">
@@ -85,12 +82,14 @@ function getDayActivitiesCount(day: Day): number {
         <h2>Дни путешествия</h2>
       </div>
       <div class="header-buttons">
-        <KitTooltip v-if="!mdAndDown" :text="isDaysPanelPinned ? 'Открепить панель' : 'Закрепить панель'">
+        <KitTooltip v-if="canPin" :text="isPinned ? 'Открепить панель' : 'Закрепить панель'">
           <button
+            type="button"
             class="pin-btn"
-            @click="toggleDaysPanelPinned"
+            :aria-label="isPinned ? 'Открепить панель' : 'Закрепить панель'"
+            @click="$emit('togglePin')"
           >
-            <Icon :icon="isDaysPanelPinned ? 'mdi:pin-off' : 'mdi:pin'" />
+            <Icon :icon="isPinned ? 'mdi:pin-off' : 'mdi:pin'" />
           </button>
         </KitTooltip>
         <KitTooltip text="Закрыть">
@@ -200,7 +199,7 @@ function getDayActivitiesCount(day: Day): number {
   position: fixed;
   top: 0;
   left: 0;
-  width: 440px;
+  width: var(--trip-days-panel-width);
   height: 100%;
   background-color: var(--bg-primary-color);
   z-index: 11;
@@ -217,21 +216,38 @@ function getDayActivitiesCount(day: Day): number {
   }
 
   &.pinned {
-    position: fixed;
     transform: none;
-    top: var(--header-height);
-    bottom: 0;
-    height: calc(100% - var(--header-height));
     opacity: 1;
     box-shadow: none;
     border-right: 1px solid var(--border-secondary-color);
-    transition:
-      top 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-      height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: none;
 
-    &.header-hidden {
-      top: 0;
-      height: 100%;
+    .panel-header {
+      min-height: calc(var(--header-height) + var(--safe-area-inset-top));
+      padding-block: calc(8px + var(--safe-area-inset-top)) 8px;
+    }
+
+    .panel-content {
+      padding-top: 6px;
+      overscroll-behavior-y: contain;
+    }
+
+    .days-list {
+      padding-inline: 8px;
+    }
+
+    .day-item {
+      padding: 8px 12px;
+      border-radius: var(--r-s);
+
+      &.active {
+        background-color: var(--bg-accent-overlay-color);
+
+        .day-weekday-badge,
+        .day-draft-badge {
+          background-color: var(--bg-primary-color);
+        }
+      }
     }
 
     .close-btn {

@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { NavigationBack } from '~/components/02.shared/navigation-back/index'
+import { PageContent } from '~/components/02.shared/page-content'
 import { TripsHub } from '~/components/05.modules/trips-hub'
 
 const hasFetchError = ref(false)
 </script>
 
 <template>
-  <section
-    class="content-wrapper"
+  <PageContent
+    :waves="!hasFetchError"
     :class="{ 'has-error': hasFetchError }"
   >
     <NavigationBack />
     <TripsHub @update:has-error="hasFetchError = $event" />
-  </section>
+  </PageContent>
 </template>
 
 <style lang="scss" scoped>

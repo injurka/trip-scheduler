@@ -161,6 +161,60 @@ it('separates return visits and preserves consecutive day ranges for each stop',
   expect(visits[1]!.points).toHaveLength(2)
 })
 
+function train(
+  id: string,
+  from: Coordinate,
+  to: Coordinate,
+  destination?: string,
+): MapRoute {
+  return {
+    id,
+    title: id,
+    transportMode: 'transit',
+    isVisible: true,
+    points: [
+      { type: 'start', id: `${id}-start`, coordinates: from },
+      { type: 'end', id: `${id}-end`, coordinates: to, address: destination },
+    ],
+  }
+}
+
+it('places imported arrival pins in travel order and preserves same-day round trips', () => {
+  const origin: Coordinate = [37, 55]
+  const destination: Coordinate = [40, 56]
+  const out = stop('arrival-pin', destination, [train('out', origin, destination)])
+  const back = { ...stop('back-pin', origin, [train('back', destination, origin)]), startTime: '11:00', endTime: '12:00' }
+  const visits = overviewStops(rows(out, back), [])
+
+  expect(visits.map(v => v.point)).toEqual([origin, destination, origin])
+  expect(visits[1]!.points.map(p => p.id)).toContain('arrival-pin')
+  expect(visits[2]!.points.map(p => p.id)).toContain('back-pin')
+  expect(visits.every(v => v.transfers.length === 0)).toBe(true)
+})
+
+it('includes a station connection between cities even when it is a separate activity', () => {
+  const origin: Coordinate = [37, 55]
+  const hub: Coordinate = [40, 56]
+  const destination: Coordinate = [43, 57]
+  const out = stop('out', hub, [train(
+    'first-leg',
+    origin,
+    hub,
+    'Вокзал пересадки',
+  )])
+  const transfer = { ...stop('Пересадка на местный поезд', [40.001, 56]), startTime: '10:15', endTime: '10:35' }
+  const onward = { ...stop('onward', destination, [train('second-leg', hub, destination)]), startTime: '10:35', endTime: '12:00' }
+  const visits = overviewStops(rows(out, transfer, onward), [])
+
+  expect(visits.map(v => v.point)).toEqual([origin, destination])
+  expect(visits[1]!.transfers).toEqual(['Вокзал пересадки'])
+
+  const visitWithoutPin = { ...transfer, title: 'Прогулка по городу', tag: 'walk' as const, sections: [] }
+  const visitsWithBreak = overviewStops(rows(out, visitWithoutPin, onward), [])
+  expect(visitsWithBreak.map(v => v.point)).toEqual([origin, hub, destination])
+  expect(visitsWithBreak[2]!.transfers).toEqual([])
+})
+
 it('orders metro-only transfers by station time when there is no activity zone', () => {
   const metro: Activity = {
     ...stop('metro', [104, 30]),

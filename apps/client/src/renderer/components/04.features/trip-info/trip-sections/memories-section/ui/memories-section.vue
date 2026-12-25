@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { onKeyStroke, useIntersectionObserver, useScrollLock } from '@vueuse/core'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
 import { KitImageViewer, useImageViewer } from '~/components/01.kit/kit-image-viewer'
-import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { useAppStore } from '~/shared/composables/use-store'
 import { useMemoriesView } from '../composables/use-memories-view'
 import MemoriesFilters from './memories-filters.vue'
+import MemoriesGalleryStatus from './memories-gallery-status.vue'
 import MemoriesGroup from './memories-group.vue'
 
 const store = useModuleStore(['memories', 'plan'])
@@ -38,6 +38,8 @@ const {
 const { isHeaderVisible } = storeToRefs(appStore.layout)
 const isFullscreen = ref(false)
 const loadMoreTrigger = ref<HTMLElement | null>(null)
+const isLoadingGallery = computed(() => isLoadingMemories.value && memories.value.length === 0)
+const hasPhotos = computed(() => memories.value.some(memory => !!memory.imageId))
 
 watch(isFullscreen, (val) => {
   isBodyScrollLocked.value = val
@@ -85,7 +87,7 @@ onBeforeUnmount(() => {
   isBodyScrollLocked.value = false
   isHtmlScrollLocked.value = false
 })
-onMounted(() => {
+onBeforeMount(() => {
   if (store.plan.currentTripId) {
     store.memories.fetchMemories(store.plan.currentTripId)
   }
@@ -108,42 +110,36 @@ onMounted(() => {
         :sort-options="sortOptions"
       />
 
-      <div
-        v-if="isLoadingMemories && memories.length === 0"
-        class="skeleton-grid"
-        :class="`is-size-${gridSize}`"
-      >
-        <div v-for="i in 12" :key="i" class="skeleton-item">
-          <KitSkeleton width="100%" height="100%" />
-        </div>
-      </div>
+      <div class="gallery-body" :aria-busy="isLoadingGallery">
+        <Transition name="gallery-view">
+          <MemoriesGalleryStatus
+            v-if="isLoadingGallery || allFilteredMemories.length === 0"
+            :loading="isLoadingGallery"
+            :has-photos="hasPhotos"
+          />
 
-      <div v-else-if="allFilteredMemories.length === 0" class="empty-state">
-        <Icon icon="mdi:image-filter-hdr" class="empty-icon" />
-        <p>Фотографий не найдено</p>
-        <span v-if="memories.length === 0" class="sub-text">Добавляйте фото в ленту дня или через меню загрузки.</span>
-      </div>
+          <div v-else class="gallery-content">
+            <MemoriesGroup
+              v-for="group in groupedMemories"
+              :key="group.date"
+              :group="group"
+              :matched-day="getMatchedDay(group.date)"
+              :current-filter-day="filterDay"
+              :grid-size="gridSize"
+              @click-image="openViewer"
+              @play-group="openViewer"
+              @toggle-filter-day="handleToggleFilterDay"
+              @go-to-day-plan="handleGoToDayPlan"
+            />
 
-      <div v-else class="gallery-content">
-        <MemoriesGroup
-          v-for="group in groupedMemories"
-          :key="group.date"
-          :group="group"
-          :matched-day="getMatchedDay(group.date)"
-          :current-filter-day="filterDay"
-          :grid-size="gridSize"
-          @click-image="openViewer"
-          @play-group="openViewer"
-          @toggle-filter-day="handleToggleFilterDay"
-          @go-to-day-plan="handleGoToDayPlan"
-        />
-
-        <div v-if="hasMore" ref="loadMoreTrigger" class="load-trigger">
-          <span class="loading-text">
-            <Icon icon="mdi:loading" class="spin" />
-            Загрузка фото...
-          </span>
-        </div>
+            <div v-if="hasMore" ref="loadMoreTrigger" class="load-trigger">
+              <span class="loading-text">
+                <Icon icon="mdi:loading" class="spin" />
+                Загрузка фото...
+              </span>
+            </div>
+          </div>
+        </Transition>
       </div>
 
       <KitImageViewer
@@ -191,6 +187,32 @@ onMounted(() => {
   }
 }
 
+.gallery-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.gallery-view-leave-active {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-view-enter-active,
+  .gallery-view-leave-active {
+    transition: opacity 240ms ease;
+  }
+
+  .gallery-view-enter-from,
+  .gallery-view-leave-to {
+    opacity: 0;
+  }
+}
+
 .gallery-content {
   display: flex;
   flex-direction: column;
@@ -216,65 +238,6 @@ onMounted(() => {
 
 .spin {
   animation: spin 1s linear infinite;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-  background-color: var(--bg-secondary-color);
-  border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-l);
-  color: var(--fg-tertiary-color);
-  text-align: center;
-
-  .empty-icon {
-    font-size: 4rem;
-    margin-bottom: 16px;
-    opacity: 0.5;
-  }
-
-  p {
-    font-size: 1.1rem;
-    font-weight: 500;
-    color: var(--fg-secondary-color);
-    margin: 0 0 4px 0;
-  }
-
-  .sub-text {
-    font-size: 0.9rem;
-  }
-}
-
-.skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--cell-size, 190px), 1fr));
-  gap: var(--grid-gap, 8px);
-  width: 100%;
-  margin-top: 48px;
-
-  &.is-size-sm {
-    --cell-size: 130px;
-    --grid-gap: 6px;
-  }
-
-  &.is-size-md {
-    --cell-size: 190px;
-    --grid-gap: 8px;
-  }
-
-  &.is-size-lg {
-    --cell-size: 290px;
-    --grid-gap: 12px;
-  }
-}
-
-.skeleton-item {
-  aspect-ratio: 1;
-  border-radius: var(--r-m);
-  overflow: hidden;
 }
 
 @keyframes spin {

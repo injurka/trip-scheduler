@@ -150,66 +150,57 @@ const mermaidView = $view(codeBlockSchema.node, () => (node) => {
     contentDOM.style.display = 'none'
     dom.appendChild(contentDOM)
 
+    let currentCode = node.textContent
     let currentRenderId = 0
 
-    const render = async (codeText: string) => {
+    const render = async () => {
       const renderId = ++currentRenderId
       const uniqueId = `mermaid-${Math.random().toString(36).substring(2, 9)}`
 
-      try {
-        const svg = await renderMermaidDiagram(codeText, uniqueId)
+      const svg = await renderMermaidDiagram(currentCode, uniqueId)
 
-        if (renderId !== currentRenderId)
-          return
+      if (renderId !== currentRenderId)
+        return
 
-        if (svg) {
-          diagramDiv.innerHTML = svg
-          diagramDiv.style.display = 'flex'
-          contentDOM.style.display = 'none'
+      diagramDiv.innerHTML = svg
+      diagramDiv.style.display = svg ? 'flex' : 'none'
+      contentDOM.style.display = svg ? 'none' : 'block'
 
-          const svgEl = diagramDiv.querySelector('svg')
+      const svgEl = diagramDiv.querySelector('svg')
 
-          if (svgEl) {
-            const vb = svgEl.viewBox?.baseVal
+      if (!svgEl)
+        return
 
-            if (vb && vb.width > 0 && vb.height > 0) {
-              svgEl.style.maxWidth = `${vb.width}px`
-              svgEl.style.width = '100%'
-              svgEl.style.minWidth = svgEl.classList.contains('trip-timeline') ? `${vb.width}px` : '0'
-              svgEl.style.height = 'auto'
-            }
-          }
-        }
-        else {
-          diagramDiv.style.display = 'none'
-          contentDOM.style.display = 'block'
-        }
-      }
-      catch {
-        diagramDiv.style.display = 'none'
-        contentDOM.style.display = 'block'
-      }
+      const { width, height } = svgEl.viewBox.baseVal
+
+      if (width <= 0 || height <= 0)
+        return
+
+      svgEl.style.maxWidth = `${width}px`
+      svgEl.style.width = '100%'
+      svgEl.style.minWidth = svgEl.classList.contains('trip-timeline') ? `${width}px` : '0'
+      svgEl.style.height = 'auto'
     }
 
-    render(node.textContent)
+    void render()
 
     // Add fullscreen button after render
     const getSvg = () => diagramDiv.querySelector('svg')
     addFullscreenButton(dom, getSvg)
 
     // Listen for theme change → re-render
-    const onThemeChange = () => render(node.textContent)
-    dom.addEventListener('mermaid-theme-change', onThemeChange)
+    dom.addEventListener('mermaid-theme-change', render)
 
     return {
       dom,
       contentDOM,
       update: (updatedNode) => {
-        if (updatedNode.type.name !== 'code_block')
+        if (updatedNode.type.name !== 'code_block' || String(updatedNode.attrs.language || '').toLowerCase() !== 'mermaid')
           return false
 
-        if (updatedNode.textContent !== node.textContent) {
-          render(updatedNode.textContent)
+        if (updatedNode.textContent !== currentCode) {
+          currentCode = updatedNode.textContent
+          void render()
         }
 
         return true
@@ -218,7 +209,8 @@ const mermaidView = $view(codeBlockSchema.node, () => (node) => {
         return mutation.target !== contentDOM && !contentDOM.contains(mutation.target)
       },
       destroy: () => {
-        dom.removeEventListener('mermaid-theme-change', onThemeChange)
+        currentRenderId++
+        dom.removeEventListener('mermaid-theme-change', render)
       },
     }
   }
@@ -468,26 +460,37 @@ onBeforeUnmount(() => {
 }
 
 .kit-inline-md-editor-minimal :deep(.milkdown-dataviewjs-block) {
-  margin: 0.75rem 0;
-  padding: 10px 12px;
+  margin: 0.85rem 0;
+  overflow: hidden;
   border: 1px solid var(--border-secondary-color);
-  border-radius: var(--r-s, 6px);
+  border-radius: var(--r-m, 8px);
   background: var(--bg-secondary-color);
 
   .dataviewjs-source {
-    margin-bottom: 8px;
+    border-top: 1px solid var(--border-secondary-color);
 
     summary {
-      color: var(--fg-tertiary-color);
+      padding: 8px 14px;
+      color: var(--fg-secondary-color);
       font-size: 0.78rem;
       cursor: pointer;
       user-select: none;
+
+      &:hover {
+        color: var(--fg-accent-color);
+        background: var(--bg-tertiary-color);
+      }
+
+      &:focus-visible {
+        outline: 1px solid var(--fg-accent-color);
+        outline-offset: -2px;
+      }
     }
 
     pre {
       overflow: auto;
       max-height: 300px;
-      margin: 8px 0 0;
+      margin: 0 12px 12px;
       padding: 10px;
       border-radius: var(--r-xs, 4px);
       background: var(--bg-tertiary-color);
@@ -502,7 +505,6 @@ onBeforeUnmount(() => {
   .dataviewjs-output {
     display: block;
     width: 100%;
-    min-height: 100px;
     border: 0;
     background: transparent;
   }

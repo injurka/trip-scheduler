@@ -1,0 +1,34 @@
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  /* Keep the full hit area while painting a narrower thumb. */
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--fg-secondary-color) 32%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+  background-color: color-mix(in srgb, var(--fg-secondary-color) 56%, transparent);
+}
+
+::-webkit-scrollbar-thumb:active {
+  border-width: 1px;
+  background-color: color-mix(in srgb, var(--fg-accent-color) 82%, transparent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--fg-secondary-color) 56%, transparent) transparent;
+  }
+}

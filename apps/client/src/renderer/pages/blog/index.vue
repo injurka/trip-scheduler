@@ -2,6 +2,7 @@
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 import { useBlogStore } from '~/components/05.modules/blog/store/blog.store'
 import BlogCard from '~/components/05.modules/blog/ui/blog-card.vue'
 import { AppRouteNames } from '~/shared/constants/routes'
@@ -19,7 +20,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="content-wrapper">
+  <PageContent>
     <div class="page-nav">
       <NavigationBack />
       <KitBtn
@@ -59,7 +60,7 @@ onMounted(() => {
         </div>
       </template>
     </AsyncStateWrapper>
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

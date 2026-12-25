@@ -221,23 +221,6 @@ export function useTripInfoLayout() {
     }
   }
 
-  function navigate(direction: 'prev' | 'next') {
-    const currentIndex = tabItems.value.findIndex(item => item.id === activeTabId.value)
-
-    if (currentIndex === -1)
-      return
-
-    const totalItems = tabItems.value.length
-    let nextIndex
-
-    if (direction === 'next')
-      nextIndex = (currentIndex + 1) % totalItems
-    else
-      nextIndex = (currentIndex - 1 + totalItems) % totalItems
-
-    selectSection(tabItems.value[nextIndex].id)
-  }
-
   watch(isNavigationVisible, (isVisible) => {
     if (!isVisible)
       isLayoutDropdownOpen.value = false
@@ -283,7 +266,6 @@ export function useTripInfoLayout() {
     handleCurrentSectionClick,
     handleHeaderCurrentSectionClick,
     handleMenuAction,
-    navigate,
     openEditDialog,
     handleUpdateSection,
   }

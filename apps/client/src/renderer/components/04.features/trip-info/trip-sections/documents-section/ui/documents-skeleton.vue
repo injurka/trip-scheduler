@@ -205,6 +205,8 @@ const activeViewMode = computed(() => props.viewMode || storedViewMode.value || 
   container: documents-loading / inline-size;
   width: 100%;
   min-width: 0;
+  max-height: 100dvh;
+  overflow: clip;
   box-sizing: border-box;
 }
 

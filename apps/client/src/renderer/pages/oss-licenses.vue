@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHead } from '@vueuse/head'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 
 interface License {
   package: string
@@ -152,7 +153,7 @@ useHead({
 </script>
 
 <template>
-  <div class="content-wrapper">
+  <PageContent as="div">
     <NavigationBack />
     <div class="oss-licenses-page">
       <h1 class="page-title">
@@ -195,7 +196,7 @@ useHead({
         </table>
       </div>
     </div>
-  </div>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

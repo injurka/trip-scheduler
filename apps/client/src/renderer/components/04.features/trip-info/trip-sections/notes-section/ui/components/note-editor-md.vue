@@ -143,9 +143,6 @@ provide(noteLinkResolverKey, (title) => {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  min-height: 100%;
-  height: auto;
-  padding: 24px;
   box-sizing: border-box;
   overflow-x: hidden;
   scrollbar-width: none;

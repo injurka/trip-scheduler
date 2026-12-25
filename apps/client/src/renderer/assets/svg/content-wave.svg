@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 600" preserveAspectRatio="none">
+  <view id="fill" viewBox="400 0 160 600" preserveAspectRatio="none"/>
+  <view id="trail-left" viewBox="800 140 160 150" preserveAspectRatio="none"/>
+  <view id="trail-right" viewBox="800 440 160 150" preserveAspectRatio="none"/>
+  <defs>
+    <path id="wave" d="M50 -600
+      C74 -505 74 -395 50 -300 S26 -95 50 0
+      S74 205 50 300 S26 505 50 600 S74 805 50 900
+      H220 V-600 Z"/>
+    <filter id="blur-feather" filterUnits="userSpaceOnUse" x="-80" y="-50" width="380" height="700">
+      <feGaussianBlur stdDeviation="11 1"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="1.02" intercept="-.01"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="fill-feather" filterUnits="userSpaceOnUse" x="-80" y="-50" width="380" height="700">
+      <feGaussianBlur stdDeviation="31 1"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="1.05" intercept="-.025"/>
+      </feComponentTransfer>
+    </filter>
+    <linearGradient id="trail-fade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="140" y2="440" spreadMethod="repeat">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".14" stop-color="white"/>
+      <stop offset=".36" stop-color="white"/>
+      <stop offset=".5" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <use href="#wave" filter="url(#blur-feather)"/>
+  <use href="#wave" transform="translate(430)" filter="url(#fill-feather)"/>
+  <use href="#wave" x="824" fill="none" stroke="url(#trail-fade)" stroke-width="1.5" stroke-dasharray="4 7" stroke-linecap="round"/>
+</svg>

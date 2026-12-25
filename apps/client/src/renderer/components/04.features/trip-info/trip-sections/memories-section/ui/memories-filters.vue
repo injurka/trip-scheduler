@@ -21,10 +21,13 @@ const isFullscreen = defineModel<boolean>('isFullscreen', { default: false })
 const gridSize = defineModel<MemoriesGridSize>('gridSize', { default: 'md' })
 
 const isRatingFilterOpen = ref(false)
+const maxRating = 5
 
 const currentFilterLabel = computed(() =>
   props.availableDays.find(d => d.value === filterDay.value)?.label || 'Все дни')
-const starColor = computed(() => filterRating.value > 0 ? 'var(--c-orange-500)' : 'var(--fg-tertiary-color)')
+const ratingLabel = computed(() => filterRating.value > 0 ? `От ${filterRating.value} из ${maxRating}` : 'Любой рейтинг')
+const ratingToggleLabel = computed(() => `Фильтр по рейтингу: ${ratingLabel.value.toLowerCase()}`)
+const ratingProgress = computed(() => `${filterRating.value / maxRating * 100}%`)
 
 function toggleFullscreen() {
   isFullscreen.value = !isFullscreen.value
@@ -52,27 +55,20 @@ function toggleFullscreen() {
       <!-- Разделитель -->
       <div class="divider" />
 
-      <!-- Фильтр по рейтингу (Слайдер) -->
       <div id="memories-rating-filter" class="filter-group rating-group">
         <span class="filter-label">Рейтинг:</span>
         <div class="rating-slider-container">
-          <KitTooltip
-            :text="filterRating > 0 ? `Рейтинг от ${filterRating}` : 'Любой рейтинг'"
-            class="slider-tooltip"
+          <input
+            v-model.number="filterRating"
+            class="rating-range"
+            type="range"
+            min="0"
+            :max="maxRating"
+            step="1"
+            aria-label="Рейтинг"
+            :aria-valuetext="ratingLabel"
           >
-            <input
-              v-model.number="filterRating"
-              type="range"
-              min="0"
-              max="5"
-              step="1"
-              class="rating-range"
-            >
-          </KitTooltip>
-          <div class="rating-value">
-            <Icon icon="mdi:star" :style="{ color: starColor }" />
-            <span>{{ filterRating > 0 ? `${filterRating}+` : 'Все' }}</span>
-          </div>
+          <span class="rating-value">{{ filterRating > 0 ? ratingLabel : 'Любой' }}</span>
         </div>
       </div>
     </div>
@@ -119,16 +115,18 @@ function toggleFullscreen() {
       </div>
 
       <div class="filter-group rating-toggle-group">
-        <KitTooltip text="Фильтр по рейтингу">
+        <KitTooltip :text="ratingToggleLabel">
           <button
+            type="button"
             class="icon-trigger"
             :class="{ 'is-active': isRatingFilterOpen || filterRating > 0 }"
-            aria-label="Фильтр по рейтингу"
+            :aria-label="ratingToggleLabel"
             aria-controls="memories-rating-filter"
             :aria-expanded="isRatingFilterOpen"
             @click="isRatingFilterOpen = !isRatingFilterOpen"
           >
-            <Icon icon="mdi:star" />
+            <Icon icon="mdi:star" aria-hidden="true" />
+            <span v-if="filterRating > 0" class="rating-toggle-value" aria-hidden="true">{{ filterRating }}+</span>
           </button>
         </KitTooltip>
       </div>
@@ -235,70 +233,76 @@ function toggleFullscreen() {
   }
 }
 
-/* Стилизация слайдера */
 .rating-slider-container {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 34px;
   background-color: var(--bg-primary-color);
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: var(--r-s);
   border: 1px solid var(--border-secondary-color);
 }
 
 .rating-range {
-  -webkit-appearance: none;
+  --rating-thumb-size: 16px;
+  --rating-track: linear-gradient(var(--fg-accent-color), var(--fg-accent-color)) left center / v-bind(ratingProgress)
+    100% no-repeat var(--bg-tertiary-color);
+
   appearance: none;
-  width: 80px;
-  height: 4px;
-  background: var(--bg-tertiary-color);
-  border-radius: 2px;
-  outline: none;
+  width: 5rem;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
   cursor: pointer;
 
+  &:focus-visible {
+    border-radius: var(--r-s);
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: 2px;
+  }
+
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--rating-track);
+  }
+
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--rating-track);
+  }
+
   &::-webkit-slider-thumb {
-    -webkit-appearance: none;
     appearance: none;
-    width: 14px;
-    height: 14px;
+    box-sizing: border-box;
+    width: var(--rating-thumb-size);
+    height: var(--rating-thumb-size);
+    margin-top: -6px;
+    border: 2px solid var(--fg-accent-color);
     border-radius: 50%;
-    background: var(--fg-secondary-color);
-    cursor: pointer;
-    transition:
-      background 0.2s,
-      transform 0.2s;
+    background-color: var(--bg-primary-color);
   }
 
   &::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border: none;
+    box-sizing: border-box;
+    width: var(--rating-thumb-size);
+    height: var(--rating-thumb-size);
+    border: 2px solid var(--fg-accent-color);
     border-radius: 50%;
-    background: var(--fg-secondary-color);
-    cursor: pointer;
-  }
-
-  @include hover {
-    &::-webkit-slider-thumb {
-      background: var(--primary-color);
-      transform: scale(1.1);
-    }
-  }
-
-  &:hover::-moz-range-thumb {
-    background: var(--primary-color);
+    background-color: var(--bg-primary-color);
   }
 }
 
 .rating-value {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  min-width: 5rem;
+  color: var(--fg-primary-color);
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--fg-primary-color);
-  min-width: 40px;
-  justify-content: flex-end;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .icon-trigger {
@@ -321,7 +325,7 @@ function toggleFullscreen() {
   }
 
   &.is-active {
-    color: var(--c-orange-500);
+    color: var(--fg-accent-color);
   }
 }
 
@@ -439,48 +443,34 @@ function toggleFullscreen() {
 
   .rating-toggle-group {
     display: flex;
+
+    .icon-trigger {
+      gap: 2px;
+      padding: 0 2px;
+      font-size: 1rem;
+    }
+  }
+
+  .rating-toggle-value {
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
   .rating-group {
     display: none;
     grid-column: 1 / -1;
     grid-row: 2;
-    width: 100%;
-    gap: 8px;
+  }
 
-    .filter-label {
-      font-size: 0.85rem;
-      flex-shrink: 0;
-    }
+  .rating-slider-container {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+  }
 
-    .rating-slider-container {
-      flex: 1;
-      height: 36px;
-      min-width: 0;
-      padding: 4px 10px;
-    }
-
-    .slider-tooltip {
-      display: flex;
-      flex: 1;
-      align-items: center;
-      min-width: 0;
-
-      :deep(.kit-tooltip-trigger) {
-        width: 100%;
-        display: flex;
-        align-items: center;
-      }
-    }
-
-    .rating-range {
-      width: 100%;
-      flex-grow: 1;
-    }
-
-    .rating-value {
-      flex-shrink: 0;
-    }
+  .rating-range {
+    flex: 1;
+    min-width: 0;
   }
 
   .filters-header.rating-filter-open .rating-group {

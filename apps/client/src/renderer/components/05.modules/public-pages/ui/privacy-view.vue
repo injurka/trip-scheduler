@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 
 interface Props {
   standalone?: boolean
@@ -9,7 +10,7 @@ withDefaults(defineProps<Props>(), { standalone: false })
 </script>
 
 <template>
-  <div class="content-wrapper">
+  <PageContent as="div" :waves="!standalone">
     <NavigationBack :href="standalone ? '/' : undefined" />
     <article class="legal-doc">
       <h1>Политика конфиденциальности</h1>
@@ -64,7 +65,7 @@ withDefaults(defineProps<Props>(), { standalone: false })
         </p>
       </section>
     </article>
-  </div>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 import { usePostStore } from '~/components/05.modules/post/store/post.store'
 import PostFilters from '~/components/05.modules/post/ui/feed/post-filters.vue'
 import PostCard from '../card/post-card.vue'
@@ -76,7 +77,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="content-wrapper" :class="{ 'gallery-view': showGallery }">
+  <PageContent :class="{ 'gallery-view': showGallery }">
     <NavigationBack />
 
     <div class="page-header">
@@ -146,7 +147,7 @@ onMounted(() => {
         <p>Вы посмотрели все актуальное!</p>
       </div>
     </div>
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

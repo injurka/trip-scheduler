@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { PageContent } from '~/components/02.shared/page-content'
 import { ActivityMap } from '~/components/05.modules/activity-map'
 
 const route = useRoute()
@@ -18,14 +19,14 @@ function handleModeChange(mode: 'list' | 'map') {
 </script>
 
 <template>
-  <section
-    class="content-wrapper"
+  <PageContent
+    :waves="!isMapMode"
     :class="{ 'is-map-mode': isMapMode }"
   >
     <ActivityMap
       @mode-change="handleModeChange"
     />
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

@@ -10,6 +10,13 @@ import { useAppStore } from '~/shared/composables/use-store'
 import { AppRouteNames, AppRoutePaths } from '~/shared/constants/routes'
 import { isMobileApp } from '~/shared/lib/env'
 
+interface Props {
+  floating?: boolean
+  startInset?: string
+}
+
+defineProps<Props>()
+
 const router = useRouter()
 const route = useRoute()
 const appStore = useAppStore(['auth', 'layout'])
@@ -171,6 +178,8 @@ onMounted(() => {
       'header--small-screen': isSmallScreen,
       'header--mobile-app': isMobileApp,
       'header--scrolling': isScrolling,
+      'header--floating': floating,
+      'header--inset': startInset,
     }"
   >
     <!-- Топографический узор и фоновый градиент в зоне системного бара только в Tauri APK -->
@@ -471,6 +480,23 @@ onMounted(() => {
     transform: translateY(-100%);
   }
 
+  &--inset {
+    .header-left {
+      padding-inline-start: v-bind(startInset);
+    }
+
+    &:not(.header--small-screen) .header-content {
+      // Keep the profile aligned to the full-width header when the left track grows.
+      --header-side-width: max(0px, calc((100% - var(--header-center-width)) / 2));
+
+      grid-template-columns: minmax(max-content, var(--header-side-width)) minmax(0, 1fr) var(--header-side-width);
+    }
+
+    &.header--small-screen .header-content {
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+    }
+  }
+
   &--small-screen {
     .header-content {
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -488,6 +514,8 @@ onMounted(() => {
   }
 
   &-content {
+    --header-center-width: 1040px;
+
     width: 100%;
     height: var(--header-height);
     margin: 0 auto;
@@ -496,8 +524,7 @@ onMounted(() => {
     align-items: center;
 
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1040px) minmax(0, 1fr);
-    transition: grid-template-columns 0.3s ease;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--header-center-width)) minmax(0, 1fr);
   }
 
   &-left {
@@ -656,6 +683,40 @@ onMounted(() => {
           }
         }
       }
+    }
+  }
+
+  &--floating {
+    pointer-events: none;
+    transform: none;
+
+    .header-content {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      padding-inline: max(12px, var(--safe-area-inset-left), var(--safe-area-inset-right));
+    }
+
+    .header-left,
+    .header-right,
+    .header-center > * {
+      pointer-events: auto;
+    }
+
+    .header-left,
+    .header-right {
+      margin-inline: 0;
+    }
+
+    .header-left {
+      justify-self: start;
+
+      .logo-wrapper {
+        box-shadow: var(--s-m);
+      }
+    }
+
+    .header-right {
+      justify-self: end;
+      box-shadow: var(--s-m);
     }
   }
 

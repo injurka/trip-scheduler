@@ -65,6 +65,8 @@ const { stop: stopIntersectionObserver } = useIntersectionObserver(dayNavigation
   dayNavigationIsVisible.value = isIntersecting
 })
 
+const loadingSectionType = computed(() => sections.sections.find(item => item.id === resolvedSectionId.value)?.type)
+
 const isNotes = computed(() => sectionQuery.value === 'notes'
   || sections.sections.some(item => item.id === resolvedSectionId.value && item.type === TripSectionType.NOTES))
 
@@ -117,7 +119,12 @@ onUnmounted(() => {
       class="trip-info-async-wrapper"
     >
       <template #loading>
-        <TripInfoSkeleton :day-id="dayId" :section-query="sectionQuery" :readonly="isViewMode" />
+        <TripInfoSkeleton
+          :day-id="dayId"
+          :section-query="sectionQuery"
+          :section-type="loadingSectionType"
+          :readonly="isViewMode"
+        />
       </template>
 
       <template #error="{ retry }">

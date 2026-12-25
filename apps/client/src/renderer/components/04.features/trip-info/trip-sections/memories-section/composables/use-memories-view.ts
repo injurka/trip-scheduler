@@ -17,6 +17,10 @@ export interface GroupedMemory {
 export type SortType = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc'
 export type MemoriesGridSize = 'sm' | 'md' | 'lg'
 
+export function useMemoriesGridSize() {
+  return useStorage<MemoriesGridSize>('trip-scheduler-memories-grid-size', 'md')
+}
+
 function compareMemoryDates(a: Memory, b: Memory, direction: 1 | -1): number {
   return (new Date(a.timestamp ?? 0).getTime() - new Date(b.timestamp ?? 0).getTime()) * direction
 }
@@ -41,7 +45,7 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
   const sortType = ref<SortType>('date-asc')
   const filterDay = ref<string>('all')
   const filterRating = ref<number>(0)
-  const gridSize = useStorage<MemoriesGridSize>('trip-scheduler-memories-grid-size', 'md')
+  const gridSize = useMemoriesGridSize()
 
   const sortOptions = [
     { value: 'date-asc', label: 'По дате ↑', icon: 'mdi:sort-calendar-ascending' },
@@ -126,8 +130,8 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
       .map(memoryToViewerImage)
       .filter((img): img is ImageViewerImage => !!img))
 
-  watch([filterDay, sortType, filterRating], () => {
-    resetPagination()
+  watch([filterDay, sortType, filterRating], resetPagination)
+  watch([filterDay, sortType], () => {
     setTimeout(() => document.querySelector('.memories-section')?.scrollIntoView({ behavior: 'smooth' }), 50)
   })
 

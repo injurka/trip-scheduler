@@ -2,7 +2,7 @@
 import type { NoteTreeNode, SortMode } from '../../composables/use-notes-section'
 import type { NoteType } from '~/shared/services/api/model/types'
 import { Icon } from '@iconify/vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import draggable from 'vuedraggable'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
@@ -10,6 +10,7 @@ import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 interface Props {
   nodes: NoteTreeNode[]
   activeId: string | null
+  collapsedFolders: ReadonlySet<string>
   readonly: boolean
   sortMode: SortMode
   parentId?: string | null
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<{
   select: [id: string]
+  toggleFolder: [id: string]
   createIn: [parentId: string | null, type: NoteType]
   delete: [id: string]
   rename: [id: string, title: string]
@@ -29,7 +31,6 @@ const emit = defineEmits<{
   updateList: [parentId: string | null, nodes: NoteTreeNode[]]
 }>()
 
-const expandedFolders = ref(new Set<string>())
 const renamingId = ref<string | null>(null)
 const renameTitle = ref('')
 const openDropdownId = ref<string | null>(null)
@@ -46,30 +47,12 @@ const localNodes = computed({
   },
 })
 
-watch(() => props.activeId, (id) => {
-  if (!id)
-    return
-
-  const parent = props.nodes.find(node => node.type === 'folder' && containsNote(node, id))
-
-  if (parent)
-    expandedFolders.value.add(parent.id)
-}, { immediate: true })
-
-function containsNote(node: NoteTreeNode, id: string): boolean {
-  return node.id === id || node.children.some(child => containsNote(child, id))
-}
-function toggleFolder(id: string): void {
-  if (expandedFolders.value.has(id))
-    expandedFolders.value.delete(id)
-  else expandedFolders.value.add(id)
-}
 function isFolderExpanded(id: string): boolean {
-  return expandedFolders.value.has(id)
+  return !props.collapsedFolders.has(id)
 }
 function handleNodeClick(node: NoteTreeNode): void {
   if (node.type === 'folder')
-    toggleFolder(node.id)
+    emit('toggleFolder', node.id)
   else emit('select', node.id)
 }
 function getIcon(node: NoteTreeNode): string {
@@ -207,11 +190,13 @@ function cancelRename(): void {
           <NotesTree
             :nodes="node.children"
             :active-id="activeId"
+            :collapsed-folders="collapsedFolders"
             :readonly="readonly"
             :sort-mode="sortMode"
             :parent-id="node.id"
             :depth="depth + 1"
             @select="id => emit('select', id)"
+            @toggle-folder="id => emit('toggleFolder', id)"
             @create-in="(id, type) => emit('createIn', id, type)"
             @delete="id => emit('delete', id)"
             @rename="(id, title) => emit('rename', id, title)"

@@ -61,3 +61,15 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .async-content-reveal {
+    animation: async-content-reveal 180ms ease-out;
+  }
+}
+
+@keyframes async-content-reveal {
+  from {
+    opacity: 0;
+  }
+}

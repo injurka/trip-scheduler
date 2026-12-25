@@ -1,4 +1,5 @@
 import type { Row } from './journey'
+import type { Coordinate, MapPoint } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import type { TripCityRef } from '~/shared/types/models/geo-place'
 import { localClock } from '~/components/03.domain/trip-info/lib/schedule'
 import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
@@ -51,56 +52,246 @@ interface Visit {
   name: string
   first: number
   last: number
-  point: [number, number]
-  points: ReturnType<typeof visitPoints>
+  point: Coordinate
+  points: MapPoint[]
+  transfers: string[]
 }
-function visitPoints(row: Row) {
-  return ordered(row).flatMap(item => 'coordinates' in item ? [item] : item.points.filter(p => p.type !== 'connect' && p.stationRole !== 'stop')).filter(p => isValidCoordinate(p.coordinates))
+interface VisitPoint {
+  row: Row
+  rowIndex: number
+  point: MapPoint
+  aliases: MapPoint[]
+  leg?: { start: MapPoint, end: MapPoint }
 }
+
+function visitPoints(row: Row, rowIndex: number): VisitPoint[] {
+  const items = ordered(row)
+  const checkpoints = new Map<string, VisitPoint[]>()
+
+  for (const item of items) {
+    if ('coordinates' in item)
+      continue
+
+    const points = item.points.filter(p => p.type !== 'connect' && p.stationRole !== 'stop' && isValidCoordinate(p.coordinates))
+    const start = points[0]
+    const end = points.at(-1)
+    const leg = start && end && start !== end && (item.isFlight || item.isMetro || item.transportMode === 'transit') ? { start, end } : undefined
+    checkpoints.set(item.id, points.map(point => ({
+      row,
+      rowIndex,
+      point,
+      aliases: [],
+      leg,
+    })))
+  }
+
+  const routePoints = [...checkpoints.values()].flat()
+
+  return items.flatMap((item) => {
+    if (!('coordinates' in item))
+      return checkpoints.get(item.id) ?? []
+
+    if (!isValidCoordinate(item.coordinates))
+      return []
+
+    // Imported activities can describe the arrival both as a pin and in the
+    // route. Keep the pin at its checkpoint in travel order.
+    let nearest: VisitPoint | undefined
+    let distance = 250
+
+    for (const candidate of routePoints) {
+      const gap = metres(item.coordinates, candidate.point.coordinates)
+
+      if (gap < distance) {
+        nearest = candidate
+        distance = gap
+      }
+    }
+
+    if (!nearest)
+      return [{ row, rowIndex, point: item, aliases: [] }]
+
+    nearest.aliases.push(item)
+
+    return []
+  })
+}
+function landmarkName(points: MapPoint[]) {
+  return points.find(p => p.address && !/^(?:Начало трека|Конец трека|Локация на карте)$/iu.test(p.address))?.address
+}
+
 function identifyPlace(
-  p: ReturnType<typeof visitPoints>[number],
+  points: MapPoint[],
   catalog: TripCityRef[],
-  places: Map<string, { name: string, point: [number, number] }>,
+  places: Map<string, { name: string, point: Coordinate }>,
   title: string,
 ) {
+  const p = points[0]!
   const city = closestCity(p.coordinates, catalog)
   const nearby = [...places.entries()].find(([, place]) => metres(place.point, p.coordinates) < 35000)
   const placeId = city?.id ?? nearby?.[0] ?? p.id
-  const place = places.get(placeId) ?? { name: city?.name || fallbackName(p.address, title), point: p.coordinates }
+  const place = places.get(placeId) ?? { name: city?.name || fallbackName(landmarkName(points), title), point: p.coordinates }
   places.set(placeId, place)
 
   return { placeId, ...place }
 }
+
+function isTransferActivity(row: Row) {
+  return row.activity.tag === 'transport'
+    || /пересадк|стыковк|переход\s+на(?:\s|$)|\b(?:transfer|connection|layover)\b/iu.test(row.activity.title)
+}
+
+function connectsAtStation(rows: Row[], arrival: VisitPoint, next: VisitPoint) {
+  return next.row.number === arrival.row.number
+    && next.row.start - arrival.row.end <= 2 * 60 * 60 * 1000
+    && metres(arrival.point.coordinates, next.point.coordinates) <= 750
+    && rows.slice(arrival.rowIndex + 1, next.rowIndex).every(isTransferActivity)
+}
+
+function isReturnJourney(
+  origin: Coordinate,
+  hub: Coordinate,
+  destination: Coordinate,
+  catalog: TripCityRef[],
+) {
+  if (metres(origin, destination) < 3000)
+    return true
+
+  const originCity = closestCity(origin, catalog)
+
+  return originCity && closestCity(hub, catalog)?.id !== originCity.id
+    && closestCity(destination, catalog)?.id === originCity.id
+}
+
+function transferDeparture(
+  rows: Row[],
+  points: VisitPoint[],
+  index: number,
+  catalog: TripCityRef[],
+) {
+  const arrival = points[index]!
+
+  if (arrival.leg?.end !== arrival.point)
+    return undefined
+
+  for (let i = index + 1; i < points.length; i++) {
+    const next = points[i]!
+
+    if (!connectsAtStation(rows, arrival, next))
+      return undefined
+
+    if (next.leg?.start === next.point) {
+      const backToOrigin = isReturnJourney(
+        arrival.leg.start.coordinates,
+        arrival.point.coordinates,
+        next.leg.end.coordinates,
+        catalog,
+      )
+
+      return backToOrigin ? undefined : i
+    }
+
+    // Allow station pins and short links in an explicitly scheduled transfer.
+    if (next.leg || !isTransferActivity(next.row))
+      return undefined
+  }
+}
+
+function* overviewPath(rows: Row[], catalog: TripCityRef[]) {
+  const points = rows.flatMap(visitPoints)
+
+  for (let i = 0; i < points.length; i++) {
+    const { row, point, aliases, leg } = points[i]!
+    const departure = transferDeparture(
+      rows,
+      points,
+      i,
+      catalog,
+    )
+
+    if (departure !== undefined) {
+      yield { row, points: points.slice(i, departure + 1).flatMap(step => [step.point, ...step.aliases]), kind: 'transfer' }
+      i = departure
+      continue
+    }
+
+    const intermediateTransfer = leg && point.stationRole === 'transfer' && point !== leg.start && point !== leg.end
+    const kind = intermediateTransfer ? 'transfer' : leg ? 'travel' : 'visit'
+    yield { row, points: [point, ...aliases], kind }
+  }
+}
+
+function transferName(points: MapPoint[], catalog: TripCityRef[]) {
+  return landmarkName(points) ?? closestCity(points[0]!.coordinates, catalog)?.name
+}
+
+function addLocalTransfer(
+  visit: Visit | undefined,
+  points: MapPoint[],
+  day: number,
+  catalog: TripCityRef[],
+) {
+  if (visit && day <= visit.last + 1 && points.every(p => closestCity(p.coordinates, catalog)?.id === visit.placeId)) {
+    visit.last = day
+    visit.points.push(...points)
+  }
+}
+
 export function overviewStops(rows: Row[], cities: TripCityRef[]) {
   const visits: Visit[] = []
   const catalog = cities.filter(c => isValidCoordinate([c.longitude, c.latitude]))
-  const places = new Map<string, { name: string, point: [number, number] }>()
+  const places = new Map<string, { name: string, point: Coordinate }>()
+  const transfers = new Set<string>()
+  let day: number | undefined
 
-  for (const row of rows) {
-    for (const p of visitPoints(row)) {
-      const place = identifyPlace(
-        p,
+  for (const { row, points, kind } of overviewPath(rows, catalog)) {
+    if (day !== row.number) {
+      transfers.clear()
+      day = row.number
+    }
+
+    const previous = visits.at(-1)
+
+    if (kind === 'transfer') {
+      const name = transferName(points, catalog)
+
+      if (name)
+        transfers.add(name)
+
+      addLocalTransfer(
+        previous,
+        points,
+        row.number,
         catalog,
-        places,
-        row.day.title,
       )
-      const { placeId } = place
-      const previous = visits.at(-1)
+      continue
+    }
 
-      if (previous?.placeId === placeId && row.number <= previous.last + 1) {
-        previous.last = row.number
-        previous.points.push(p)
-        continue
-      }
+    const place = identifyPlace(
+      points,
+      catalog,
+      places,
+      row.day.title,
+    )
 
+    if (previous?.placeId === place.placeId && row.number <= previous.last + 1) {
+      previous.last = row.number
+      previous.points.push(...points)
+    }
+    else {
       visits.push({
         ...place,
-        id: `${placeId}:${visits.length}`,
+        id: `${place.placeId}:${visits.length}`,
         first: row.number,
         last: row.number,
-        points: [p],
+        points,
+        transfers: [...transfers].filter(name => name !== previous?.name && name !== place.name),
       })
+      transfers.clear()
     }
+
+    if (kind === 'visit')
+      transfers.clear()
   }
 
   return visits

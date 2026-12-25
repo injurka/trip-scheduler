@@ -6,6 +6,7 @@ import { waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close/
 export function useNoteNavigation(files: Ref<readonly { id: string }[]>) {
   const route = useRoute()
   const router = useRouter()
+  const folderId = computed(() => typeof route.query.folder === 'string' ? route.query.folder : null)
   const activeNoteId = computed(() => {
     const id = route.hash.startsWith('#note-') ? route.hash.slice(6) : ''
 
@@ -24,8 +25,14 @@ export function useNoteNavigation(files: Ref<readonly { id: string }[]>) {
       await router.push(location(id))
   }
 
+  function browseFolder(id: string | null) {
+    return router.push({ ...location(''), query: { ...route.query, folder: id ?? undefined } })
+  }
+
   return {
     activeNoteId,
+    folderId,
+    browseFolder,
     navigateToNote,
     noteHref: (id: string) => router.resolve(location(id)).href,
     clearNote: () => router.replace(location('')),

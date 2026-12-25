@@ -64,14 +64,12 @@ function handleKeydown(e: KeyboardEvent) {
 function selectCurrent() {
   const file = filteredFiles.value[selectedIndex.value]
 
-  if (file) {
-    emit('select', file.id)
-    emit('update:visible', false)
-  }
+  if (file)
+    selectFile(file.id)
 }
 function selectFile(id: string) {
-  emit('select', id)
   emit('update:visible', false)
+  emit('select', id)
 }
 </script>
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { PageContent } from '~/components/02.shared/page-content'
 import { StorageView } from '~/components/05.modules/account/storage'
 </script>
 
 <template>
-  <section class="content-wrapper">
+  <PageContent>
     <StorageView />
-  </section>
+  </PageContent>
 </template>
 
 <style lang="scss" scoped>

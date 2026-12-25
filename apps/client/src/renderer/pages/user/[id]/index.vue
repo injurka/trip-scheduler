@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { PageContent } from '~/components/02.shared/page-content'
 import { ProfileView } from '~/components/05.modules/account/profile'
 </script>
 
 <template>
-  <section class="content-wrapper">
+  <PageContent>
     <ProfileView />
-  </section>
+  </PageContent>
 </template>
 
 <style lang="scss" scoped>

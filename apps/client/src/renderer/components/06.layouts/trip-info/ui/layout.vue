@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { useWindowScroll, useWindowSize } from '@vueuse/core'
+import { usePreferredReducedMotion, useWindowScroll, useWindowSize } from '@vueuse/core'
 import { KitBottomSheet } from '~/components/01.kit/kit-bottom-sheet'
-import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { AppFooter } from '~/components/02.shared/app-footer'
 import { AppHeader } from '~/components/02.shared/app-header'
 import { BackgroundEffects } from '~/components/02.shared/background-effects'
 import { OfflineBanner } from '~/components/02.shared/offline-banner'
+import { PageContent } from '~/components/02.shared/page-content'
 import { ThemeManager } from '~/components/02.shared/theme-manager'
 import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { TripCommentsWidget } from '~/components/04.features/trip-info/trip-comments'
@@ -16,6 +16,8 @@ import { useModuleStore } from '~/components/05.modules/trip-info'
 import { SECTION_TYPE_MAP } from '~/components/05.modules/trip-info/composables/use-trip-info-view'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { vRipple } from '~/shared/directives/ripple'
+import { isMobileApp } from '~/shared/lib/env'
+import { useThemeStore } from '~/shared/store/theme.store'
 import { CommentParentType } from '~/shared/types/models/comment'
 import { TripSectionType } from '~/shared/types/models/trip'
 import { useTripInfoLayout } from '../composables'
@@ -31,15 +33,19 @@ const {
   sections,
 } = useModuleStore(['plan', 'ui', 'sections'])
 const { canEdit, isOwner } = useTripPermissions()
-const { mdAndDown, mdAndUp } = useDisplay()
+const { mdAndUp, lgAndUp } = useDisplay()
 const toast = useToast()
+const theme = useThemeStore()
+const preferredMotion = usePreferredReducedMotion()
 const { y: scrollY } = useWindowScroll()
-const { height: windowHeight } = useWindowSize()
+const { height: windowHeight, width: windowWidth } = useWindowSize()
 
 // @ts-expect-error используются в template
 const { mainNavigationRef, navigationWrapperRef } = layout
 const { isLoading: isTripLoading, fetchError } = storeToRefs(plan)
 const { isDaysPanelPinned, activeView, isParallelPlanView } = storeToRefs(ui)
+const workspaceNavigationTarget = shallowRef<HTMLElement | null>(null)
+const dayTrailSide = ref<'left' | 'right' | null>(null)
 const sectionThemeColors: Partial<Record<TripSectionType, string>> = {
   [TripSectionType.BOOKINGS]: '#8b5cf6',
   [TripSectionType.FINANCES]: '#22c55e',
@@ -58,6 +64,8 @@ const isDesktop = mdAndUp
 
 const compactHeader = computed(() => layout.isMobile.value && (isTripLoading.value || (!!plan.trip && !fetchError.value)))
 const dayId = computed(() => route.query.day as string)
+const isDayView = computed(() => !!dayId.value && layout.activeTabId.value === 'daily-route')
+const hasPinnedDaysPanel = computed(() => lgAndUp.value && isDaysPanelPinned.value && isDayView.value && !fetchError.value)
 const isMapView = computed(() => route.query.section === 'map')
 const isNotesView = computed(() => {
   const q = route.query.section as string
@@ -71,6 +79,17 @@ const isNotesView = computed(() => {
   const section = sections.sections.find(s => s.id === q || SECTION_TYPE_MAP[s.type] === q)
 
   return section?.type === TripSectionType.NOTES
+})
+const isFloatingWorkspace = computed(() => (isMapView.value || isNotesView.value) && isDesktop.value && !isMobileApp)
+const isInlineNavigation = computed(() => isDesktop.value && !isFloatingWorkspace.value)
+const isMapWorkspace = computed(() => isMapView.value && isFloatingWorkspace.value)
+const isWideMode = computed(() => isParallelPlanView.value || isMapView.value || isNotesView.value)
+const hasWaveBackground = computed(() => !isWideMode.value && !fetchError.value && theme.backgroundSettings.enableContentDimming)
+const dayTrailDayId = computed(() => {
+  if (!hasWaveBackground.value || windowWidth.value <= 1000 || preferredMotion.value === 'reduce')
+    return undefined
+
+  return layout.activeTabId.value === 'daily-route' ? dayId.value : undefined
 })
 const isScrolledPastThreshold = computed(() => {
   if (typeof window === 'undefined' || typeof document === 'undefined')
@@ -91,6 +110,21 @@ watch([canEdit, () => plan.trip], ([allowed, trip]) => {
   if (trip && !allowed)
     ui.setInteractionMode('view')
 }, { immediate: true })
+
+watch([dayTrailDayId, () => route.params.id], ([nextDayId, tripId], [previousDayId, previousTripId]) => {
+  if (!nextDayId || !previousDayId || nextDayId === previousDayId || tripId !== previousTripId) {
+    dayTrailSide.value = null
+
+    return
+  }
+
+  const dayIndex = plan.days.findIndex(day => day.id === nextDayId)
+
+  if (dayIndex >= 0)
+    dayTrailSide.value = dayIndex % 2 === 0 ? 'left' : 'right'
+  else
+    dayTrailSide.value = null
+})
 
 function goBack() {
   if (layout.activeTabId.value === 'overview')
@@ -134,7 +168,10 @@ function scrollToTop() {
 </script>
 
 <template>
-  <AppHeader>
+  <AppHeader
+    :floating="isFloatingWorkspace"
+    :start-inset="hasPinnedDaysPanel ? 'var(--trip-days-panel-width)' : undefined"
+  >
     <template v-if="compactHeader" #context>
       <button
         class="trip-tool"
@@ -183,138 +220,166 @@ function scrollToTop() {
       </button>
     </template>
     <template #center>
-      <OfflineBanner />
+      <div v-if="isFloatingWorkspace" ref="workspaceNavigationTarget" />
+      <OfflineBanner :class="{ 'workspace-offline-status': isFloatingWorkspace }" />
     </template>
   </AppHeader>
 
-  <main class="main" :class="{ 'is-notes-view': isNotesView }">
+  <main
+    class="main"
+    :class="{
+      'is-notes-view': isNotesView,
+      'is-notes-workspace': isNotesView && isFloatingWorkspace,
+      'is-map-workspace': isMapWorkspace,
+    }"
+  >
     <div class="main-content">
-      <div
-        class="content-wrapper"
+      <PageContent
+        as="div"
+        :waves="hasWaveBackground"
+        :solid="hasWaveBackground"
+        :trail-side="dayTrailSide"
+        :trail-key="dayTrailDayId"
         :class="[
           { 'has-error': fetchError },
-          { 'is-panel-pinned': isDaysPanelPinned && !mdAndDown },
-          { 'is-wide-mode': isParallelPlanView || isMapView || isNotesView },
+          { 'is-panel-pinned': hasPinnedDaysPanel },
+          { 'is-wide-mode': isWideMode },
           activeView,
         ]"
+        @trail-end="dayTrailSide = null"
       >
-        <div
-          v-if="!compactHeader"
-          ref="mainNavigationRef"
-          class="main-navigation"
-        >
-          <div class="main-navigation-left">
-            <KitTooltip text="Назад">
-              <button v-ripple class="nav-button" @click="router.back()">
-                <Icon icon="mdi:arrow-left" />
-              </button>
-            </KitTooltip>
-          </div>
-
-          <div ref="navigationWrapperRef" class="navigation-wrapper">
-            <template v-if="isTripLoading">
-              <KitSkeleton height="40px" border-radius="12px" />
-            </template>
-            <template v-else>
-              <KitTooltip text="Предыдущая секция">
-                <button aria-label="Предыдущий раздел" class="nav-arrow left" @click="layout.navigate('prev')">
-                  <Icon icon="mdi:chevron-left" />
-                </button>
-              </KitTooltip>
-
-              <button
-                v-ripple
-                type="button"
-                class="current-section"
-                :aria-expanded="layout.isDrawerOpen.value || layout.isLayoutDropdownOpen.value"
-                @click="layout.handleCurrentSectionClick"
-              >
-                <Icon v-if="layout.activeTab.value?.icon" :icon="layout.activeTab.value.icon" class="current-section-icon" />
-                <span class="current-section-title">{{ layout.activeTab.value?.label }}</span>
-                <Icon icon="mdi:chevron-down" class="chevron-icon" :class="{ 'is-open': layout.isLayoutDropdownOpen.value }" />
-              </button>
-
-              <KitTooltip text="Следующая секция">
-                <button aria-label="Следующий раздел" class="nav-arrow right" @click="layout.navigate('next')">
-                  <Icon icon="mdi:chevron-right" />
-                </button>
-              </KitTooltip>
-
-              <Transition name="fade-dropdown">
-                <div v-if="!layout.isMobile.value && layout.isLayoutDropdownOpen.value" class="sections-dropdown-panel">
-                  <ul class="sections-list">
-                    <li
-                      v-for="item in layout.tabItems.value"
-                      :key="item.id"
-                      v-ripple
-                      class="section-item"
-                      :class="{ 'is-active': layout.activeTab.value?.id === item.id }"
-                      :style="{ '--section-theme-color': getSectionThemeColor(item.id) }"
-                      role="button"
-                      tabindex="0"
-                      @keydown.enter.prevent="layout.selectSection(item.id)"
-                      @keydown.space.prevent="layout.selectSection(item.id)"
-                      @click="layout.selectSection(item.id)"
-                    >
-                      <div class="section-item-icon-wrapper">
-                        <Icon :icon="item.icon!" class="section-item-icon" />
-                      </div>
-                      <span class="section-item-label">{{ item.label }}</span>
-                      <Icon
-                        v-if="layout.activeTab.value?.id === item.id"
-                        icon="mdi:check"
-                        class="section-item-check"
-                      />
-                      <button
-                        v-if="canEdit && !ui.isViewMode && !['daily-route', 'overview', 'trip-map'].includes(item.id)"
-                        class="section-item-edit-btn"
-                        aria-label="Настроить раздел"
-                        data-kit-tooltip
-                        @click.stop="layout.openEditDialog(item.id)"
-                      >
-                        <Icon icon="mdi:pencil-outline" />
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              </Transition>
-            </template>
-          </div>
-
-          <div class="main-navigation-right">
-            <template v-if="isTripLoading">
-              <KitSkeleton width="40px" height="40px" border-radius="50%" />
-            </template>
-            <template v-else>
-              <TripCommentsWidget
-                v-if="dayId && layout.activeTab.value?.id === 'daily-route'"
-                :parent-id="dayId"
-                :parent-type="CommentParentType.DAY"
-              />
-              <KitTooltip v-if="canEdit" :text="ui.isViewMode ? 'Перейти в режим редактирования' : 'Перейти в режим просмотра'">
-                <button
-                  class="nav-button"
-                  :aria-label="ui.isViewMode ? 'Редактировать' : 'Завершить редактирование'"
-                  @click="toggleMode"
-                >
-                  <Icon width="18" height="18" :icon="ui.isViewMode ? 'mdi:pencil-outline' : 'mdi:eye-outline'" />
-                </button>
-              </KitTooltip>
-              <KitTooltip v-else-if="!isOwner" text="Вы не можете редактировать, так как это не ваше путешествие">
+        <Teleport :to="workspaceNavigationTarget ?? 'body'" :disabled="!isFloatingWorkspace || !workspaceNavigationTarget">
+          <nav
+            v-if="!compactHeader"
+            ref="mainNavigationRef"
+            class="main-navigation"
+            :class="{
+              'main-navigation--floating': isFloatingWorkspace,
+              'main-navigation--inline': isInlineNavigation,
+            }"
+            aria-label="Разделы путешествия"
+          >
+            <div class="main-navigation-left">
+              <KitTooltip text="Назад">
                 <button
                   v-ripple
-                  class="nav-button nav-button--readonly"
-                  @click="handleReadOnlyClick"
+                  class="nav-button"
+                  type="button"
+                  aria-label="Назад"
+                  @click="isFloatingWorkspace ? goBack() : router.back()"
                 >
-                  <Icon width="18" height="18" icon="mdi:lock-outline" />
+                  <Icon icon="mdi:arrow-left" />
                 </button>
               </KitTooltip>
-            </template>
-          </div>
-        </div>
-        <KitDivider v-if="!compactHeader" class="trip-info-divider">
-          <Icon width="16" height="16" icon="mdi-axis-arrow-info" />
-        </KitDivider>
+              <template v-if="isInlineNavigation">
+                <KitSkeleton
+                  v-if="isTripLoading"
+                  width="min(240px, 100%)"
+                  height="20px"
+                />
+                <span v-else-if="plan.trip?.title" class="navigation-trip-title">{{ plan.trip.title }}</span>
+              </template>
+            </div>
+
+            <div ref="navigationWrapperRef" class="navigation-wrapper">
+              <template v-if="isTripLoading">
+                <KitSkeleton class="section-control-skeleton" height="40px" border-radius="12px" />
+              </template>
+              <template v-else>
+                <button
+                  v-ripple
+                  type="button"
+                  class="current-section"
+                  :aria-expanded="layout.isDrawerOpen.value || layout.isLayoutDropdownOpen.value"
+                  @click="layout.handleCurrentSectionClick"
+                >
+                  <Icon v-if="layout.activeTab.value?.icon" :icon="layout.activeTab.value.icon" class="current-section-icon" />
+                  <span class="current-section-label">
+                    <span class="current-section-title">{{ layout.activeTab.value?.label }}</span>
+                    <span v-if="isFloatingWorkspace && plan.trip?.title" class="current-trip-title" :title="plan.trip.title">{{ plan.trip.title }}</span>
+                  </span>
+                  <Icon icon="mdi:chevron-down" class="chevron-icon" :class="{ 'is-open': layout.isLayoutDropdownOpen.value }" />
+                </button>
+
+                <Transition name="fade-dropdown">
+                  <div v-if="!layout.isMobile.value && layout.isLayoutDropdownOpen.value" class="sections-dropdown-panel">
+                    <ul class="sections-list">
+                      <li
+                        v-for="item in layout.tabItems.value"
+                        :key="item.id"
+                        v-ripple
+                        class="section-item"
+                        :class="{ 'is-active': layout.activeTab.value?.id === item.id }"
+                        :style="{ '--section-theme-color': getSectionThemeColor(item.id) }"
+                        role="button"
+                        tabindex="0"
+                        @keydown.enter.prevent="layout.selectSection(item.id)"
+                        @keydown.space.prevent="layout.selectSection(item.id)"
+                        @click="layout.selectSection(item.id)"
+                      >
+                        <div class="section-item-icon-wrapper">
+                          <Icon :icon="item.icon!" class="section-item-icon" />
+                        </div>
+                        <span class="section-item-label">{{ item.label }}</span>
+                        <Icon
+                          v-if="layout.activeTab.value?.id === item.id"
+                          icon="mdi:check"
+                          class="section-item-check"
+                        />
+                        <button
+                          v-if="canEdit && !ui.isViewMode && !['daily-route', 'overview', 'trip-map'].includes(item.id)"
+                          class="section-item-edit-btn"
+                          aria-label="Настроить раздел"
+                          data-kit-tooltip
+                          @click.stop="layout.openEditDialog(item.id)"
+                        >
+                          <Icon icon="mdi:pencil-outline" />
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                </Transition>
+              </template>
+            </div>
+
+            <div class="main-navigation-right">
+              <template v-if="isTripLoading">
+                <KitSkeleton width="40px" height="40px" border-radius="50%" />
+              </template>
+              <template v-else>
+                <TripCommentsWidget
+                  v-if="isDayView"
+                  :parent-id="dayId"
+                  :parent-type="CommentParentType.DAY"
+                />
+                <KitTooltip v-if="canEdit" :text="ui.isViewMode ? 'Перейти в режим редактирования' : 'Перейти в режим просмотра'">
+                  <button
+                    class="nav-button"
+                    type="button"
+                    :class="{ 'is-editing': !ui.isViewMode }"
+                    :aria-pressed="!ui.isViewMode"
+                    :aria-label="ui.isViewMode ? 'Редактировать' : 'Завершить редактирование'"
+                    @click="toggleMode"
+                  >
+                    <Icon width="18" height="18" :icon="ui.isViewMode ? 'mdi:pencil-outline' : 'mdi:eye-outline'" />
+                    <span v-if="isInlineNavigation">{{ ui.isViewMode ? 'Редактировать' : 'Готово' }}</span>
+                  </button>
+                </KitTooltip>
+                <KitTooltip v-else-if="!isOwner" text="Вы не можете редактировать, так как это не ваше путешествие">
+                  <button
+                    v-ripple
+                    class="nav-button nav-button--readonly"
+                    type="button"
+                    aria-label="Только просмотр"
+                    @click="handleReadOnlyClick"
+                  >
+                    <Icon width="18" height="18" icon="mdi:lock-outline" />
+                  </button>
+                </KitTooltip>
+              </template>
+            </div>
+          </nav>
+        </Teleport>
 
         <slot />
 
@@ -336,7 +401,7 @@ function scrollToTop() {
             </KitTooltip>
           </div>
         </Transition>
-      </div>
+      </PageContent>
     </div>
 
     <QuickActions
@@ -349,10 +414,10 @@ function scrollToTop() {
       @select="layout.selectSection($event, true)"
       @more="layout.isDrawerOpen.value = true"
     />
-    <BackgroundEffects />
+    <BackgroundEffects v-if="!isMapWorkspace" />
     <AppFooter
       v-if="!isMapView && !isNotesView"
-      :class="{ 'is-panel-pinned': isDaysPanelPinned && !mdAndDown }"
+      :class="{ 'is-panel-pinned': hasPinnedDaysPanel }"
     />
   </main>
 
@@ -396,6 +461,10 @@ function scrollToTop() {
 </template>
 
 <style scoped lang="scss">
+:global(html:has(.is-map-workspace)) {
+  scrollbar-gutter: auto;
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -427,16 +496,43 @@ function scrollToTop() {
     overflow: hidden;
   }
 
-  .trip-info-divider {
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    max-width: 1000px;
-    width: 100%;
-    padding: 0 8px;
-    padding-top: 16px;
-    padding-bottom: 8px;
-    flex-shrink: 0;
+  &.is-notes-workspace {
+    --notes-content-top: calc(var(--header-height) + var(--safe-area-inset-top));
+
+    .content-wrapper.is-wide-mode:not(.has-error) {
+      padding-top: 0;
+    }
+  }
+
+  &.is-map-workspace {
+    --trip-map-overlay-top: 72px;
+
+    flex: 0 0 auto;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+
+    .content-wrapper.is-wide-mode {
+      padding: 0;
+      isolation: auto;
+    }
+
+    .content-wrapper.has-error {
+      padding-top: var(--trip-map-overlay-top);
+    }
+
+    :deep(.map-skeleton-wrapper) {
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+
+    :deep(.floating-sidebar-skeleton) {
+      top: var(--trip-map-overlay-top);
+      height: calc(100% - var(--trip-map-overlay-top) - 16px);
+    }
   }
 
   &-navigation {
@@ -489,46 +585,6 @@ function scrollToTop() {
       display: flex;
       justify-content: center;
       align-items: center;
-
-      .nav-arrow {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 40px;
-        height: 40px;
-        border-radius: var(--r-full);
-        border: 1px solid transparent;
-        background-color: transparent;
-        color: var(--fg-secondary-color);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        opacity: 0;
-        visibility: hidden;
-        z-index: 1;
-
-        &.left {
-          left: -50px;
-        }
-
-        &.right {
-          right: -50px;
-        }
-
-        &:hover {
-          color: var(--fg-accent-color);
-          background-color: var(--bg-hover-color);
-          border-color: var(--border-secondary-color);
-        }
-      }
-
-      &:hover .nav-arrow {
-        opacity: 1;
-        visibility: visible;
-      }
     }
 
     .current-section {
@@ -579,6 +635,11 @@ function scrollToTop() {
           font-size: 1.1rem;
         }
       }
+
+      &-label {
+        min-width: 0;
+        display: grid;
+      }
     }
 
     &-right,
@@ -611,6 +672,188 @@ function scrollToTop() {
   }
 }
 
+.main-navigation--inline {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(40%) auto;
+  gap: 12px;
+  margin: 12px auto 16px;
+  padding: 0;
+
+  .main-navigation-left {
+    width: auto;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .navigation-trip-title {
+    font: 650 1.15rem / 1.35 var(--font-accent);
+    color: var(--fg-primary-color);
+    overflow-wrap: anywhere;
+  }
+
+  .navigation-wrapper {
+    position: static;
+    justify-self: end;
+    min-width: 0;
+
+    .section-control-skeleton {
+      min-width: 116px;
+    }
+  }
+
+  .main-navigation-right {
+    width: auto;
+    gap: 4px;
+
+    .nav-button:not(.nav-button--readonly) {
+      width: auto;
+      gap: 6px;
+      padding-inline: 10px;
+      border-radius: var(--r-m);
+      font-size: 0.875rem;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+  }
+
+  .nav-button {
+    height: 44px;
+    width: 44px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 1.2rem;
+
+    &:hover {
+      background: var(--bg-hover-color);
+    }
+
+    &.is-editing {
+      color: var(--fg-accent-color);
+      background: var(--bg-accent-overlay-color);
+    }
+  }
+
+  .main-navigation-left .nav-button {
+    background: var(--bg-secondary-color);
+
+    &:hover {
+      background: var(--bg-hover-color);
+    }
+  }
+
+  .current-section {
+    gap: 8px;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-secondary-color);
+    border-radius: var(--r-m);
+    background: var(--bg-secondary-color);
+    text-align: left;
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background: var(--bg-accent-overlay-color);
+    }
+
+    &-icon {
+      flex-shrink: 0;
+      font-size: 1.15rem;
+      color: var(--fg-accent-color);
+    }
+
+    &-title {
+      font-size: 0.9375rem;
+      font-weight: 650;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .chevron-icon {
+      flex-shrink: 0;
+      font-size: 1rem;
+      margin-left: 2px;
+    }
+  }
+
+  &:deep(button:focus-visible) {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
+  }
+}
+
+.main-navigation.main-navigation--floating {
+  width: max-content;
+  min-width: 274px;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-full);
+  background: var(--bg-secondary-color);
+  box-shadow: var(--s-m);
+
+  .main-navigation-left,
+  .main-navigation-right {
+    width: auto;
+  }
+
+  .navigation-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .nav-button {
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    box-shadow: none;
+
+    &:hover {
+      background: var(--bg-hover-color);
+    }
+  }
+
+  .nav-button:focus-visible,
+  .current-section:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: -2px;
+  }
+
+  .current-section {
+    justify-content: center;
+    gap: 8px;
+    padding: 0 10px;
+    border-radius: var(--r-full);
+    text-align: left;
+
+    &-icon {
+      color: var(--fg-accent-color);
+      font-size: 1.25rem;
+    }
+
+    &-title {
+      font-size: 0.9rem;
+    }
+  }
+}
+
+.current-trip-title {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: var(--fg-secondary-color);
+}
+
+.workspace-offline-status {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .content-wrapper {
   display: flex;
   flex-direction: column;
@@ -623,8 +866,9 @@ function scrollToTop() {
   }
 
   &.is-panel-pinned {
-    @media (max-width: 1800px) {
-      margin-left: 440px;
+    @include media-down(xl) {
+      margin-left: var(--trip-days-panel-width);
+      padding-inline: 20px;
     }
   }
 
@@ -899,17 +1143,19 @@ function scrollToTop() {
   flex-shrink: 0;
 }
 
-.fade-dropdown-enter-active,
-.fade-dropdown-leave-active {
+.fade-dropdown-enter-active {
   transition:
     opacity 0.2s ease,
     transform 0.2s ease;
 }
 
-.fade-dropdown-enter-from,
-.fade-dropdown-leave-to {
+.fade-dropdown-enter-from {
   opacity: 0;
   transform: translateX(-50%) translateY(-10px);
+}
+
+.fade-dropdown-leave-active {
+  display: none;
 }
 
 @include media-down(lg) {
@@ -932,10 +1178,6 @@ function scrollToTop() {
       flex: 1;
       min-width: 0;
       justify-content: center;
-
-      .nav-arrow {
-        display: none;
-      }
 
       .current-section {
         max-width: 100%;
@@ -977,8 +1219,8 @@ function scrollToTop() {
   transition: left 0.3s ease;
 
   &.is-panel-pinned {
-    @media (max-width: 1800px) {
-      left: 440px;
+    @include media-down(xl) {
+      left: var(--trip-days-panel-width);
     }
   }
 }
@@ -1053,12 +1295,6 @@ button.current-section {
   color: inherit;
   font: inherit;
 }
-@include media-down(sm) {
-  .main .trip-info-divider {
-    display: none;
-  }
-}
-
 .trip-tool,
 .trip-heading {
   border: 0;

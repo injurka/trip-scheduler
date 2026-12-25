@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { PageContent } from '~/components/02.shared/page-content'
 import { PostEditor } from '~/components/05.modules/post'
 
 const isMapPinned = ref(false)
 </script>
 
 <template>
-  <section class="content-wrapper" :class="{ 'is-wide': isMapPinned }">
+  <PageContent :class="{ 'is-wide': isMapPinned }">
     <PostEditor @map-pinned-change="isMapPinned = $event" />
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

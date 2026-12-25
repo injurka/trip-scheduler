@@ -40,14 +40,54 @@ export function getBeautifulMermaidOptions(): BeautifulMermaidOptions {
 }
 
 function getMermaidThemeVariables() {
-  const bg = cssProp('--bg-primary-color', '#1e1f20')
-  const fg = cssProp('--fg-primary-color', '#e4e4e4')
-  const accent = cssProp('--fg-accent-color', '#ff8856')
-  const border = cssProp('--border-primary-color', '#353535')
-  const surface = cssProp('--bg-secondary-color', '#121314')
-  const surfaceLow = cssProp('--bg-tertiary-color', '#151617')
+  let context: CanvasRenderingContext2D | null = null
 
-  const isDark = Number.parseInt(bg.replace('#', ''), 16) < 0x444444
+  function readColor(name: string, fallback: string): string {
+    const color = cssProp(name, fallback)
+
+    if (/^#[\da-f]{6}$/i.test(color))
+      return color
+
+    // Mermaid adjusts theme colors internally and expects sRGB values.
+    context ??= document.createElement('canvas').getContext('2d')
+
+    if (!context)
+      return fallback
+
+    context.clearRect(
+      0,
+      0,
+      1,
+      1,
+    )
+    context.fillStyle = fallback
+    context.fillStyle = color
+    context.fillRect(
+      0,
+      0,
+      1,
+      1,
+    )
+    const rgb = context.getImageData(
+      0,
+      0,
+      1,
+      1,
+    ).data.subarray(0, 3)
+
+    return `#${Array.from(rgb, channel => channel.toString(16).padStart(2, '0')).join('')}`
+  }
+
+  const bg = readColor('--bg-primary-color', '#1e1f20')
+  const fg = readColor('--fg-primary-color', '#e4e4e4')
+  const accent = readColor('--fg-accent-color', '#ff8856')
+  const border = readColor('--border-primary-color', '#353535')
+  const surface = readColor('--bg-secondary-color', '#121314')
+  const surfaceLow = readColor('--bg-tertiary-color', '#151617')
+  const red = Number.parseInt(bg.slice(1, 3), 16)
+  const green = Number.parseInt(bg.slice(3, 5), 16)
+  const blue = Number.parseInt(bg.slice(5, 7), 16)
+  const isDark = red * 299 + green * 587 + blue * 114 < 128000
 
   return {
     darkMode: isDark,
@@ -77,6 +117,7 @@ function getMermaidThemeVariables() {
 function getMermaidConfig() {
   return {
     startOnLoad: false,
+    suppressErrorRendering: true,
     theme: 'base' as const,
     themeVariables: getMermaidThemeVariables(),
     securityLevel: 'loose' as const,
@@ -110,55 +151,81 @@ export function updateMermaidTheme() {
   }
 }
 
+function renderCachedTimeline(code: string): string {
+  const cached = timelines.get(code)
+
+  if (cached)
+    return cached
+
+  const svg = renderTimeline(code)
+
+  if (!svg)
+    return ''
+
+  if (timelines.size >= 32)
+    timelines.delete(timelines.keys().next().value!)
+
+  timelines.set(code, svg)
+
+  return svg
+}
+
+async function renderStandardMermaid(code: string, id: string): Promise<string> {
+  if (!mermaid) {
+    const library = (await import('mermaid')).default
+    library.initialize(getMermaidConfig())
+    mermaid = library
+  }
+
+  const { svg } = await mermaid.render(id, code)
+
+  return svg
+}
+
 export async function renderMermaidDiagram(code: string, id: string): Promise<string> {
   const cleanCode = code.trim()
 
   if (!cleanCode)
     return ''
 
+  const isMindmap = /^mindmap\b/.test(cleanCode)
+
+  if (!isMindmap) {
+    try {
+      if (/^timeline\b/.test(cleanCode)) {
+        const svg = renderCachedTimeline(cleanCode)
+
+        if (svg)
+          return svg
+      }
+
+      const { renderMermaidSVG } = await import('beautiful-mermaid')
+
+      return renderMermaidSVG(cleanCode, getBeautifulMermaidOptions())
+    }
+    catch {
+      // Use Mermaid for syntax that beautiful-mermaid does not support.
+    }
+  }
+
   try {
-    if (/^timeline\b/.test(cleanCode)) {
-      const cached = timelines.get(cleanCode)
-
-      if (cached)
-        return cached
-
-      const svg = renderTimeline(cleanCode)
-
-      if (svg) {
-        if (timelines.size >= 32)
-          timelines.delete(timelines.keys().next().value!)
-
-        timelines.set(cleanCode, svg)
+    return await renderStandardMermaid(cleanCode, id)
+  }
+  catch (error) {
+    if (isMindmap && mermaid) {
+      try {
+        const { svg } = await mermaid.render(`${id}-tree`, `---\nconfig:\n  layout: dagre\n---\n${cleanCode}`)
 
         return svg
       }
-    }
-
-    const { renderMermaidSVG } = await import('beautiful-mermaid')
-    const options = getBeautifulMermaidOptions()
-
-    return renderMermaidSVG(cleanCode, options)
-  }
-  catch {
-    // Fallback to standard mermaid for diagrams/syntax not supported by beautiful-mermaid
-    try {
-      const library = (await import('mermaid')).default
-
-      if (!mermaid) {
-        library.initialize(getMermaidConfig())
-        mermaid = library
+      catch {
+        // Keep the source available if Mermaid cannot render either layout.
       }
-
-      const { svg } = await mermaid.render(id, cleanCode)
-
-      return svg
     }
-    catch (err) {
-      console.warn('Mermaid render error:', err)
 
-      return ''
-    }
+    console.warn('Mermaid render error:', error)
+
+    return ''
   }
 }
 

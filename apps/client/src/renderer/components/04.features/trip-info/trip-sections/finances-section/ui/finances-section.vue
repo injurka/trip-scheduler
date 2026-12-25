@@ -173,7 +173,7 @@ useResizeObserver(categoryPills, measureCategories)
 </script>
 
 <template>
-  <div class="finances-section">
+  <div class="finances-section async-content-reveal">
     <div v-if="!readonly" class="finance-actions">
       <KitBtn
         icon="mdi:plus"

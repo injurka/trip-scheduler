@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 import { ExploreHub } from '~/components/05.modules/explore-hub'
 </script>
 
 <template>
-  <section class="content-wrapper">
+  <PageContent>
     <div class="wip-banner">
       <Icon icon="mdi:dev-to" />
       <span>Раздел "Что посетить" находится в активной разработке. Некоторые функции могут быть недоступны.</span>
     </div>
     <NavigationBack />
     <ExploreHub />
-  </section>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

@@ -221,7 +221,7 @@ onFileChange((files) => {
     :readonly="readonly"
   />
 
-  <div v-else ref="sectionRef" class="documents-section">
+  <div v-else ref="sectionRef" class="documents-section async-content-reveal">
     <!-- 1. ХЕДЕР НАВИГАЦИИ И ДЕЙСТВИЙ -->
     <DocumentsHeader
       :breadcrumbs="breadcrumbs"

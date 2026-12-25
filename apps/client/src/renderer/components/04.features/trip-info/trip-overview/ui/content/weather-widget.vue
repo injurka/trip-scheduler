@@ -28,7 +28,6 @@ const { canEdit } = useTripPermissions()
 
 const { isViewMode } = storeToRefs(ui)
 const selectedCityKey = ref<string | null>(null)
-const isDropdownOpen = ref(false)
 const isDetailsExpanded = ref(false)
 const isGeneratingLocal = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -195,7 +194,7 @@ async function handleGenerateAllCities(forceRefresh = false) {
         </h3>
       </div>
 
-      <div class="header-actions">
+      <div v-if="cityOptions.length > 1 || (currentCityWeather && isEditMode)" class="header-actions">
         <button
           v-if="currentCityWeather && isEditMode"
           class="action-btn"
@@ -207,27 +206,29 @@ async function handleGenerateAllCities(forceRefresh = false) {
         >
           <Icon :icon="isGenerating ? 'mdi:loading' : 'mdi:refresh'" :class="{ spin: isGenerating }" />
         </button>
-      </div>
-    </div>
 
-    <!-- Селектор городов -->
-    <div v-if="cityOptions.length > 1" class="city-selector-container">
-      <KitDropdown
-        v-model="selectedCityKey"
-        v-model:open="isDropdownOpen"
-        :items="cityOptions"
-        align="start"
-      >
-        <template #trigger>
-          <button class="city-selector-wrapper">
-            <Icon icon="mdi:city-variant-outline" />
-            <span class="city-selector-text">
-              {{ selectedCity || 'Выберите город' }}
-            </span>
-            <Icon icon="mdi:chevron-down" class="chevron-icon" :class="{ 'is-open': isDropdownOpen }" />
-          </button>
-        </template>
-      </KitDropdown>
+        <KitDropdown
+          v-if="cityOptions.length > 1"
+          v-model="selectedCityKey"
+          :items="cityOptions"
+          align="end"
+          size="sm"
+        >
+          <template #trigger>
+            <button
+              type="button"
+              class="city-selector"
+              :aria-label="selectedCity ? `Выбрать город: ${selectedCity}` : 'Выберите город'"
+            >
+              <Icon icon="mdi:map-marker-outline" class="city-selector-icon" />
+              <span class="city-selector-text">
+                {{ selectedCity || 'Выберите город' }}
+              </span>
+              <Icon icon="mdi:chevron-down" class="chevron-icon" />
+            </button>
+          </template>
+        </KitDropdown>
+      </div>
     </div>
 
     <div class="forecast-display">
@@ -445,6 +446,7 @@ async function handleGenerateAllCities(forceRefresh = false) {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   margin: 0 0 1rem;
 }
 
@@ -454,6 +456,7 @@ async function handleGenerateAllCities(forceRefresh = false) {
   gap: 8px;
 
   .title-icon {
+    flex-shrink: 0;
     font-size: 1.25rem;
     color: var(--fg-accent-color);
   }
@@ -469,11 +472,13 @@ async function handleGenerateAllCities(forceRefresh = false) {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.375rem;
+  max-width: min(46%, 16rem);
 }
 
 .action-btn {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -497,45 +502,56 @@ async function handleGenerateAllCities(forceRefresh = false) {
   }
 }
 
-.city-selector-container {
-  margin-bottom: 1rem;
-}
-
-.city-selector-wrapper {
-  display: flex;
+.city-selector {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background-color: rgba(var(--bg-secondary-color-rgb), 0.4);
-  border-radius: var(--r-m);
-  padding: 8px 12px;
-  color: var(--fg-secondary-color);
-  width: 100%;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  background-color: var(--bg-secondary-color);
   border: 1px solid var(--border-secondary-color);
+  border-radius: 999px;
+  color: var(--fg-secondary-color);
   cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
   transition:
     border-color 0.2s ease,
     background-color 0.2s ease;
-  font-family: inherit;
 
-  &:hover {
+  &:hover,
+  &[aria-expanded='true'] {
     border-color: var(--border-primary-color);
-    background-color: rgba(var(--bg-secondary-color-rgb), 0.6);
+    background-color: var(--bg-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: 2px;
+  }
+
+  &[aria-expanded='true'] .chevron-icon {
+    transform: rotate(180deg);
   }
 }
 
 .city-selector-text {
-  flex-grow: 1;
-  text-align: left;
-  font-size: 0.9rem;
-  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
   color: var(--fg-primary-color);
+}
+
+.city-selector-icon,
+.chevron-icon {
+  flex-shrink: 0;
+  font-size: 1rem;
 }
 
 .chevron-icon {
   transition: transform 0.2s ease;
-  &.is-open {
-    transform: rotate(180deg);
-  }
 }
 
 .forecast-display {

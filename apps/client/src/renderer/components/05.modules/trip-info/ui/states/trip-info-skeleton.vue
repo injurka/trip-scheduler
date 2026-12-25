@@ -1,21 +1,25 @@
 <script setup lang="ts">
+import type { TripSectionType } from '~/shared/types/models/trip'
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
-import TripBookingsSkeleton from './trip-bookings-skeleton.vue'
-import TripDocumentsSkeleton from './trip-documents-skeleton.vue'
+import { SECTION_SLUG_MAP } from '../../composables/use-trip-info-view'
 import TripGenericSectionSkeleton from './trip-generic-section-skeleton.vue'
 import TripMapSkeleton from './trip-map-skeleton.vue'
-import TripNotesSkeleton from './trip-notes-skeleton.vue'
 import TripOverviewSkeleton from './trip-overview-skeleton.vue'
+import { tripSectionSkeletons } from './trip-section-skeletons'
 
 interface Props {
   dayId?: string
   sectionQuery?: string
+  sectionType?: TripSectionType
   readonly: boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const { smAndDown: isMobile } = useDisplay()
+
+const activeSectionType = computed(() => props.sectionType ?? (props.sectionQuery && SECTION_SLUG_MAP[props.sectionQuery]))
+const sectionSkeleton = computed(() => activeSectionType.value && tripSectionSkeletons[activeSectionType.value])
 </script>
 
 <template>
@@ -138,10 +142,12 @@ const { smAndDown: isMobile } = useDisplay()
     </div>
   </div>
 
-  <TripBookingsSkeleton v-else-if="sectionQuery === 'bookings'" />
-  <TripNotesSkeleton v-else-if="sectionQuery === 'notes'" />
   <TripMapSkeleton v-else-if="sectionQuery === 'map'" />
-  <TripDocumentsSkeleton v-else-if="sectionQuery === 'documents'" :readonly="readonly" />
+  <component
+    :is="sectionSkeleton"
+    v-else-if="sectionSkeleton"
+    :readonly="readonly"
+  />
   <TripGenericSectionSkeleton v-else-if="sectionQuery" />
 
   <TripOverviewSkeleton v-else />

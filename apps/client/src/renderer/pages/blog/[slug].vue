@@ -7,6 +7,7 @@ import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-edit
 import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { AsyncStateWrapper } from '~/components/02.shared/async-state-wrapper'
 import { NavigationBack } from '~/components/02.shared/navigation-back'
+import { PageContent } from '~/components/02.shared/page-content'
 import { useBlogStore } from '~/components/05.modules/blog/store/blog.store'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { formatDate } from '~/shared/lib/date-time'
@@ -55,7 +56,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="content-wrapper">
+  <PageContent as="div">
     <div class="page-top-bar">
       <NavigationBack />
       <div v-if="canEdit && store.currentPost" class="admin-actions">
@@ -142,7 +143,7 @@ onMounted(() => {
         </article>
       </template>
     </AsyncStateWrapper>
-  </div>
+  </PageContent>
 </template>
 
 <style scoped lang="scss">

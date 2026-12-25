@@ -4,14 +4,12 @@ import type { IDay } from '~/components/04.features/trip-info/trip-plan/models/t
 import type { TripSection } from '~/shared/types/models/trip'
 import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
-import DocumentsSkeleton from '~/components/04.features/trip-info/trip-sections/documents-section/ui/documents-skeleton.vue'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { TripSectionType } from '~/shared/types/models/trip'
-import TripBookingsSkeleton from '../states/trip-bookings-skeleton.vue'
 import TripGenericSectionSkeleton from '../states/trip-generic-section-skeleton.vue'
 import TripMapSkeleton from '../states/trip-map-skeleton.vue'
-import TripNotesSkeleton from '../states/trip-notes-skeleton.vue'
+import { tripSectionSkeletons } from '../states/trip-section-skeletons'
 
 interface Props {
   sectionId: string
@@ -23,18 +21,26 @@ const props = defineProps<Props>()
 const { sections: sectionsStore, ui: uiStore } = useModuleStore(['sections', 'ui'])
 const { isOnline } = useConnectivity()
 
-const sectionLoading = { loadingComponent: TripGenericSectionSkeleton, delay: 0 }
 const TripMapSection = lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/map-section/ui/trip-map-section.vue'), { loadingComponent: TripMapSkeleton, delay: 0 })
 const componentsMap: Partial<Record<TripSectionType, Component>> = {
-  [TripSectionType.CHECKLIST]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/checklist-section/ui/checklist-section.vue'), sectionLoading),
-  [TripSectionType.BOOKINGS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'), { loadingComponent: TripBookingsSkeleton, delay: 0 }),
-  [TripSectionType.FINANCES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/finances-section/ui/finances-section.vue'), sectionLoading),
-  [TripSectionType.DOCUMENTS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/documents-section/ui/documents-section.vue'), { loadingComponent: DocumentsSkeleton, delay: 0 }),
-  [TripSectionType.MEMORIES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/memories-section/ui/memories-section.vue'), sectionLoading),
-  [TripSectionType.NOTES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/notes-section/ui/notes-section.vue'), { loadingComponent: TripNotesSkeleton, delay: 0 }),
+  [TripSectionType.CHECKLIST]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/checklist-section/ui/checklist-section.vue'), sectionLoading(TripSectionType.CHECKLIST)),
+  [TripSectionType.BOOKINGS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'), { loadingComponent: tripSectionSkeletons[TripSectionType.BOOKINGS], delay: 0 }),
+  [TripSectionType.FINANCES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/finances-section/ui/finances-section.vue'), sectionLoading(TripSectionType.FINANCES)),
+  [TripSectionType.DOCUMENTS]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/documents-section/ui/documents-section.vue'), sectionLoading(TripSectionType.DOCUMENTS)),
+  [TripSectionType.MEMORIES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/memories-section/ui/memories-section.vue'), sectionLoading(TripSectionType.MEMORIES)),
+  [TripSectionType.NOTES]: lazyComponent(() => import('~/components/04.features/trip-info/trip-sections/notes-section/ui/notes-section.vue'), sectionLoading(TripSectionType.NOTES)),
 }
 
 const section = computed(() => sectionsStore.sections.find(s => s.id === props.sectionId))
+
+function sectionLoading(type: TripSectionType) {
+  const skeleton = tripSectionSkeletons[type] ?? TripGenericSectionSkeleton
+
+  return {
+    loadingComponent: () => h(skeleton, { readonly: uiStore.isViewMode }),
+    delay: 0,
+  }
+}
 
 function handleSectionUpdate(updatedSectionData: TripSection) {
   sectionsStore.updateSection(updatedSectionData)
