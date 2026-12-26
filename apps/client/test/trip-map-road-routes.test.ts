@@ -140,7 +140,14 @@ it('reuses trip geometry for a day without requesting uncached routes', async ()
     expanded.value = true
     await nextTick()
     await until(day.isRouting).toBe(false, { timeout: 1000, throwOnTimeout: true })
-    expect(day.displayRoutes.value[0]).toEqual({ ...original, geometry, isDirect: false })
+    expect(day.displayRoutes.value[0]).toEqual({
+      ...original,
+      geometry,
+      isDirect: false,
+      source: 'road',
+      distance: 9600,
+      duration: 600,
+    })
     expect(day.displayRoutes.value[1]).toBe(differentMode)
     expect(day.displayRoutes.value[2]).toBe(differentPoints)
     expect(original.geometry).toBeUndefined()

@@ -2,7 +2,7 @@ import type { Coordinate, MapRoute } from '../src/renderer/components/03.domain/
 import type { Activity, Day } from '../src/renderer/shared/types/models/activity'
 import { expect, it } from 'bun:test'
 import { getMetroDurationMinutes } from '../src/renderer/components/03.domain/metro/lib/metro-route'
-import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, rowPoints, summary } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
+import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, routeSummary, rowPoints, summary } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
 import { planPhotos } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/plan-photos'
 import { ordered, segments } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/segments'
 import { clusterPins, overviewStops, todayPlan } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/views'
@@ -275,4 +275,59 @@ it('switches map points, routes and GPS tracks with the playback day and restore
   }
 
   expect(playbackLayers(trip, tracks)).toEqual({ rows: trip, tracks })
+})
+
+it('sums day distances by mode without joining separate walks or counting hidden routes', () => {
+  const walk: MapRoute = { ...route, transportMode: 'foot', distance: 450 }
+  const cable: MapRoute = { ...route, transportMode: 'cable', geometry: undefined, distance: undefined }
+  const metro: MapRoute = { ...route, isMetro: true, distance: undefined }
+  const first = segments(stop('park', [37, 55], [walk, cable, { ...route, isVisible: false }]), [])
+  const last = segments(stop('hotel', [38, 55], [{ ...walk, distance: 350 }, metro]), [])
+  const stats = routeSummary([...first.routes, ...last.routes])
+
+  expect(stats.totals.get('foot')?.distance).toBe(800)
+  expect(stats.totals.has('car')).toBe(false)
+  expect(stats.totals.get('cable')?.direct).toBe(1)
+  expect(stats.totals.get('metro')?.distance).toBeCloseTo(metres([37, 55], [37.2, 55]))
+  expect(stats.estimated).toBeCloseTo(2 * metres([37, 55], [37.1, 55]) + metres([37, 55], [37.2, 55]))
+  expect(stats.distance).toBeCloseTo(800 + stats.estimated)
+})
+
+it('separates bus and monorail by service within a day and keeps unknown transit generic', () => {
+  function ride(id: string, title: string) {
+    return stop(id, [37, 55], [{ ...route, id, title, transportMode: 'transit' }])
+  }
+
+  const outbound = ride('out', 'Sky Line · A → B')
+  const back = ride('back', 'Sky Line · B → A')
+  back.sections?.push({ type: 'description', id: 'hint', text: 'Сесть на [монорельс](https://example.org)' })
+  const bus = ride('shuttle', 'Green · C → D')
+  bus.sections?.push({
+    type: 'bus',
+    id: 'bus',
+    rides: [{
+      id: 'line',
+      route: 'Green',
+      from: 'C',
+      to: 'D',
+      code: null,
+      color: '#888',
+      operator: null,
+      direction: 'D',
+      stops: 1,
+      walk: null,
+    }],
+  })
+  const other = ride('rail', 'Express · D → E')
+  const stats = summary(rows(
+    outbound,
+    back,
+    bus,
+    other,
+  ))
+
+  expect(stats.totals.get('monorail')?.distance).toBe(26000)
+  expect(stats.totals.get('bus')?.distance).toBe(13000)
+  expect(stats.totals.get('transit')?.distance).toBe(13000)
+  expect(summary(rows(outbound)).totals.has('monorail')).toBe(false)
 })

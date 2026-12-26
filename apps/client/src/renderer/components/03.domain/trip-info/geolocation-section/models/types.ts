@@ -48,6 +48,7 @@ export interface MapRoute {
   geometry?: Coordinate[]
   isVisible: boolean
   isFetching?: boolean
+  transitKind?: 'bus' | 'monorail'
   isMetro?: boolean
   isFlight?: boolean
   isDirect?: boolean

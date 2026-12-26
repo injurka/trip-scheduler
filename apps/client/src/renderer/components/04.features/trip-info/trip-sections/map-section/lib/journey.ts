@@ -8,22 +8,39 @@ import { activityZone, dayTimeZone, duration, scheduleSlots } from '~/components
 import { timeToMinutes } from '~/shared/lib/date-time'
 import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
 import { metres, segments } from './segments'
+import { transitKinds } from './transit'
 
 export { metres } from './segments'
 export type { Ride } from './segments'
 
+export const modeIcons = {
+  flight: 'mdi:airplane',
+  foot: 'mdi:walk',
+  car: 'mdi:car',
+  bike: 'mdi:bike',
+  metro: 'mdi:subway-variant',
+  transit: 'mdi:train',
+  bus: 'mdi:bus',
+  monorail: 'mdi:tram',
+  cable: 'mdi:gondola',
+}
 export const modes = {
   flight: 'Перелёт',
   foot: 'Пешком',
   car: 'Автомобиль',
   bike: 'Велосипед',
   transit: 'Транспорт',
+  bus: 'Автобус',
+  monorail: 'Монорельс',
   metro: 'Метро',
   cable: 'Канатная дорога',
 }
 export type Mode = keyof typeof modes
 export function mode(r: MapRoute): Mode {
-  return r.isFlight ? 'flight' : r.isMetro ? 'metro' : r.transportMode ?? 'foot'
+  if (r.isFlight || r.isMetro)
+    return r.isFlight ? 'flight' : 'metro'
+
+  return r.transportMode === 'transit' ? r.transitKind ?? 'transit' : r.transportMode ?? 'foot'
 }
 export function line(r: MapRoute) {
   return (r.geometry?.length && r.geometry.length >= 2 ? r.geometry : r.points.map(p => p.coordinates)).filter(isValidCoordinate)
@@ -103,6 +120,7 @@ export function buildRows(
   }
 
   return days.flatMap((day, i) => {
+    const kinds = transitKinds(day.activities)
     // Metro-only sections get station coordinates after the city network loads.
     const activities = day.activities.map(a => withStationZone(a, byActivity.get(a.id), cities))
     const slots = scheduleSlots(
@@ -116,7 +134,7 @@ export function buildRows(
       slots.sort((a, b) => timeToMinutes(a.activity.startTime) - timeToMinutes(b.activity.startTime))
 
     return slots.map(({ activity, start, end, zone }) => {
-      const { points, routes, order } = segments(activity, byActivity.get(activity.id) ?? [])
+      const { points, routes, order } = segments(activity, byActivity.get(activity.id) ?? [], kinds)
       const city = cities.find(c => c.id === activity.cityId)
 
       return {
@@ -154,52 +172,50 @@ export function rowPoints(row: Row): MapPoint[] {
 }
 function measure(r: MapRoute) {
   const straight = direct(r)
-  const distance = straight ? lengthOf(r.points.map(p => p.coordinates).filter(isValidCoordinate)) : r.distance || lengthOf(line(r))
+  const saved = !r.isDirect && r.distance && r.distance > 0 && Number.isFinite(r.distance) ? r.distance : undefined
+  const distance = saved ?? lengthOf(straight ? r.points.map(p => p.coordinates).filter(isValidCoordinate) : line(r))
 
   return { straight, distance, estimate: straight || r.isFlight || r.isMetro }
 }
 export function summary(rows: Row[]) {
+  const planned = rows.reduce((sum, row) => sum + (row.routes.length ? duration(row.activity) : 0), 0)
+
+  return { planned, ...routeSummary(rows.flatMap(row => row.routes)) }
+}
+export function routeSummary(routes: MapRoute[]) {
   const totals = new Map<Mode, { distance: number, seconds: number, stops: number, direct: number }>()
   let estimated = 0
   let calculated = 0
   let timed = 0
   let count = 0
-  let planned = 0
 
-  for (const row of rows) {
-    if (row.routes.length)
-      planned += duration(row.activity)
+  for (const r of routes) {
+    const key = mode(r)
+    const value = totals.get(key) ?? { distance: 0, seconds: 0, stops: 0, direct: 0 }
+    const { straight, distance, estimate } = measure(r)
+    value.distance += distance
+    count++
 
-    for (const r of row.routes) {
-      const key = mode(r)
-      const value = totals.get(key) ?? { distance: 0, seconds: 0, stops: 0, direct: 0 }
+    if (estimate)
+      estimated += distance
+    else
+      calculated += distance
 
-      const { straight, distance, estimate } = measure(r)
-      value.distance += distance
-      count++
+    if (straight)
+      value.direct++
 
-      if (estimate)
-        estimated += distance
-      else
-        calculated += distance
+    if (r.isMetro)
+      value.stops += Math.max(0, r.points.length - 1)
 
-      if (straight)
-        value.direct++
-
-      if (r.isMetro)
-        value.stops += Math.max(0, r.points.length - 1)
-
-      if (!straight && r.duration) {
-        timed++
-        value.seconds += r.duration
-      }
-
-      totals.set(key, value)
+    if (!straight && r.duration) {
+      timed++
+      value.seconds += r.duration
     }
+
+    totals.set(key, value)
   }
 
   return {
-    planned,
     totals,
     estimated,
     calculated,

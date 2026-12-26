@@ -21,7 +21,7 @@ import { useJourneyPlayer, useTracks } from '../composables/use-journey-player'
 import { useRoadRoutesPreference, useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
 import { useTripMetro } from '../composables/use-trip-metro'
 import { exportOverview } from '../lib/export-overview'
-import { buildRows, crossesView, describe, km, line, minutes, mode, modes, pairedRoutes, playbackLayers, rowPoints, summary } from '../lib/journey'
+import { buildRows, crossesView, describe, km, line, minutes, mode, modeIcons, modes, pairedRoutes, playbackLayers, rowPoints, summary } from '../lib/journey'
 import { ordered } from '../lib/segments'
 import { clusterPins, overviewLines, overviewStops, placeLabels, todayPlan } from '../lib/views'
 import { TripMapDetailsItem } from './details'
@@ -100,15 +100,6 @@ const choices = ref<string[]>([])
 const info = ref('')
 const pane = ref<'list' | 'legend' | 'stats'>('list')
 const anchor = ref({ x: 0, y: 0 })
-const modeIcons = {
-  flight: 'mdi:airplane',
-  foot: 'mdi:walk',
-  car: 'mdi:car',
-  bike: 'mdi:bike',
-  metro: 'mdi:subway-variant',
-  transit: 'mdi:train',
-  cable: 'mdi:gondola',
-}
 const modeColors = {
   flight: '#6441cf',
   foot: '#15803d',
@@ -116,6 +107,8 @@ const modeColors = {
   bike: '#d65a08',
   metro: '#0d9488',
   transit: '#7c3aed',
+  bus: '#b45309',
+  monorail: '#2563eb',
   cable: '#c2410c',
 }
 const colors = { transport: 'Транспорт', day: 'Дни', status: 'Статус' } as const
@@ -183,16 +176,7 @@ const {
   isOnline,
 } = roads
 
-const resolved = computed(() => new Map(roads.displayRoutes.value.map((t, i) => {
-  const original = roadInput.value[i]
-
-  if (original === t)
-    return [t.id, t] as const
-
-  const key = getRoutingInput(original)?.key
-
-  return [t.id, { ...t, source: 'road' as const, ...(key && roads.metrics.get(key)) }] as const
-})))
+const resolved = computed(() => new Map(roads.displayRoutes.value.map(t => [t.id, t])))
 const live = computed(() => activeDays.value.find(r => r.start <= currentTime.value.getTime() && r.end > currentTime.value.getTime() && r.activity.status === 'none'))
 const rows = computed(() => filtered.value.map(r => ({
   ...r,

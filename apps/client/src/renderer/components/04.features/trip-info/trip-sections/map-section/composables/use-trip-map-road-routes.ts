@@ -40,7 +40,16 @@ export function useTripMapRoadRoutes(
     return entries.value.map(({ route, input }) => {
       const geometry = input && geometries.get(input.key)
 
-      return geometry ? { ...route, geometry, isDirect: false } : route
+      if (!input || !geometry)
+        return route
+
+      return {
+        ...route,
+        geometry,
+        isDirect: false,
+        source: 'road' as const,
+        ...metrics.get(input.key),
+      }
     })
   })
 

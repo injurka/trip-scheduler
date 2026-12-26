@@ -64,7 +64,7 @@ function gap(a: Segment, b: Segment) {
   return from && to && isValidCoordinate(from) && isValidCoordinate(to) ? metres(from, to) : Infinity
 }
 
-export function segments(activity: Activity, rides: Ride[]) {
+export function segments(activity: Activity, rides: Ride[], kinds?: ReadonlyMap<string, MapRoute['transitKind']>) {
   const items: Segment[] = []
   const remaining = new Set(rides)
   function addRide(ride: Ride) {
@@ -78,7 +78,8 @@ export function segments(activity: Activity, rides: Ride[]) {
     }
 
     if (section.type === 'geolocation') {
-      items.push(...section.points.filter(p => isValidCoordinate(p.coordinates)), ...section.routes.filter(r => r.isVisible !== false))
+      items.push(...section.points.filter(p => isValidCoordinate(p.coordinates)), ...section.routes.filter(r => r.isVisible !== false).map(route =>
+        kinds?.has(route.id) ? { ...route, transitKind: kinds.get(route.id) } : route))
     }
   }
 

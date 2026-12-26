@@ -6,10 +6,12 @@ import { useStorage } from '@vueuse/core'
 import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
-import { visibleTravelSections } from '~/components/03.domain/trip-info/lib/metro-geolocation'
 import { useRoadRoutesPreference, useTripMapRoadRoutes } from '~/components/04.features/trip-info/trip-sections/map-section/composables/use-trip-map-road-routes'
+import { useTripMetro } from '~/components/04.features/trip-info/trip-sections/map-section/composables/use-trip-metro'
+import { km, modeIcons, modes, routeSummary } from '~/components/04.features/trip-info/trip-sections/map-section/lib/journey'
+import { segments } from '~/components/04.features/trip-info/trip-sections/map-section/lib/segments'
+import { transitKinds } from '~/components/04.features/trip-info/trip-sections/map-section/lib/transit'
 import { lazyComponent } from '~/shared/lib/lazy-component'
-import { EActivitySectionType } from '~/shared/types/models/activity'
 
 interface Props {
   day: IDay
@@ -19,28 +21,31 @@ const props = defineProps<Props>()
 
 // Запоминаем состояние развернутости в localStorage
 const isExpanded = useStorage<boolean>('trip-day-route-map-expanded', false)
-
 const useRoadRoutes = useRoadRoutesPreference()
+const metro = useTripMetro(() => [props.day], () => true)
+
 const GeolocationMap = lazyComponent(() => import('~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'))
 const wrapperRef = ref<HTMLElement | null>(null)
 
 const { isFullscreen, toggleFullscreen } = useMapFullscreen(wrapperRef)
 
-const geoSections = computed(() => props.day.activities.flatMap(activity =>
-  visibleTravelSections(activity.sections).filter(section => section.type === EActivitySectionType.GEOLOCATION)))
-const routes = computed<MapRoute[]>(() => geoSections.value.flatMap(section => section.routes))
-const showRoadRoutes = computed(() => useRoadRoutes.value && (isExpanded.value || isFullscreen.value))
-const { displayRoutes } = useTripMapRoadRoutes(
+const kinds = computed(() => transitKinds(props.day.activities))
+const parts = computed(() => props.day.activities.map(activity =>
+  segments(activity, metro.rides.value.filter(ride => ride.activity.id === activity.id), kinds.value)))
+const routes = computed<MapRoute[]>(() => parts.value.flatMap(part => part.routes))
+
+const { displayRoutes, isRouting } = useTripMapRoadRoutes(
   routes,
-  showRoadRoutes,
-  'cache-only',
+  useRoadRoutes,
+  'cache-first',
   undefined,
   undefined,
   () => props.day.tripId,
 )
-const standalonePoints = computed<MapPoint[]>(() => geoSections.value.flatMap(section => section.points))
+
+const standalonePoints = computed<MapPoint[]>(() => parts.value.flatMap(part => part.points))
 const routePoints = computed<MapPoint[]>(() => routes.value.flatMap(route =>
-  route.points.map(point => ({
+  route.points.filter(point => point.type !== 'connect' && point.stationRole !== 'stop').map(point => ({
     ...point,
     style: { ...point.style, color: getRouteColor(route) },
   }))))
@@ -78,19 +83,9 @@ const routesLabel = computed(() => {
     'маршрутов',
   )}`
 })
-const totalDistanceMeters = computed(() => {
-  return routes.value.reduce((acc, r) => acc + (r.distance || 0), 0)
-})
-const distanceLabel = computed(() => {
-  if (!totalDistanceMeters.value)
-    return null
-
-  if (totalDistanceMeters.value >= 1000) {
-    return `${(totalDistanceMeters.value / 1000).toFixed(1)} км`
-  }
-
-  return `${Math.round(totalDistanceMeters.value)} м`
-})
+const stats = computed(() => routeSummary(displayRoutes.value))
+const distances = computed(() => [...stats.value.totals].filter(([, value]) => value.distance > 0))
+const incompleteMetro = computed(() => metro.incomplete.value && !metro.pending.size)
 
 function toggleExpand() {
   isExpanded.value = !isExpanded.value
@@ -161,9 +156,9 @@ function pluralize(
               <span>{{ routesLabel }}</span>
             </span>
 
-            <span v-if="distanceLabel" class="stat-pill stat-pill--highlight" data-kit-tooltip="Общая длина маршрутов">
+            <span v-if="stats.distance > 0" class="stat-pill stat-pill--highlight" data-kit-tooltip="Сумма учтённых участков">
               <Icon icon="mdi:navigation-variant-outline" />
-              <span>{{ distanceLabel }}</span>
+              <span>{{ stats.estimated ? '≈ ' : '' }}{{ km(stats.distance) }}</span>
             </span>
           </div>
         </div>
@@ -193,6 +188,20 @@ function pluralize(
         </button>
       </div>
     </header>
+
+    <div v-if="distances.length || incompleteMetro" class="route-distances">
+      <span
+        v-for="[key, value] in distances"
+        :key="key"
+        :data-kit-tooltip="key === 'metro' ? 'По прямой между станциями' : value.direct || key === 'flight' ? 'Есть участки по прямой' : undefined"
+      >
+        <Icon :icon="modeIcons[key]" />
+        {{ modes[key] }}
+        <strong>{{ value.direct || key === 'metro' || key === 'flight' ? '≈ ' : '' }}{{ km(value.distance) }}</strong>
+      </span>
+      <span v-if="isRouting || metro.pending.size">Уточняем расстояния…</span>
+      <span v-if="incompleteMetro">Учтены не все поездки на метро</span>
+    </div>
 
     <Transition name="expand-map">
       <div v-if="isExpanded || isFullscreen" class="day-route-map-card__content">
@@ -263,7 +272,7 @@ function pluralize(
 
     .day-route-map-card__content {
       flex: 1;
-      height: calc(100vh - 54px);
+      min-height: 0;
     }
   }
 }
@@ -291,6 +300,28 @@ function pluralize(
   &:focus-visible {
     outline: 2px solid var(--fg-accent-color);
     outline-offset: -2px;
+  }
+}
+
+.route-distances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-secondary-color);
+  color: var(--fg-secondary-color);
+  font-size: 0.8rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  strong {
+    color: var(--fg-primary-color);
+    font-weight: 600;
+    white-space: nowrap;
   }
 }
 

@@ -153,54 +153,50 @@ watch(() => [props.active, props.system], () => {
   min-width: 0;
 }
 .toolbar {
+  --metro-control-height: 36px;
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.scope-switcher {
+.scope-switcher.kit-view-switcher {
   flex: 0 1 auto;
   width: fit-content;
+  height: var(--metro-control-height);
+  padding: 3px;
 
-  :deep(.kit-view-switcher) {
-    height: 36px;
-    padding: 3px;
-    background-color: var(--bg-secondary-color);
-    border: 1px solid var(--border-secondary-color);
-    border-radius: var(--r-s);
+  :deep(.kit-view-switcher-glider) {
+    top: 3px;
+    height: calc(100% - 6px);
+    border-radius: calc(var(--r-s) - 2px);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
 
-    .kit-view-switcher-glider {
-      top: 3px;
-      height: calc(100% - 6px);
-      border-radius: calc(var(--r-s) - 2px);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  :deep(.kit-view-switcher-button) {
+    height: 100%;
+    min-height: 0;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    gap: 6px;
+    border-radius: calc(var(--r-s) - 2px);
+
+    .kit-view-switcher-icon {
+      font-size: 1rem;
+      flex-shrink: 0;
     }
 
-    .kit-view-switcher-button {
-      height: 100%;
-      min-height: 0;
-      padding: 0 12px;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      gap: 6px;
-      border-radius: calc(var(--r-s) - 2px);
-
-      .kit-view-switcher-icon {
-        font-size: 1rem;
-        flex-shrink: 0;
-      }
-
-      .kit-view-switcher-label {
-        display: inline;
-        white-space: nowrap;
-      }
+    .kit-view-switcher-label {
+      display: inline;
+      white-space: nowrap;
     }
   }
 }
 .labels-toggle {
   &.kit-btn {
-    height: 36px;
+    height: var(--metro-control-height);
     padding: 0 12px;
     border-radius: var(--r-s);
     background-color: var(--bg-secondary-color);
@@ -339,33 +335,26 @@ watch(() => [props.active, props.system], () => {
     align-items: stretch;
     gap: 8px;
   }
-  .scope-switcher {
+  .scope-switcher.kit-view-switcher {
     width: 100%;
 
-    :deep(.kit-view-switcher) {
-      width: 100%;
-      display: flex;
-      overflow: hidden;
-      padding: 3px;
+    :deep(.kit-view-switcher-button) {
+      flex: 1 1 50%;
+      min-width: 0;
+      justify-content: center;
+      padding: 0 8px;
 
-      .kit-view-switcher-button {
-        flex: 1 1 50%;
-        min-width: 0;
-        justify-content: center;
-        padding: 0 8px;
+      .kit-view-switcher-label {
+        display: inline;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
 
-        .kit-view-switcher-label {
-          display: inline;
-          font-size: 0.8rem;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
-        .kit-view-switcher-icon {
-          font-size: 1rem;
-          flex-shrink: 0;
-        }
+      .kit-view-switcher-icon {
+        font-size: 1rem;
+        flex-shrink: 0;
       }
     }
   }
