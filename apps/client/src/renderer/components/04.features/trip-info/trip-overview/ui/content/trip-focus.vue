@@ -144,11 +144,9 @@ function openDay(day: string, view = 'plan') {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 0;
+  padding: 10px 10px 10px clamp(12px, 2vw, 22px);
   container-type: normal;
   box-shadow: none;
-  background: none;
-  border: none;
 
   .summary-label {
     color: var(--fg-primary-color);
@@ -337,6 +335,9 @@ small {
   .trip-focus.is-finished {
     flex-direction: column;
     align-items: stretch;
+    padding: 0;
+    background: none;
+    border: none;
 
     .is-on-cover,
     .detail {

@@ -74,6 +74,8 @@ watch([visible, () => props.url, isOnline], () => {
 
 <style scoped lang="scss">
 :global(.dialog-content-wrapper.trip-link-preview-dialog) {
+  --dialog-scroll-inset: 0px;
+
   height: 94dvh;
   max-height: calc(var(--visible-height, 100dvh) - 24px);
   width: calc(100% - 32px);

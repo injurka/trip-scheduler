@@ -199,6 +199,8 @@ useDialogHistory(dialogId, visible, {
 }
 
 .dialog-content-wrapper {
+  --dialog-scroll-inset: 12px;
+
   position: fixed;
   // Keyboard-Aware: центрируемся в реально видимой области (над клавиатурой).
   // Без клавиатуры --visible-height = высота окна, поведение идентично `top: 50%`.
@@ -408,6 +410,9 @@ useDialogHistory(dialogId, visible, {
   flex-grow: 1;
   overflow-y: auto;
   min-height: 0;
+  // Let overlay scrollbars use the panel padding without narrowing the content.
+  margin-inline-end: calc(-1 * var(--dialog-scroll-inset));
+  padding-inline-end: var(--dialog-scroll-inset);
 }
 
 .dialog-footer {
