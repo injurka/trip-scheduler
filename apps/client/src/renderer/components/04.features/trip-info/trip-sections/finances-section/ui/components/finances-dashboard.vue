@@ -27,6 +27,7 @@ interface Props {
   overallBudget?: number
   paidTotal?: number
   plannedTotal: number
+  plannedFoodTotal?: number
   spontaneousTotal: number
   filteredTotal: number
   statusFilter?: 'all' | 'paid' | 'planned'
@@ -76,11 +77,10 @@ const effectiveOverallBudget = computed(() => {
 
   return effectivePaidTotal.value + effectivePlannedTotal.value
 })
-const remainingBudget = computed(() => {
-  return Math.max(0, effectiveOverallBudget.value - effectivePaidTotal.value)
-})
 const freeBudget = computed(() => {
-  return Math.max(0, effectiveOverallBudget.value - effectivePaidTotal.value - effectivePlannedTotal.value)
+  const available = effectiveOverallBudget.value - effectivePaidTotal.value - effectivePlannedTotal.value
+
+  return Math.round(available * 100) / 100
 })
 const paidPercentOfBudget = computed(() => {
   if (effectiveOverallBudget.value === 0)
@@ -505,9 +505,8 @@ onMounted(() => {
             <span>{{ hasBudget ? 'Бюджет поездки' : 'Всего расходов' }}</span>
             <strong>{{ formatCurrency(hasBudget ? effectiveOverallBudget : totalSpend, mainCurrency) }}</strong>
           </div>
-          <span v-if="hasBudget" class="budget-remainder">
-            <template v-if="freeBudget > 0">Свободно: {{ formatCurrency(freeBudget, mainCurrency) }}</template>
-            <template v-else>Остаток: {{ formatCurrency(remainingBudget, mainCurrency) }}</template>
+          <span v-if="hasBudget && freeBudget > 0" class="budget-remainder">
+            Свободно: {{ formatCurrency(freeBudget, mainCurrency) }}
           </span>
         </div>
       </div>
@@ -544,7 +543,10 @@ onMounted(() => {
           </div>
           <div class="card-meta">
             <span class="badge planned">{{ plannedPercentOfBudget }}%</span>
-            <span class="meta-desc">предстоит</span>
+            <span v-if="plannedFoodTotal" class="meta-desc">
+              в том числе на еду {{ formatCurrency(plannedFoodTotal, mainCurrency) }}
+            </span>
+            <span v-else class="meta-desc">предстоит</span>
           </div>
         </div>
       </template>
@@ -724,7 +726,12 @@ onMounted(() => {
       </div>
       <div v-else class="empty-state">
         <Icon icon="mdi:chart-bar" />
-        <p>Здесь появится график фактических трат, когда появится оплаченная запись с датой.</p>
+        <p v-if="statusFilter === 'planned'">
+          Для графика нужны запланированные траты с датой.
+        </p>
+        <p v-else>
+          Здесь появится график фактических трат, когда появится оплаченная запись с датой.
+        </p>
       </div>
     </div>
   </div>
@@ -904,6 +911,7 @@ onMounted(() => {
 
   .card-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
     font-size: 0.75rem;

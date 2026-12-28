@@ -20,6 +20,7 @@ interface Props {
   settings: FinancesSettings
   readonly: boolean
   filteredTotal: number
+  foodPlan?: { name: string, unassigned: number }
   statusFilter: 'all' | 'paid' | 'planned'
 }
 interface DayGroup {
@@ -104,8 +105,20 @@ const groupedTransactions = computed<DayGroup[]>(() => {
     transactions: g.items,
   }))
 })
+const searchedFoodPlan = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+
+  const plan = props.foodPlan
+
+  if (plan && [plan.name, 'питание в планах по лимиту'].some(label => label.toLowerCase().includes(query)))
+    return plan
+
+  return undefined
+})
 const totalSearchedAmount = computed(() => {
-  return searchedTransactions.value.reduce((sum, tx) => sum + getAmountInMainCurrency(tx), 0)
+  const amount = searchedTransactions.value.reduce((sum, tx) => sum + getAmountInMainCurrency(tx), 0)
+
+  return amount + (searchedFoodPlan.value?.unassigned ?? 0)
 })
 
 function getCategory(id: string | null, categories: Category[]) {
@@ -259,6 +272,11 @@ function handleTransactionAction(action: string, tx: Transaction) {
       </div>
     </header>
 
+    <div v-if="searchedFoodPlan" class="food-plan">
+      <span>{{ searchedFoodPlan.name }} · в планах по лимиту</span>
+      <strong>{{ formatCurrency(searchedFoodPlan.unassigned, settings.mainCurrency) }}</strong>
+    </div>
+
     <div v-if="groupedTransactions.length > 0" class="groups-container">
       <div
         v-for="group in groupedTransactions"
@@ -383,7 +401,7 @@ function handleTransactionAction(action: string, tx: Transaction) {
       </div>
     </div>
 
-    <div v-else-if="searchQuery" class="empty-search-state">
+    <div v-else-if="searchQuery && !searchedFoodPlan" class="empty-search-state">
       <Icon icon="mdi:database-search-outline" />
       <p>Ничего не найдено по запросу «{{ searchQuery }}»</p>
       <KitBtn size="sm" variant="tonal" @click="searchQuery = ''">
@@ -391,7 +409,7 @@ function handleTransactionAction(action: string, tx: Transaction) {
       </KitBtn>
     </div>
 
-    <div v-else class="empty-state">
+    <div v-else-if="!searchedFoodPlan" class="empty-state">
       <Icon icon="mdi:receipt-text-outline" />
       <p>Трат пока нет. Начните учет, добавив первую запись.</p>
     </div>
@@ -415,6 +433,23 @@ function handleTransactionAction(action: string, tx: Transaction) {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.food-plan {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-s);
+  background: var(--bg-secondary-color);
+  color: var(--fg-secondary-color);
+  font-size: 0.875rem;
+
+  strong {
+    color: var(--fg-primary-color);
+    font-family: var(--font-mono);
+  }
 }
 
 .list-header {

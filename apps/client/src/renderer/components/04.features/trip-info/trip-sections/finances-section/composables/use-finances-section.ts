@@ -315,10 +315,37 @@ export function useFinancesSection(props: UseFinancesSectionProps, emit: (event:
       .reduce((sum, tx) => sum + (convertToMainCurrency(tx.amount, tx.currency) || 0), 0)
   })
 
+  // The importer keeps meals as a limit. Both receipts and explicit plans use it.
+  const foodPlan = computed(() => {
+    const category = categories.value.find(cat => cat.id === 'cat-food')
+
+    if (!category?.budgetLimit)
+      return
+
+    const meals = transactions.value.filter(tx => tx.categoryId === category.id)
+    const paid = sumInMainCurrency(meals.filter(tx => tx.status !== 'planned'))
+    const planned = sumInMainCurrency(meals.filter(tx => tx.status === 'planned'))
+    const unassigned = Math.max(0, Math.round((category.budgetLimit - paid - planned) * 100) / 100)
+
+    return { id: category.id, name: category.name, unassigned, total: planned + unassigned }
+  })
+
+  // Only the undated, non-spontaneous part of the trip plan needs a separate row.
+  const visibleFoodPlan = computed(() => {
+    const plan = foodPlan.value
+    const { start, end } = dateFilter.value
+
+    if (!plan || !plan.unassigned || start || end || statusFilter.value === 'paid'
+      || typeFilter.value === 'spontaneous' || !matchesCategoryFilter(plan.id)) {
+      return
+    }
+
+    return plan
+  })
+
   const tripPlannedTotal = computed(() => {
-    return transactions.value
-      .filter(tx => tx.status === 'planned')
-      .reduce((sum, tx) => sum + (convertToMainCurrency(tx.amount, tx.currency) || 0), 0)
+    return sumInMainCurrency(transactions.value.filter(tx => tx.status === 'planned'))
+      + (foodPlan.value?.unassigned ?? 0)
   })
 
   const tripSpontaneousTotal = computed(() => {
@@ -332,7 +359,7 @@ export function useFinancesSection(props: UseFinancesSectionProps, emit: (event:
   const spontaneousTotal = tripSpontaneousTotal
 
   const totalSpending = computed(() => {
-    return sumInMainCurrency(transactions.value)
+    return tripPaidTotal.value + tripPlannedTotal.value
   })
 
   const categoryBudgetsTotal = computed(() => {
@@ -365,14 +392,17 @@ export function useFinancesSection(props: UseFinancesSectionProps, emit: (event:
       colorIndex: number
     }>()
 
+    const plan = visibleFoodPlan.value
     categories.value.forEach((cat, index) => {
+      const unassigned = cat.id === plan?.id ? plan.unassigned : 0
+
       spendingMap.set(cat.id, {
         id: cat.id,
         name: cat.name,
         icon: cat.icon,
-        amount: 0,
+        amount: unassigned,
         paidAmount: 0,
-        plannedAmount: 0,
+        plannedAmount: unassigned,
         budgetLimit: cat.budgetLimit,
         colorIndex: index,
       })
@@ -458,8 +488,7 @@ export function useFinancesSection(props: UseFinancesSectionProps, emit: (event:
   })
 
   const filteredTotal = computed(() => {
-    return filteredTransactions.value
-      .reduce((sum, tx) => sum + (convertToMainCurrency(tx.amount, tx.currency) || 0), 0)
+    return sumInMainCurrency(filteredTransactions.value) + (visibleFoodPlan.value?.unassigned ?? 0)
   })
 
   function toggleCategoryFilter(categoryId: string | null) {
@@ -530,6 +559,8 @@ export function useFinancesSection(props: UseFinancesSectionProps, emit: (event:
     remainingBudget,
     paidTotal,
     plannedTotal,
+    foodPlan,
+    visibleFoodPlan,
     spontaneousTotal,
     spendingByCategory,
     spendingByDay,

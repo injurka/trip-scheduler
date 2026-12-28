@@ -74,6 +74,13 @@ describe('styled Markdown rendering', () => {
     expect(html).toContain('Отель оплачен отдельно.')
   })
 
+  it('leaves the amount punctuation out of the finance detail', () => {
+    const html = renderMarkdown('- **Итого за день:** `1 310 ₽`. [[Финансы]]\n- Билеты: 403 ₽. [Музей](https://example.com)', finance)
+    expect(html).toContain('>1 310 ₽</span>')
+    expect(html).toContain('<div class="md-detail">[[Финансы]]</div>')
+    expect(html).toContain('<div class="md-detail"><a href="https://example.com">Музей</a></div>')
+  })
+
   it('retains the total in a Markdown table and honors disabling emphasis', () => {
     const source = '| Категория | Сумма |\n| --- | ---: |\n| **Итого** | 100 ₽ |'
     expect(renderMarkdown(source, finance)).toContain('<td class="md-total">')

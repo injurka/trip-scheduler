@@ -224,7 +224,7 @@ export function parseDayMetaFromMarkdown(dayContent: string): DayMetaInfo[] {
     const finMatch = finText.match(/##\s*(?:💰\s*)?Финансовые затраты[^\n]*\n([\s\S]*?)(?=\n##|\n#|$)/i)
     if (finMatch) {
       const finBody = finMatch[1].trim()
-      const totalMatch = finBody.match(/(?:\*\*Итого[^*]*\*\*|Итого[^:\n]*):?\s*(?:около\s*)?`?([~≈]?[\d\s]+(?:[–—\-][\d\s]*)?(?:₽|RUB|TWD|\$|EUR))`?/i)
+      const totalMatch = finBody.match(/(?:\*\*Итого[^*]*\*\*|Итого[^:\n]*):?\s*(?:около\s*)?`?((?:[~≈]\s*)?\d(?:[ \u00A0\u202F]?\d)*(?:[.,]\d{1,2})?(?:\s*[–—-]\s*\d(?:[ \u00A0\u202F]?\d)*(?:[.,]\d{1,2})?)?\s*(?:₽|RUB|TWD|\$|EUR))`?/i)
       const totalSubtitle = totalMatch ? totalMatch[1].trim() : undefined
 
       metaBadges.push({

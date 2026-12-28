@@ -103,6 +103,20 @@ describe('finance parsing', () => {
     expect(report.financesSummary.totalRub).toBe(265820.56)
   })
 
+  it('keeps kopecks in the daily budget badge and validation report', () => {
+    const { root } = fixture('')
+    const days = join(root, '02 - Маршрутный план')
+    mkdirSync(days)
+    writeFileSync(join(days, '01 Город (ср) Приезд.md'), [
+      '## 💰 Финансовые затраты на день',
+      '* Транспорт: `3 812,20 ₽`.',
+      '* **Итого за день:** `5 512,20 ₽`. [[Финансы]]',
+    ].join('\n'))
+
+    const report = validateObsidianVault(resolveValidationScopeContext(root), '2026-11-04')
+    expect(report.days[0].financesTotal).toBe('5 512,20 ₽')
+  })
+
   it('uses explicit accounting dates and never reads Markdown bold numbers as day numbers', () => {
     expect(resolveDateFromText('**THSR №637** 2 800 ₽', '2026-11-04')).toBeUndefined()
     expect(resolveDateFromText('День 10, поезд', '2026-11-04')).toBe('2026-11-13')

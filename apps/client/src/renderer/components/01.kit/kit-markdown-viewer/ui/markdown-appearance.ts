@@ -70,7 +70,7 @@ function trimSeparator(tokens: Token[]) {
   if (first?.type !== 'text')
     return tokens
 
-  const text = first.text.replace(/^\s*(?:[·—–]\s+|\.$)?/, '')
+  const text = first.text.replace(/^\s*(?:[·—–.]\s+|\.$)?/, '')
 
   return [{ ...first, text }, ...rest]
 }

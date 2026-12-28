@@ -445,14 +445,8 @@ export function validateObsidianVault(context: ValidationScopeContext, startDate
 
       // Проверка блока суточных финансов
       const hasFinances = /^##\s*(?:💰\s*)?Финансовые затраты/im.test(content)
-      let financesTotal: string | undefined
-      if (hasFinances) {
-        const totalMatch = content.match(/(?:\*\*Итого[^*]*\*\*|Итого[^:\n]*):?\s*(?:около\s*)?`?([~≈]?[\d\s]+(?:[–—\-][\d\s]*)?(?:₽|RUB|TWD|\$|EUR))`?/i)
-        if (totalMatch) {
-          financesTotal = totalMatch[1].trim()
-        }
-      }
-      else {
+      const financesTotal = dayMeta.findLast(badge => badge.kind === 'finance')?.subtitle ?? undefined
+      if (!hasFinances) {
         dayIssues.push({
           severity: 'info',
           category: 'finances',

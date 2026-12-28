@@ -109,6 +109,106 @@ function center(wrapper: ReturnType<typeof mount>) {
 }
 
 describe('finance filters and reactive charts', () => {
+  it('includes the food limit in the plan, chart and lists without creating a transaction', async () => {
+    const initial = content()
+    initial.settings.totalBudget = 224987.05
+    initial.categories = [
+      { id: 'cat-food', name: 'Еда и напитки', icon: 'mdi:food', budgetLimit: 25264 },
+      { id: 'transport', name: 'Транспорт', icon: 'mdi:train', budgetLimit: 210000 },
+    ]
+    initial.transactions = [
+      transaction('paid', 'transport', 174565.77),
+      transaction(
+        'planned',
+        'transport',
+        25157.28,
+        { status: 'planned' },
+      ),
+    ]
+    const wrapper = shallowMount(FinancesSection, {
+      props: { section: { id: 'finance', type: 'finances', content: initial }, readonly: true },
+      global: { stubs: { FinancesDashboard: false, TransactionsList: false } },
+    })
+    wrappers.push(wrapper)
+    const amount = (selector: string) => wrapper.get(selector).text().replace(/\s/g, '')
+    expect(amount('.summary-card.planned .card-value')).toBe('50421,28₽')
+    expect(amount('.summary-card.planned .card-meta')).toContain('25264₽')
+    expect(wrapper.find('.budget-remainder').exists()).toBe(false)
+    expect(amount('.total-amount')).toContain('224987,05₽')
+    expect(amount('.food-plan')).toContain('25264₽')
+    expect(wrapper.get('.count-badge').text()).toBe('2')
+
+    await wrapper.get('.status-segment-btn.is-planned').trigger('click')
+    expect(center(wrapper)).toBe('50421,28₽')
+    expect(amount('.total-amount')).toContain('50421,28₽')
+    await wrapper.findAll('.legend-item').find(item => item.text().includes('Еда'))!.trigger('click')
+    expect(amount('.total-amount')).toContain('25264₽')
+    expect(wrapper.getComponent(TransactionsList).props('transactions')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('Трат пока нет')
+    const list = wrapper.findAllComponents(TransactionsList)[1]
+    const search = list.getComponent({ name: 'KitInput' })
+    search.vm.$emit('update:modelValue', 'еда')
+    await nextTick()
+    expect(list.find('.food-plan').exists()).toBe(true)
+    expect(list.find('.empty-search-state').exists()).toBe(false)
+    search.vm.$emit('update:modelValue', 'planned')
+    await nextTick()
+    expect(list.find('.food-plan').exists()).toBe(false)
+    expect(list.get('.total-amount').text().replace(/\s/g, '')).toContain('25157,28₽')
+
+    await wrapper.get('.status-segment-btn.is-paid').trigger('click')
+    expect(wrapper.find('.food-plan').exists()).toBe(false)
+    expect(center(wrapper)).toBe('174565,77₽')
+    expect(wrapper.emitted('updateSection')).toBeUndefined()
+  })
+
+  it('deducts paid and planned meals once, with rates, filters and overspending', () => {
+    const initial = content()
+    initial.categories = [{ id: 'cat-food', name: 'Еда', icon: 'mdi:food', budgetLimit: 500 }]
+    initial.transactions = [
+      transaction(
+        'lunch',
+        'cat-food',
+        2,
+        { currency: 'USD', isSpontaneous: true },
+      ),
+      transaction(
+        'dinner',
+        'cat-food',
+        50,
+        { status: 'planned' },
+      ),
+    ]
+    const { state } = renderHarness(initial)
+    expect(state.paidTotal.value).toBe(200)
+    expect(state.plannedTotal.value).toBe(300)
+    expect(state.filteredTotal.value).toBe(500)
+    state.statusFilter.value = 'planned'
+    expect(state.spendingByCategory.value[0].plannedAmount).toBe(300)
+    expect(state.spendingByDay.value).toEqual([{ date: '2026-11-08', amount: 50 }])
+    state.dateFilter.value.start = '2026-11-08'
+    expect(state.filteredTotal.value).toBe(50)
+    state.dateFilter.value.start = null
+    state.typeFilter.value = 'spontaneous'
+    expect(state.filteredTotal.value).toBe(0)
+    state.typeFilter.value = 'all'
+    state.toggleCategoryFilter('cat-food')
+    expect(state.filteredTotal.value).toBe(300)
+    state.toggleCategoryFilter('cat-food')
+    expect(state.filteredTotal.value).toBe(0)
+    expect(state.plannedTotal.value).toBe(300)
+    state.toggleCategoryFilter(null)
+    state.transactions.value[1].status = 'paid'
+    expect(state.plannedTotal.value).toBe(250)
+    state.settings.value.exchangeRates.USD = 300
+    expect(state.plannedTotal.value).toBe(0)
+    state.transactions.value[1].status = 'planned'
+    expect(state.plannedTotal.value).toBe(50)
+    state.settings.value.exchangeRates.USD = 100
+    delete state.categories.value[0].budgetLimit
+    expect(state.filteredTotal.value).toBe(50)
+  })
+
   it('toggles category expenses beside the full list without changing its filter', async () => {
     const wrapper = shallowMount(FinancesSection, {
       props: { section: { id: 'finance', type: 'finances', content: content() }, readonly: true },

@@ -44,6 +44,8 @@ const {
   overallBudget,
   paidTotal,
   plannedTotal,
+  foodPlan,
+  visibleFoodPlan,
   spontaneousTotal,
   selectedCategoryFilters,
   excludedCategoryFilters,
@@ -371,6 +373,7 @@ useResizeObserver(categoryPills, measureCategories)
       :overall-budget="overallBudget"
       :paid-total="paidTotal"
       :planned-total="plannedTotal"
+      :planned-food-total="foodPlan?.total"
       :spontaneous-total="spontaneousTotal"
       :filtered-total="filteredTotal"
       :status-filter="statusFilter"
@@ -385,6 +388,7 @@ useResizeObserver(categoryPills, measureCategories)
       :settings="settings"
       :readonly="readonly"
       :filtered-total="dashboardCategory.amount"
+      :food-plan="dashboardCategory.id === visibleFoodPlan?.id ? visibleFoodPlan : undefined"
       :status-filter="statusFilter"
       @edit-transaction="openTransactionForm"
       @delete-transaction="deleteTransaction"
@@ -393,6 +397,7 @@ useResizeObserver(categoryPills, measureCategories)
 
     <TransactionsList
       :transactions="filteredTransactions"
+      :food-plan="visibleFoodPlan"
       :categories="categories"
       :settings="settings"
       :readonly="readonly"
