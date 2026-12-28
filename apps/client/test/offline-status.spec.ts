@@ -68,6 +68,18 @@ describe('offline status', () => {
     expect(wrapper.find('.offline-status').exists()).toBe(false)
   })
 
+  it('closes the menu and hides the badge on reconnect even with forced mode enabled', async () => {
+    window.dispatchEvent(new Event('offline'))
+    setForcedOffline(true)
+    wrapper = mount(OfflineStatus, { attachTo: document.body })
+    await openDetails()
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    window.dispatchEvent(new Event('online'))
+    await flushPromises()
+    expect(wrapper.find('.offline-status').exists()).toBe(false)
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+  })
+
   it('keeps the offline indication if forced mode is disabled while still disconnected', async () => {
     setForcedOffline(true)
     window.dispatchEvent(new Event('offline'))

@@ -7,6 +7,9 @@
 			"path": "apps/client"
 		},
 		{
+			"path": "apps/admin"
+		},
+		{
 			"path": "apps/server"
 		},
 		{

@@ -17,7 +17,7 @@ const schema = z.union([
 
 export const obsidianController = new Hono()
 obsidianController.post('/', bodyLimit({ maxSize: 400000 }), async (c) => {
-  const user = await authUtils.getUserFromToken(c.req.header('authorization')?.split(' ')[1])
+  const user = await authUtils.getRequestUser(c)
   if (!user)
     return c.json({ error: 'Требуется авторизация' }, 401)
   const input = schema.safeParse(await c.req.json().catch(() => null))

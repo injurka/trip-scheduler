@@ -21,6 +21,7 @@ import { highlightRepository } from '~/repositories/highlight.repository'
 import { userRepository } from '~/repositories/user.repository'
 import { emailService } from '~/services/email.service'
 import { deleteFileWithVariants } from '~/services/file-storage.service'
+import { verifyCredentials } from './credentials'
 
 export const userService = {
   async listPlans() {
@@ -85,23 +86,8 @@ export const userService = {
   },
 
   async signIn(input: z.infer<typeof SignInInputSchema>) {
-    const user = await userRepository.findByEmail(input.email)
-
-    if (!user || !user.password) {
-      throw createTRPCError('UNAUTHORIZED', 'Неверный email или пароль.')
-    }
-
-    if (!user.emailVerified) {
-      throw createTRPCError('UNAUTHORIZED', 'Пожалуйста, подтвердите ваш email перед входом.')
-    }
-
-    const isPasswordValid = await authUtils.passwords.verify(input.password, user.password)
-    if (!isPasswordValid) {
-      throw createTRPCError('UNAUTHORIZED', 'Неверный email или пароль.')
-    }
-
-    const { password, ...userWithoutPassword } = user
-    const token = await authUtils.generateTokens({ id: user.id, email: user.email })
+    const userWithoutPassword = await verifyCredentials(input)
+    const token = await authUtils.generateTokens(userWithoutPassword)
 
     return { user: userWithoutPassword, token }
   },

@@ -1,4 +1,4 @@
-import { getErrorMessage } from '@injurka/type-utils'
+import type { Context } from 'hono'
 import { TRPCError } from '@trpc/server'
 import { eq } from 'drizzle-orm'
 import { sign, verify } from 'hono/jwt'
@@ -19,6 +19,7 @@ interface OAuthStatePayload {
 
 // Время жизни токенов в секундах
 const ACCESS_TOKEN_EXPIRY = 60 * 15 * 24 * 1 // 1 день
+const ADMIN_TOKEN_EXPIRY = 60 * 60
 const REFRESH_TOKEN_EXPIRY = 60 * 60 * 24 * 14 // 14 дней
 
 const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'test' ? 'test-secret-key-123456789' : '')
@@ -34,20 +35,44 @@ export const passwordUtils = {
   verify: async (password: string, hash: string) => await Bun.password.verify(password, hash),
 }
 
-async function generateTokens(user: { id: string, email: string | null }) {
-  // 1. Создаем Access Token с коротким сроком жизни
+async function generateAccessToken(user: AccessTokenPayload): Promise<string> {
   const accessTokenPayload = { id: user.id, email: user.email ?? null }
-  const accessToken = await sign(
+  return sign(
     { ...accessTokenPayload, exp: Math.floor(Date.now() / 1000) + ACCESS_TOKEN_EXPIRY },
     JWT_SECRET,
     'HS256',
   )
+}
 
-  // 2. Создаем Refresh Token (уникальная строка)
+async function generateAdminToken({ id }: { id: string }): Promise<string> {
+  return sign(
+    { id, purpose: 'admin', exp: Math.floor(Date.now() / 1000) + ADMIN_TOKEN_EXPIRY },
+    JWT_SECRET,
+    'HS256',
+  )
+}
+
+async function verifyAdminToken(token: string): Promise<{ id: string } | null> {
+  try {
+    const payload = await verify(token, JWT_SECRET, 'HS256')
+    if (payload.purpose !== 'admin' || typeof payload.id !== 'string' || typeof payload.exp !== 'number')
+      return null
+
+    return { id: payload.id }
+  }
+  catch {
+    return null
+  }
+}
+
+async function generateTokens(user: AccessTokenPayload) {
+  const accessToken = await generateAccessToken(user)
+
+  // Создаем Refresh Token (уникальная строка)
   const refreshToken = crypto.randomUUID()
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY * 1000)
 
-  // 3. Сохраняем Refresh Token в БД
+  // Сохраняем Refresh Token в БД
   await db.insert(refreshTokens).values({
     token: refreshToken,
     userId: user.id,
@@ -103,14 +128,15 @@ async function verifyAccessToken(token: string): Promise<AccessTokenPayload | nu
   try {
     const payload = await verify(token, JWT_SECRET, 'HS256')
 
-    return payload as unknown as AccessTokenPayload
-  }
-  catch (error) {
-    if (error instanceof Error && error.name === 'JwtTokenExpired') {
+    if (payload.purpose !== undefined || typeof payload.id !== 'string' || typeof payload.exp !== 'number'
+      || !(typeof payload.email === 'string' || payload.email === null)) {
       return null
     }
 
-    console.error('Ошибка верификации Access Token:', getErrorMessage(error) || error)
+    return { id: payload.id, email: payload.email }
+  }
+  catch {
+    // Hono may include the raw token in JWT verification errors.
     return null
   }
 }
@@ -179,7 +205,18 @@ async function invalidateUserTokens(userId: string) {
   await revokeNativeTracking(userId)
 }
 
+async function getRequestUser(c: Context) {
+  const user = await getUserFromToken(c.req.header('authorization')?.split(' ')[1])
+  if (user)
+    c.set('authenticatedUserId', user.id)
+  return user
+}
+
 export const authUtils = {
+  getRequestUser,
+  generateAccessToken,
+  generateAdminToken,
+  verifyAdminToken,
   passwords: passwordUtils,
   generateTokens,
   refreshTokens: refreshUserTokens,

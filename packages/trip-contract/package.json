@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "private": true,
   "exports": {
+    "./telemetry": "./src/telemetry.ts",
+    "./system-report": "./src/system-report.ts",
+    "./admin": "./src/admin.ts",
     "./day-meta": "./src/day-meta.ts",
     "./meta-kind": "./src/meta-kind.ts",
     "./markdown-limits": "./src/markdown-limits.ts",

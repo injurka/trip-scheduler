@@ -5,9 +5,8 @@ import { ofetch as baseOfetch } from 'ofetch'
 import { onlineFetch, requireAppOnline } from '~/shared/lib/connectivity'
 import { SERVER_URL } from '~/shared/lib/env'
 import { resolveApiUrl } from '~/shared/lib/url'
-import { refreshTokensIfNeeded } from '~/shared/services/trpc/auth-token.service'
+import { refreshTokensIfNeeded, uploadHeaders } from '~/shared/services/trpc/auth-token.service'
 import { trpc } from '~/shared/services/trpc/trpc.service'
-import { TOKEN_KEY, useAuthStore } from '~/shared/store/auth.store'
 import { throttle } from '../lib/decorators'
 
 const MULTIPART_UPLOAD_THRESHOLD = 20 * 1024 * 1024
@@ -52,12 +51,6 @@ function createUploadFormData(
     formData.append('metadata', JSON.stringify(metadata))
 
   return formData
-}
-
-function getAccessToken(): string | null {
-  const authStore = useAuthStore()
-
-  return authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
 }
 
 const ofetch = baseOfetch.create({}, { fetch: onlineFetch })
@@ -134,7 +127,7 @@ export class FileRepository implements IFileRepository {
 
   private async uploadDirectWithRetry(formData: FormData): Promise<TripMedia> {
     try {
-      return await this.uploadDirect(formData, getAccessToken())
+      return await this.uploadDirect(formData)
     }
     catch (error) {
       if (!isUnauthorizedError(error))
@@ -145,15 +138,15 @@ export class FileRepository implements IFileRepository {
       if (!refreshed)
         throw error
 
-      return this.uploadDirect(formData, getAccessToken())
+      return this.uploadDirect(formData)
     }
   }
 
-  private uploadDirect(formData: FormData, accessToken: string | null): Promise<TripMedia> {
+  private uploadDirect(formData: FormData): Promise<TripMedia> {
     return ofetch<TripMedia>(`${SERVER_URL}/api/upload`, {
       method: 'POST',
       body: formData,
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: uploadHeaders(),
     })
   }
 
@@ -171,10 +164,9 @@ export class FileRepository implements IFileRepository {
     metadata?: Record<string, unknown>,
   ): Promise<TripMedia> {
     const serverUrl = SERVER_URL
-    const authStore = useAuthStore()
-    const accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
+    const requestHeaders = uploadHeaders()
     const headers: Record<string, string> = {
-      'Authorization': `Bearer ${accessToken}`,
+      ...requestHeaders,
       'Content-Type': 'application/json',
     }
 
@@ -212,7 +204,10 @@ export class FileRepository implements IFileRepository {
           const chunkUrl = `${serverUrl}/api/upload/multipart/chunk?uploadId=${encodeURIComponent(uploadId)}&key=${encodeURIComponent(key)}&partNumber=${partNumber}`
 
           xhr.open('PUT', chunkUrl, true)
-          xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+
+          for (const [name, value] of Object.entries(requestHeaders))
+            xhr.setRequestHeader(name, value)
+
           xhr.setRequestHeader('Content-Type', 'application/octet-stream')
 
           xhr.upload.onprogress = (event) => {
@@ -317,8 +312,10 @@ export class FileRepository implements IFileRepository {
 
       xhr.open('POST', url, true)
 
-      const accessToken = localStorage.getItem(TOKEN_KEY)
-      xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+      const headers = uploadHeaders()
+
+      for (const [name, value] of Object.entries(headers))
+        xhr.setRequestHeader(name, value)
 
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {

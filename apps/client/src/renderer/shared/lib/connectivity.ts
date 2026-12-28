@@ -11,17 +11,35 @@ function readPreference(): boolean {
   }
 }
 
+function isNetworkOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false
+}
+
 const forcedOffline = ref(readPreference())
-const networkOnline = ref(typeof navigator === 'undefined' || navigator.onLine !== false)
+const networkOnline = ref(isNetworkOnline())
 const isOnline = computed(() => networkOnline.value && !forcedOffline.value)
 
+function updateNetworkStatus(online: boolean) {
+  networkOnline.value = online
+
+  if (online && forcedOffline.value)
+    setForcedOffline(false)
+}
+
+function syncNetworkStatus() {
+  // Background tabs can miss network events. Focus alone must not undo a manual switch.
+  const online = isNetworkOnline()
+
+  if (online !== networkOnline.value)
+    updateNetworkStatus(online)
+}
+
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => {
-    networkOnline.value = true
-  })
-  window.addEventListener('offline', () => {
-    networkOnline.value = false
-  })
+  window.addEventListener('online', () => updateNetworkStatus(true))
+  window.addEventListener('offline', () => updateNetworkStatus(false))
+  window.addEventListener('focus', syncNetworkStatus)
+  window.addEventListener('pageshow', syncNetworkStatus)
+  document.addEventListener('visibilitychange', syncNetworkStatus)
   window.addEventListener('storage', (event) => {
     if (event.key === STORAGE_KEY || event.key === null)
       forcedOffline.value = readPreference()
@@ -44,7 +62,7 @@ export function useConnectivity() {
 }
 
 export function isAppOnline(): boolean {
-  return !forcedOffline.value && (typeof navigator === 'undefined' || navigator.onLine !== false)
+  return !forcedOffline.value && isNetworkOnline()
 }
 
 export function requireAppOnline(): void {

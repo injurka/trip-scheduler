@@ -13,6 +13,7 @@ import { UserQuotaWidget } from '~/components/02.shared/user-quota-widget'
 import { useToast } from '~/shared/composables/use-toast'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { useConnectivity } from '~/shared/lib/connectivity'
+import { isTauri } from '~/shared/lib/env'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -21,6 +22,7 @@ const router = useRouter()
 const toast = useToast()
 const store = useAppStore(['auth'])
 
+const adminHref = import.meta.env.DEV ? 'http://localhost:1421/admin/' : '/admin/'
 const isStatusEditorOpen = ref(false)
 const isOfflineManagerOpen = ref(false)
 const menuItems = [
@@ -98,7 +100,6 @@ async function navigate(to: RouteLocationRaw) {
     toast.error('Не удалось открыть страницу. Проверьте соединение и попробуйте ещё раз.')
   }
 }
-
 async function handleLogout() {
   await store.auth.signOut()
   open.value = false
@@ -186,6 +187,17 @@ async function handleLogout() {
           <KitDivider />
 
           <ul>
+            <li v-if="!isTauri && user?.role === 'admin'" class="nav-item">
+              <a
+                class="nav-button"
+                :href="adminHref"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon icon="mdi:view-dashboard-outline" class="nav-icon" />
+                <span>Панель администратора</span>
+              </a>
+            </li>
             <li v-for="item in secondaryMenuItems" :key="item.label" class="nav-item">
               <button class="nav-button" @click="item.action">
                 <Icon :icon="item.icon" class="nav-icon" />
@@ -419,6 +431,7 @@ async function handleLogout() {
   }
 
   .nav-button {
+    text-decoration: none;
     display: flex;
     align-items: center;
     width: 100%;

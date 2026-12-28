@@ -19,6 +19,9 @@ import {
   uploadFileController,
 } from './api/upload.controller'
 import { createContext } from './lib/trpc'
+import { adminController } from './modules/admin/controller'
+import { createTelemetryController } from './modules/telemetry/ingest'
+import { observeHttp } from './modules/telemetry/request'
 import { appRouter } from './router'
 import { httpRequestCounter, httpRequestDurationHistogram, register } from './services/metrics.service'
 
@@ -35,6 +38,7 @@ class Server {
     'http://tauri.localhost', // Tauri Android
     'https://tauri.localhost', // Tauri iOS/macOS
     'tauri://localhost', // Tauri Windows/Linux
+    ...(process.env.ADMIN_URL ? [process.env.ADMIN_URL] : []),
     ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
   ]
 
@@ -54,21 +58,22 @@ class Server {
   private initializeMiddlewares() {
     // Middleware для метрик Prometheus
     this.app.use('*', async (c, next) => {
-      const start = Date.now()
+      const start = performance.now()
       try {
         await next()
       }
       finally {
-        const duration = (Date.now() - start) / 1000
-        const path = c.req.path
+        const durationMs = performance.now() - start
+        const path = observeHttp(c, durationMs)
+        const method = /^(?:GET|HEAD|POST|OPTIONS|PUT|PATCH|DELETE)$/.test(c.req.method) ? c.req.method : 'OTHER'
 
         if (path !== '/metrics') {
           httpRequestDurationHistogram.observe(
-            { method: c.req.method, path, status_code: c.res.status },
-            duration,
+            { method, path, status_code: c.res.status },
+            durationMs / 1000,
           )
           httpRequestCounter.inc({
-            method: c.req.method,
+            method,
             path,
             status_code: c.res.status,
           })
@@ -101,6 +106,8 @@ class Server {
 
     // Определение API маршрутов
     const apiRoutes = new Hono()
+      .route('/admin', adminController)
+      .route('/telemetry', createTelemetryController())
       .post('/upload', uploadFileController)
       .post('/upload/multipart/initiate', initiateMultipartUploadController)
       .put('/upload/multipart/chunk', uploadChunkController)

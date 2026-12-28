@@ -9,6 +9,8 @@ import { initializeDeepLinks } from '~/shared/lib/deep-link'
 import { isMobileApp, isTauri } from '~/shared/lib/env'
 import router from '~/shared/lib/router'
 import { initializePwaUpdater } from '~/shared/services/pwa/pwa.service'
+import { apiHeaders } from '~/shared/services/telemetry/identity'
+import { installTelemetry } from '~/shared/services/telemetry/router'
 import { bindNativeOfflineMode } from '~/shared/services/tracking/native-sync'
 import { resumeSync, startSyncWorker } from '~/shared/services/tracking/track-sync'
 import { useAppSettingsStore } from '~/shared/store/app-settings.store'
@@ -68,6 +70,8 @@ async function initializeApp() {
   })
   app.use(head)
   app.use(requestPlugin, { databaseService })
+  const authStore = useAuthStore(pinia)
+  const reportReady = installTelemetry(app, router, () => apiHeaders(authStore.tokenPair.accessToken, authStore.user?.id))
   app.use(router)
   app.use(themePlugin)
 
@@ -92,7 +96,6 @@ async function initializeApp() {
 
   await sessionReady
 
-  const authStore = useAuthStore(pinia)
   const offlineStore = useOfflineStore(pinia)
   await offlineStore.initStorage()
 
@@ -151,6 +154,7 @@ async function initializeApp() {
       window.location.reload()
   })
   app.mount('#app')
+  reportReady()
 }
 
 initializeApp()

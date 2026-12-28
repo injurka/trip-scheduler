@@ -7,9 +7,8 @@ import type {
 } from '~/shared/types/models/auth'
 import { onlineFetch } from '~/shared/lib/connectivity'
 import { SERVER_URL } from '~/shared/lib/env'
-import { refreshTokensIfNeeded } from '~/shared/services/trpc/auth-token.service'
+import { refreshTokensIfNeeded, uploadHeaders } from '~/shared/services/trpc/auth-token.service'
 import { trpc } from '~/shared/services/trpc/trpc.service'
-import { TOKEN_KEY, useAuthStore } from '~/shared/store/auth.store'
 import { throttle } from '../lib/decorators'
 
 export class AuthRepository implements IAuthRepository {
@@ -61,24 +60,20 @@ export class AuthRepository implements IAuthRepository {
     formData.append('file', file)
     formData.append('entityType', 'avatar')
 
-    const authStore = useAuthStore()
-    let accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
-
     let response = await onlineFetch(`${SERVER_URL}/api/upload`, {
       method: 'POST',
       body: formData,
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: uploadHeaders(),
     })
 
     if (response.status === 401) {
       const refreshed = await refreshTokensIfNeeded()
 
       if (refreshed) {
-        accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
         response = await onlineFetch(`${SERVER_URL}/api/upload`, {
           method: 'POST',
           body: formData,
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: uploadHeaders(),
         })
       }
     }
@@ -96,24 +91,20 @@ export class AuthRepository implements IAuthRepository {
     formData.append('file', file)
     formData.append('entityType', 'user-cover')
 
-    const authStore = useAuthStore()
-    let accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
-
     let response = await onlineFetch(`${SERVER_URL}/api/upload`, {
       method: 'POST',
       body: formData,
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: uploadHeaders(),
     })
 
     if (response.status === 401) {
       const refreshed = await refreshTokensIfNeeded()
 
       if (refreshed) {
-        accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
         response = await onlineFetch(`${SERVER_URL}/api/upload`, {
           method: 'POST',
           body: formData,
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: uploadHeaders(),
         })
       }
     }

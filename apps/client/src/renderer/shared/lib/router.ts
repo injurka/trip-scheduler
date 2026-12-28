@@ -357,7 +357,10 @@ router.onError((error, to) => {
 
 router.afterEach((to) => {
   if (typeof window !== 'undefined') {
-    sessionStorage.removeItem('chunk_reload_count')
+    try {
+      sessionStorage.removeItem('chunk_reload_count')
+    }
+    catch { /* Continue navigation and guest reporting when storage is disabled. */ }
 
     if (to.name === AppRouteNames.Root || to.path === AppRoutePaths.Root) {
       window.scrollTo(0, 0)

@@ -9,6 +9,7 @@ import { trackActivities } from '@limiteddissolve/track-processing'
 import { relations, sql } from 'drizzle-orm'
 import {
   bigint,
+  bigserial,
   boolean,
   check,
   date,
@@ -191,6 +192,29 @@ export const users = pgTable('users', {
 }, t => ({
   emailIndex: index('email_idx').on(t.email),
 }))
+
+export const telemetryEvents = pgTable('telemetry_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  guestId: uuid('guest_id'),
+  sessionId: uuid('session_id'),
+  source: text('source', { enum: ['client', 'trpc', 'http'] }).notNull(),
+  operation: text('operation').notNull(),
+  screen: text('screen'),
+  platform: text('platform'),
+  durationMs: integer('duration_ms'),
+  status: integer('status'),
+  code: text('code'),
+  failed: boolean('failed').notNull(),
+  bytes: bigint('bytes', { mode: 'number' }),
+}, t => [
+  check('telemetry_one_actor', sql`${t.userId} IS NULL OR ${t.guestId} IS NULL`),
+  index('telemetry_time_idx').on(t.createdAt, t.id),
+  index('telemetry_user_idx').on(t.userId, t.createdAt, t.id).where(sql`${t.userId} IS NOT NULL`),
+  index('telemetry_guest_idx').on(t.guestId, t.createdAt, t.id).where(sql`${t.guestId} IS NOT NULL`),
+  index('telemetry_failure_idx').on(t.createdAt, t.id).where(sql`${t.failed}`),
+])
 
 export const emailVerificationTokens = pgTable('email_verification_tokens', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module'
 import path, { resolve } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import React from '@vitejs/plugin-react'
 import Vue from '@vitejs/plugin-vue'
@@ -19,6 +20,9 @@ import { travelSkills } from './lib/travel-skills.ts'
 
 const require = createRequire(import.meta.url)
 const appVersion = resolveAppVersion(packageJson.version)
+const mockApi: Record<string, string> = process.env.MOCK_API === 'true'
+  ? { 'import.meta.env.VITE_MOCK_API': JSON.stringify('true') }
+  : {}
 
 export default defineConfig({
   base: '/',
@@ -26,6 +30,7 @@ export default defineConfig({
   publicDir: resolve(import.meta.dirname, '../public'),
   envDir: '../..',
   define: {
+    ...mockApi,
     __APP_VERSION__: JSON.stringify(appVersion),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
   },
@@ -35,6 +40,10 @@ export default defineConfig({
   plugins: [
     travelSkills(),
     buildStaticPages(() => ({
+      envDir: '../..',
+      define: mockApi,
+      // Static page rendering uses a separate Vite server without SPA or PWA plugins.
+      optimizeDeps: { noDiscovery: true, include: [] },
       root: resolve(import.meta.dirname, '../src/renderer'),
       plugins: [Vue(), AutoImport({ ...autoImportOptionsCfg, dts: false, eslintrc: { enabled: false } })],
       resolve: { alias: { '~': resolve(import.meta.dirname, '../src/renderer') } },

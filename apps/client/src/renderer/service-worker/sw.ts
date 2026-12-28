@@ -124,6 +124,7 @@ let denylist: undefined | RegExp[]
 
 if (import.meta.env.PROD) {
   denylist = [
+    /^\/admin(?:\/|\?|$)/,
     /^\/api\//,
     /^\/sw.js$/,
     /^\/manifest-(.*).webmanifest$/,

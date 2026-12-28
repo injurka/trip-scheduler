@@ -267,6 +267,13 @@
       "when": 1798140578000,
       "tag": "0037_markdown_styles",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798491025809,
+      "tag": "0038_telemetry_events",
+      "breakpoints": true
     }
   ]
 }

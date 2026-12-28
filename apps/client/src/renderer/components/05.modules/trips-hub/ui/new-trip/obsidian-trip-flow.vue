@@ -13,6 +13,7 @@ import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { SERVER_URL } from '~/shared/lib/env'
+import { telemetryHeaders } from '~/shared/services/telemetry/identity'
 import { refreshTokensIfNeeded } from '~/shared/services/trpc/auth-token.service'
 import { trpc } from '~/shared/services/trpc/trpc.service'
 import { useAuthStore } from '~/shared/store/auth.store'
@@ -141,11 +142,16 @@ async function removeTrip(id: string) {
     confirmDelete.value = ''
   }
 }
+function workerCredentials() {
+  const token = auth.tokenPair.accessToken
+
+  return { token, telemetry: telemetryHeaders(token, auth.user?.id) }
+}
 function resume(id: string) {
   startWorker()
   pendingTrip.value = id
   progress.value = { stage: 'trip', detail: 'Восстанавливаем план' }
-  worker?.postMessage({ resume: id, userId: auth.user?.id, url: SERVER_URL, token: auth.tokenPair.accessToken })
+  worker?.postMessage({ resume: id, userId: auth.user?.id, url: SERVER_URL, ...workerCredentials() })
 }
 function forget(id: string) {
   if (saved.value?.id === id)
@@ -293,7 +299,7 @@ function prepare() {
     remember: remember.value,
     userId: auth.user?.id,
     url: SERVER_URL,
-    token: auth.tokenPair.accessToken,
+    ...workerCredentials(),
   })
 }
 function upload() {
@@ -305,7 +311,7 @@ function upload() {
     documents: documents.value,
     notes: notes.value,
     images: images.value,
-    token: auth.tokenPair.accessToken,
+    ...workerCredentials(),
   })
 }
 

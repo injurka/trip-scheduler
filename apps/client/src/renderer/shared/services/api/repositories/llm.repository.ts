@@ -1,33 +1,24 @@
 import type { ChecklistMatchResponse, GeneratedBooking, GeneratedTransaction, ILLMRepository } from '../model/types'
 import { onlineFetch } from '~/shared/lib/connectivity'
 import { SERVER_URL } from '~/shared/lib/env'
-import { refreshTokensIfNeeded } from '~/shared/services/trpc/auth-token.service'
-import { TOKEN_KEY, useAuthStore } from '~/shared/store/auth.store'
+import { refreshTokensIfNeeded, uploadHeaders } from '~/shared/services/trpc/auth-token.service'
 
 export class LLMRepository implements ILLMRepository {
   private async sendAuthorizedFormData<T>(endpoint: string, formData: FormData, defaultErrorMsg: string): Promise<T> {
-    const authStore = useAuthStore()
-    let accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
-
     let response = await onlineFetch(`${SERVER_URL}${endpoint}`, {
       method: 'POST',
       body: formData,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers: uploadHeaders(),
     })
 
     if (response.status === 401) {
       const refreshed = await refreshTokensIfNeeded()
 
       if (refreshed) {
-        accessToken = authStore.tokenPair?.accessToken || localStorage.getItem(TOKEN_KEY)
         response = await onlineFetch(`${SERVER_URL}${endpoint}`, {
           method: 'POST',
           body: formData,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
+          headers: uploadHeaders(),
         })
       }
     }

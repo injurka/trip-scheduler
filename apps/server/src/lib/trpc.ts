@@ -2,6 +2,7 @@ import type { Context } from 'hono'
 import type { OpenApiMeta } from 'trpc-to-openapi'
 import { initTRPC, TRPCError } from '@trpc/server'
 import { db } from '~/../db'
+import { observeTrpc } from '~/modules/telemetry/request'
 import { trpcRequestCounter, trpcRequestDurationHistogram } from '~/services/metrics.service'
 import { authUtils } from './auth.utils'
 
@@ -78,15 +79,17 @@ const isAdmin = t.middleware(({ ctx, next }) => {
 })
 
 // Middleware для сбора метрик
-const metricsMiddleware = t.middleware(async ({ path, type, next }) => {
-  const start = Date.now()
+const metricsMiddleware = t.middleware(async ({ path, type, ctx, next }) => {
+  const start = performance.now()
   const result = await next()
-  const duration = (Date.now() - start) / 1000
+  const durationMs = performance.now() - start
 
   const status = result.ok ? 'success' : 'error'
 
-  trpcRequestDurationHistogram.observe({ path, type, status }, duration)
+  trpcRequestDurationHistogram.observe({ path, type, status }, durationMs / 1000)
   trpcRequestCounter.inc({ path, type, status })
+
+  observeTrpc(ctx.c, ctx.user?.id, path, durationMs, result.ok ? undefined : result.error)
 
   return result
 })
@@ -95,8 +98,8 @@ const metricsMiddleware = t.middleware(async ({ path, type, next }) => {
 export const router = t.router
 export const mergeRouters = t.mergeRouters
 export const publicProcedure = t.procedure.use(metricsMiddleware)
-export const protectedProcedure = t.procedure.use(isAuthed).use(metricsMiddleware)
-export const adminProcedure = t.procedure.use(isAdmin).use(metricsMiddleware)
+export const protectedProcedure = publicProcedure.use(isAuthed)
+export const adminProcedure = publicProcedure.use(isAdmin)
 
 // Вспомогательная функция для создания tRPC ошибок
 export function createTRPCError(code: 'NOT_FOUND' | 'BAD_REQUEST' | 'INTERNAL_SERVER_ERROR' | 'CONFLICT' | 'UNAUTHORIZED' | 'FORBIDDEN', message: string) {

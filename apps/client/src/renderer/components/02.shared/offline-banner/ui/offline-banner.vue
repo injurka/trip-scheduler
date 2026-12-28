@@ -81,11 +81,12 @@ function goOnline() {
 }
 
 .offline-status-trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 32px;
   min-width: 44px;
   max-width: 100%;
   padding: 0 10px;
@@ -98,6 +99,13 @@ function goOnline() {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+
+  // Сохраняем удобную область нажатия вокруг компактного бейджа.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
 
   > .iconify {
     flex-shrink: 0;

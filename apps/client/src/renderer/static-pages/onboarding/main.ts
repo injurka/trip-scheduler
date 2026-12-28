@@ -1,5 +1,6 @@
 import View from '~/components/05.modules/onboarding/ui/onboarding-view.vue'
 import { createStaticPageApp } from '../app'
+import { mountStaticPage } from '../telemetry'
 import '../styles'
 
-createStaticPageApp(View).mount('#static-page')
+mountStaticPage(createStaticPageApp(View), 'onboarding')

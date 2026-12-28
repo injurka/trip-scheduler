@@ -11,8 +11,7 @@ export async function uploadFileController(c: Context) {
     throw new HTTPException(413, { message: 'Файл слишком большой (максимум 200MB)' })
   }
 
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
 
   if (!user) {
     throw new HTTPException(401, { message: 'Невалидный токен или пользователь не найден.' })
@@ -52,6 +51,7 @@ export async function uploadFileController(c: Context) {
     throw new HTTPException(400, { message: 'Необходимо указать entityType и entityId.' })
   }
 
+  c.set('uploadBytes', file.size)
   const buffer = Buffer.from(await file.arrayBuffer())
 
   try {
@@ -78,8 +78,7 @@ export async function uploadFileController(c: Context) {
 }
 
 export async function initiateMultipartUploadController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
 
   if (!user) {
     throw new HTTPException(401, { message: 'Невалидный токен или пользователь не найден.' })
@@ -119,8 +118,7 @@ export async function initiateMultipartUploadController(c: Context) {
 }
 
 export async function uploadChunkController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
 
   if (!user) {
     throw new HTTPException(401, { message: 'Невалидный токен или пользователь не найден.' })
@@ -135,6 +133,7 @@ export async function uploadChunkController(c: Context) {
   }
 
   const chunkBuffer = Buffer.from(await c.req.arrayBuffer())
+  c.set('uploadBytes', chunkBuffer.byteLength)
 
   try {
     const part = await imageUploadService.uploadChunk(key, uploadId, partNumber, chunkBuffer, user.id, user.role)
@@ -149,8 +148,7 @@ export async function uploadChunkController(c: Context) {
 }
 
 export async function completeMultipartUploadController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
 
   if (!user) {
     throw new HTTPException(401, { message: 'Невалидный токен или пользователь не найден.' })
@@ -193,8 +191,7 @@ export async function completeMultipartUploadController(c: Context) {
 }
 
 export async function abortMultipartUploadController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
 
   if (!user) {
     throw new HTTPException(401, { message: 'Невалидный токен.' })

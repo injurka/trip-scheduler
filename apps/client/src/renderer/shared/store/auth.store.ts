@@ -10,10 +10,9 @@ import { defineStore } from 'pinia'
 import { useRequest, useRequestStatus } from '~/plugins/request'
 import { isMobileApp } from '../lib/env'
 import { isNetworkOrServerError } from '../lib/error'
+import { readAuthValue, REFRESH_TOKEN_KEY, TOKEN_KEY, USER_KEY } from '../services/api/auth-keys'
 
-export const TOKEN_KEY = 'auth_token'
-export const REFRESH_TOKEN_KEY = 'auth_refresh_token'
-export const USER_KEY = 'auth_user'
+export { REFRESH_TOKEN_KEY, TOKEN_KEY, USER_KEY }
 
 export enum EAuthRequestKeys {
   ME = 'auth:me',
@@ -41,10 +40,10 @@ export const useAuthStore = defineStore('auth', {
     let user: User | null = null
 
     if (typeof window !== 'undefined') {
-      accessToken = localStorage.getItem(TOKEN_KEY)
-      refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
+      accessToken = readAuthValue(TOKEN_KEY)
+      refreshToken = readAuthValue(REFRESH_TOKEN_KEY)
 
-      const userStr = localStorage.getItem(USER_KEY)
+      const userStr = readAuthValue(USER_KEY)
 
       if (userStr) {
         try {

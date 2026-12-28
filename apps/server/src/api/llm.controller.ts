@@ -12,8 +12,7 @@ import { memoryGenerationService } from '~/services/llm/memory-generation.servic
 const llmController = new Hono()
 
 async function generateBookingController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
   if (!user)
     throw new HTTPException(401, { message: 'Невалидный или истекший токен.' })
 
@@ -46,8 +45,7 @@ async function generateBookingController(c: Context) {
 }
 
 async function generateFinancesController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
   if (!user)
     throw new HTTPException(401, { message: 'Невалидный или истекший токен.' })
 
@@ -81,8 +79,7 @@ async function generateFinancesController(c: Context) {
 }
 
 async function matchChecklistController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
   if (!user)
     throw new HTTPException(401, { message: 'Невалидный или истекший токен.' })
 
@@ -126,8 +123,7 @@ async function matchChecklistController(c: Context) {
 }
 
 async function transcribeChecklistVoiceController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
   if (!user)
     throw new HTTPException(401, { message: 'Невалидный или истекший токен.' })
 
@@ -154,8 +150,7 @@ async function transcribeChecklistVoiceController(c: Context) {
 }
 
 async function transcribeMemoryVoiceController(c: Context) {
-  const token = c.req.header('authorization')?.split(' ')[1]
-  const user = await authUtils.getUserFromToken(token)
+  const user = await authUtils.getRequestUser(c)
   if (!user)
     throw new HTTPException(401, { message: 'Невалидный или истекший токен.' })
 

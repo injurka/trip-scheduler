@@ -2,6 +2,7 @@ import type { AppRouter } from '~/shared/types/trpc'
 import { createTRPCProxyClient, httpBatchLink, httpLink, loggerLink, splitLink } from '@trpc/client'
 import { onlineFetch } from '~/shared/lib/connectivity'
 import { SERVER_URL } from '~/shared/lib/env'
+import { apiHeaders } from '~/shared/services/telemetry/identity'
 import { useAuthStore } from '~/shared/store/auth.store'
 import { authRefreshLink } from './auth-refresh.link'
 
@@ -10,15 +11,8 @@ const httpOptions = {
   url: `${SERVER_URL}/trpc`,
   async headers() {
     const authStore = useAuthStore()
-    const token = authStore.tokenPair?.accessToken
 
-    if (token) {
-      return {
-        Authorization: `Bearer ${token}`,
-      }
-    }
-
-    return {}
+    return apiHeaders(authStore.tokenPair?.accessToken, authStore.user?.id)
   },
 }
 

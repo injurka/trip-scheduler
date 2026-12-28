@@ -5,7 +5,7 @@ import type { UpdateTripInput } from '~/shared/types/models/trip'
 import { refDebounced, StorageSerializers, useLocalStorage } from '@vueuse/core'
 import { useAbortRequest, useRequest, useRequestError, useRequestStatus } from '~/plugins/request'
 import { useLastCounts } from '~/shared/composables/use-last-counts'
-import { isAppOnline } from '~/shared/lib/connectivity'
+import { isAppOnline, useConnectivity } from '~/shared/lib/connectivity'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { TripStatus, TripVisibility } from '~/shared/types/models/trip'
 
@@ -56,6 +56,7 @@ function toIsoDateString(value: string | Date): string {
 }
 
 export function useTripsHub() {
+  const { isOnline } = useConnectivity()
   const { setCount } = useLastCounts()
   const { abort } = useAbortRequest()
   const authStore = useAppStore('auth')
@@ -155,6 +156,9 @@ export function useTripsHub() {
   async function loadOfflineTrips(offlineStore: ReturnType<typeof useOfflineStore>) {
     if (!offlineStore.isInitialized) {
       await offlineStore.initStorage()
+
+      if (isAppOnline())
+        return
     }
 
     const savedOfflineTrips = offlineStore.sortedSavedTrips.map(entry => entry.data as unknown as ITrip)
@@ -332,6 +336,11 @@ export function useTripsHub() {
       newTripData.value = getDefaultTripData()
     }, 300)
   }
+
+  watch(isOnline, (online) => {
+    if (online)
+      void fetchTrips(true)
+  })
 
   watch(debouncedFilters, () => {
     fetchTrips(true)

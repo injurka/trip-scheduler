@@ -3,6 +3,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_APP_SERVER_URL: string
+  readonly VITE_TELEMETRY_ENABLED?: string
+  readonly VITE_MOCK_API?: string
   readonly VITE_APP_CLIENT_URL?: string
   readonly VITE_APP_REQUEST_THROTTLE: boolean
   readonly VITE_MAPTILER_KEY?: string

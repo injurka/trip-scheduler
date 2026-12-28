@@ -1,5 +1,14 @@
 import { getErrorMessage, getErrorStatus, isRecord } from '@injurka/type-utils'
+import { readAuthValue, TOKEN_KEY } from '~/shared/services/api/auth-keys'
+import { apiHeaders } from '~/shared/services/telemetry/identity'
 import { useAuthStore } from '~/shared/store/auth.store'
+
+export function uploadHeaders() {
+  const auth = useAuthStore()
+  const token = auth.tokenPair?.accessToken || readAuthValue(TOKEN_KEY)
+
+  return apiHeaders(token, auth.user?.id)
+}
 
 let refreshingPromise: Promise<boolean> | null = null
 

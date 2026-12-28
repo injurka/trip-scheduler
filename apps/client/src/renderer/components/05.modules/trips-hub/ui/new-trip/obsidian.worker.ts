@@ -26,10 +26,12 @@ interface Options {
   userId: string
   url: string
   token: string
+  telemetry: Record<string, string>
 }
 
 let preview: Preview | undefined
 let token = ''
+let telemetry: Record<string, string> = {}
 let key = ''
 let source: Options['entries'] = []
 let interrupted = false
@@ -61,9 +63,10 @@ class UploadClient extends ApiClient {
   }
 }
 
-function connect(options: Pick<Options, 'userId' | 'url' | 'token'>) {
+function connect(options: Pick<Options, 'userId' | 'url' | 'token' | 'telemetry'>) {
   key = recoveryKey(options.url, options.userId)
   token = options.token
+  telemetry = options.telemetry
   api = new UploadClient(options.url, { fetch: importFetch })
 
   if (!options.url)
@@ -111,6 +114,10 @@ let finishRefresh: ((value: string) => void) | undefined
 
 async function authorizedFetch(url: string, init: RequestInit) {
   const headers = new Headers(init.headers)
+
+  for (const [name, value] of Object.entries(telemetry))
+    headers.set(name, value)
+
   const previous = token
   headers.set('Authorization', `Bearer ${token}`)
   const response = await fetch(url, { ...init, headers })
@@ -295,6 +302,7 @@ async function snapshot(plan: ImportPlan) {
 
 interface ApplyOptions {
   token: string
+  telemetry: Record<string, string>
   title: string
   shareSlug?: string
   documents: boolean
@@ -345,6 +353,7 @@ async function prepareUpload(signal: AbortSignal, data: ApplyOptions): Promise<I
 
 async function apply(signal: AbortSignal, data: ApplyOptions) {
   token = data.token
+  telemetry = data.telemetry
   interrupted = false
   let plan: ImportPlan
 

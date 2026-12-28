@@ -1,5 +1,6 @@
 import View from '~/components/05.modules/public-pages/ui/about-view.vue'
 import { createStaticPageApp } from '../app'
+import { mountStaticPage } from '../telemetry'
 import '../styles'
 
-createStaticPageApp(View).mount('#static-page')
+mountStaticPage(createStaticPageApp(View), 'about')

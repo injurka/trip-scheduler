@@ -11,7 +11,9 @@ export const isMobileApp = isTauri && isMobile
 function resolveServerUrl(): string {
   const envUrl = import.meta.env.VITE_APP_SERVER_URL
 
-  if (envUrl && envUrl !== '__VITE_APP_SERVER_URL__') {
+  // Keep the Docker placeholder in the bundle until the container substitutes its URL.
+  // A literal comparison against the same placeholder is folded away by Vite.
+  if (envUrl && !envUrl.startsWith('__VITE_')) {
     return envUrl
   }
 
