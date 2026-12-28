@@ -1,0 +1,651 @@
+{
+  "id": "kr-daegu",
+  "city": "Тэгу",
+  "country": "Южная Корея",
+  "lines": [
+    {
+      "id": "kr-daegu-line-1",
+      "lineNumber": "1",
+      "name": "Line 1",
+      "color": "#D93F5C",
+      "stations": [
+        {
+          "id": "kr-daegu-115",
+          "name": "Seolhwa Myeonggok (115) · 설화명곡",
+          "latitude": 35.798618,
+          "longitude": 128.489393
+        },
+        {
+          "id": "kr-daegu-116",
+          "name": "Hwawon (116) · 화원",
+          "latitude": 35.804349,
+          "longitude": 128.500409
+        },
+        {
+          "id": "kr-daegu-117",
+          "name": "Daegok (117) · 대곡",
+          "latitude": 35.809571,
+          "longitude": 128.51257
+        },
+        {
+          "id": "kr-daegu-118",
+          "name": "Jincheon (118) · 진천",
+          "latitude": 35.813815,
+          "longitude": 128.522374
+        },
+        {
+          "id": "kr-daegu-119",
+          "name": "Wolbae (119) · 월배",
+          "latitude": 35.816123,
+          "longitude": 128.530119
+        },
+        {
+          "id": "kr-daegu-120",
+          "name": "Sangin (120) · 상인",
+          "latitude": 35.818858,
+          "longitude": 128.537559
+        },
+        {
+          "id": "kr-daegu-121",
+          "name": "Wolchon (121) · 월촌",
+          "latitude": 35.823695,
+          "longitude": 128.545465
+        },
+        {
+          "id": "kr-daegu-122",
+          "name": "Songhyeon (122) · 송현",
+          "latitude": 35.831092,
+          "longitude": 128.551755
+        },
+        {
+          "id": "kr-daegu-123",
+          "name": "Seobu Bus Terminal (123) · 서부정류장",
+          "latitude": 35.837337,
+          "longitude": 128.55707
+        },
+        {
+          "id": "kr-daegu-124",
+          "name": "Daemyeong (124) · 대명",
+          "latitude": 35.839292,
+          "longitude": 128.565285
+        },
+        {
+          "id": "kr-daegu-125",
+          "name": "Anjirang (125) · 안지랑",
+          "latitude": 35.8392,
+          "longitude": 128.574
+        },
+        {
+          "id": "kr-daegu-126",
+          "name": "Hyeonchungno (126) · 현충로",
+          "latitude": 35.84072,
+          "longitude": 128.58085
+        },
+        {
+          "id": "kr-daegu-127",
+          "name": "Yeungnam University Hospital (127) · 영대병원",
+          "latitude": 35.844252,
+          "longitude": 128.588241
+        },
+        {
+          "id": "kr-daegu-128",
+          "name": "National University of Education (128) · 교대",
+          "latitude": 35.851095,
+          "longitude": 128.590643
+        },
+        {
+          "id": "kr-daegu-129",
+          "name": "Myeongdeok (129 / 331) · 명덕",
+          "latitude": 35.857164,
+          "longitude": 128.590463
+        },
+        {
+          "id": "kr-daegu-130",
+          "name": "Banwoldang (130 / 230) · 반월당",
+          "latitude": 35.864741,
+          "longitude": 128.593323
+        },
+        {
+          "id": "kr-daegu-131",
+          "name": "Jungangno (131) · 중앙로",
+          "latitude": 35.870873,
+          "longitude": 128.593888
+        },
+        {
+          "id": "kr-daegu-132",
+          "name": "Daegu Station (132 / K117) · 대구역",
+          "latitude": 35.876189,
+          "longitude": 128.59651
+        },
+        {
+          "id": "kr-daegu-133",
+          "name": "Chilseong Market (133) · 칠성시장",
+          "latitude": 35.876159,
+          "longitude": 128.604885
+        },
+        {
+          "id": "kr-daegu-134",
+          "name": "Sincheon (134) · 신천",
+          "latitude": 35.874527,
+          "longitude": 128.617244
+        },
+        {
+          "id": "kr-daegu-135",
+          "name": "Dongdaegu Station (135 / K118) · 동대구역",
+          "latitude": 35.878501,
+          "longitude": 128.627979
+        },
+        {
+          "id": "kr-daegu-136",
+          "name": "Dong-gu Office (136) · 동구청",
+          "latitude": 35.884485,
+          "longitude": 128.632295
+        },
+        {
+          "id": "kr-daegu-137",
+          "name": "Ayanggyo (137) · 아양교",
+          "latitude": 35.887208,
+          "longitude": 128.639572
+        },
+        {
+          "id": "kr-daegu-138",
+          "name": "Dongchon (138) · 동촌",
+          "latitude": 35.886039,
+          "longitude": 128.650455
+        },
+        {
+          "id": "kr-daegu-139",
+          "name": "Haean (139) · 해안",
+          "latitude": 35.883765,
+          "longitude": 128.659079
+        },
+        {
+          "id": "kr-daegu-140",
+          "name": "Bangchon (140) · 방촌",
+          "latitude": 35.879929,
+          "longitude": 128.669767
+        },
+        {
+          "id": "kr-daegu-141",
+          "name": "Yonggye (141) · 용계",
+          "latitude": 35.876256,
+          "longitude": 128.681414
+        },
+        {
+          "id": "kr-daegu-142",
+          "name": "Yulha (142) · 율하",
+          "latitude": 35.869751,
+          "longitude": 128.692775
+        },
+        {
+          "id": "kr-daegu-143",
+          "name": "Singi (143) · 신기",
+          "latitude": 35.866761,
+          "longitude": 128.701724
+        },
+        {
+          "id": "kr-daegu-144",
+          "name": "Banyawol (144) · 반야월",
+          "latitude": 35.865948,
+          "longitude": 128.713663
+        },
+        {
+          "id": "kr-daegu-145",
+          "name": "Gaksan (145) · 각산",
+          "latitude": 35.867852,
+          "longitude": 128.723843
+        },
+        {
+          "id": "kr-daegu-146",
+          "name": "Ansim (146) · 안심",
+          "latitude": 35.8712,
+          "longitude": 128.7338
+        },
+        {
+          "id": "kr-daegu-147",
+          "name": "Daegu Haany University Hospital (147) · 대구한의대병원",
+          "latitude": 35.871709,
+          "longitude": 128.750824
+        },
+        {
+          "id": "kr-daegu-148",
+          "name": "Buho (148) · 부호",
+          "latitude": 35.900281,
+          "longitude": 128.803114
+        },
+        {
+          "id": "kr-daegu-149",
+          "name": "Hayang (149) · 하양",
+          "latitude": 35.909426,
+          "longitude": 128.81754
+        }
+      ]
+    },
+    {
+      "id": "kr-daegu-line-2",
+      "lineNumber": "2",
+      "name": "Line 2",
+      "color": "#00AA80",
+      "stations": [
+        {
+          "id": "kr-daegu-216",
+          "name": "Munyang (216) · 문양",
+          "latitude": 35.864143,
+          "longitude": 128.437004
+        },
+        {
+          "id": "kr-daegu-217",
+          "name": "Dasa (217) · 다사",
+          "latitude": 35.864953,
+          "longitude": 128.458288
+        },
+        {
+          "id": "kr-daegu-218",
+          "name": "Daesil (218) · 대실",
+          "latitude": 35.857333,
+          "longitude": 128.465626
+        },
+        {
+          "id": "kr-daegu-219",
+          "name": "Gangchang (219) · 강창",
+          "latitude": 35.853112,
+          "longitude": 128.479
+        },
+        {
+          "id": "kr-daegu-220",
+          "name": "Keimyung Univ. (220) · 계명대",
+          "latitude": 35.851465,
+          "longitude": 128.491969
+        },
+        {
+          "id": "kr-daegu-221",
+          "name": "Seongseo Industrial Complex (221) · 성서산업단지",
+          "latitude": 35.851824,
+          "longitude": 128.507166
+        },
+        {
+          "id": "kr-daegu-222",
+          "name": "Igok (222) · 이곡",
+          "latitude": 35.85062,
+          "longitude": 128.515769
+        },
+        {
+          "id": "kr-daegu-223",
+          "name": "Yongsan (223) · 용산",
+          "latitude": 35.84912,
+          "longitude": 128.528769
+        },
+        {
+          "id": "kr-daegu-224",
+          "name": "Jukjeon (224) · 죽전",
+          "latitude": 35.85035,
+          "longitude": 128.537089
+        },
+        {
+          "id": "kr-daegu-225",
+          "name": "Gamsam (225) · 감삼",
+          "latitude": 35.854325,
+          "longitude": 128.547905
+        },
+        {
+          "id": "kr-daegu-226",
+          "name": "Duryu (226) · 두류",
+          "latitude": 35.857241,
+          "longitude": 128.555509
+        },
+        {
+          "id": "kr-daegu-227",
+          "name": "Naedang (227) · 내당",
+          "latitude": 35.860194,
+          "longitude": 128.564593
+        },
+        {
+          "id": "kr-daegu-228",
+          "name": "Bangogae (228) · 반고개",
+          "latitude": 35.8623,
+          "longitude": 128.572817
+        },
+        {
+          "id": "kr-daegu-229",
+          "name": "Cheongna Hill (229 / 329) · 청라언덕",
+          "latitude": 35.864597,
+          "longitude": 128.582349
+        },
+        {
+          "id": "kr-daegu-130",
+          "name": "Banwoldang (130 / 230) · 반월당",
+          "latitude": 35.864741,
+          "longitude": 128.593323
+        },
+        {
+          "id": "kr-daegu-231",
+          "name": "Kyungpook Nat'l Univ. Hosp. (231) · 경대병원",
+          "latitude": 35.863102,
+          "longitude": 128.60316
+        },
+        {
+          "id": "kr-daegu-232",
+          "name": "Daegu Bank (232) · 대구은행",
+          "latitude": 35.859868,
+          "longitude": 128.613975
+        },
+        {
+          "id": "kr-daegu-233",
+          "name": "Beomeo (233) · 범어",
+          "latitude": 35.8591,
+          "longitude": 128.6257
+        },
+        {
+          "id": "kr-daegu-234",
+          "name": "Suseong-gu Office (234) · 수성구청",
+          "latitude": 35.85874,
+          "longitude": 128.635952
+        },
+        {
+          "id": "kr-daegu-235",
+          "name": "Manchon (235) · 만촌",
+          "latitude": 35.858841,
+          "longitude": 128.644951
+        },
+        {
+          "id": "kr-daegu-236",
+          "name": "Damti (236) · 담티",
+          "latitude": 35.854841,
+          "longitude": 128.654151
+        },
+        {
+          "id": "kr-daegu-237",
+          "name": "Yeonho (237) · 연호",
+          "latitude": 35.8465,
+          "longitude": 128.67185
+        },
+        {
+          "id": "kr-daegu-238",
+          "name": "Suseong Alpha City (238) · 수성알파시티",
+          "latitude": 35.842718,
+          "longitude": 128.67999
+        },
+        {
+          "id": "kr-daegu-239",
+          "name": "Gosan (239) · 고산",
+          "latitude": 35.842955,
+          "longitude": 128.69335
+        },
+        {
+          "id": "kr-daegu-240",
+          "name": "Sinmae (240) · 신매",
+          "latitude": 35.8408,
+          "longitude": 128.705
+        },
+        {
+          "id": "kr-daegu-241",
+          "name": "Sawol (241) · 사월",
+          "latitude": 35.837066,
+          "longitude": 128.715173
+        },
+        {
+          "id": "kr-daegu-242",
+          "name": "Jeongpyeong (242) · 정평",
+          "latitude": 35.83407,
+          "longitude": 128.728695
+        },
+        {
+          "id": "kr-daegu-243",
+          "name": "Imdang (243) · 임당",
+          "latitude": 35.834131,
+          "longitude": 128.741076
+        },
+        {
+          "id": "kr-daegu-244",
+          "name": "Yeungnam University (244) · 영남대",
+          "latitude": 35.836373,
+          "longitude": 128.752966
+        }
+      ]
+    },
+    {
+      "id": "kr-daegu-line-3",
+      "lineNumber": "3",
+      "name": "Line 3",
+      "color": "#FFB100",
+      "stations": [
+        {
+          "id": "kr-daegu-312",
+          "name": "Chilgok Kyungpook Nat'l Univ. Medical Center (312) · 칠곡경대병원",
+          "latitude": 35.958387,
+          "longitude": 128.559891
+        },
+        {
+          "id": "kr-daegu-313",
+          "name": "Hakjeong (313) · 학정",
+          "latitude": 35.951555,
+          "longitude": 128.559193
+        },
+        {
+          "id": "kr-daegu-314",
+          "name": "Palgeo (314) · 팔거",
+          "latitude": 35.944047,
+          "longitude": 128.558337
+        },
+        {
+          "id": "kr-daegu-315",
+          "name": "Dongcheon (315) · 동천",
+          "latitude": 35.937707,
+          "longitude": 128.556683
+        },
+        {
+          "id": "kr-daegu-316",
+          "name": "Chilgok–Unam (316) · 칠곡운암",
+          "latitude": 35.931455,
+          "longitude": 128.55453
+        },
+        {
+          "id": "kr-daegu-317",
+          "name": "Guam (317) · 구암",
+          "latitude": 35.925742,
+          "longitude": 128.550342
+        },
+        {
+          "id": "kr-daegu-318",
+          "name": "Taejeon (318) · 태전",
+          "latitude": 35.919617,
+          "longitude": 128.547388
+        },
+        {
+          "id": "kr-daegu-319",
+          "name": "Maecheon (319) · 매천",
+          "latitude": 35.91265,
+          "longitude": 128.5434
+        },
+        {
+          "id": "kr-daegu-320",
+          "name": "Maecheon Market (320) · 매천시장",
+          "latitude": 35.90443,
+          "longitude": 128.545755
+        },
+        {
+          "id": "kr-daegu-321",
+          "name": "Paldal (321) · 팔달",
+          "latitude": 35.89777,
+          "longitude": 128.5468
+        },
+        {
+          "id": "kr-daegu-322",
+          "name": "Gongdan (322) · 공단",
+          "latitude": 35.892,
+          "longitude": 128.5536
+        },
+        {
+          "id": "kr-daegu-323",
+          "name": "Manpyeong (323) · 만평",
+          "latitude": 35.889893,
+          "longitude": 128.561002
+        },
+        {
+          "id": "kr-daegu-324",
+          "name": "Paldal Market (324) · 팔달시장",
+          "latitude": 35.888831,
+          "longitude": 128.567872
+        },
+        {
+          "id": "kr-daegu-325",
+          "name": "Wondae (325) · 원대",
+          "latitude": 35.887886,
+          "longitude": 128.574392
+        },
+        {
+          "id": "kr-daegu-326",
+          "name": "Buk-gu Office (326) · 북구청",
+          "latitude": 35.883814,
+          "longitude": 128.581448
+        },
+        {
+          "id": "kr-daegu-327",
+          "name": "Dalseong Park (327) · 달성공원",
+          "latitude": 35.87573,
+          "longitude": 128.582122
+        },
+        {
+          "id": "kr-daegu-328",
+          "name": "Seomun Market (328) · 서문시장",
+          "latitude": 35.869664,
+          "longitude": 128.582241
+        },
+        {
+          "id": "kr-daegu-229",
+          "name": "Cheongna Hill (229 / 329) · 청라언덕",
+          "latitude": 35.864597,
+          "longitude": 128.582349
+        },
+        {
+          "id": "kr-daegu-330",
+          "name": "Namsan (330) · 남산",
+          "latitude": 35.85669,
+          "longitude": 128.583458
+        },
+        {
+          "id": "kr-daegu-129",
+          "name": "Myeongdeok (129 / 331) · 명덕",
+          "latitude": 35.857164,
+          "longitude": 128.590463
+        },
+        {
+          "id": "kr-daegu-332",
+          "name": "Geondeulbawi (332) · 건들바위",
+          "latitude": 35.855383,
+          "longitude": 128.59969
+        },
+        {
+          "id": "kr-daegu-333",
+          "name": "Daebonggyo (333) · 대봉교",
+          "latitude": 35.854998,
+          "longitude": 128.606369
+        },
+        {
+          "id": "kr-daegu-334",
+          "name": "Suseong Market (334) · 수성시장",
+          "latitude": 35.854317,
+          "longitude": 128.616029
+        },
+        {
+          "id": "kr-daegu-335",
+          "name": "Suseong District Stadium (335) · 수성구민운동장",
+          "latitude": 35.85241,
+          "longitude": 128.625125
+        },
+        {
+          "id": "kr-daegu-336",
+          "name": "Children's World (336) · 어린이세상",
+          "latitude": 35.84517,
+          "longitude": 128.624468
+        },
+        {
+          "id": "kr-daegu-337",
+          "name": "Hwanggeum (337) · 황금",
+          "latitude": 35.839078,
+          "longitude": 128.623919
+        },
+        {
+          "id": "kr-daegu-338",
+          "name": "Suseongmot (338) · 수성못",
+          "latitude": 35.831356,
+          "longitude": 128.623217
+        },
+        {
+          "id": "kr-daegu-339",
+          "name": "Jisan (339) · 지산",
+          "latitude": 35.825153,
+          "longitude": 128.631951
+        },
+        {
+          "id": "kr-daegu-340",
+          "name": "Beommul (340) · 범물",
+          "latitude": 35.820839,
+          "longitude": 128.640113
+        },
+        {
+          "id": "kr-daegu-341",
+          "name": "Yongji (341) · 용지",
+          "latitude": 35.818268,
+          "longitude": 128.646535
+        }
+      ]
+    },
+    {
+      "id": "kr-daegu-line-dg",
+      "lineNumber": "DG",
+      "name": "Daegyeong Line",
+      "color": "#004A85",
+      "stations": [
+        {
+          "id": "kr-daegu-k110",
+          "name": "Gumi (K110) · 구미",
+          "latitude": 36.128278,
+          "longitude": 128.331071
+        },
+        {
+          "id": "kr-daegu-k111",
+          "name": "Sagok (K111) · 사곡",
+          "latitude": 36.098508,
+          "longitude": 128.356416
+        },
+        {
+          "id": "kr-daegu-k112",
+          "name": "Buksam (K112) · 북삼",
+          "latitude": 36.056033,
+          "longitude": 128.345278
+        },
+        {
+          "id": "kr-daegu-k113",
+          "name": "Waegwan (K113) · 왜관",
+          "latitude": 35.991821,
+          "longitude": 128.400391
+        },
+        {
+          "id": "kr-daegu-k115",
+          "name": "Seodaegu (K115) · 서대구",
+          "latitude": 35.881734,
+          "longitude": 128.540121
+        },
+        {
+          "id": "kr-daegu-132",
+          "name": "Daegu Station (132 / K117) · 대구역",
+          "latitude": 35.876189,
+          "longitude": 128.59651
+        },
+        {
+          "id": "kr-daegu-135",
+          "name": "Dongdaegu Station (135 / K118) · 동대구역",
+          "latitude": 35.878501,
+          "longitude": 128.627979
+        },
+        {
+          "id": "kr-daegu-k119",
+          "name": "Gyeongsan (K119) · 경산",
+          "latitude": 35.8192,
+          "longitude": 128.7276
+        }
+      ]
+    }
+  ]
+}

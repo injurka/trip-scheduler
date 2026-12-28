@@ -1,4 +1,5 @@
 import type { ActivityPayload, ActivitySectionMetro, MetroRide } from '../types'
+import { getCircularMetroPath } from '@injurka/trip-contract/metro-route'
 
 export interface MetroCatalogSystem {
   id: string
@@ -31,35 +32,60 @@ export type MetroActivityResolver = (activity: ActivityPayload, cityContext?: st
 function normalize(value: string): string {
   return value.normalize('NFKC').toLocaleLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
-const letterCodePattern = /\b[A-Z]{1,3}[- ‐‑–]?\d{1,3}[A-Z]?\b/gi
+const letterCodePattern = /\b[A-Z]{1,3}[- ‐‑–]?\d{1,3}(?:[-‐‑–]\d|[A-Z])?\b/gi
+// Codes can be a list at an interchange (119 / 219), or a branch stop (211-4).
+// Don't treat numbers inside names such as Euljiro 3-ga as station codes.
+const numericCodePattern = /(?:^|[(/])\s*(\d{1,3}(?:[-‐‑–]\d|[A-Z])?)(?=$|[\s)/])/gi
 
 function codes(value: string): string[] {
   const text = value.normalize('NFKC').toUpperCase()
   const letterCodes = [...text.matchAll(letterCodePattern)].map(match => match[0].replace(/[^A-Z\d]/g, ''))
-  const numericCodes = [...text.matchAll(/(?:^|\()(\d{3}[A-Z]?)(?=$|[\s)])/g)].map(match => match[1])
+  const numericCodes = [...text.matchAll(numericCodePattern)].map(match => match[1]!.replace(/[‐‑–]/g, '-'))
   return [...new Set([...letterCodes, ...numericCodes])]
 }
+function stationLabel(text: string, korean: boolean): string {
+  const label = normalize(text.normalize('NFKC').replace(letterCodePattern, '').replace(numericCodePattern, ''))
+  return korean ? label.replace(/(?:역| station)$/, '').replace(/\binternational\b/g, 'intl').replaceAll(' ', '') : label
+}
 function stationNameMatches(input: string, station: MetroCatalogStation): boolean {
-  const removeCodes = (text: string) => normalize(text.normalize('NFKC').replace(letterCodePattern, '').replace(/\b\d{3}[A-Z]?\b/gi, ''))
-  const expected = removeCodes(input)
-  return !!expected && station.name.split(/[·|]/).some(alias => removeCodes(alias) === expected)
+  const korean = station.id.startsWith('kr-')
+  const expected = stationLabel(input, korean)
+  return !!expected && station.name.split(/[·|]/).some(alias => stationLabel(alias, korean) === expected)
 }
 function stationMatches(input: string, station: MetroCatalogStation): boolean {
   const inputCodes = codes(input)
-  if (inputCodes.length)
-    return inputCodes.length === 1 && codes(station.name).includes(inputCodes[0]!)
+  if (inputCodes.length) {
+    if (inputCodes.length !== 1 || !codes(station.name).includes(inputCodes[0]!))
+      return false
+    // Seoul and Busan reuse the same numbers, including on the same line.
+    if (station.id.startsWith('kr-') && stationLabel(input, true))
+      return stationNameMatches(input, station)
+    return true
+  }
   return stationNameMatches(input, station)
 }
 function endpointIndices(input: string, line: MetroCatalogLine): number[] {
   const matches = line.stations.flatMap((station, index) => stationMatches(input, station) ? [index] : [])
+  if (!matches.length || !codes(input).length || line.id.startsWith('kr-'))
+    return matches
   const names = line.stations.flatMap((station, index) => stationNameMatches(input, station) ? [index] : [])
   // A known station name contradicting its written code must never select another station.
-  if (codes(input).length && names.length === 1 && !matches.includes(names[0]!))
+  if (names.length === 1 && !matches.includes(names[0]!))
     return []
   return matches
 }
 function normalizeLine(name: string): string {
   return normalize(name).replace(/\bline\b|линия/gu, '').replace(/\s+/g, ' ').trim()
+}
+function followsDirection(via: string[], stations: MetroCatalogStation[]): boolean {
+  let next = 0
+  for (const station of stations) {
+    if (stationMatches(via[next]!, station))
+      next++
+    if (next === via.length)
+      return true
+  }
+  return false
 }
 const kualaLumpurLineNumbers = new Map([
   ['ag', '3'],
@@ -77,12 +103,24 @@ const kualaLumpurLineNumbers = new Map([
   ['py', '12'],
   ['pyl', '12'],
 ])
+const lineAliases = new Map([
+  ['my-kuala-lumpur', kualaLumpurLineNumbers],
+  ['kr-seoul', new Map([['a', 'arex'], ['sb', 'k'], ['suin bundang', 'k'], ['gtxa', 'gtx a']])],
+  ['kr-incheon', new Map([['i1', '1'], ['i2', '2']])],
+  ['kr-busan', new Map([['bglrt', 'bgl'], ['bglr', 'bgl'], ['donghae', 'dh']])],
+])
 function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | null {
   const inputCode = normalize(ride.lineNumber || '')
-  const lineCode = system.id === 'my-kuala-lumpur' ? kualaLumpurLineNumbers.get(inputCode) ?? inputCode : inputCode
-  const lines = system.lines.filter(line => lineCode
-    ? normalize(line.lineNumber || '') === lineCode
-    : normalizeLine(line.name) === normalizeLine(ride.lineName))
+  const lineCode = lineAliases.get(system.id)?.get(inputCode) ?? inputCode
+  const lineName = normalizeLine(ride.lineName)
+  const lines = system.lines.filter((line) => {
+    if (lineCode)
+      return normalize(line.lineNumber || '') === lineCode
+    return normalizeLine(line.name) === lineName
+      || (system.id === 'kr-seoul' && normalizeLine(line.name.split('·')[0]!) === lineName)
+  })
+  const waypoints = ride.direction.split(/\s*(?:→|->)\s*/)
+  const via = system.id === 'kr-seoul' && waypoints.length > 1
   const candidates = lines.flatMap((line) => {
     const starts = endpointIndices(ride.startStation, line)
     const ends = endpointIndices(ride.endStation, line)
@@ -95,20 +133,28 @@ function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | nu
     if (end < start)
       pathStations.reverse()
     if (line.isCircular) {
-      const forward = (end - start + line.stations.length) % line.stations.length
-      const backward = line.stations.length - forward
-      const step = forward <= backward ? 1 : -1
+      const { stations, step } = getCircularMetroPath(line, start, end)
       // Only accept an explicit loop when the catalog order and stop count
       // agree with the planned direction. Other rings may use a different order.
       if (ride.direction.trim()) {
-        const direction = step === 1 ? 'anticlockwise loop' : 'clockwise loop'
-        if (line.id !== 'sg-singapore-line-cc' || normalize(ride.direction) !== direction || ride.stops !== Math.min(forward, backward))
+        const matchesDirection = line.id === 'sg-singapore-line-cc'
+          ? normalize(ride.direction) === (step === 1 ? 'anticlockwise loop' : 'clockwise loop')
+          : via && followsDirection(waypoints, stations.slice(1))
+        if (!matchesDirection || ride.stops !== stations.length - 1)
           return []
       }
-      pathStations = Array.from({ length: Math.min(forward, backward) + 1 }, (_, index) => line.stations[(start + step * index + line.stations.length) % line.stations.length]!)
+      pathStations = stations
+    }
+    else if (via) {
+      // The last waypoint may be beyond the exit, e.g. Gangdong on Line 5.
+      const onward = end > start ? line.stations.slice(start + 1) : line.stations.slice(0, start).reverse()
+      if (!followsDirection(waypoints, onward))
+        return []
     }
     const path = pathStations.map(s => s.id).join('|')
-    return [{ line, start, end, terminus, pathStations, signature: `${path}|${terminus.id}` }]
+    // On shared track in Seoul several trains can cover the same requested segment.
+    const shared = system.id === 'kr-seoul' && (via || !ride.direction.trim())
+    return [{ line, start, end, terminus, pathStations, signature: shared ? path : `${path}|${terminus.id}` }]
   })
   if (!candidates.length)
     return null
@@ -133,6 +179,7 @@ function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | nu
   }
 }
 
+const incheonAliases = ['инчхон', 'инчон', 'incheon', 'inchon', '인천', '인천시', '인천광역시']
 const cityAliases = [
   ['гаосюн', 'kaohsiung', '高雄'],
   ['тайчжун', 'taichung', '台中', '臺中'],
@@ -150,13 +197,52 @@ const cityAliases = [
   ['кобе', 'kobe', 'kōbe', '神戸', '神戸市'],
   ['хиросима', 'hiroshima', '広島', '広島市'],
   ['фукуока', 'fukuoka', '福岡', '福岡市'],
+  incheonAliases,
+  [
+    'сеул', 'seoul', '서울', '서울시', '서울특별시',
+    'кимпхо', 'кимпо', 'gimpo', '김포', '김포시', 'йонин', 'ёнин', 'yongin', '용인', '용인시',
+    'ыйджонбу', 'uijeongbu', '의정부', '의정부시', 'сувон', 'suwon', '수원', '수원시',
+    'соннам', 'seongnam', '성남', '성남시', 'коян', 'goyang', '고양', '고양시',
+    'пучхон', 'bucheon', '부천', '부천시', 'ансан', 'ansan', '안산', '안산시',
+    'пхаджу', 'paju', '파주', '파주시', 'чунчхон', 'чхунчхон', 'chuncheon', '춘천', '춘천시',
+    'чхонан', 'cheonan', '천안', '천안시', 'асан', 'asan', '아산', '아산시',
+    'анян', 'anyang', '안양', '안양시', 'кванмён', 'gwangmyeong', '광명', '광명시',
+    'пхёнтхэк', 'pyeongtaek', '평택', '평택시', 'осан', 'osan', '오산', '오산시',
+    'кунпхо', 'gunpo', '군포', '군포시', 'ичхон', 'icheon', '이천', '이천시',
+    'квачхон', 'gwacheon', '과천', '과천시', 'кури', 'guri', '구리', '구리시',
+    'намянджу', 'namyangju', '남양주', '남양주시', 'янджу', 'yangju', '양주', '양주시',
+    'ханам', 'hanam', '하남', '하남시', 'ёджу', 'yeoju', '여주', '여주시',
+    'хвасон', 'hwaseong', '화성', '화성시', 'сихын', 'siheung', '시흥', '시흥시',
+    'ыйван', 'uiwang', '의왕', '의왕시', 'тондучхон', 'dongducheon', '동두천', '동두천시',
+    'капхён', 'gapyeong', '가평', '가평군', 'янпхён', 'yangpyeong', '양평', '양평군',
+    'ёнчхон', 'yeoncheon', '연천', '연천군', 'gyeonggi gwangju', '경기광주',
+  ],
+  [
+    'пусан', 'бусан', 'busan', 'pusan', '부산', '부산시', '부산광역시',
+    'кимхэ', 'gimhae', '김해', '김해시', 'янсан', 'yangsan', '양산', '양산시',
+    'ульсан', 'ulsan', '울산', '울산시', '울산광역시', 'киджан', 'gijang', '기장', '기장군',
+  ],
+  [
+    'тэгу', 'тегу', 'daegu', 'taegu', '대구', '대구시', '대구광역시',
+    'кёнсан', 'gyeongsan', '경산', '경산시', 'куми', 'gumi', '구미', '구미시', 'чилгок', 'chilgok', '칠곡', '칠곡군',
+  ],
+  ['тэджон', 'теджон', 'тэчжон', 'daejeon', 'taejon', '대전', '대전시', '대전광역시'],
+  ['кванджу', 'кванчжу', 'gwangju', 'kwangju', '광주', '광주광역시'],
 ]
 
-function cityMatches(city: string, context: string): boolean {
-  const name = normalize(city)
-  const aliases = cityAliases.find(aliases => aliases.some(alias => normalize(alias) === name)) || [name]
-  const text = ` ${normalize(context)} `
-  return aliases.some(alias => text.includes(` ${normalize(alias)} `))
+const aliasesByCity = new Map<string, string[]>()
+for (const group of cityAliases) {
+  const aliases = group.map(normalize)
+  for (const alias of aliases)
+    aliasesByCity.set(alias, aliases)
+}
+
+function cityMatches(system: MetroCatalogSystem, text: string): boolean {
+  const name = normalize(system.city)
+  const aliases = aliasesByCity.get(name) ?? [name]
+  const mentioned = (alias: string) => text.includes(` ${alias} `)
+  // AREX and Seoul lines 1, 7 and Suin–Bundang also serve Incheon.
+  return aliases.some(mentioned) || (system.id === 'kr-seoul' && incheonAliases.some(mentioned))
 }
 
 /** One cache per import run; no network work until a free-form metro block is encountered. */
@@ -174,9 +260,9 @@ export function createMetroActivityResolver(source: Partial<MetroCatalogSource>,
         systemsPromise = undefined
         throw error
       }))
-      const citySystems = cityContext ? systems.filter(system => cityMatches(system.city, cityContext)) : []
       // An explicit city context must match: do not apply another city's station codes.
-      const candidates = cityContext ? citySystems : systems
+      const context = cityContext && ` ${normalize(cityContext)} `
+      const candidates = context ? systems.filter(system => cityMatches(system, context)) : systems
       const catalogs = await Promise.all(candidates.map((system) => {
         if (!details.has(system.id)) {
           details.set(system.id, source.getMetroSystemDetails!(system.id).catch((error) => {

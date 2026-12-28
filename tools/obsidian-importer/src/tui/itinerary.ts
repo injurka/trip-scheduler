@@ -1,6 +1,6 @@
 import type { ActivityPayload, ImportPlan } from '../types'
 import type { Row } from './screen'
-import { clean, mint, muted, screen, sky, white, wrap } from './screen'
+import { clean, screen, wrap } from './screen'
 
 export async function browsePlan(plan: ImportPlan, badges: (activity: ActivityPayload) => string) {
   if (!plan.days.length)
@@ -15,25 +15,25 @@ export async function browsePlan(plan: ImportPlan, badges: (activity: ActivityPa
       ui.show((w, h) => {
         const day = plan.days[index]
         const rows: Row[] = [
-          [`МАРШРУТ    /    ${clean(plan.trip.title)}`, sky],
-          [`${index + 1} / ${plan.days.length}    ${day.date}    ·    ${day.activities.length} акт.    ·    ${day.meta.length} инфо`, muted],
-          [clean(day.title), mint, '#163740'],
+          [`МАРШРУТ    /    ${clean(plan.trip.title)}`, 'info'],
+          [`${index + 1} / ${plan.days.length}    ${day.date}    ·    ${day.activities.length} акт.    ·    ${day.meta.length} инфо`, 'muted'],
+          [clean(day.title), 'accent', 'highlight'],
           [''],
         ]
         const lines: Row[] = []
         for (const act of day.activities) {
-          lines.push([`${act.startTime} — ${act.endTime}    ${act.tag}`, sky])
+          lines.push([`${act.startTime} — ${act.endTime}    ${act.tag}`, 'info'])
           for (const line of wrap(act.title + badges(act), w - 3))
-            lines.push([`   ${line}`, white])
+            lines.push([`   ${line}`, 'text'])
           lines.push([''])
         }
         if (!lines.length)
-          lines.push(['На этот день нет активностей', muted])
+          lines.push(['На этот день нет активностей', 'muted'])
         const count = Math.max(1, h - rows.length - 1)
         scroll = Math.min(scroll, Math.max(0, lines.length - count))
         rows.push(...lines.slice(scroll, scroll + count))
         while (rows.length < h - 1) rows.push([''])
-        rows.push(['← → день    ↑ ↓ прокрутка    Enter далее', mint])
+        rows.push(['← → день    ↑ ↓ прокрутка    Enter далее', 'accent'])
         return rows
       })
       ui.listen((key) => {

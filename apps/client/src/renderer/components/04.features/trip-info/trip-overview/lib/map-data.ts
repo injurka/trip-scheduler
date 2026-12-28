@@ -337,7 +337,7 @@ export async function resolveGroups(groups: MapGroup[], { signal, progress, trip
     pending,
     geometries,
     signal,
-    isAppOnline(),
+    isAppOnline() ? 'cache-first' : 'sync-only',
     (done, total) => {
       if (total)
         progress('Построение маршрутов', { done, total })

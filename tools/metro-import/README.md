@@ -217,6 +217,67 @@ bun tools/metro-import/import.ts --city kuala-lumpur
 Для записи на сервер добавьте `--apply` и задайте переменные окружения из
 инструкции выше. Префикс ID `my-kuala-lumpur`.
 
+## Южная Корея
+
+На 28 декабря 2026 года в шести каталогах 955 станций и 47 маршрутных записей.
+Станции внутри одной сети имеют общий ID на всех пересекающихся линиях.
+Например, по кодам `119` и `219` импортёр находит Seomyeon в Пусане.
+
+| Город   | Файл              | Линии и направления | Станции |
+| ------- | ----------------- | ------------------: | ------: |
+| Сеул    | `kr-seoul.json`   |                  32 |     604 |
+| Инчхон  | `kr-incheon.json` |                   3 |      65 |
+| Пусан   | `kr-busan.json`   |                   6 |     147 |
+| Тэгу    | `kr-daegu.json`   |                   4 |      97 |
+| Тэджон  | `kr-daejeon.json` |                   1 |      22 |
+| Кванджу | `kr-gwangju.json` |                   1 |      20 |
+
+В Сеул входят линии 1–9, AREX, пригородные линии, лёгкое метро Кимпхо, Йонина
+и Ыйджонбу. Участки GTX-A до Seoul Station и от Suseo разделены. На линии 2
+кольцо отделено от двух веток. На линии 6 односторонняя петля Eungam выделена
+в отдельную запись. В Инчхоне доступны местные линии 1 и 2 и аэропортовый
+маглев. Сквозные линии Сеула в Инчхон выбираются в каталоге Сеула.
+Для пересадки между двумя каталогами нужны отдельные блоки `transport`.
+
+Пусан включает линии 1–4, Busan–Gimhae Light Rail (`BGL`) до Кимхэ и Donghae
+(`DH`) до Ульсана. Тэгу включает линии 1–3 и Daegyeong (`DG`) от Куми до Кёнсана.
+На дату снимка продления [в Янсане](https://www.yangsan.go.kr/portal/saeol/news/view.do?mid=0105010000&newsEpctNo=28844)
+и [до Bukulsan](https://www.news1.kr/local/ulsan/6400504) ещё не открыты.
+
+### Источники
+
+- Названия на корейском и английском, координаты и пересадки взяты из
+  [национального реестра станций](https://www.data.go.kr/data/15013205/standard.do),
+  [Korea National Railway, файл за 30 июня 2026 года](https://data.kric.go.kr/rips/M_01_01/detail.do?id=32).
+  На портале указан свободный режим использования. Для общих станций взят
+  центр по координатам платформ. Для [Dongnae на Donghae](https://en.wikipedia.org/wiki/Dongnae_station_%28Korail%29)
+  исправлена привязка к одноимённой станции линий 1 и 4.
+- Пассажирские коды, порядок и цвета сверены по [схеме Сеула](https://english.seoul.go.kr/wp-content/uploads/2025/09/route-map.pdf),
+  [схеме Пусана](https://www2.humetro.busan.kr/homepage/cyberstation/mapeng.do),
+  [Korea Subway Guide](https://subway.bebop81.com/en/lines/),
+  [Donghae](https://k-raildex.com/services/svc-busan-donghae/),
+  [Daegyeong](https://k-raildex.com/lines/line-daegyeong/) и
+  [аэропорту Инчхона](https://www.airport.kr/ap_en/1513/subview.do).
+- Дополнения к реестру включают [платформу депо Ыйджонбу](https://www.ulrt.co.kr/doc/contents/information/stations.php)
+  и [два действующих участка GTX-A](https://mediahub.seoul.go.kr/archives/2020438).
+  Дополнительные точки для карты взяты со страниц
+  [депо](https://ko.wikipedia.org/wiki/의정부_경전철_차량기지_임시승강장),
+  [Unjeongjungang](https://ko.wikipedia.org/wiki/운정중앙역),
+  [KINTEX](https://annyeongkpop.com/culture/seoul-airport-and-regional-rail/station-9001/)
+  и [Dongtan](https://en.wikipedia.org/wiki/Dongtan_station).
+
+### Проверка и загрузка
+
+```bash
+bun tools/metro-import/import.ts --city kr-busan
+bun tools/metro-import/import.ts --korea
+bun tools/metro-import/import.ts --korea --apply
+```
+
+Для записи задайте `METRO_API_URL`, `METRO_EMAIL`, `METRO_PASSWORD`.
+Сопоставление блоков поездки с загруженными каталогами можно проверить
+командой `bun run import:obsidian --check-metro -d "<папка поездки>"`.
+
 ## Япония
 
 Каталоги проверены 25 декабря 2026 года. В 11 городах 52 маршрутные записи

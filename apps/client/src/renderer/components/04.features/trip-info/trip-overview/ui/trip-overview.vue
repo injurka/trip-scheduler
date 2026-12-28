@@ -933,6 +933,7 @@ onBeforeUnmount(() => mapExport.value?.abort())
 
     <TripMapWidget
       v-if="allPoints.length > 0 || allRoutes.length > 0 || displayCityLabels.length > 0"
+      :trip-id="trip.id"
       :points="allPoints"
       :routes="allRoutes"
       :city-refs="trip.cityRefs"

@@ -1,3 +1,5 @@
+import { getCircularMetroPath } from '@injurka/trip-contract/metro-route'
+
 export interface MetroStation {
   id: string
   name: string
@@ -22,14 +24,6 @@ export interface MetroSystemDetails {
 
 function hasRideInput(line: MetroLine | undefined, startId: string | null, endId: string | null): line is MetroLine {
   return Boolean(line && startId && endId)
-}
-
-function getCircularRideStations(line: MetroLine, start: number, end: number): MetroStation[] {
-  const forward = (end - start + line.stations.length) % line.stations.length
-  const backward = line.stations.length - forward
-  const step = forward <= backward ? 1 : -1
-
-  return Array.from({ length: Math.min(forward, backward) + 1 }, (_, index) => line.stations[(start + step * index + line.stations.length) % line.stations.length]!)
 }
 
 function getRideDirection(
@@ -62,7 +56,7 @@ export function getMetroRidePath(line: MetroLine | undefined, startId: string | 
     stations.reverse()
 
   if (line.isCircular)
-    stations = getCircularRideStations(line, start, end)
+    stations = getCircularMetroPath(line, start, end).stations
 
   return {
     stations,

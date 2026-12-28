@@ -1,0 +1,5743 @@
+{
+  "id": "kr-seoul",
+  "city": "Сеул",
+  "country": "Южная Корея",
+  "lines": [
+    {
+      "id": "kr-seoul-line-1-incheon",
+      "lineNumber": "1",
+      "name": "Line 1 · Incheon",
+      "color": "#0052A4",
+      "stations": [
+        {
+          "id": "kr-seoul-100-3",
+          "name": "Yeoncheon (100-3) · 연천",
+          "latitude": 38.100485,
+          "longitude": 127.07368
+        },
+        {
+          "id": "kr-seoul-100-2",
+          "name": "Jeongok (100-2) · 전곡",
+          "latitude": 38.024041,
+          "longitude": 127.071913
+        },
+        {
+          "id": "kr-seoul-100-1",
+          "name": "Cheongsan (100-1) · 청산",
+          "latitude": 37.995138,
+          "longitude": 127.074097
+        },
+        {
+          "id": "kr-seoul-100",
+          "name": "Soyosan (100) · 소요산",
+          "latitude": 37.948608,
+          "longitude": 127.061007
+        },
+        {
+          "id": "kr-seoul-101",
+          "name": "Dongducheon (101) · 동두천",
+          "latitude": 37.927569,
+          "longitude": 127.054825
+        },
+        {
+          "id": "kr-seoul-102",
+          "name": "Bosan (102) · 보산",
+          "latitude": 37.914268,
+          "longitude": 127.057134
+        },
+        {
+          "id": "kr-seoul-103",
+          "name": "Dongducheon Jungang (103) · 동두천중앙",
+          "latitude": 37.901818,
+          "longitude": 127.056528
+        },
+        {
+          "id": "kr-seoul-104",
+          "name": "Jihaeng (104) · 지행",
+          "latitude": 37.892361,
+          "longitude": 127.055734
+        },
+        {
+          "id": "kr-seoul-105",
+          "name": "Deokjeong (105) · 덕정",
+          "latitude": 37.843216,
+          "longitude": 127.061511
+        },
+        {
+          "id": "kr-seoul-106",
+          "name": "Deokgye (106) · 덕계",
+          "latitude": 37.818761,
+          "longitude": 127.056676
+        },
+        {
+          "id": "kr-seoul-107",
+          "name": "Yangju (107) · 양주",
+          "latitude": 37.774281,
+          "longitude": 127.044719
+        },
+        {
+          "id": "kr-seoul-108",
+          "name": "Nogyang (108) · 녹양",
+          "latitude": 37.759416,
+          "longitude": 127.042272
+        },
+        {
+          "id": "kr-seoul-109",
+          "name": "Ganeung (109) · 가능",
+          "latitude": 37.748362,
+          "longitude": 127.044251
+        },
+        {
+          "id": "kr-seoul-110",
+          "name": "Uijeongbu (110) · 의정부",
+          "latitude": 37.73873,
+          "longitude": 127.045891
+        },
+        {
+          "id": "kr-seoul-111",
+          "name": "Hoeryong (111 / U111) · 회룡",
+          "latitude": 37.724545,
+          "longitude": 127.047053
+        },
+        {
+          "id": "kr-seoul-112",
+          "name": "Mangwolsa (112) · 망월사",
+          "latitude": 37.710499,
+          "longitude": 127.047361
+        },
+        {
+          "id": "kr-seoul-113",
+          "name": "Dobongsan (113 / 710) · 도봉산",
+          "latitude": 37.689367,
+          "longitude": 127.046298
+        },
+        {
+          "id": "kr-seoul-114",
+          "name": "Dobong (114) · 도봉",
+          "latitude": 37.679441,
+          "longitude": 127.045521
+        },
+        {
+          "id": "kr-seoul-115",
+          "name": "Banghak (115) · 방학",
+          "latitude": 37.667471,
+          "longitude": 127.044295
+        },
+        {
+          "id": "kr-seoul-116",
+          "name": "Chang-dong (116 / 412) · 창동",
+          "latitude": 37.653248,
+          "longitude": 127.047984
+        },
+        {
+          "id": "kr-seoul-117",
+          "name": "Nokcheon (117) · 녹천",
+          "latitude": 37.644599,
+          "longitude": 127.051406
+        },
+        {
+          "id": "kr-seoul-118",
+          "name": "Wolgye (118) · 월계",
+          "latitude": 37.633114,
+          "longitude": 127.058835
+        },
+        {
+          "id": "kr-seoul-119",
+          "name": "Kwangwoon Univ. (119) · 광운대",
+          "latitude": 37.623635,
+          "longitude": 127.061975
+        },
+        {
+          "id": "kr-seoul-120",
+          "name": "Seokgye (120 / 644) · 석계",
+          "latitude": 37.615071,
+          "longitude": 127.065758
+        },
+        {
+          "id": "kr-seoul-121",
+          "name": "Sinimun (121) · 신이문",
+          "latitude": 37.601829,
+          "longitude": 127.067347
+        },
+        {
+          "id": "kr-seoul-122",
+          "name": "Hankuk Univ. of Foreign Studies (122) · 외대앞",
+          "latitude": 37.596157,
+          "longitude": 127.063572
+        },
+        {
+          "id": "kr-seoul-123",
+          "name": "Hoegi (123 / K118) · 회기",
+          "latitude": 37.589702,
+          "longitude": 127.057936
+        },
+        {
+          "id": "kr-seoul-124",
+          "name": "Cheongnyangni (124 / K209 / K117) · 청량리",
+          "latitude": 37.580095,
+          "longitude": 127.046325
+        },
+        {
+          "id": "kr-seoul-125",
+          "name": "Jegi-dong (125) · 제기동",
+          "latitude": 37.578116,
+          "longitude": 127.034902
+        },
+        {
+          "id": "kr-seoul-126",
+          "name": "Sinseol-dong (126 / 211-4 / S122) · 신설동",
+          "latitude": 37.575787,
+          "longitude": 127.024363
+        },
+        {
+          "id": "kr-seoul-127",
+          "name": "Dongmyo (127 / 636) · 동묘앞",
+          "latitude": 37.57277,
+          "longitude": 127.016063
+        },
+        {
+          "id": "kr-seoul-128",
+          "name": "Dongdaemun (128 / 421) · 동대문",
+          "latitude": 37.571318,
+          "longitude": 127.00997
+        },
+        {
+          "id": "kr-seoul-129",
+          "name": "Jongno 5-ga (129) · 종로5가",
+          "latitude": 37.570971,
+          "longitude": 127.0019
+        },
+        {
+          "id": "kr-seoul-130",
+          "name": "Jongno 3-ga (130 / 329 / 534) · 종로3가",
+          "latitude": 37.571504,
+          "longitude": 126.99146
+        },
+        {
+          "id": "kr-seoul-131",
+          "name": "Jonggak (131) · 종각",
+          "latitude": 37.570203,
+          "longitude": 126.983116
+        },
+        {
+          "id": "kr-seoul-132",
+          "name": "City Hall (132 / 201) · 시청",
+          "latitude": 37.564372,
+          "longitude": 126.976239
+        },
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        },
+        {
+          "id": "kr-seoul-134",
+          "name": "Namyeong (134) · 남영",
+          "latitude": 37.540597,
+          "longitude": 126.971171
+        },
+        {
+          "id": "kr-seoul-135",
+          "name": "Yongsan (135 / K110) · 용산",
+          "latitude": 37.52989,
+          "longitude": 126.964775
+        },
+        {
+          "id": "kr-seoul-136",
+          "name": "Noryangjin (136 / 917) · 노량진",
+          "latitude": 37.513869,
+          "longitude": 126.941294
+        },
+        {
+          "id": "kr-seoul-137",
+          "name": "Daebang (137 / S402) · 대방",
+          "latitude": 37.513116,
+          "longitude": 126.925862
+        },
+        {
+          "id": "kr-seoul-138",
+          "name": "Singil (138 / 525) · 신길",
+          "latitude": 37.517324,
+          "longitude": 126.916314
+        },
+        {
+          "id": "kr-seoul-139",
+          "name": "Yeongdeungpo (139) · 영등포",
+          "latitude": 37.515756,
+          "longitude": 126.907411
+        },
+        {
+          "id": "kr-seoul-140",
+          "name": "Sindorim (140 / 234) · 신도림",
+          "latitude": 37.508899,
+          "longitude": 126.891368
+        },
+        {
+          "id": "kr-seoul-141",
+          "name": "Guro (141) · 구로",
+          "latitude": 37.503178,
+          "longitude": 126.882037
+        },
+        {
+          "id": "kr-seoul-142",
+          "name": "Guil (142) · 구일",
+          "latitude": 37.495973,
+          "longitude": 126.869201
+        },
+        {
+          "id": "kr-seoul-143",
+          "name": "Gaebong (143) · 개봉",
+          "latitude": 37.494698,
+          "longitude": 126.858504
+        },
+        {
+          "id": "kr-seoul-144",
+          "name": "Oryu-dong (144) · 오류동",
+          "latitude": 37.4944,
+          "longitude": 126.844551
+        },
+        {
+          "id": "kr-seoul-145",
+          "name": "Onsu (145 / 750) · 온수",
+          "latitude": 37.492163,
+          "longitude": 126.823346
+        },
+        {
+          "id": "kr-seoul-146",
+          "name": "Yeokgok (146) · 역곡",
+          "latitude": 37.48514,
+          "longitude": 126.811622
+        },
+        {
+          "id": "kr-seoul-147",
+          "name": "Sosa (147 / S16) · 소사",
+          "latitude": 37.482755,
+          "longitude": 126.79536
+        },
+        {
+          "id": "kr-seoul-148",
+          "name": "Bucheon (148) · 부천",
+          "latitude": 37.484066,
+          "longitude": 126.782779
+        },
+        {
+          "id": "kr-seoul-149",
+          "name": "Jung-dong (149) · 중동",
+          "latitude": 37.486664,
+          "longitude": 126.764474
+        },
+        {
+          "id": "kr-seoul-150",
+          "name": "Songnae (150) · 송내",
+          "latitude": 37.487626,
+          "longitude": 126.753045
+        },
+        {
+          "id": "kr-seoul-151",
+          "name": "Bugae (151) · 부개",
+          "latitude": 37.488479,
+          "longitude": 126.740549
+        },
+        {
+          "id": "kr-seoul-152",
+          "name": "Bupyeong (152) · 부평",
+          "latitude": 37.489457,
+          "longitude": 126.724584
+        },
+        {
+          "id": "kr-seoul-153",
+          "name": "Baegun (153) · 백운",
+          "latitude": 37.483301,
+          "longitude": 126.707179
+        },
+        {
+          "id": "kr-seoul-154",
+          "name": "Dongam (154) · 동암",
+          "latitude": 37.470835,
+          "longitude": 126.703016
+        },
+        {
+          "id": "kr-seoul-155",
+          "name": "Ganseok (155) · 간석",
+          "latitude": 37.464689,
+          "longitude": 126.693408
+        },
+        {
+          "id": "kr-seoul-156",
+          "name": "Juan (156) · 주안",
+          "latitude": 37.465041,
+          "longitude": 126.680702
+        },
+        {
+          "id": "kr-seoul-157",
+          "name": "Dohwa (157) · 도화",
+          "latitude": 37.466154,
+          "longitude": 126.66846
+        },
+        {
+          "id": "kr-seoul-158",
+          "name": "Jemulpo (158) · 제물포",
+          "latitude": 37.466809,
+          "longitude": 126.657165
+        },
+        {
+          "id": "kr-seoul-159",
+          "name": "Dowon (159) · 도원",
+          "latitude": 37.468604,
+          "longitude": 126.642824
+        },
+        {
+          "id": "kr-seoul-160",
+          "name": "Dongincheon (160) · 동인천",
+          "latitude": 37.475414,
+          "longitude": 126.632598
+        },
+        {
+          "id": "kr-seoul-161",
+          "name": "Incheon (161 / K272) · 인천",
+          "latitude": 37.476364,
+          "longitude": 126.61718
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-1-sinchang",
+      "lineNumber": "1",
+      "name": "Line 1 · Sinchang",
+      "color": "#0052A4",
+      "stations": [
+        {
+          "id": "kr-seoul-100-3",
+          "name": "Yeoncheon (100-3) · 연천",
+          "latitude": 38.100485,
+          "longitude": 127.07368
+        },
+        {
+          "id": "kr-seoul-100-2",
+          "name": "Jeongok (100-2) · 전곡",
+          "latitude": 38.024041,
+          "longitude": 127.071913
+        },
+        {
+          "id": "kr-seoul-100-1",
+          "name": "Cheongsan (100-1) · 청산",
+          "latitude": 37.995138,
+          "longitude": 127.074097
+        },
+        {
+          "id": "kr-seoul-100",
+          "name": "Soyosan (100) · 소요산",
+          "latitude": 37.948608,
+          "longitude": 127.061007
+        },
+        {
+          "id": "kr-seoul-101",
+          "name": "Dongducheon (101) · 동두천",
+          "latitude": 37.927569,
+          "longitude": 127.054825
+        },
+        {
+          "id": "kr-seoul-102",
+          "name": "Bosan (102) · 보산",
+          "latitude": 37.914268,
+          "longitude": 127.057134
+        },
+        {
+          "id": "kr-seoul-103",
+          "name": "Dongducheon Jungang (103) · 동두천중앙",
+          "latitude": 37.901818,
+          "longitude": 127.056528
+        },
+        {
+          "id": "kr-seoul-104",
+          "name": "Jihaeng (104) · 지행",
+          "latitude": 37.892361,
+          "longitude": 127.055734
+        },
+        {
+          "id": "kr-seoul-105",
+          "name": "Deokjeong (105) · 덕정",
+          "latitude": 37.843216,
+          "longitude": 127.061511
+        },
+        {
+          "id": "kr-seoul-106",
+          "name": "Deokgye (106) · 덕계",
+          "latitude": 37.818761,
+          "longitude": 127.056676
+        },
+        {
+          "id": "kr-seoul-107",
+          "name": "Yangju (107) · 양주",
+          "latitude": 37.774281,
+          "longitude": 127.044719
+        },
+        {
+          "id": "kr-seoul-108",
+          "name": "Nogyang (108) · 녹양",
+          "latitude": 37.759416,
+          "longitude": 127.042272
+        },
+        {
+          "id": "kr-seoul-109",
+          "name": "Ganeung (109) · 가능",
+          "latitude": 37.748362,
+          "longitude": 127.044251
+        },
+        {
+          "id": "kr-seoul-110",
+          "name": "Uijeongbu (110) · 의정부",
+          "latitude": 37.73873,
+          "longitude": 127.045891
+        },
+        {
+          "id": "kr-seoul-111",
+          "name": "Hoeryong (111 / U111) · 회룡",
+          "latitude": 37.724545,
+          "longitude": 127.047053
+        },
+        {
+          "id": "kr-seoul-112",
+          "name": "Mangwolsa (112) · 망월사",
+          "latitude": 37.710499,
+          "longitude": 127.047361
+        },
+        {
+          "id": "kr-seoul-113",
+          "name": "Dobongsan (113 / 710) · 도봉산",
+          "latitude": 37.689367,
+          "longitude": 127.046298
+        },
+        {
+          "id": "kr-seoul-114",
+          "name": "Dobong (114) · 도봉",
+          "latitude": 37.679441,
+          "longitude": 127.045521
+        },
+        {
+          "id": "kr-seoul-115",
+          "name": "Banghak (115) · 방학",
+          "latitude": 37.667471,
+          "longitude": 127.044295
+        },
+        {
+          "id": "kr-seoul-116",
+          "name": "Chang-dong (116 / 412) · 창동",
+          "latitude": 37.653248,
+          "longitude": 127.047984
+        },
+        {
+          "id": "kr-seoul-117",
+          "name": "Nokcheon (117) · 녹천",
+          "latitude": 37.644599,
+          "longitude": 127.051406
+        },
+        {
+          "id": "kr-seoul-118",
+          "name": "Wolgye (118) · 월계",
+          "latitude": 37.633114,
+          "longitude": 127.058835
+        },
+        {
+          "id": "kr-seoul-119",
+          "name": "Kwangwoon Univ. (119) · 광운대",
+          "latitude": 37.623635,
+          "longitude": 127.061975
+        },
+        {
+          "id": "kr-seoul-120",
+          "name": "Seokgye (120 / 644) · 석계",
+          "latitude": 37.615071,
+          "longitude": 127.065758
+        },
+        {
+          "id": "kr-seoul-121",
+          "name": "Sinimun (121) · 신이문",
+          "latitude": 37.601829,
+          "longitude": 127.067347
+        },
+        {
+          "id": "kr-seoul-122",
+          "name": "Hankuk Univ. of Foreign Studies (122) · 외대앞",
+          "latitude": 37.596157,
+          "longitude": 127.063572
+        },
+        {
+          "id": "kr-seoul-123",
+          "name": "Hoegi (123 / K118) · 회기",
+          "latitude": 37.589702,
+          "longitude": 127.057936
+        },
+        {
+          "id": "kr-seoul-124",
+          "name": "Cheongnyangni (124 / K209 / K117) · 청량리",
+          "latitude": 37.580095,
+          "longitude": 127.046325
+        },
+        {
+          "id": "kr-seoul-125",
+          "name": "Jegi-dong (125) · 제기동",
+          "latitude": 37.578116,
+          "longitude": 127.034902
+        },
+        {
+          "id": "kr-seoul-126",
+          "name": "Sinseol-dong (126 / 211-4 / S122) · 신설동",
+          "latitude": 37.575787,
+          "longitude": 127.024363
+        },
+        {
+          "id": "kr-seoul-127",
+          "name": "Dongmyo (127 / 636) · 동묘앞",
+          "latitude": 37.57277,
+          "longitude": 127.016063
+        },
+        {
+          "id": "kr-seoul-128",
+          "name": "Dongdaemun (128 / 421) · 동대문",
+          "latitude": 37.571318,
+          "longitude": 127.00997
+        },
+        {
+          "id": "kr-seoul-129",
+          "name": "Jongno 5-ga (129) · 종로5가",
+          "latitude": 37.570971,
+          "longitude": 127.0019
+        },
+        {
+          "id": "kr-seoul-130",
+          "name": "Jongno 3-ga (130 / 329 / 534) · 종로3가",
+          "latitude": 37.571504,
+          "longitude": 126.99146
+        },
+        {
+          "id": "kr-seoul-131",
+          "name": "Jonggak (131) · 종각",
+          "latitude": 37.570203,
+          "longitude": 126.983116
+        },
+        {
+          "id": "kr-seoul-132",
+          "name": "City Hall (132 / 201) · 시청",
+          "latitude": 37.564372,
+          "longitude": 126.976239
+        },
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        },
+        {
+          "id": "kr-seoul-134",
+          "name": "Namyeong (134) · 남영",
+          "latitude": 37.540597,
+          "longitude": 126.971171
+        },
+        {
+          "id": "kr-seoul-135",
+          "name": "Yongsan (135 / K110) · 용산",
+          "latitude": 37.52989,
+          "longitude": 126.964775
+        },
+        {
+          "id": "kr-seoul-136",
+          "name": "Noryangjin (136 / 917) · 노량진",
+          "latitude": 37.513869,
+          "longitude": 126.941294
+        },
+        {
+          "id": "kr-seoul-137",
+          "name": "Daebang (137 / S402) · 대방",
+          "latitude": 37.513116,
+          "longitude": 126.925862
+        },
+        {
+          "id": "kr-seoul-138",
+          "name": "Singil (138 / 525) · 신길",
+          "latitude": 37.517324,
+          "longitude": 126.916314
+        },
+        {
+          "id": "kr-seoul-139",
+          "name": "Yeongdeungpo (139) · 영등포",
+          "latitude": 37.515756,
+          "longitude": 126.907411
+        },
+        {
+          "id": "kr-seoul-140",
+          "name": "Sindorim (140 / 234) · 신도림",
+          "latitude": 37.508899,
+          "longitude": 126.891368
+        },
+        {
+          "id": "kr-seoul-141",
+          "name": "Guro (141) · 구로",
+          "latitude": 37.503178,
+          "longitude": 126.882037
+        },
+        {
+          "id": "kr-seoul-p142",
+          "name": "Gasan Digital Complex (P142 / 746) · 가산디지털단지",
+          "latitude": 37.480972,
+          "longitude": 126.882666
+        },
+        {
+          "id": "kr-seoul-p143",
+          "name": "Doksan (P143) · 독산",
+          "latitude": 37.465994,
+          "longitude": 126.889508
+        },
+        {
+          "id": "kr-seoul-p144",
+          "name": "Geumcheon-gu Office (P144) · 금천구청",
+          "latitude": 37.45576,
+          "longitude": 126.894344
+        },
+        {
+          "id": "kr-seoul-p145",
+          "name": "Seoksu (P145) · 석수",
+          "latitude": 37.435161,
+          "longitude": 126.902233
+        },
+        {
+          "id": "kr-seoul-p146",
+          "name": "Gwanak (P146) · 관악",
+          "latitude": 37.419578,
+          "longitude": 126.908476
+        },
+        {
+          "id": "kr-seoul-p147",
+          "name": "Anyang (P147) · 안양",
+          "latitude": 37.401929,
+          "longitude": 126.922647
+        },
+        {
+          "id": "kr-seoul-p148",
+          "name": "Myeonghak (P148) · 명학",
+          "latitude": 37.384435,
+          "longitude": 126.935579
+        },
+        {
+          "id": "kr-seoul-p149",
+          "name": "Geumjeong (P149 / 443) · 금정",
+          "latitude": 37.371957,
+          "longitude": 126.943511
+        },
+        {
+          "id": "kr-seoul-p150",
+          "name": "Gunpo (P150) · 군포",
+          "latitude": 37.353732,
+          "longitude": 126.948517
+        },
+        {
+          "id": "kr-seoul-p151",
+          "name": "Dangjeong (P151) · 당정",
+          "latitude": 37.34338,
+          "longitude": 126.948388
+        },
+        {
+          "id": "kr-seoul-p152",
+          "name": "Uiwang (P152) · 의왕",
+          "latitude": 37.320648,
+          "longitude": 126.948099
+        },
+        {
+          "id": "kr-seoul-p153",
+          "name": "Sungkyunkwan Univ. (P153) · 성균관대",
+          "latitude": 37.300344,
+          "longitude": 126.970861
+        },
+        {
+          "id": "kr-seoul-p154",
+          "name": "Hwaseo (P154) · 화서",
+          "latitude": 37.28399,
+          "longitude": 126.989581
+        },
+        {
+          "id": "kr-seoul-p155",
+          "name": "Suwon (P155 / K245) · 수원",
+          "latitude": 37.266162,
+          "longitude": 126.999952
+        },
+        {
+          "id": "kr-seoul-p156",
+          "name": "Seryu (P156) · 세류",
+          "latitude": 37.244102,
+          "longitude": 127.013772
+        },
+        {
+          "id": "kr-seoul-p157",
+          "name": "Byeongjeom (P157) · 병점",
+          "latitude": 37.206821,
+          "longitude": 127.033268
+        },
+        {
+          "id": "kr-seoul-p158",
+          "name": "Sema (P158) · 세마",
+          "latitude": 37.187288,
+          "longitude": 127.043279
+        },
+        {
+          "id": "kr-seoul-p159",
+          "name": "Osan College (P159) · 오산대",
+          "latitude": 37.169401,
+          "longitude": 127.063081
+        },
+        {
+          "id": "kr-seoul-p160",
+          "name": "Osan (P160) · 오산",
+          "latitude": 37.145472,
+          "longitude": 127.066708
+        },
+        {
+          "id": "kr-seoul-p161",
+          "name": "Jinwi (P161) · 진위",
+          "latitude": 37.109771,
+          "longitude": 127.062342
+        },
+        {
+          "id": "kr-seoul-p162",
+          "name": "Songtan (P162) · 송탄",
+          "latitude": 37.075376,
+          "longitude": 127.054397
+        },
+        {
+          "id": "kr-seoul-p163",
+          "name": "Seojeong-ri (P163) · 서정리",
+          "latitude": 37.056459,
+          "longitude": 127.052844
+        },
+        {
+          "id": "kr-seoul-p164",
+          "name": "Pyeongtaek Jije (P164) · 평택지제",
+          "latitude": 37.018822,
+          "longitude": 127.070269
+        },
+        {
+          "id": "kr-seoul-p165",
+          "name": "Pyeongtaek (P165) · 평택",
+          "latitude": 36.990559,
+          "longitude": 127.085496
+        },
+        {
+          "id": "kr-seoul-p166",
+          "name": "Seonghwan (P166) · 성환",
+          "latitude": 36.915781,
+          "longitude": 127.127007
+        },
+        {
+          "id": "kr-seoul-p167",
+          "name": "Jiksan (P167) · 직산",
+          "latitude": 36.870921,
+          "longitude": 127.143774
+        },
+        {
+          "id": "kr-seoul-p168",
+          "name": "Dujeong (P168) · 두정",
+          "latitude": 36.833791,
+          "longitude": 127.148905
+        },
+        {
+          "id": "kr-seoul-p169",
+          "name": "Cheonan (P169) · 천안",
+          "latitude": 36.810238,
+          "longitude": 127.146417
+        },
+        {
+          "id": "kr-seoul-p170",
+          "name": "Bongmyeong (P170) · 봉명",
+          "latitude": 36.801578,
+          "longitude": 127.136319
+        },
+        {
+          "id": "kr-seoul-p171",
+          "name": "Ssangyong (P171) · 쌍용",
+          "latitude": 36.793745,
+          "longitude": 127.121363
+        },
+        {
+          "id": "kr-seoul-p172",
+          "name": "Asan (P172) · 아산",
+          "latitude": 36.792195,
+          "longitude": 127.104384
+        },
+        {
+          "id": "kr-seoul-p173",
+          "name": "Tangjeong (P173) · 탕정",
+          "latitude": 36.788272,
+          "longitude": 127.084446
+        },
+        {
+          "id": "kr-seoul-p174",
+          "name": "Baebang (P174) · 배방",
+          "latitude": 36.777541,
+          "longitude": 127.052751
+        },
+        {
+          "id": "kr-seoul-p176",
+          "name": "Onyang Oncheon (P176) · 온양온천",
+          "latitude": 36.780419,
+          "longitude": 127.003707
+        },
+        {
+          "id": "kr-seoul-p177",
+          "name": "Sinchang (P177) · 신창",
+          "latitude": 36.769213,
+          "longitude": 126.950129
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-1-gwangmyeong",
+      "lineNumber": "1",
+      "name": "Line 1 · Gwangmyeong",
+      "color": "#0052A4",
+      "stations": [
+        {
+          "id": "kr-seoul-139",
+          "name": "Yeongdeungpo (139) · 영등포",
+          "latitude": 37.515756,
+          "longitude": 126.907411
+        },
+        {
+          "id": "kr-seoul-140",
+          "name": "Sindorim (140 / 234) · 신도림",
+          "latitude": 37.508899,
+          "longitude": 126.891368
+        },
+        {
+          "id": "kr-seoul-141",
+          "name": "Guro (141) · 구로",
+          "latitude": 37.503178,
+          "longitude": 126.882037
+        },
+        {
+          "id": "kr-seoul-p142",
+          "name": "Gasan Digital Complex (P142 / 746) · 가산디지털단지",
+          "latitude": 37.480972,
+          "longitude": 126.882666
+        },
+        {
+          "id": "kr-seoul-p143",
+          "name": "Doksan (P143) · 독산",
+          "latitude": 37.465994,
+          "longitude": 126.889508
+        },
+        {
+          "id": "kr-seoul-p144",
+          "name": "Geumcheon-gu Office (P144) · 금천구청",
+          "latitude": 37.45576,
+          "longitude": 126.894344
+        },
+        {
+          "id": "kr-seoul-p144-1",
+          "name": "Gwangmyeong (P144-1) · 광명",
+          "latitude": 37.415995,
+          "longitude": 126.884523
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-1-seodongtan",
+      "lineNumber": "1",
+      "name": "Line 1 · Seodongtan",
+      "color": "#0052A4",
+      "stations": [
+        {
+          "id": "kr-seoul-119",
+          "name": "Kwangwoon Univ. (119) · 광운대",
+          "latitude": 37.623635,
+          "longitude": 127.061975
+        },
+        {
+          "id": "kr-seoul-120",
+          "name": "Seokgye (120 / 644) · 석계",
+          "latitude": 37.615071,
+          "longitude": 127.065758
+        },
+        {
+          "id": "kr-seoul-121",
+          "name": "Sinimun (121) · 신이문",
+          "latitude": 37.601829,
+          "longitude": 127.067347
+        },
+        {
+          "id": "kr-seoul-122",
+          "name": "Hankuk Univ. of Foreign Studies (122) · 외대앞",
+          "latitude": 37.596157,
+          "longitude": 127.063572
+        },
+        {
+          "id": "kr-seoul-123",
+          "name": "Hoegi (123 / K118) · 회기",
+          "latitude": 37.589702,
+          "longitude": 127.057936
+        },
+        {
+          "id": "kr-seoul-124",
+          "name": "Cheongnyangni (124 / K209 / K117) · 청량리",
+          "latitude": 37.580095,
+          "longitude": 127.046325
+        },
+        {
+          "id": "kr-seoul-125",
+          "name": "Jegi-dong (125) · 제기동",
+          "latitude": 37.578116,
+          "longitude": 127.034902
+        },
+        {
+          "id": "kr-seoul-126",
+          "name": "Sinseol-dong (126 / 211-4 / S122) · 신설동",
+          "latitude": 37.575787,
+          "longitude": 127.024363
+        },
+        {
+          "id": "kr-seoul-127",
+          "name": "Dongmyo (127 / 636) · 동묘앞",
+          "latitude": 37.57277,
+          "longitude": 127.016063
+        },
+        {
+          "id": "kr-seoul-128",
+          "name": "Dongdaemun (128 / 421) · 동대문",
+          "latitude": 37.571318,
+          "longitude": 127.00997
+        },
+        {
+          "id": "kr-seoul-129",
+          "name": "Jongno 5-ga (129) · 종로5가",
+          "latitude": 37.570971,
+          "longitude": 127.0019
+        },
+        {
+          "id": "kr-seoul-130",
+          "name": "Jongno 3-ga (130 / 329 / 534) · 종로3가",
+          "latitude": 37.571504,
+          "longitude": 126.99146
+        },
+        {
+          "id": "kr-seoul-131",
+          "name": "Jonggak (131) · 종각",
+          "latitude": 37.570203,
+          "longitude": 126.983116
+        },
+        {
+          "id": "kr-seoul-132",
+          "name": "City Hall (132 / 201) · 시청",
+          "latitude": 37.564372,
+          "longitude": 126.976239
+        },
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        },
+        {
+          "id": "kr-seoul-134",
+          "name": "Namyeong (134) · 남영",
+          "latitude": 37.540597,
+          "longitude": 126.971171
+        },
+        {
+          "id": "kr-seoul-135",
+          "name": "Yongsan (135 / K110) · 용산",
+          "latitude": 37.52989,
+          "longitude": 126.964775
+        },
+        {
+          "id": "kr-seoul-136",
+          "name": "Noryangjin (136 / 917) · 노량진",
+          "latitude": 37.513869,
+          "longitude": 126.941294
+        },
+        {
+          "id": "kr-seoul-137",
+          "name": "Daebang (137 / S402) · 대방",
+          "latitude": 37.513116,
+          "longitude": 126.925862
+        },
+        {
+          "id": "kr-seoul-138",
+          "name": "Singil (138 / 525) · 신길",
+          "latitude": 37.517324,
+          "longitude": 126.916314
+        },
+        {
+          "id": "kr-seoul-139",
+          "name": "Yeongdeungpo (139) · 영등포",
+          "latitude": 37.515756,
+          "longitude": 126.907411
+        },
+        {
+          "id": "kr-seoul-140",
+          "name": "Sindorim (140 / 234) · 신도림",
+          "latitude": 37.508899,
+          "longitude": 126.891368
+        },
+        {
+          "id": "kr-seoul-141",
+          "name": "Guro (141) · 구로",
+          "latitude": 37.503178,
+          "longitude": 126.882037
+        },
+        {
+          "id": "kr-seoul-p142",
+          "name": "Gasan Digital Complex (P142 / 746) · 가산디지털단지",
+          "latitude": 37.480972,
+          "longitude": 126.882666
+        },
+        {
+          "id": "kr-seoul-p143",
+          "name": "Doksan (P143) · 독산",
+          "latitude": 37.465994,
+          "longitude": 126.889508
+        },
+        {
+          "id": "kr-seoul-p144",
+          "name": "Geumcheon-gu Office (P144) · 금천구청",
+          "latitude": 37.45576,
+          "longitude": 126.894344
+        },
+        {
+          "id": "kr-seoul-p145",
+          "name": "Seoksu (P145) · 석수",
+          "latitude": 37.435161,
+          "longitude": 126.902233
+        },
+        {
+          "id": "kr-seoul-p146",
+          "name": "Gwanak (P146) · 관악",
+          "latitude": 37.419578,
+          "longitude": 126.908476
+        },
+        {
+          "id": "kr-seoul-p147",
+          "name": "Anyang (P147) · 안양",
+          "latitude": 37.401929,
+          "longitude": 126.922647
+        },
+        {
+          "id": "kr-seoul-p148",
+          "name": "Myeonghak (P148) · 명학",
+          "latitude": 37.384435,
+          "longitude": 126.935579
+        },
+        {
+          "id": "kr-seoul-p149",
+          "name": "Geumjeong (P149 / 443) · 금정",
+          "latitude": 37.371957,
+          "longitude": 126.943511
+        },
+        {
+          "id": "kr-seoul-p150",
+          "name": "Gunpo (P150) · 군포",
+          "latitude": 37.353732,
+          "longitude": 126.948517
+        },
+        {
+          "id": "kr-seoul-p151",
+          "name": "Dangjeong (P151) · 당정",
+          "latitude": 37.34338,
+          "longitude": 126.948388
+        },
+        {
+          "id": "kr-seoul-p152",
+          "name": "Uiwang (P152) · 의왕",
+          "latitude": 37.320648,
+          "longitude": 126.948099
+        },
+        {
+          "id": "kr-seoul-p153",
+          "name": "Sungkyunkwan Univ. (P153) · 성균관대",
+          "latitude": 37.300344,
+          "longitude": 126.970861
+        },
+        {
+          "id": "kr-seoul-p154",
+          "name": "Hwaseo (P154) · 화서",
+          "latitude": 37.28399,
+          "longitude": 126.989581
+        },
+        {
+          "id": "kr-seoul-p155",
+          "name": "Suwon (P155 / K245) · 수원",
+          "latitude": 37.266162,
+          "longitude": 126.999952
+        },
+        {
+          "id": "kr-seoul-p156",
+          "name": "Seryu (P156) · 세류",
+          "latitude": 37.244102,
+          "longitude": 127.013772
+        },
+        {
+          "id": "kr-seoul-p157",
+          "name": "Byeongjeom (P157) · 병점",
+          "latitude": 37.206821,
+          "longitude": 127.033268
+        },
+        {
+          "id": "kr-seoul-p157-1",
+          "name": "Seodongtan (P157-1) · 서동탄",
+          "latitude": 37.195675,
+          "longitude": 127.051893
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-2",
+      "lineNumber": "2",
+      "name": "Line 2",
+      "color": "#00A84D",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "kr-seoul-132",
+          "name": "City Hall (132 / 201) · 시청",
+          "latitude": 37.564372,
+          "longitude": 126.976239
+        },
+        {
+          "id": "kr-seoul-202",
+          "name": "Euljiro 1-ga (202) · 을지로입구",
+          "latitude": 37.565998,
+          "longitude": 126.982569
+        },
+        {
+          "id": "kr-seoul-203",
+          "name": "Euljiro 3-ga (203 / 330) · 을지로3가",
+          "latitude": 37.566295,
+          "longitude": 126.991744
+        },
+        {
+          "id": "kr-seoul-204",
+          "name": "Euljiro 4-ga (204 / 535) · 을지로4가",
+          "latitude": 37.566946,
+          "longitude": 126.997874
+        },
+        {
+          "id": "kr-seoul-205",
+          "name": "Dongdaemun History & Culture Park (205 / 422 / 536) · 동대문역사문화공원",
+          "latitude": 37.565144,
+          "longitude": 127.007407
+        },
+        {
+          "id": "kr-seoul-206",
+          "name": "Sindang (206 / 635) · 신당",
+          "latitude": 37.565924,
+          "longitude": 127.017792
+        },
+        {
+          "id": "kr-seoul-207",
+          "name": "Sangwangsimni (207) · 상왕십리",
+          "latitude": 37.564444,
+          "longitude": 127.029322
+        },
+        {
+          "id": "kr-seoul-208",
+          "name": "Wangsimni (208 / 540 / K210 / K116) · 왕십리",
+          "latitude": 37.5615,
+          "longitude": 127.037859
+        },
+        {
+          "id": "kr-seoul-209",
+          "name": "Hanyang Univ. (209) · 한양대",
+          "latitude": 37.555758,
+          "longitude": 127.043659
+        },
+        {
+          "id": "kr-seoul-210",
+          "name": "Ttukseom (210) · 뚝섬",
+          "latitude": 37.54718,
+          "longitude": 127.047413
+        },
+        {
+          "id": "kr-seoul-211",
+          "name": "Seongsu (211) · 성수",
+          "latitude": 37.544628,
+          "longitude": 127.055983
+        },
+        {
+          "id": "kr-seoul-212",
+          "name": "Konkuk Univ. (212 / 727) · 건대입구",
+          "latitude": 37.540645,
+          "longitude": 127.070167
+        },
+        {
+          "id": "kr-seoul-213",
+          "name": "Guui (213) · 구의",
+          "latitude": 37.537157,
+          "longitude": 127.086212
+        },
+        {
+          "id": "kr-seoul-214",
+          "name": "Gangbyeon (214) · 강변",
+          "latitude": 37.535161,
+          "longitude": 127.094684
+        },
+        {
+          "id": "kr-seoul-215",
+          "name": "Jamsillaru (215) · 잠실나루",
+          "latitude": 37.520688,
+          "longitude": 127.103836
+        },
+        {
+          "id": "kr-seoul-216",
+          "name": "Jamsil (216 / 814) · 잠실",
+          "latitude": 37.513977,
+          "longitude": 127.102198
+        },
+        {
+          "id": "kr-seoul-217",
+          "name": "Jamsilsaenae (217) · 잠실새내",
+          "latitude": 37.511653,
+          "longitude": 127.086224
+        },
+        {
+          "id": "kr-seoul-218",
+          "name": "Sports Complex (218 / 930) · 종합운동장",
+          "latitude": 37.511142,
+          "longitude": 127.075379
+        },
+        {
+          "id": "kr-seoul-219",
+          "name": "Samseong (219) · 삼성",
+          "latitude": 37.508827,
+          "longitude": 127.063203
+        },
+        {
+          "id": "kr-seoul-220",
+          "name": "Seolleung (220 / K215) · 선릉",
+          "latitude": 37.504368,
+          "longitude": 127.048558
+        },
+        {
+          "id": "kr-seoul-221",
+          "name": "Yeoksam (221) · 역삼",
+          "latitude": 37.500658,
+          "longitude": 127.03643
+        },
+        {
+          "id": "kr-seoul-222",
+          "name": "Gangnam (222 / D07) · 강남",
+          "latitude": 37.497718,
+          "longitude": 127.027914
+        },
+        {
+          "id": "kr-seoul-223",
+          "name": "Seoul Nat'l Univ. of Education (223 / 340) · 교대",
+          "latitude": 37.493509,
+          "longitude": 127.014114
+        },
+        {
+          "id": "kr-seoul-224",
+          "name": "Seocho (224) · 서초",
+          "latitude": 37.49191,
+          "longitude": 127.007685
+        },
+        {
+          "id": "kr-seoul-225",
+          "name": "Bangbae (225) · 방배",
+          "latitude": 37.481469,
+          "longitude": 126.997627
+        },
+        {
+          "id": "kr-seoul-226",
+          "name": "Sadang (226 / 433) · 사당",
+          "latitude": 37.476399,
+          "longitude": 126.981633
+        },
+        {
+          "id": "kr-seoul-227",
+          "name": "Nakseongdae (227) · 낙성대",
+          "latitude": 37.47713,
+          "longitude": 126.963583
+        },
+        {
+          "id": "kr-seoul-228",
+          "name": "Seoul Nat'l Univ. (228) · 서울대입구",
+          "latitude": 37.481233,
+          "longitude": 126.952745
+        },
+        {
+          "id": "kr-seoul-229",
+          "name": "Bongcheon (229) · 봉천",
+          "latitude": 37.482416,
+          "longitude": 126.941696
+        },
+        {
+          "id": "kr-seoul-230",
+          "name": "Sillim (230 / S408) · 신림",
+          "latitude": 37.484553,
+          "longitude": 126.929591
+        },
+        {
+          "id": "kr-seoul-231",
+          "name": "Sindaebang (231) · 신대방",
+          "latitude": 37.487604,
+          "longitude": 126.913479
+        },
+        {
+          "id": "kr-seoul-232",
+          "name": "Guro Digital Complex (232) · 구로디지털단지",
+          "latitude": 37.485293,
+          "longitude": 126.901456
+        },
+        {
+          "id": "kr-seoul-233",
+          "name": "Daerim (233 / 744) · 대림",
+          "latitude": 37.493133,
+          "longitude": 126.895988
+        },
+        {
+          "id": "kr-seoul-140",
+          "name": "Sindorim (140 / 234) · 신도림",
+          "latitude": 37.508899,
+          "longitude": 126.891368
+        },
+        {
+          "id": "kr-seoul-235",
+          "name": "Mullae (235) · 문래",
+          "latitude": 37.517993,
+          "longitude": 126.894766
+        },
+        {
+          "id": "kr-seoul-236",
+          "name": "Yeongdeungpo-gu Office (236 / 523) · 영등포구청",
+          "latitude": 37.524987,
+          "longitude": 126.895825
+        },
+        {
+          "id": "kr-seoul-237",
+          "name": "Dangsan (237 / 913) · 당산",
+          "latitude": 37.534326,
+          "longitude": 126.902416
+        },
+        {
+          "id": "kr-seoul-238",
+          "name": "Hapjeong (238 / 622) · 합정",
+          "latitude": 37.549529,
+          "longitude": 126.914051
+        },
+        {
+          "id": "kr-seoul-239",
+          "name": "Hongik Univ. (239 / A03 / K314) · 홍대입구",
+          "latitude": 37.557356,
+          "longitude": 126.925657
+        },
+        {
+          "id": "kr-seoul-240",
+          "name": "Sinchon (240) · 신촌",
+          "latitude": 37.555153,
+          "longitude": 126.93689
+        },
+        {
+          "id": "kr-seoul-241",
+          "name": "Ewha Womans Univ. (241) · 이대",
+          "latitude": 37.556734,
+          "longitude": 126.945897
+        },
+        {
+          "id": "kr-seoul-242",
+          "name": "Ahyeon (242) · 아현",
+          "latitude": 37.557407,
+          "longitude": 126.956079
+        },
+        {
+          "id": "kr-seoul-243",
+          "name": "Chungjeongno (243 / 531) · 충정로",
+          "latitude": 37.559901,
+          "longitude": 126.963619
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-2-seongsu",
+      "lineNumber": "2",
+      "name": "Line 2 · Seongsu – Sinseol-dong",
+      "color": "#00A84D",
+      "stations": [
+        {
+          "id": "kr-seoul-211",
+          "name": "Seongsu (211) · 성수",
+          "latitude": 37.544628,
+          "longitude": 127.055983
+        },
+        {
+          "id": "kr-seoul-211-1",
+          "name": "Yongdap (211-1) · 용답",
+          "latitude": 37.562066,
+          "longitude": 127.050879
+        },
+        {
+          "id": "kr-seoul-211-2",
+          "name": "Sindap (211-2) · 신답",
+          "latitude": 37.569847,
+          "longitude": 127.047048
+        },
+        {
+          "id": "kr-seoul-211-3",
+          "name": "Yongdu (211-3) · 용두",
+          "latitude": 37.574012,
+          "longitude": 127.03811
+        },
+        {
+          "id": "kr-seoul-126",
+          "name": "Sinseol-dong (126 / 211-4 / S122) · 신설동",
+          "latitude": 37.575787,
+          "longitude": 127.024363
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-2-sinjeong",
+      "lineNumber": "2",
+      "name": "Line 2 · Sindorim – Kkachisan",
+      "color": "#00A84D",
+      "stations": [
+        {
+          "id": "kr-seoul-140",
+          "name": "Sindorim (140 / 234) · 신도림",
+          "latitude": 37.508899,
+          "longitude": 126.891368
+        },
+        {
+          "id": "kr-seoul-234-1",
+          "name": "Dorimcheon (234-1) · 도림천",
+          "latitude": 37.514559,
+          "longitude": 126.882586
+        },
+        {
+          "id": "kr-seoul-234-2",
+          "name": "Yangcheon-gu Office (234-2) · 양천구청",
+          "latitude": 37.512329,
+          "longitude": 126.865593
+        },
+        {
+          "id": "kr-seoul-234-3",
+          "name": "Sinjeongnegeori (234-3) · 신정네거리",
+          "latitude": 37.520218,
+          "longitude": 126.852849
+        },
+        {
+          "id": "kr-seoul-234-4",
+          "name": "Kkachisan (234-4 / 518) · 까치산",
+          "latitude": 37.5322,
+          "longitude": 126.84645
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-3",
+      "lineNumber": "3",
+      "name": "Line 3",
+      "color": "#EF7C1C",
+      "stations": [
+        {
+          "id": "kr-seoul-309",
+          "name": "Daehwa (309) · 대화",
+          "latitude": 37.675883,
+          "longitude": 126.747756
+        },
+        {
+          "id": "kr-seoul-310",
+          "name": "Juyeop (310) · 주엽",
+          "latitude": 37.670138,
+          "longitude": 126.761232
+        },
+        {
+          "id": "kr-seoul-311",
+          "name": "Jeongbalsan (311) · 정발산",
+          "latitude": 37.659709,
+          "longitude": 126.773254
+        },
+        {
+          "id": "kr-seoul-312",
+          "name": "Madu (312) · 마두",
+          "latitude": 37.652185,
+          "longitude": 126.777641
+        },
+        {
+          "id": "kr-seoul-313",
+          "name": "Baekseok (313) · 백석",
+          "latitude": 37.642973,
+          "longitude": 126.788109
+        },
+        {
+          "id": "kr-seoul-314",
+          "name": "Daegok (314 / K322 / S11 / X103) · 대곡",
+          "latitude": 37.631629,
+          "longitude": 126.810351
+        },
+        {
+          "id": "kr-seoul-315",
+          "name": "Hwajeong (315) · 화정",
+          "latitude": 37.634708,
+          "longitude": 126.832503
+        },
+        {
+          "id": "kr-seoul-316",
+          "name": "Wondang (316) · 원당",
+          "latitude": 37.653103,
+          "longitude": 126.842891
+        },
+        {
+          "id": "kr-seoul-317",
+          "name": "Wonheung (317) · 원흥",
+          "latitude": 37.650709,
+          "longitude": 126.873239
+        },
+        {
+          "id": "kr-seoul-318",
+          "name": "Samsong (318) · 삼송",
+          "latitude": 37.653096,
+          "longitude": 126.895559
+        },
+        {
+          "id": "kr-seoul-319",
+          "name": "Jichuk (319) · 지축",
+          "latitude": 37.648151,
+          "longitude": 126.913751
+        },
+        {
+          "id": "kr-seoul-320",
+          "name": "Gupabal (320) · 구파발",
+          "latitude": 37.636612,
+          "longitude": 126.918827
+        },
+        {
+          "id": "kr-seoul-321",
+          "name": "Yeonsinnae (321 / 614 / X105) · 연신내",
+          "latitude": 37.618889,
+          "longitude": 126.920681
+        },
+        {
+          "id": "kr-seoul-322",
+          "name": "Bulgwang (322 / 612) · 불광",
+          "latitude": 37.610537,
+          "longitude": 126.929844
+        },
+        {
+          "id": "kr-seoul-323",
+          "name": "Nokbeon (323) · 녹번",
+          "latitude": 37.600882,
+          "longitude": 126.935758
+        },
+        {
+          "id": "kr-seoul-324",
+          "name": "Hongje (324) · 홍제",
+          "latitude": 37.588851,
+          "longitude": 126.944092
+        },
+        {
+          "id": "kr-seoul-325",
+          "name": "Muakjae (325) · 무악재",
+          "latitude": 37.582658,
+          "longitude": 126.950131
+        },
+        {
+          "id": "kr-seoul-326",
+          "name": "Dongnimmun (326) · 독립문",
+          "latitude": 37.574534,
+          "longitude": 126.957902
+        },
+        {
+          "id": "kr-seoul-327",
+          "name": "Gyeongbokgung (327) · 경복궁",
+          "latitude": 37.575844,
+          "longitude": 126.973576
+        },
+        {
+          "id": "kr-seoul-328",
+          "name": "Anguk (328) · 안국",
+          "latitude": 37.576562,
+          "longitude": 126.98547
+        },
+        {
+          "id": "kr-seoul-130",
+          "name": "Jongno 3-ga (130 / 329 / 534) · 종로3가",
+          "latitude": 37.571504,
+          "longitude": 126.99146
+        },
+        {
+          "id": "kr-seoul-203",
+          "name": "Euljiro 3-ga (203 / 330) · 을지로3가",
+          "latitude": 37.566295,
+          "longitude": 126.991744
+        },
+        {
+          "id": "kr-seoul-331",
+          "name": "Chungmuro (331 / 423) · 충무로",
+          "latitude": 37.561367,
+          "longitude": 126.994373
+        },
+        {
+          "id": "kr-seoul-332",
+          "name": "Dongguk Univ. (332) · 동대입구",
+          "latitude": 37.55906,
+          "longitude": 127.005273
+        },
+        {
+          "id": "kr-seoul-333",
+          "name": "Yaksu (333 / 633) · 약수",
+          "latitude": 37.554321,
+          "longitude": 127.010548
+        },
+        {
+          "id": "kr-seoul-334",
+          "name": "Geumho (334) · 금호",
+          "latitude": 37.548269,
+          "longitude": 127.015785
+        },
+        {
+          "id": "kr-seoul-335",
+          "name": "Oksu (335 / K114) · 옥수",
+          "latitude": 37.541083,
+          "longitude": 127.018
+        },
+        {
+          "id": "kr-seoul-336",
+          "name": "Apgujeong (336) · 압구정",
+          "latitude": 37.526169,
+          "longitude": 127.028502
+        },
+        {
+          "id": "kr-seoul-337",
+          "name": "Sinsa (337 / D04) · 신사",
+          "latitude": 37.516282,
+          "longitude": 127.020004
+        },
+        {
+          "id": "kr-seoul-338",
+          "name": "Jamwon (338) · 잠원",
+          "latitude": 37.512989,
+          "longitude": 127.011613
+        },
+        {
+          "id": "kr-seoul-339",
+          "name": "Express Bus Terminal (339 / 734 / 923) · 고속터미널",
+          "latitude": 37.504758,
+          "longitude": 127.004672
+        },
+        {
+          "id": "kr-seoul-223",
+          "name": "Seoul Nat'l Univ. of Education (223 / 340) · 교대",
+          "latitude": 37.493509,
+          "longitude": 127.014114
+        },
+        {
+          "id": "kr-seoul-341",
+          "name": "Nambu Bus Terminal (341) · 남부터미널",
+          "latitude": 37.48494,
+          "longitude": 127.016289
+        },
+        {
+          "id": "kr-seoul-342",
+          "name": "Yangjae (342 / D08) · 양재",
+          "latitude": 37.484517,
+          "longitude": 127.034165
+        },
+        {
+          "id": "kr-seoul-343",
+          "name": "Maebong (343) · 매봉",
+          "latitude": 37.487114,
+          "longitude": 127.046907
+        },
+        {
+          "id": "kr-seoul-344",
+          "name": "Dogok (344 / K217) · 도곡",
+          "latitude": 37.491022,
+          "longitude": 127.055543
+        },
+        {
+          "id": "kr-seoul-345",
+          "name": "Daechi (345) · 대치",
+          "latitude": 37.494601,
+          "longitude": 127.063449
+        },
+        {
+          "id": "kr-seoul-346",
+          "name": "Hangnyeoul (346) · 학여울",
+          "latitude": 37.496787,
+          "longitude": 127.07086
+        },
+        {
+          "id": "kr-seoul-347",
+          "name": "Daecheong (347) · 대청",
+          "latitude": 37.493607,
+          "longitude": 127.079526
+        },
+        {
+          "id": "kr-seoul-348",
+          "name": "Irwon (348) · 일원",
+          "latitude": 37.48389,
+          "longitude": 127.08416
+        },
+        {
+          "id": "kr-seoul-349",
+          "name": "Suseo (349 / K221 / X108) · 수서",
+          "latitude": 37.487566,
+          "longitude": 127.101521
+        },
+        {
+          "id": "kr-seoul-350",
+          "name": "Garak Market (350 / 817) · 가락시장",
+          "latitude": 37.492661,
+          "longitude": 127.117989
+        },
+        {
+          "id": "kr-seoul-351",
+          "name": "National Police Hospital (351) · 경찰병원",
+          "latitude": 37.495754,
+          "longitude": 127.124198
+        },
+        {
+          "id": "kr-seoul-352",
+          "name": "Ogeum (352 / P552) · 오금",
+          "latitude": 37.502258,
+          "longitude": 127.128023
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-4",
+      "lineNumber": "4",
+      "name": "Line 4",
+      "color": "#00A5DE",
+      "stations": [
+        {
+          "id": "kr-seoul-405",
+          "name": "Jinjeop (405) · 진접",
+          "latitude": 37.720472,
+          "longitude": 127.203167
+        },
+        {
+          "id": "kr-seoul-406",
+          "name": "Onam (406) · 오남",
+          "latitude": 37.705406,
+          "longitude": 127.191644
+        },
+        {
+          "id": "kr-seoul-408",
+          "name": "Byeollae Byeolgaram (408) · 별내별가람",
+          "latitude": 37.667833,
+          "longitude": 127.116167
+        },
+        {
+          "id": "kr-seoul-409",
+          "name": "Buramsan (409) · 불암산",
+          "latitude": 37.67009,
+          "longitude": 127.079004
+        },
+        {
+          "id": "kr-seoul-410",
+          "name": "Sanggye (410) · 상계",
+          "latitude": 37.660576,
+          "longitude": 127.073199
+        },
+        {
+          "id": "kr-seoul-411",
+          "name": "Nowon (411 / 713) · 노원",
+          "latitude": 37.655376,
+          "longitude": 127.061869
+        },
+        {
+          "id": "kr-seoul-116",
+          "name": "Chang-dong (116 / 412) · 창동",
+          "latitude": 37.653248,
+          "longitude": 127.047984
+        },
+        {
+          "id": "kr-seoul-413",
+          "name": "Ssangmun (413) · 쌍문",
+          "latitude": 37.648274,
+          "longitude": 127.034381
+        },
+        {
+          "id": "kr-seoul-414",
+          "name": "Suyu (414) · 수유",
+          "latitude": 37.637727,
+          "longitude": 127.025371
+        },
+        {
+          "id": "kr-seoul-415",
+          "name": "Mia (415) · 미아",
+          "latitude": 37.626435,
+          "longitude": 127.026151
+        },
+        {
+          "id": "kr-seoul-416",
+          "name": "Miasageori (416) · 미아사거리",
+          "latitude": 37.613276,
+          "longitude": 127.030083
+        },
+        {
+          "id": "kr-seoul-417",
+          "name": "Gireum (417) · 길음",
+          "latitude": 37.603387,
+          "longitude": 127.025053
+        },
+        {
+          "id": "kr-seoul-418",
+          "name": "Sungshin Women's Univ. (418 / S120) · 성신여대입구",
+          "latitude": 37.592676,
+          "longitude": 127.016734
+        },
+        {
+          "id": "kr-seoul-419",
+          "name": "Hansung Univ. (419) · 한성대입구",
+          "latitude": 37.58838,
+          "longitude": 127.005951
+        },
+        {
+          "id": "kr-seoul-420",
+          "name": "Hyehwa (420) · 혜화",
+          "latitude": 37.582116,
+          "longitude": 127.001929
+        },
+        {
+          "id": "kr-seoul-128",
+          "name": "Dongdaemun (128 / 421) · 동대문",
+          "latitude": 37.571318,
+          "longitude": 127.00997
+        },
+        {
+          "id": "kr-seoul-205",
+          "name": "Dongdaemun History & Culture Park (205 / 422 / 536) · 동대문역사문화공원",
+          "latitude": 37.565144,
+          "longitude": 127.007407
+        },
+        {
+          "id": "kr-seoul-331",
+          "name": "Chungmuro (331 / 423) · 충무로",
+          "latitude": 37.561367,
+          "longitude": 126.994373
+        },
+        {
+          "id": "kr-seoul-424",
+          "name": "Myeongdong (424) · 명동",
+          "latitude": 37.560955,
+          "longitude": 126.986271
+        },
+        {
+          "id": "kr-seoul-425",
+          "name": "Hoehyeon (425) · 회현",
+          "latitude": 37.558698,
+          "longitude": 126.978346
+        },
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        },
+        {
+          "id": "kr-seoul-427",
+          "name": "Sookmyung Women's Univ. (427) · 숙대입구",
+          "latitude": 37.544783,
+          "longitude": 126.9721
+        },
+        {
+          "id": "kr-seoul-428",
+          "name": "Samgakji (428 / 628) · 삼각지",
+          "latitude": 37.53501,
+          "longitude": 126.973494
+        },
+        {
+          "id": "kr-seoul-429",
+          "name": "Sinyongsan (429) · 신용산",
+          "latitude": 37.52909,
+          "longitude": 126.96788
+        },
+        {
+          "id": "kr-seoul-430",
+          "name": "Ichon (430 / K111) · 이촌",
+          "latitude": 37.522408,
+          "longitude": 126.973977
+        },
+        {
+          "id": "kr-seoul-431",
+          "name": "Dongjak (431 / 920) · 동작",
+          "latitude": 37.503222,
+          "longitude": 126.979225
+        },
+        {
+          "id": "kr-seoul-432",
+          "name": "Isu (432 / 736) · 이수",
+          "latitude": 37.48639,
+          "longitude": 126.982037
+        },
+        {
+          "id": "kr-seoul-226",
+          "name": "Sadang (226 / 433) · 사당",
+          "latitude": 37.476399,
+          "longitude": 126.981633
+        },
+        {
+          "id": "kr-seoul-434",
+          "name": "Namtaeryeong (434) · 남태령",
+          "latitude": 37.464339,
+          "longitude": 126.989081
+        },
+        {
+          "id": "kr-seoul-435",
+          "name": "Seonbawi (435) · 선바위",
+          "latitude": 37.451854,
+          "longitude": 127.002164
+        },
+        {
+          "id": "kr-seoul-436",
+          "name": "Seoul Racecourse park (436) · 경마공원",
+          "latitude": 37.443987,
+          "longitude": 127.007899
+        },
+        {
+          "id": "kr-seoul-437",
+          "name": "Seoul Grand park (437) · 대공원",
+          "latitude": 37.435724,
+          "longitude": 127.006474
+        },
+        {
+          "id": "kr-seoul-438",
+          "name": "Gwacheon (438) · 과천",
+          "latitude": 37.432805,
+          "longitude": 126.996404
+        },
+        {
+          "id": "kr-seoul-439",
+          "name": "Government Complex Gwacheon (439) · 정부과천청사",
+          "latitude": 37.426445,
+          "longitude": 126.989802
+        },
+        {
+          "id": "kr-seoul-440",
+          "name": "Indeogwon (440) · 인덕원",
+          "latitude": 37.401901,
+          "longitude": 126.976718
+        },
+        {
+          "id": "kr-seoul-441",
+          "name": "Pyeongchon (441) · 평촌",
+          "latitude": 37.394346,
+          "longitude": 126.963881
+        },
+        {
+          "id": "kr-seoul-442",
+          "name": "Beomgye (442) · 범계",
+          "latitude": 37.389783,
+          "longitude": 126.950752
+        },
+        {
+          "id": "kr-seoul-p149",
+          "name": "Geumjeong (P149 / 443) · 금정",
+          "latitude": 37.371957,
+          "longitude": 126.943511
+        },
+        {
+          "id": "kr-seoul-444",
+          "name": "Sanbon (444) · 산본",
+          "latitude": 37.358019,
+          "longitude": 126.932969
+        },
+        {
+          "id": "kr-seoul-445",
+          "name": "Surisan (445) · 수리산",
+          "latitude": 37.350297,
+          "longitude": 126.925537
+        },
+        {
+          "id": "kr-seoul-446",
+          "name": "Daeyami (446) · 대야미",
+          "latitude": 37.328304,
+          "longitude": 126.917161
+        },
+        {
+          "id": "kr-seoul-447",
+          "name": "Banwol (447) · 반월",
+          "latitude": 37.312244,
+          "longitude": 126.903684
+        },
+        {
+          "id": "kr-seoul-448",
+          "name": "Sangnoksu (448) · 상록수",
+          "latitude": 37.302845,
+          "longitude": 126.866533
+        },
+        {
+          "id": "kr-seoul-449",
+          "name": "Hanyang Univ. at Ansan (449 / K251) · 한대앞",
+          "latitude": 37.309835,
+          "longitude": 126.853581
+        },
+        {
+          "id": "kr-seoul-450",
+          "name": "Jungang (450 / K252) · 중앙",
+          "latitude": 37.316055,
+          "longitude": 126.838532
+        },
+        {
+          "id": "kr-seoul-451",
+          "name": "Gojan (451 / K253) · 고잔",
+          "latitude": 37.316821,
+          "longitude": 126.823094
+        },
+        {
+          "id": "kr-seoul-452",
+          "name": "Choji (452 / K254 / S26) · 초지",
+          "latitude": 37.320333,
+          "longitude": 126.807101
+        },
+        {
+          "id": "kr-seoul-453",
+          "name": "Ansan (453 / K255) · 안산",
+          "latitude": 37.327006,
+          "longitude": 126.788748
+        },
+        {
+          "id": "kr-seoul-454",
+          "name": "Neunggil (454 / K256) · 능길",
+          "latitude": 37.337488,
+          "longitude": 126.767306
+        },
+        {
+          "id": "kr-seoul-455",
+          "name": "Jeongwang (455 / K257) · 정왕",
+          "latitude": 37.351816,
+          "longitude": 126.742844
+        },
+        {
+          "id": "kr-seoul-456",
+          "name": "Oido (456 / K258) · 오이도",
+          "latitude": 37.361773,
+          "longitude": 126.738437
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-5",
+      "lineNumber": "5",
+      "name": "Line 5 · Hanam Geomdansan",
+      "color": "#996CAC",
+      "stations": [
+        {
+          "id": "kr-seoul-510",
+          "name": "Banghwa (510) · 방화",
+          "latitude": 37.577669,
+          "longitude": 126.812822
+        },
+        {
+          "id": "kr-seoul-511",
+          "name": "Gaehwasan (511) · 개화산",
+          "latitude": 37.572458,
+          "longitude": 126.806838
+        },
+        {
+          "id": "kr-seoul-512",
+          "name": "Gimpo Int'l Airport (512 / 902 / A05 / S13 / G109) · 김포공항",
+          "latitude": 37.562154,
+          "longitude": 126.802068
+        },
+        {
+          "id": "kr-seoul-513",
+          "name": "Songjeong (513) · 송정",
+          "latitude": 37.561201,
+          "longitude": 126.812052
+        },
+        {
+          "id": "kr-seoul-514",
+          "name": "Magok (514) · 마곡",
+          "latitude": 37.56025,
+          "longitude": 126.824866
+        },
+        {
+          "id": "kr-seoul-515",
+          "name": "Balsan (515) · 발산",
+          "latitude": 37.558692,
+          "longitude": 126.837633
+        },
+        {
+          "id": "kr-seoul-516",
+          "name": "Ujangsan (516) · 우장산",
+          "latitude": 37.548864,
+          "longitude": 126.83633
+        },
+        {
+          "id": "kr-seoul-517",
+          "name": "Hwagok (517) · 화곡",
+          "latitude": 37.541585,
+          "longitude": 126.840436
+        },
+        {
+          "id": "kr-seoul-234-4",
+          "name": "Kkachisan (234-4 / 518) · 까치산",
+          "latitude": 37.5322,
+          "longitude": 126.84645
+        },
+        {
+          "id": "kr-seoul-519",
+          "name": "Sinjeong (519) · 신정",
+          "latitude": 37.525001,
+          "longitude": 126.856176
+        },
+        {
+          "id": "kr-seoul-520",
+          "name": "Mokdong (520) · 목동",
+          "latitude": 37.526088,
+          "longitude": 126.864296
+        },
+        {
+          "id": "kr-seoul-521",
+          "name": "Omokgyo (521) · 오목교",
+          "latitude": 37.524557,
+          "longitude": 126.875049
+        },
+        {
+          "id": "kr-seoul-522",
+          "name": "Yangpyeong (522) · 양평",
+          "latitude": 37.525614,
+          "longitude": 126.886177
+        },
+        {
+          "id": "kr-seoul-236",
+          "name": "Yeongdeungpo-gu Office (236 / 523) · 영등포구청",
+          "latitude": 37.524987,
+          "longitude": 126.895825
+        },
+        {
+          "id": "kr-seoul-524",
+          "name": "Yeongdeungpo Market (524) · 영등포시장",
+          "latitude": 37.52276,
+          "longitude": 126.905143
+        },
+        {
+          "id": "kr-seoul-138",
+          "name": "Singil (138 / 525) · 신길",
+          "latitude": 37.517324,
+          "longitude": 126.916314
+        },
+        {
+          "id": "kr-seoul-526",
+          "name": "Yeouido (526 / 915) · 여의도",
+          "latitude": 37.521711,
+          "longitude": 126.924242
+        },
+        {
+          "id": "kr-seoul-527",
+          "name": "Yeouinaru (527) · 여의나루",
+          "latitude": 37.527045,
+          "longitude": 126.932807
+        },
+        {
+          "id": "kr-seoul-528",
+          "name": "Mapo (528) · 마포",
+          "latitude": 37.539718,
+          "longitude": 126.946043
+        },
+        {
+          "id": "kr-seoul-529",
+          "name": "Gongdeok (529 / 626 / A02 / K312) · 공덕",
+          "latitude": 37.543255,
+          "longitude": 126.951621
+        },
+        {
+          "id": "kr-seoul-530",
+          "name": "Aeogae (530) · 애오개",
+          "latitude": 37.553592,
+          "longitude": 126.956733
+        },
+        {
+          "id": "kr-seoul-243",
+          "name": "Chungjeongno (243 / 531) · 충정로",
+          "latitude": 37.559901,
+          "longitude": 126.963619
+        },
+        {
+          "id": "kr-seoul-532",
+          "name": "Seodaemun (532) · 서대문",
+          "latitude": 37.565812,
+          "longitude": 126.966639
+        },
+        {
+          "id": "kr-seoul-533",
+          "name": "Gwanghwamun (533) · 광화문",
+          "latitude": 37.571645,
+          "longitude": 126.976568
+        },
+        {
+          "id": "kr-seoul-130",
+          "name": "Jongno 3-ga (130 / 329 / 534) · 종로3가",
+          "latitude": 37.571504,
+          "longitude": 126.99146
+        },
+        {
+          "id": "kr-seoul-204",
+          "name": "Euljiro 4-ga (204 / 535) · 을지로4가",
+          "latitude": 37.566946,
+          "longitude": 126.997874
+        },
+        {
+          "id": "kr-seoul-205",
+          "name": "Dongdaemun History & Culture Park (205 / 422 / 536) · 동대문역사문화공원",
+          "latitude": 37.565144,
+          "longitude": 127.007407
+        },
+        {
+          "id": "kr-seoul-537",
+          "name": "Cheonggu (537 / 634) · 청구",
+          "latitude": 37.560229,
+          "longitude": 127.013783
+        },
+        {
+          "id": "kr-seoul-538",
+          "name": "Singeumho (538) · 신금호",
+          "latitude": 37.554504,
+          "longitude": 127.020403
+        },
+        {
+          "id": "kr-seoul-539",
+          "name": "Haengdang (539) · 행당",
+          "latitude": 37.557297,
+          "longitude": 127.029482
+        },
+        {
+          "id": "kr-seoul-208",
+          "name": "Wangsimni (208 / 540 / K210 / K116) · 왕십리",
+          "latitude": 37.5615,
+          "longitude": 127.037859
+        },
+        {
+          "id": "kr-seoul-541",
+          "name": "Majang (541) · 마장",
+          "latitude": 37.566066,
+          "longitude": 127.042921
+        },
+        {
+          "id": "kr-seoul-542",
+          "name": "Dapsimni (542) · 답십리",
+          "latitude": 37.566833,
+          "longitude": 127.05266
+        },
+        {
+          "id": "kr-seoul-543",
+          "name": "Janghanpyeong (543) · 장한평",
+          "latitude": 37.561438,
+          "longitude": 127.064601
+        },
+        {
+          "id": "kr-seoul-544",
+          "name": "Gunja (544 / 725) · 군자",
+          "latitude": 37.557126,
+          "longitude": 127.079521
+        },
+        {
+          "id": "kr-seoul-545",
+          "name": "Achasan (545) · 아차산",
+          "latitude": 37.552005,
+          "longitude": 127.089609
+        },
+        {
+          "id": "kr-seoul-546",
+          "name": "Gwangnaru (546) · 광나루",
+          "latitude": 37.545301,
+          "longitude": 127.103478
+        },
+        {
+          "id": "kr-seoul-547",
+          "name": "Cheonho (547 / 811) · 천호",
+          "latitude": 37.538243,
+          "longitude": 127.123359
+        },
+        {
+          "id": "kr-seoul-548",
+          "name": "Gangdong (548) · 강동",
+          "latitude": 37.53581,
+          "longitude": 127.13249
+        },
+        {
+          "id": "kr-seoul-549",
+          "name": "Gildong (549) · 길동",
+          "latitude": 37.538022,
+          "longitude": 127.140085
+        },
+        {
+          "id": "kr-seoul-550",
+          "name": "Gubeundari (550) · 굽은다리",
+          "latitude": 37.545442,
+          "longitude": 127.142844
+        },
+        {
+          "id": "kr-seoul-551",
+          "name": "Myeongil (551) · 명일",
+          "latitude": 37.551317,
+          "longitude": 127.144002
+        },
+        {
+          "id": "kr-seoul-552",
+          "name": "Godeok (552) · 고덕",
+          "latitude": 37.555002,
+          "longitude": 127.154214
+        },
+        {
+          "id": "kr-seoul-553",
+          "name": "Sangildong (553) · 상일동",
+          "latitude": 37.556714,
+          "longitude": 127.166381
+        },
+        {
+          "id": "kr-seoul-554",
+          "name": "Gangil (554) · 강일",
+          "latitude": 37.557521,
+          "longitude": 127.176018
+        },
+        {
+          "id": "kr-seoul-555",
+          "name": "Misa (555) · 미사",
+          "latitude": 37.56309,
+          "longitude": 127.192954
+        },
+        {
+          "id": "kr-seoul-556",
+          "name": "Hanam Pungsan (556) · 하남풍산",
+          "latitude": 37.552201,
+          "longitude": 127.203897
+        },
+        {
+          "id": "kr-seoul-557",
+          "name": "Hanam City Hall (557) · 하남시청",
+          "latitude": 37.541723,
+          "longitude": 127.206901
+        },
+        {
+          "id": "kr-seoul-558",
+          "name": "Hanam Geomdansan (558) · 하남검단산",
+          "latitude": 37.539729,
+          "longitude": 127.223427
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-5-macheon",
+      "lineNumber": "5",
+      "name": "Line 5 · Macheon",
+      "color": "#996CAC",
+      "stations": [
+        {
+          "id": "kr-seoul-510",
+          "name": "Banghwa (510) · 방화",
+          "latitude": 37.577669,
+          "longitude": 126.812822
+        },
+        {
+          "id": "kr-seoul-511",
+          "name": "Gaehwasan (511) · 개화산",
+          "latitude": 37.572458,
+          "longitude": 126.806838
+        },
+        {
+          "id": "kr-seoul-512",
+          "name": "Gimpo Int'l Airport (512 / 902 / A05 / S13 / G109) · 김포공항",
+          "latitude": 37.562154,
+          "longitude": 126.802068
+        },
+        {
+          "id": "kr-seoul-513",
+          "name": "Songjeong (513) · 송정",
+          "latitude": 37.561201,
+          "longitude": 126.812052
+        },
+        {
+          "id": "kr-seoul-514",
+          "name": "Magok (514) · 마곡",
+          "latitude": 37.56025,
+          "longitude": 126.824866
+        },
+        {
+          "id": "kr-seoul-515",
+          "name": "Balsan (515) · 발산",
+          "latitude": 37.558692,
+          "longitude": 126.837633
+        },
+        {
+          "id": "kr-seoul-516",
+          "name": "Ujangsan (516) · 우장산",
+          "latitude": 37.548864,
+          "longitude": 126.83633
+        },
+        {
+          "id": "kr-seoul-517",
+          "name": "Hwagok (517) · 화곡",
+          "latitude": 37.541585,
+          "longitude": 126.840436
+        },
+        {
+          "id": "kr-seoul-234-4",
+          "name": "Kkachisan (234-4 / 518) · 까치산",
+          "latitude": 37.5322,
+          "longitude": 126.84645
+        },
+        {
+          "id": "kr-seoul-519",
+          "name": "Sinjeong (519) · 신정",
+          "latitude": 37.525001,
+          "longitude": 126.856176
+        },
+        {
+          "id": "kr-seoul-520",
+          "name": "Mokdong (520) · 목동",
+          "latitude": 37.526088,
+          "longitude": 126.864296
+        },
+        {
+          "id": "kr-seoul-521",
+          "name": "Omokgyo (521) · 오목교",
+          "latitude": 37.524557,
+          "longitude": 126.875049
+        },
+        {
+          "id": "kr-seoul-522",
+          "name": "Yangpyeong (522) · 양평",
+          "latitude": 37.525614,
+          "longitude": 126.886177
+        },
+        {
+          "id": "kr-seoul-236",
+          "name": "Yeongdeungpo-gu Office (236 / 523) · 영등포구청",
+          "latitude": 37.524987,
+          "longitude": 126.895825
+        },
+        {
+          "id": "kr-seoul-524",
+          "name": "Yeongdeungpo Market (524) · 영등포시장",
+          "latitude": 37.52276,
+          "longitude": 126.905143
+        },
+        {
+          "id": "kr-seoul-138",
+          "name": "Singil (138 / 525) · 신길",
+          "latitude": 37.517324,
+          "longitude": 126.916314
+        },
+        {
+          "id": "kr-seoul-526",
+          "name": "Yeouido (526 / 915) · 여의도",
+          "latitude": 37.521711,
+          "longitude": 126.924242
+        },
+        {
+          "id": "kr-seoul-527",
+          "name": "Yeouinaru (527) · 여의나루",
+          "latitude": 37.527045,
+          "longitude": 126.932807
+        },
+        {
+          "id": "kr-seoul-528",
+          "name": "Mapo (528) · 마포",
+          "latitude": 37.539718,
+          "longitude": 126.946043
+        },
+        {
+          "id": "kr-seoul-529",
+          "name": "Gongdeok (529 / 626 / A02 / K312) · 공덕",
+          "latitude": 37.543255,
+          "longitude": 126.951621
+        },
+        {
+          "id": "kr-seoul-530",
+          "name": "Aeogae (530) · 애오개",
+          "latitude": 37.553592,
+          "longitude": 126.956733
+        },
+        {
+          "id": "kr-seoul-243",
+          "name": "Chungjeongno (243 / 531) · 충정로",
+          "latitude": 37.559901,
+          "longitude": 126.963619
+        },
+        {
+          "id": "kr-seoul-532",
+          "name": "Seodaemun (532) · 서대문",
+          "latitude": 37.565812,
+          "longitude": 126.966639
+        },
+        {
+          "id": "kr-seoul-533",
+          "name": "Gwanghwamun (533) · 광화문",
+          "latitude": 37.571645,
+          "longitude": 126.976568
+        },
+        {
+          "id": "kr-seoul-130",
+          "name": "Jongno 3-ga (130 / 329 / 534) · 종로3가",
+          "latitude": 37.571504,
+          "longitude": 126.99146
+        },
+        {
+          "id": "kr-seoul-204",
+          "name": "Euljiro 4-ga (204 / 535) · 을지로4가",
+          "latitude": 37.566946,
+          "longitude": 126.997874
+        },
+        {
+          "id": "kr-seoul-205",
+          "name": "Dongdaemun History & Culture Park (205 / 422 / 536) · 동대문역사문화공원",
+          "latitude": 37.565144,
+          "longitude": 127.007407
+        },
+        {
+          "id": "kr-seoul-537",
+          "name": "Cheonggu (537 / 634) · 청구",
+          "latitude": 37.560229,
+          "longitude": 127.013783
+        },
+        {
+          "id": "kr-seoul-538",
+          "name": "Singeumho (538) · 신금호",
+          "latitude": 37.554504,
+          "longitude": 127.020403
+        },
+        {
+          "id": "kr-seoul-539",
+          "name": "Haengdang (539) · 행당",
+          "latitude": 37.557297,
+          "longitude": 127.029482
+        },
+        {
+          "id": "kr-seoul-208",
+          "name": "Wangsimni (208 / 540 / K210 / K116) · 왕십리",
+          "latitude": 37.5615,
+          "longitude": 127.037859
+        },
+        {
+          "id": "kr-seoul-541",
+          "name": "Majang (541) · 마장",
+          "latitude": 37.566066,
+          "longitude": 127.042921
+        },
+        {
+          "id": "kr-seoul-542",
+          "name": "Dapsimni (542) · 답십리",
+          "latitude": 37.566833,
+          "longitude": 127.05266
+        },
+        {
+          "id": "kr-seoul-543",
+          "name": "Janghanpyeong (543) · 장한평",
+          "latitude": 37.561438,
+          "longitude": 127.064601
+        },
+        {
+          "id": "kr-seoul-544",
+          "name": "Gunja (544 / 725) · 군자",
+          "latitude": 37.557126,
+          "longitude": 127.079521
+        },
+        {
+          "id": "kr-seoul-545",
+          "name": "Achasan (545) · 아차산",
+          "latitude": 37.552005,
+          "longitude": 127.089609
+        },
+        {
+          "id": "kr-seoul-546",
+          "name": "Gwangnaru (546) · 광나루",
+          "latitude": 37.545301,
+          "longitude": 127.103478
+        },
+        {
+          "id": "kr-seoul-547",
+          "name": "Cheonho (547 / 811) · 천호",
+          "latitude": 37.538243,
+          "longitude": 127.123359
+        },
+        {
+          "id": "kr-seoul-548",
+          "name": "Gangdong (548) · 강동",
+          "latitude": 37.53581,
+          "longitude": 127.13249
+        },
+        {
+          "id": "kr-seoul-p549",
+          "name": "Dunchondong (P549) · 둔촌동",
+          "latitude": 37.527787,
+          "longitude": 127.136219
+        },
+        {
+          "id": "kr-seoul-p550",
+          "name": "Olympic Park (P550 / 936) · 올림픽공원",
+          "latitude": 37.516164,
+          "longitude": 127.130645
+        },
+        {
+          "id": "kr-seoul-p551",
+          "name": "Bangi (P551) · 방이",
+          "latitude": 37.508752,
+          "longitude": 127.126054
+        },
+        {
+          "id": "kr-seoul-352",
+          "name": "Ogeum (352 / P552) · 오금",
+          "latitude": 37.502258,
+          "longitude": 127.128023
+        },
+        {
+          "id": "kr-seoul-p553",
+          "name": "Gaerong (P553) · 개롱",
+          "latitude": 37.498097,
+          "longitude": 127.134817
+        },
+        {
+          "id": "kr-seoul-p554",
+          "name": "Geoyeo (P554) · 거여",
+          "latitude": 37.493208,
+          "longitude": 127.143983
+        },
+        {
+          "id": "kr-seoul-p555",
+          "name": "Macheon (P555) · 마천",
+          "latitude": 37.494972,
+          "longitude": 127.152784
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-6",
+      "lineNumber": "6",
+      "name": "Line 6 · Eungam – Sinnae",
+      "color": "#CD7C2F",
+      "stations": [
+        {
+          "id": "kr-seoul-610",
+          "name": "Eungam (610) · 응암",
+          "latitude": 37.59859,
+          "longitude": 126.915583
+        },
+        {
+          "id": "kr-seoul-616",
+          "name": "Saejeol (616) · 새절",
+          "latitude": 37.591148,
+          "longitude": 126.913613
+        },
+        {
+          "id": "kr-seoul-617",
+          "name": "Jeungsan (617) · 증산",
+          "latitude": 37.583989,
+          "longitude": 126.909785
+        },
+        {
+          "id": "kr-seoul-618",
+          "name": "Digital Media City (618 / A04 / K316) · 디지털미디어시티",
+          "latitude": 37.577133,
+          "longitude": 126.89993
+        },
+        {
+          "id": "kr-seoul-619",
+          "name": "World Cup Stadium (619) · 월드컵경기장",
+          "latitude": 37.569439,
+          "longitude": 126.899077
+        },
+        {
+          "id": "kr-seoul-620",
+          "name": "Mapo-gu Office (620) · 마포구청",
+          "latitude": 37.563529,
+          "longitude": 126.903356
+        },
+        {
+          "id": "kr-seoul-621",
+          "name": "Mangwon (621) · 망원",
+          "latitude": 37.556031,
+          "longitude": 126.910129
+        },
+        {
+          "id": "kr-seoul-238",
+          "name": "Hapjeong (238 / 622) · 합정",
+          "latitude": 37.549529,
+          "longitude": 126.914051
+        },
+        {
+          "id": "kr-seoul-623",
+          "name": "Sangsu (623) · 상수",
+          "latitude": 37.547704,
+          "longitude": 126.92292
+        },
+        {
+          "id": "kr-seoul-624",
+          "name": "Gwangheungchang (624) · 광흥창",
+          "latitude": 37.547464,
+          "longitude": 126.931971
+        },
+        {
+          "id": "kr-seoul-625",
+          "name": "Daeheung (625) · 대흥",
+          "latitude": 37.547732,
+          "longitude": 126.942214
+        },
+        {
+          "id": "kr-seoul-529",
+          "name": "Gongdeok (529 / 626 / A02 / K312) · 공덕",
+          "latitude": 37.543255,
+          "longitude": 126.951621
+        },
+        {
+          "id": "kr-seoul-627",
+          "name": "Hyochang Park (627 / K311) · 효창공원앞",
+          "latitude": 37.539034,
+          "longitude": 126.961844
+        },
+        {
+          "id": "kr-seoul-428",
+          "name": "Samgakji (428 / 628) · 삼각지",
+          "latitude": 37.53501,
+          "longitude": 126.973494
+        },
+        {
+          "id": "kr-seoul-629",
+          "name": "Noksapyeong (629) · 녹사평",
+          "latitude": 37.53469,
+          "longitude": 126.98665
+        },
+        {
+          "id": "kr-seoul-630",
+          "name": "Itaewon (630) · 이태원",
+          "latitude": 37.534485,
+          "longitude": 126.994369
+        },
+        {
+          "id": "kr-seoul-631",
+          "name": "Hangangjin (631) · 한강진",
+          "latitude": 37.53956,
+          "longitude": 127.001729
+        },
+        {
+          "id": "kr-seoul-632",
+          "name": "Beotigogae (632) · 버티고개",
+          "latitude": 37.547933,
+          "longitude": 127.006948
+        },
+        {
+          "id": "kr-seoul-333",
+          "name": "Yaksu (333 / 633) · 약수",
+          "latitude": 37.554321,
+          "longitude": 127.010548
+        },
+        {
+          "id": "kr-seoul-537",
+          "name": "Cheonggu (537 / 634) · 청구",
+          "latitude": 37.560229,
+          "longitude": 127.013783
+        },
+        {
+          "id": "kr-seoul-206",
+          "name": "Sindang (206 / 635) · 신당",
+          "latitude": 37.565924,
+          "longitude": 127.017792
+        },
+        {
+          "id": "kr-seoul-127",
+          "name": "Dongmyo (127 / 636) · 동묘앞",
+          "latitude": 37.57277,
+          "longitude": 127.016063
+        },
+        {
+          "id": "kr-seoul-637",
+          "name": "Changsin (637) · 창신",
+          "latitude": 37.579772,
+          "longitude": 127.015246
+        },
+        {
+          "id": "kr-seoul-638",
+          "name": "Bomun (638 / S121) · 보문",
+          "latitude": 37.585468,
+          "longitude": 127.019556
+        },
+        {
+          "id": "kr-seoul-639",
+          "name": "Anam (639) · 안암",
+          "latitude": 37.586261,
+          "longitude": 127.02903
+        },
+        {
+          "id": "kr-seoul-640",
+          "name": "Korea Univ. (640) · 고려대",
+          "latitude": 37.59034,
+          "longitude": 127.03626
+        },
+        {
+          "id": "kr-seoul-641",
+          "name": "Wolgok (641) · 월곡",
+          "latitude": 37.60192,
+          "longitude": 127.041492
+        },
+        {
+          "id": "kr-seoul-642",
+          "name": "Sangwolgok (642) · 상월곡",
+          "latitude": 37.606392,
+          "longitude": 127.048509
+        },
+        {
+          "id": "kr-seoul-643",
+          "name": "Dolgoji (643) · 돌곶이",
+          "latitude": 37.610522,
+          "longitude": 127.056419
+        },
+        {
+          "id": "kr-seoul-120",
+          "name": "Seokgye (120 / 644) · 석계",
+          "latitude": 37.615071,
+          "longitude": 127.065758
+        },
+        {
+          "id": "kr-seoul-645",
+          "name": "Taereung (645 / 717) · 태릉입구",
+          "latitude": 37.617919,
+          "longitude": 127.075051
+        },
+        {
+          "id": "kr-seoul-646",
+          "name": "Hwarangdae (646) · 화랑대",
+          "latitude": 37.619875,
+          "longitude": 127.084106
+        },
+        {
+          "id": "kr-seoul-647",
+          "name": "Bonghwasan (647) · 봉화산",
+          "latitude": 37.617429,
+          "longitude": 127.091233
+        },
+        {
+          "id": "kr-seoul-648",
+          "name": "Sinnae (648 / P122) · 신내",
+          "latitude": 37.612713,
+          "longitude": 127.103802
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-6-eungam",
+      "lineNumber": "6",
+      "name": "Line 6 · Eungam Loop",
+      "color": "#CD7C2F",
+      "isCircular": true,
+      "stations": [
+        {
+          "id": "kr-seoul-610",
+          "name": "Eungam (610) · 응암",
+          "latitude": 37.59859,
+          "longitude": 126.915583
+        },
+        {
+          "id": "kr-seoul-611",
+          "name": "Yeokchon (611) · 역촌",
+          "latitude": 37.60605,
+          "longitude": 126.922764
+        },
+        {
+          "id": "kr-seoul-322",
+          "name": "Bulgwang (322 / 612) · 불광",
+          "latitude": 37.610537,
+          "longitude": 126.929844
+        },
+        {
+          "id": "kr-seoul-613",
+          "name": "Dokbawi (613) · 독바위",
+          "latitude": 37.618413,
+          "longitude": 126.933035
+        },
+        {
+          "id": "kr-seoul-321",
+          "name": "Yeonsinnae (321 / 614 / X105) · 연신내",
+          "latitude": 37.618889,
+          "longitude": 126.920681
+        },
+        {
+          "id": "kr-seoul-615",
+          "name": "Gusan (615) · 구산",
+          "latitude": 37.611196,
+          "longitude": 126.917252
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-7",
+      "lineNumber": "7",
+      "name": "Line 7",
+      "color": "#747F00",
+      "stations": [
+        {
+          "id": "kr-seoul-709",
+          "name": "Jangam (709) · 장암",
+          "latitude": 37.70015,
+          "longitude": 127.053126
+        },
+        {
+          "id": "kr-seoul-113",
+          "name": "Dobongsan (113 / 710) · 도봉산",
+          "latitude": 37.689367,
+          "longitude": 127.046298
+        },
+        {
+          "id": "kr-seoul-711",
+          "name": "Suraksan (711) · 수락산",
+          "latitude": 37.677804,
+          "longitude": 127.055314
+        },
+        {
+          "id": "kr-seoul-712",
+          "name": "Madeul (712) · 마들",
+          "latitude": 37.664985,
+          "longitude": 127.057701
+        },
+        {
+          "id": "kr-seoul-411",
+          "name": "Nowon (411 / 713) · 노원",
+          "latitude": 37.655376,
+          "longitude": 127.061869
+        },
+        {
+          "id": "kr-seoul-714",
+          "name": "Junggye (714) · 중계",
+          "latitude": 37.645052,
+          "longitude": 127.064084
+        },
+        {
+          "id": "kr-seoul-715",
+          "name": "Hagye (715) · 하계",
+          "latitude": 37.636363,
+          "longitude": 127.067999
+        },
+        {
+          "id": "kr-seoul-716",
+          "name": "Gongneung (716) · 공릉",
+          "latitude": 37.625642,
+          "longitude": 127.072969
+        },
+        {
+          "id": "kr-seoul-645",
+          "name": "Taereung (645 / 717) · 태릉입구",
+          "latitude": 37.617919,
+          "longitude": 127.075051
+        },
+        {
+          "id": "kr-seoul-718",
+          "name": "Meokgol (718) · 먹골",
+          "latitude": 37.610638,
+          "longitude": 127.077719
+        },
+        {
+          "id": "kr-seoul-719",
+          "name": "Junghwa (719) · 중화",
+          "latitude": 37.602604,
+          "longitude": 127.079254
+        },
+        {
+          "id": "kr-seoul-720",
+          "name": "Sangbong (720 / K120) · 상봉",
+          "latitude": 37.595463,
+          "longitude": 127.08578
+        },
+        {
+          "id": "kr-seoul-721",
+          "name": "Myeonmok (721) · 면목",
+          "latitude": 37.588671,
+          "longitude": 127.087503
+        },
+        {
+          "id": "kr-seoul-722",
+          "name": "Sagajeong (722) · 사가정",
+          "latitude": 37.580912,
+          "longitude": 127.088502
+        },
+        {
+          "id": "kr-seoul-723",
+          "name": "Yongmasan (723) · 용마산",
+          "latitude": 37.573752,
+          "longitude": 127.086802
+        },
+        {
+          "id": "kr-seoul-724",
+          "name": "Junggok (724) · 중곡",
+          "latitude": 37.565877,
+          "longitude": 127.084291
+        },
+        {
+          "id": "kr-seoul-544",
+          "name": "Gunja (544 / 725) · 군자",
+          "latitude": 37.557126,
+          "longitude": 127.079521
+        },
+        {
+          "id": "kr-seoul-726",
+          "name": "Children's Grand Park (726) · 어린이대공원",
+          "latitude": 37.547962,
+          "longitude": 127.07465
+        },
+        {
+          "id": "kr-seoul-212",
+          "name": "Konkuk Univ. (212 / 727) · 건대입구",
+          "latitude": 37.540645,
+          "longitude": 127.070167
+        },
+        {
+          "id": "kr-seoul-728",
+          "name": "Jayang (728) · 자양",
+          "latitude": 37.531558,
+          "longitude": 127.066714
+        },
+        {
+          "id": "kr-seoul-729",
+          "name": "Cheongdam (729) · 청담",
+          "latitude": 37.519097,
+          "longitude": 127.051851
+        },
+        {
+          "id": "kr-seoul-730",
+          "name": "Gangnam-gu Office (730 / K213) · 강남구청",
+          "latitude": 37.516878,
+          "longitude": 127.041397
+        },
+        {
+          "id": "kr-seoul-731",
+          "name": "Hakdong (731) · 학동",
+          "latitude": 37.514262,
+          "longitude": 127.031738
+        },
+        {
+          "id": "kr-seoul-732",
+          "name": "Nonhyeon (732 / D05) · 논현",
+          "latitude": 37.511112,
+          "longitude": 127.021375
+        },
+        {
+          "id": "kr-seoul-733",
+          "name": "Banpo (733) · 반포",
+          "latitude": 37.508171,
+          "longitude": 127.011717
+        },
+        {
+          "id": "kr-seoul-339",
+          "name": "Express Bus Terminal (339 / 734 / 923) · 고속터미널",
+          "latitude": 37.504758,
+          "longitude": 127.004672
+        },
+        {
+          "id": "kr-seoul-735",
+          "name": "Naebang (735) · 내방",
+          "latitude": 37.48764,
+          "longitude": 126.993541
+        },
+        {
+          "id": "kr-seoul-432",
+          "name": "Isu (432 / 736) · 이수",
+          "latitude": 37.48639,
+          "longitude": 126.982037
+        },
+        {
+          "id": "kr-seoul-737",
+          "name": "Namseong (737) · 남성",
+          "latitude": 37.484688,
+          "longitude": 126.971108
+        },
+        {
+          "id": "kr-seoul-738",
+          "name": "Soongsil Univ. (738) · 숭실대입구",
+          "latitude": 37.496258,
+          "longitude": 126.953649
+        },
+        {
+          "id": "kr-seoul-739",
+          "name": "Sangdo (739) · 상도",
+          "latitude": 37.50279,
+          "longitude": 126.947949
+        },
+        {
+          "id": "kr-seoul-740",
+          "name": "Jangseungbaegi (740) · 장승배기",
+          "latitude": 37.504845,
+          "longitude": 126.939025
+        },
+        {
+          "id": "kr-seoul-741",
+          "name": "Sindaebangsamgeori (741) · 신대방삼거리",
+          "latitude": 37.499717,
+          "longitude": 126.928218
+        },
+        {
+          "id": "kr-seoul-742",
+          "name": "Boramae (742 / S404) · 보라매",
+          "latitude": 37.500114,
+          "longitude": 126.920299
+        },
+        {
+          "id": "kr-seoul-743",
+          "name": "Sinpung (743) · 신풍",
+          "latitude": 37.500107,
+          "longitude": 126.909806
+        },
+        {
+          "id": "kr-seoul-233",
+          "name": "Daerim (233 / 744) · 대림",
+          "latitude": 37.493133,
+          "longitude": 126.895988
+        },
+        {
+          "id": "kr-seoul-745",
+          "name": "Namguro (745) · 남구로",
+          "latitude": 37.486181,
+          "longitude": 126.887372
+        },
+        {
+          "id": "kr-seoul-p142",
+          "name": "Gasan Digital Complex (P142 / 746) · 가산디지털단지",
+          "latitude": 37.480972,
+          "longitude": 126.882666
+        },
+        {
+          "id": "kr-seoul-747",
+          "name": "Cheolsan (747) · 철산",
+          "latitude": 37.47616,
+          "longitude": 126.868217
+        },
+        {
+          "id": "kr-seoul-748",
+          "name": "Gwangmyeongsageori (748) · 광명사거리",
+          "latitude": 37.47927,
+          "longitude": 126.854854
+        },
+        {
+          "id": "kr-seoul-749",
+          "name": "Cheonwang (749) · 천왕",
+          "latitude": 37.486699,
+          "longitude": 126.838684
+        },
+        {
+          "id": "kr-seoul-145",
+          "name": "Onsu (145 / 750) · 온수",
+          "latitude": 37.492163,
+          "longitude": 126.823346
+        },
+        {
+          "id": "kr-seoul-751",
+          "name": "Kkachiul (751) · 까치울",
+          "latitude": 37.506236,
+          "longitude": 126.81095
+        },
+        {
+          "id": "kr-seoul-752",
+          "name": "Bucheon Stadium (752 / S15) · 부천종합운동장",
+          "latitude": 37.505617,
+          "longitude": 126.797424
+        },
+        {
+          "id": "kr-seoul-753",
+          "name": "Chunui (753) · 춘의",
+          "latitude": 37.50365,
+          "longitude": 126.787069
+        },
+        {
+          "id": "kr-seoul-754",
+          "name": "Sinjung-dong (754) · 신중동",
+          "latitude": 37.503081,
+          "longitude": 126.776161
+        },
+        {
+          "id": "kr-seoul-755",
+          "name": "Bucheon City Hall (755) · 부천시청",
+          "latitude": 37.504611,
+          "longitude": 126.763561
+        },
+        {
+          "id": "kr-seoul-756",
+          "name": "Sang-dong (756) · 상동",
+          "latitude": 37.505769,
+          "longitude": 126.753081
+        },
+        {
+          "id": "kr-seoul-757",
+          "name": "Samsan Gymnasium (757) · 삼산체육관",
+          "latitude": 37.506431,
+          "longitude": 126.742081
+        },
+        {
+          "id": "kr-seoul-758",
+          "name": "Gulpocheon (758) · 굴포천",
+          "latitude": 37.50695,
+          "longitude": 126.731481
+        },
+        {
+          "id": "kr-seoul-759",
+          "name": "Bupyeong-gu office (759) · 부평구청",
+          "latitude": 37.507523,
+          "longitude": 126.721356
+        },
+        {
+          "id": "kr-seoul-760",
+          "name": "Sangok (760) · 산곡",
+          "latitude": 37.508547,
+          "longitude": 126.70351
+        },
+        {
+          "id": "kr-seoul-761",
+          "name": "Seongnam (761) · 석남",
+          "latitude": 37.506208,
+          "longitude": 126.676213
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-8",
+      "lineNumber": "8",
+      "name": "Line 8",
+      "color": "#E6186C",
+      "stations": [
+        {
+          "id": "kr-seoul-804",
+          "name": "Byeollae (804 / P124) · 별내",
+          "latitude": 37.642369,
+          "longitude": 127.127254
+        },
+        {
+          "id": "kr-seoul-805",
+          "name": "Dasan (805) · 다산",
+          "latitude": 37.62437,
+          "longitude": 127.1498
+        },
+        {
+          "id": "kr-seoul-806",
+          "name": "Donggureung (806) · 동구릉",
+          "latitude": 37.610556,
+          "longitude": 127.135056
+        },
+        {
+          "id": "kr-seoul-807",
+          "name": "Guri (807 / K123) · 구리",
+          "latitude": 37.60291,
+          "longitude": 127.142052
+        },
+        {
+          "id": "kr-seoul-808",
+          "name": "Jangja Lake Park (808) · 장자호수공원",
+          "latitude": 37.587222,
+          "longitude": 127.13793
+        },
+        {
+          "id": "kr-seoul-809",
+          "name": "Amsa History Park (809) · 암사역사공원",
+          "latitude": 37.557167,
+          "longitude": 127.137556
+        },
+        {
+          "id": "kr-seoul-810",
+          "name": "Amsa (810) · 암사",
+          "latitude": 37.550127,
+          "longitude": 127.127521
+        },
+        {
+          "id": "kr-seoul-547",
+          "name": "Cheonho (547 / 811) · 천호",
+          "latitude": 37.538243,
+          "longitude": 127.123359
+        },
+        {
+          "id": "kr-seoul-812",
+          "name": "Gangdong-gu Office (812) · 강동구청",
+          "latitude": 37.530348,
+          "longitude": 127.120461
+        },
+        {
+          "id": "kr-seoul-813",
+          "name": "Mongchontoseong (813) · 몽촌토성",
+          "latitude": 37.517692,
+          "longitude": 127.11274
+        },
+        {
+          "id": "kr-seoul-216",
+          "name": "Jamsil (216 / 814) · 잠실",
+          "latitude": 37.513977,
+          "longitude": 127.102198
+        },
+        {
+          "id": "kr-seoul-815",
+          "name": "Seokchon (815 / 933) · 석촌",
+          "latitude": 37.505237,
+          "longitude": 127.106969
+        },
+        {
+          "id": "kr-seoul-816",
+          "name": "Songpa (816) · 송파",
+          "latitude": 37.49978,
+          "longitude": 127.11212
+        },
+        {
+          "id": "kr-seoul-350",
+          "name": "Garak Market (350 / 817) · 가락시장",
+          "latitude": 37.492661,
+          "longitude": 127.117989
+        },
+        {
+          "id": "kr-seoul-818",
+          "name": "Munjeong (818) · 문정",
+          "latitude": 37.485931,
+          "longitude": 127.122473
+        },
+        {
+          "id": "kr-seoul-819",
+          "name": "Jangji (819) · 장지",
+          "latitude": 37.478609,
+          "longitude": 127.126229
+        },
+        {
+          "id": "kr-seoul-820",
+          "name": "Bokjeong (820 / K222) · 복정",
+          "latitude": 37.470384,
+          "longitude": 127.126687
+        },
+        {
+          "id": "kr-seoul-821",
+          "name": "Namwirye (821) · 남위례",
+          "latitude": 37.462839,
+          "longitude": 127.139047
+        },
+        {
+          "id": "kr-seoul-822",
+          "name": "Sanseong (822) · 산성",
+          "latitude": 37.456886,
+          "longitude": 127.149927
+        },
+        {
+          "id": "kr-seoul-823",
+          "name": "Namhansanseong (823) · 남한산성입구",
+          "latitude": 37.451568,
+          "longitude": 127.159845
+        },
+        {
+          "id": "kr-seoul-824",
+          "name": "Dandaeogeori (824) · 단대오거리",
+          "latitude": 37.445057,
+          "longitude": 127.156735
+        },
+        {
+          "id": "kr-seoul-825",
+          "name": "Sinheung (825) · 신흥",
+          "latitude": 37.440952,
+          "longitude": 127.14759
+        },
+        {
+          "id": "kr-seoul-826",
+          "name": "Sujin (826) · 수진",
+          "latitude": 37.437575,
+          "longitude": 127.140936
+        },
+        {
+          "id": "kr-seoul-827",
+          "name": "Moran (827 / K225) · 모란",
+          "latitude": 37.433056,
+          "longitude": 127.129492
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-9",
+      "lineNumber": "9",
+      "name": "Line 9",
+      "color": "#BDB092",
+      "stations": [
+        {
+          "id": "kr-seoul-901",
+          "name": "Gaehwa (901) · 개화",
+          "latitude": 37.578591,
+          "longitude": 126.797833
+        },
+        {
+          "id": "kr-seoul-512",
+          "name": "Gimpo Int'l Airport (512 / 902 / A05 / S13 / G109) · 김포공항",
+          "latitude": 37.562154,
+          "longitude": 126.802068
+        },
+        {
+          "id": "kr-seoul-903",
+          "name": "Airport Market (903) · 공항시장",
+          "latitude": 37.563726,
+          "longitude": 126.810678
+        },
+        {
+          "id": "kr-seoul-904",
+          "name": "Sinbanghwa (904) · 신방화",
+          "latitude": 37.5675,
+          "longitude": 126.816667
+        },
+        {
+          "id": "kr-seoul-905",
+          "name": "Magongnaru (905 / A042) · 마곡나루",
+          "latitude": 37.566268,
+          "longitude": 126.827621
+        },
+        {
+          "id": "kr-seoul-906",
+          "name": "Yangcheon Hyanggyo (906) · 양천향교",
+          "latitude": 37.568333,
+          "longitude": 126.841389
+        },
+        {
+          "id": "kr-seoul-907",
+          "name": "Gayang (907) · 가양",
+          "latitude": 37.561111,
+          "longitude": 126.855078
+        },
+        {
+          "id": "kr-seoul-908",
+          "name": "Jeungmi (908) · 증미",
+          "latitude": 37.55785,
+          "longitude": 126.861067
+        },
+        {
+          "id": "kr-seoul-909",
+          "name": "Deungchon (909) · 등촌",
+          "latitude": 37.551111,
+          "longitude": 126.864722
+        },
+        {
+          "id": "kr-seoul-910",
+          "name": "Yeomchang (910) · 염창",
+          "latitude": 37.546944,
+          "longitude": 126.874722
+        },
+        {
+          "id": "kr-seoul-911",
+          "name": "Sinmokdong (911) · 신목동",
+          "latitude": 37.544167,
+          "longitude": 126.883056
+        },
+        {
+          "id": "kr-seoul-912",
+          "name": "Seonyudo (912) · 선유도",
+          "latitude": 37.537778,
+          "longitude": 126.893889
+        },
+        {
+          "id": "kr-seoul-237",
+          "name": "Dangsan (237 / 913) · 당산",
+          "latitude": 37.534326,
+          "longitude": 126.902416
+        },
+        {
+          "id": "kr-seoul-914",
+          "name": "National Assembly (914) · 국회의사당",
+          "latitude": 37.528105,
+          "longitude": 126.917874
+        },
+        {
+          "id": "kr-seoul-526",
+          "name": "Yeouido (526 / 915) · 여의도",
+          "latitude": 37.521711,
+          "longitude": 126.924242
+        },
+        {
+          "id": "kr-seoul-916",
+          "name": "Saetgang (916 / S401) · 샛강",
+          "latitude": 37.51726,
+          "longitude": 126.928902
+        },
+        {
+          "id": "kr-seoul-136",
+          "name": "Noryangjin (136 / 917) · 노량진",
+          "latitude": 37.513869,
+          "longitude": 126.941294
+        },
+        {
+          "id": "kr-seoul-918",
+          "name": "Nodeul (918) · 노들",
+          "latitude": 37.512726,
+          "longitude": 126.953096
+        },
+        {
+          "id": "kr-seoul-919",
+          "name": "Heukseok (919) · 흑석",
+          "latitude": 37.508889,
+          "longitude": 126.963611
+        },
+        {
+          "id": "kr-seoul-431",
+          "name": "Dongjak (431 / 920) · 동작",
+          "latitude": 37.503222,
+          "longitude": 126.979225
+        },
+        {
+          "id": "kr-seoul-921",
+          "name": "Gubanpo (921) · 구반포",
+          "latitude": 37.501389,
+          "longitude": 126.987222
+        },
+        {
+          "id": "kr-seoul-922",
+          "name": "Sinbanpo (922) · 신반포",
+          "latitude": 37.503503,
+          "longitude": 126.996044
+        },
+        {
+          "id": "kr-seoul-339",
+          "name": "Express Bus Terminal (339 / 734 / 923) · 고속터미널",
+          "latitude": 37.504758,
+          "longitude": 127.004672
+        },
+        {
+          "id": "kr-seoul-924",
+          "name": "Sapyeong (924) · 사평",
+          "latitude": 37.504161,
+          "longitude": 127.015219
+        },
+        {
+          "id": "kr-seoul-925",
+          "name": "Sinnonhyeon (925 / D06) · 신논현",
+          "latitude": 37.5045,
+          "longitude": 127.024474
+        },
+        {
+          "id": "kr-seoul-926",
+          "name": "Eonju (926) · 언주",
+          "latitude": 37.507287,
+          "longitude": 127.033868
+        },
+        {
+          "id": "kr-seoul-927",
+          "name": "Seonjeongneung (927 / K214) · 선정릉",
+          "latitude": 37.510528,
+          "longitude": 127.043738
+        },
+        {
+          "id": "kr-seoul-928",
+          "name": "Samseongjungang (928) · 삼성중앙",
+          "latitude": 37.513011,
+          "longitude": 127.053282
+        },
+        {
+          "id": "kr-seoul-929",
+          "name": "Bongeunsa (929) · 봉은사",
+          "latitude": 37.514219,
+          "longitude": 127.060245
+        },
+        {
+          "id": "kr-seoul-218",
+          "name": "Sports Complex (218 / 930) · 종합운동장",
+          "latitude": 37.511142,
+          "longitude": 127.075379
+        },
+        {
+          "id": "kr-seoul-931",
+          "name": "Samjeon (931) · 삼전",
+          "latitude": 37.504531,
+          "longitude": 127.087211
+        },
+        {
+          "id": "kr-seoul-932",
+          "name": "Seokchon Gobun (932) · 석촌고분",
+          "latitude": 37.502439,
+          "longitude": 127.096611
+        },
+        {
+          "id": "kr-seoul-815",
+          "name": "Seokchon (815 / 933) · 석촌",
+          "latitude": 37.505237,
+          "longitude": 127.106969
+        },
+        {
+          "id": "kr-seoul-934",
+          "name": "Songpanaru (934) · 송파나루",
+          "latitude": 37.51055,
+          "longitude": 127.112451
+        },
+        {
+          "id": "kr-seoul-935",
+          "name": "Hanseong Baekje (935) · 한성백제",
+          "latitude": 37.516369,
+          "longitude": 127.116211
+        },
+        {
+          "id": "kr-seoul-p550",
+          "name": "Olympic Park (P550 / 936) · 올림픽공원",
+          "latitude": 37.516164,
+          "longitude": 127.130645
+        },
+        {
+          "id": "kr-seoul-937",
+          "name": "Dunchon Oryun (937) · 둔촌오륜",
+          "latitude": 37.519339,
+          "longitude": 127.138619
+        },
+        {
+          "id": "kr-seoul-938",
+          "name": "VHS Medical Center (938) · 중앙보훈병원",
+          "latitude": 37.528807,
+          "longitude": 127.148488
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-arex",
+      "lineNumber": "AREX",
+      "name": "Airport Railroad (AREX)",
+      "color": "#0090D2",
+      "stations": [
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        },
+        {
+          "id": "kr-seoul-529",
+          "name": "Gongdeok (529 / 626 / A02 / K312) · 공덕",
+          "latitude": 37.543255,
+          "longitude": 126.951621
+        },
+        {
+          "id": "kr-seoul-239",
+          "name": "Hongik Univ. (239 / A03 / K314) · 홍대입구",
+          "latitude": 37.557356,
+          "longitude": 126.925657
+        },
+        {
+          "id": "kr-seoul-618",
+          "name": "Digital Media City (618 / A04 / K316) · 디지털미디어시티",
+          "latitude": 37.577133,
+          "longitude": 126.89993
+        },
+        {
+          "id": "kr-seoul-905",
+          "name": "Magongnaru (905 / A042) · 마곡나루",
+          "latitude": 37.566268,
+          "longitude": 126.827621
+        },
+        {
+          "id": "kr-seoul-512",
+          "name": "Gimpo Int'l Airport (512 / 902 / A05 / S13 / G109) · 김포공항",
+          "latitude": 37.562154,
+          "longitude": 126.802068
+        },
+        {
+          "id": "kr-seoul-a06",
+          "name": "Gyeyang (A06) · 계양",
+          "latitude": 37.571769,
+          "longitude": 126.736319
+        },
+        {
+          "id": "kr-seoul-a07",
+          "name": "Geomam (A07) · 검암",
+          "latitude": 37.569155,
+          "longitude": 126.673536
+        },
+        {
+          "id": "kr-seoul-a071",
+          "name": "Cheongna Int'l City (A071) · 청라국제도시",
+          "latitude": 37.556509,
+          "longitude": 126.624725
+        },
+        {
+          "id": "kr-seoul-a072",
+          "name": "Yeongjong (A072) · 영종",
+          "latitude": 37.512098,
+          "longitude": 126.524247
+        },
+        {
+          "id": "kr-seoul-a08",
+          "name": "Unseo (A08) · 운서",
+          "latitude": 37.492845,
+          "longitude": 126.493662
+        },
+        {
+          "id": "kr-seoul-a09",
+          "name": "Incheon Int'l Airport Cargo Terminal (A09) · 공항화물청사",
+          "latitude": 37.459026,
+          "longitude": 126.477433
+        },
+        {
+          "id": "kr-seoul-a10",
+          "name": "Incheon Int'l Airport Terminal 1 (A10) · 인천공항1터미널",
+          "latitude": 37.447607,
+          "longitude": 126.452343
+        },
+        {
+          "id": "kr-seoul-a11",
+          "name": "Incheon Int'l Airport Terminal 2 (A11) · 인천공항2터미널",
+          "latitude": 37.46866,
+          "longitude": 126.433415
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-k",
+      "lineNumber": "K",
+      "name": "Suin–Bundang Line",
+      "color": "#F5A200",
+      "stations": [
+        {
+          "id": "kr-seoul-124",
+          "name": "Cheongnyangni (124 / K209 / K117) · 청량리",
+          "latitude": 37.580095,
+          "longitude": 127.046325
+        },
+        {
+          "id": "kr-seoul-208",
+          "name": "Wangsimni (208 / 540 / K210 / K116) · 왕십리",
+          "latitude": 37.5615,
+          "longitude": 127.037859
+        },
+        {
+          "id": "kr-seoul-k211",
+          "name": "Seoul Forest (K211) · 서울숲",
+          "latitude": 37.543647,
+          "longitude": 127.044686
+        },
+        {
+          "id": "kr-seoul-k212",
+          "name": "Apgujeong Rodeo (K212) · 압구정로데오",
+          "latitude": 37.527385,
+          "longitude": 127.040555
+        },
+        {
+          "id": "kr-seoul-730",
+          "name": "Gangnam-gu Office (730 / K213) · 강남구청",
+          "latitude": 37.516878,
+          "longitude": 127.041397
+        },
+        {
+          "id": "kr-seoul-927",
+          "name": "Seonjeongneung (927 / K214) · 선정릉",
+          "latitude": 37.510528,
+          "longitude": 127.043738
+        },
+        {
+          "id": "kr-seoul-220",
+          "name": "Seolleung (220 / K215) · 선릉",
+          "latitude": 37.504368,
+          "longitude": 127.048558
+        },
+        {
+          "id": "kr-seoul-k216",
+          "name": "Hanti (K216) · 한티",
+          "latitude": 37.496208,
+          "longitude": 127.052883
+        },
+        {
+          "id": "kr-seoul-344",
+          "name": "Dogok (344 / K217) · 도곡",
+          "latitude": 37.491022,
+          "longitude": 127.055543
+        },
+        {
+          "id": "kr-seoul-k218",
+          "name": "Guryong (K218) · 구룡",
+          "latitude": 37.486985,
+          "longitude": 127.059496
+        },
+        {
+          "id": "kr-seoul-k219",
+          "name": "Gaepo-dong (K219) · 개포동",
+          "latitude": 37.489112,
+          "longitude": 127.066027
+        },
+        {
+          "id": "kr-seoul-k220",
+          "name": "Daemosan (K220) · 대모산입구",
+          "latitude": 37.491347,
+          "longitude": 127.072702
+        },
+        {
+          "id": "kr-seoul-349",
+          "name": "Suseo (349 / K221 / X108) · 수서",
+          "latitude": 37.487566,
+          "longitude": 127.101521
+        },
+        {
+          "id": "kr-seoul-820",
+          "name": "Bokjeong (820 / K222) · 복정",
+          "latitude": 37.470384,
+          "longitude": 127.126687
+        },
+        {
+          "id": "kr-seoul-k223",
+          "name": "Gachon Univ. (K223) · 가천대",
+          "latitude": 37.448784,
+          "longitude": 127.126677
+        },
+        {
+          "id": "kr-seoul-k224",
+          "name": "Taepyeong (K224) · 태평",
+          "latitude": 37.439842,
+          "longitude": 127.127746
+        },
+        {
+          "id": "kr-seoul-827",
+          "name": "Moran (827 / K225) · 모란",
+          "latitude": 37.433056,
+          "longitude": 127.129492
+        },
+        {
+          "id": "kr-seoul-k226",
+          "name": "Yatap (K226) · 야탑",
+          "latitude": 37.41132,
+          "longitude": 127.128661
+        },
+        {
+          "id": "kr-seoul-k227",
+          "name": "Imae (K227 / K411) · 이매",
+          "latitude": 37.395291,
+          "longitude": 127.12766
+        },
+        {
+          "id": "kr-seoul-k228",
+          "name": "Seohyeon (K228) · 서현",
+          "latitude": 37.384931,
+          "longitude": 127.123249
+        },
+        {
+          "id": "kr-seoul-k229",
+          "name": "Sunae (K229) · 수내",
+          "latitude": 37.378435,
+          "longitude": 127.114216
+        },
+        {
+          "id": "kr-seoul-k230",
+          "name": "Jeongja (K230 / D12) · 정자",
+          "latitude": 37.367124,
+          "longitude": 127.108238
+        },
+        {
+          "id": "kr-seoul-k231",
+          "name": "Migeum (K231 / D13) · 미금",
+          "latitude": 37.350631,
+          "longitude": 127.108927
+        },
+        {
+          "id": "kr-seoul-k232",
+          "name": "Ori (K232) · 오리",
+          "latitude": 37.339832,
+          "longitude": 127.108985
+        },
+        {
+          "id": "kr-seoul-k233",
+          "name": "Jukjeon (K233) · 죽전",
+          "latitude": 37.324575,
+          "longitude": 127.107385
+        },
+        {
+          "id": "kr-seoul-k234",
+          "name": "Bojeong (K234) · 보정",
+          "latitude": 37.31274,
+          "longitude": 127.108219
+        },
+        {
+          "id": "kr-seoul-k235",
+          "name": "Guseong (K235 / X110) · 구성",
+          "latitude": 37.299013,
+          "longitude": 127.105664
+        },
+        {
+          "id": "kr-seoul-k236",
+          "name": "Singal (K236) · 신갈",
+          "latitude": 37.286127,
+          "longitude": 127.111311
+        },
+        {
+          "id": "kr-seoul-k237",
+          "name": "Giheung (K237 / Y110) · 기흥",
+          "latitude": 37.275555,
+          "longitude": 127.116495
+        },
+        {
+          "id": "kr-seoul-k238",
+          "name": "Sanggal (K238) · 상갈",
+          "latitude": 37.261797,
+          "longitude": 127.108718
+        },
+        {
+          "id": "kr-seoul-k239",
+          "name": "Cheongmyeong (K239) · 청명",
+          "latitude": 37.259485,
+          "longitude": 127.078945
+        },
+        {
+          "id": "kr-seoul-k240",
+          "name": "Yeongtong (K240) · 영통",
+          "latitude": 37.251521,
+          "longitude": 127.071341
+        },
+        {
+          "id": "kr-seoul-k241",
+          "name": "Mangpo (K241) · 망포",
+          "latitude": 37.245793,
+          "longitude": 127.057367
+        },
+        {
+          "id": "kr-seoul-k242",
+          "name": "Maetan Gwonseon (K242) · 매탄권선",
+          "latitude": 37.252458,
+          "longitude": 127.040824
+        },
+        {
+          "id": "kr-seoul-k243",
+          "name": "Suwon City Hall (K243) · 수원시청",
+          "latitude": 37.261941,
+          "longitude": 127.030736
+        },
+        {
+          "id": "kr-seoul-k244",
+          "name": "Maegyo (K244) · 매교",
+          "latitude": 37.265502,
+          "longitude": 127.015657
+        },
+        {
+          "id": "kr-seoul-p155",
+          "name": "Suwon (P155 / K245) · 수원",
+          "latitude": 37.266162,
+          "longitude": 126.999952
+        },
+        {
+          "id": "kr-seoul-k246",
+          "name": "Gosaek (K246) · 고색",
+          "latitude": 37.249829,
+          "longitude": 126.98059
+        },
+        {
+          "id": "kr-seoul-k247",
+          "name": "Omokcheon (K247) · 오목천",
+          "latitude": 37.243011,
+          "longitude": 126.963635
+        },
+        {
+          "id": "kr-seoul-k248",
+          "name": "Eocheon (K248) · 어천",
+          "latitude": 37.250076,
+          "longitude": 126.908805
+        },
+        {
+          "id": "kr-seoul-k249",
+          "name": "Yamok (K249) · 야목",
+          "latitude": 37.261211,
+          "longitude": 126.884029
+        },
+        {
+          "id": "kr-seoul-k250",
+          "name": "Sari (K250) · 사리",
+          "latitude": 37.290809,
+          "longitude": 126.857172
+        },
+        {
+          "id": "kr-seoul-449",
+          "name": "Hanyang Univ. at Ansan (449 / K251) · 한대앞",
+          "latitude": 37.309835,
+          "longitude": 126.853581
+        },
+        {
+          "id": "kr-seoul-450",
+          "name": "Jungang (450 / K252) · 중앙",
+          "latitude": 37.316055,
+          "longitude": 126.838532
+        },
+        {
+          "id": "kr-seoul-451",
+          "name": "Gojan (451 / K253) · 고잔",
+          "latitude": 37.316821,
+          "longitude": 126.823094
+        },
+        {
+          "id": "kr-seoul-452",
+          "name": "Choji (452 / K254 / S26) · 초지",
+          "latitude": 37.320333,
+          "longitude": 126.807101
+        },
+        {
+          "id": "kr-seoul-453",
+          "name": "Ansan (453 / K255) · 안산",
+          "latitude": 37.327006,
+          "longitude": 126.788748
+        },
+        {
+          "id": "kr-seoul-454",
+          "name": "Neunggil (454 / K256) · 능길",
+          "latitude": 37.337488,
+          "longitude": 126.767306
+        },
+        {
+          "id": "kr-seoul-455",
+          "name": "Jeongwang (455 / K257) · 정왕",
+          "latitude": 37.351816,
+          "longitude": 126.742844
+        },
+        {
+          "id": "kr-seoul-456",
+          "name": "Oido (456 / K258) · 오이도",
+          "latitude": 37.361773,
+          "longitude": 126.738437
+        },
+        {
+          "id": "kr-seoul-k259",
+          "name": "Dalwol (K259) · 달월",
+          "latitude": 37.379993,
+          "longitude": 126.745431
+        },
+        {
+          "id": "kr-seoul-k260",
+          "name": "Wolgot (K260) · 월곶",
+          "latitude": 37.39189,
+          "longitude": 126.742741
+        },
+        {
+          "id": "kr-seoul-k261",
+          "name": "Soraepogu (K261) · 소래포구",
+          "latitude": 37.400963,
+          "longitude": 126.733533
+        },
+        {
+          "id": "kr-seoul-k262",
+          "name": "Incheon Nonhyeon (K262) · 인천논현",
+          "latitude": 37.400641,
+          "longitude": 126.722495
+        },
+        {
+          "id": "kr-seoul-k263",
+          "name": "Hogupo (K263) · 호구포",
+          "latitude": 37.401622,
+          "longitude": 126.708682
+        },
+        {
+          "id": "kr-seoul-k264",
+          "name": "Namdong Induspark (K264) · 남동인더스파크",
+          "latitude": 37.407668,
+          "longitude": 126.695613
+        },
+        {
+          "id": "kr-seoul-k265",
+          "name": "Woninjae (K265) · 원인재",
+          "latitude": 37.412921,
+          "longitude": 126.686952
+        },
+        {
+          "id": "kr-seoul-k266",
+          "name": "Yeonsu (K266) · 연수",
+          "latitude": 37.417769,
+          "longitude": 126.678991
+        },
+        {
+          "id": "kr-seoul-k267",
+          "name": "Songdo (K267) · 송도",
+          "latitude": 37.429714,
+          "longitude": 126.654486
+        },
+        {
+          "id": "kr-seoul-k269",
+          "name": "Inha Univ. (K269) · 인하대",
+          "latitude": 37.448191,
+          "longitude": 126.649832
+        },
+        {
+          "id": "kr-seoul-k270",
+          "name": "Sungui (K270) · 숭의",
+          "latitude": 37.460891,
+          "longitude": 126.638035
+        },
+        {
+          "id": "kr-seoul-k271",
+          "name": "Sinpo (K271) · 신포",
+          "latitude": 37.468442,
+          "longitude": 126.624509
+        },
+        {
+          "id": "kr-seoul-161",
+          "name": "Incheon (161 / K272) · 인천",
+          "latitude": 37.476364,
+          "longitude": 126.61718
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-d",
+      "lineNumber": "D",
+      "name": "Shinbundang Line",
+      "color": "#D4003B",
+      "stations": [
+        {
+          "id": "kr-seoul-337",
+          "name": "Sinsa (337 / D04) · 신사",
+          "latitude": 37.516282,
+          "longitude": 127.020004
+        },
+        {
+          "id": "kr-seoul-732",
+          "name": "Nonhyeon (732 / D05) · 논현",
+          "latitude": 37.511112,
+          "longitude": 127.021375
+        },
+        {
+          "id": "kr-seoul-925",
+          "name": "Sinnonhyeon (925 / D06) · 신논현",
+          "latitude": 37.5045,
+          "longitude": 127.024474
+        },
+        {
+          "id": "kr-seoul-222",
+          "name": "Gangnam (222 / D07) · 강남",
+          "latitude": 37.497718,
+          "longitude": 127.027914
+        },
+        {
+          "id": "kr-seoul-342",
+          "name": "Yangjae (342 / D08) · 양재",
+          "latitude": 37.484517,
+          "longitude": 127.034165
+        },
+        {
+          "id": "kr-seoul-d09",
+          "name": "Yangjae Citizen's Forest (D09) · 양재시민의숲",
+          "latitude": 37.470964,
+          "longitude": 127.03842
+        },
+        {
+          "id": "kr-seoul-d10",
+          "name": "Cheonggyesan (D10) · 청계산입구",
+          "latitude": 37.448715,
+          "longitude": 127.05434
+        },
+        {
+          "id": "kr-seoul-d11",
+          "name": "Pangyo (D11 / K409) · 판교",
+          "latitude": 37.395256,
+          "longitude": 127.111173
+        },
+        {
+          "id": "kr-seoul-k230",
+          "name": "Jeongja (K230 / D12) · 정자",
+          "latitude": 37.367124,
+          "longitude": 127.108238
+        },
+        {
+          "id": "kr-seoul-k231",
+          "name": "Migeum (K231 / D13) · 미금",
+          "latitude": 37.350631,
+          "longitude": 127.108927
+        },
+        {
+          "id": "kr-seoul-d14",
+          "name": "Dongcheon (D14) · 동천",
+          "latitude": 37.338684,
+          "longitude": 127.102794
+        },
+        {
+          "id": "kr-seoul-d15",
+          "name": "Suji-gu Office (D15) · 수지구청",
+          "latitude": 37.323009,
+          "longitude": 127.095581
+        },
+        {
+          "id": "kr-seoul-d16",
+          "name": "Seongbok (D16) · 성복",
+          "latitude": 37.314043,
+          "longitude": 127.080758
+        },
+        {
+          "id": "kr-seoul-d17",
+          "name": "Sanghyeon (D17) · 상현",
+          "latitude": 37.298685,
+          "longitude": 127.06958
+        },
+        {
+          "id": "kr-seoul-d18",
+          "name": "Gwanggyo Jungang (D18) · 광교중앙",
+          "latitude": 37.287738,
+          "longitude": 127.052625
+        },
+        {
+          "id": "kr-seoul-d19",
+          "name": "Gwanggyo (D19) · 광교",
+          "latitude": 37.301735,
+          "longitude": 127.044856
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gj",
+      "lineNumber": "GJ",
+      "name": "Gyeongui–Jungang Line",
+      "color": "#77C4A3",
+      "stations": [
+        {
+          "id": "kr-seoul-k337",
+          "name": "Imjingang (K337) · 임진강",
+          "latitude": 37.888364,
+          "longitude": 126.746777
+        },
+        {
+          "id": "kr-seoul-k336",
+          "name": "Uncheon (K336) · 운천",
+          "latitude": 37.880008,
+          "longitude": 126.769713
+        },
+        {
+          "id": "kr-seoul-k335",
+          "name": "Munsan (K335) · 문산",
+          "latitude": 37.854565,
+          "longitude": 126.787531
+        },
+        {
+          "id": "kr-seoul-k334",
+          "name": "Paju (K334) · 파주",
+          "latitude": 37.815391,
+          "longitude": 126.792426
+        },
+        {
+          "id": "kr-seoul-k333",
+          "name": "Wollong (K333) · 월롱",
+          "latitude": 37.796201,
+          "longitude": 126.792574
+        },
+        {
+          "id": "kr-seoul-k331",
+          "name": "Geumchon (K331) · 금촌",
+          "latitude": 37.766106,
+          "longitude": 126.774515
+        },
+        {
+          "id": "kr-seoul-k330",
+          "name": "Geumneung (K330) · 금릉",
+          "latitude": 37.751295,
+          "longitude": 126.765401
+        },
+        {
+          "id": "kr-seoul-k329",
+          "name": "Unjeong (K329) · 운정",
+          "latitude": 37.725441,
+          "longitude": 126.767076
+        },
+        {
+          "id": "kr-seoul-k328",
+          "name": "Yadang (K328) · 야당",
+          "latitude": 37.712749,
+          "longitude": 126.761535
+        },
+        {
+          "id": "kr-seoul-k327",
+          "name": "Tanhyeon (K327) · 탄현",
+          "latitude": 37.694114,
+          "longitude": 126.761075
+        },
+        {
+          "id": "kr-seoul-k326",
+          "name": "Ilsan (K326 / S07) · 일산",
+          "latitude": 37.682231,
+          "longitude": 126.769521
+        },
+        {
+          "id": "kr-seoul-k325",
+          "name": "Pungsan (K325 / S08) · 풍산",
+          "latitude": 37.672173,
+          "longitude": 126.786355
+        },
+        {
+          "id": "kr-seoul-k324",
+          "name": "Baengma (K324 / S09) · 백마",
+          "latitude": 37.658346,
+          "longitude": 126.794401
+        },
+        {
+          "id": "kr-seoul-k323",
+          "name": "Goksan (K323 / S10) · 곡산",
+          "latitude": 37.645729,
+          "longitude": 126.801877
+        },
+        {
+          "id": "kr-seoul-314",
+          "name": "Daegok (314 / K322 / S11 / X103) · 대곡",
+          "latitude": 37.631629,
+          "longitude": 126.810351
+        },
+        {
+          "id": "kr-seoul-k321",
+          "name": "Neunggok (K321 / S12) · 능곡",
+          "latitude": 37.618741,
+          "longitude": 126.820745
+        },
+        {
+          "id": "kr-seoul-k320",
+          "name": "Haengsin (K320) · 행신",
+          "latitude": 37.612125,
+          "longitude": 126.834063
+        },
+        {
+          "id": "kr-seoul-k319",
+          "name": "Gangmae (K319) · 강매",
+          "latitude": 37.612396,
+          "longitude": 126.844537
+        },
+        {
+          "id": "kr-seoul-k318",
+          "name": "Korea Aerospace Univ. (K318) · 한국항공대",
+          "latitude": 37.603102,
+          "longitude": 126.868291
+        },
+        {
+          "id": "kr-seoul-k317",
+          "name": "Susaek (K317) · 수색",
+          "latitude": 37.580855,
+          "longitude": 126.895681
+        },
+        {
+          "id": "kr-seoul-618",
+          "name": "Digital Media City (618 / A04 / K316) · 디지털미디어시티",
+          "latitude": 37.577133,
+          "longitude": 126.89993
+        },
+        {
+          "id": "kr-seoul-k315",
+          "name": "Gajwa (K315) · 가좌",
+          "latitude": 37.568611,
+          "longitude": 126.914841
+        },
+        {
+          "id": "kr-seoul-239",
+          "name": "Hongik Univ. (239 / A03 / K314) · 홍대입구",
+          "latitude": 37.557356,
+          "longitude": 126.925657
+        },
+        {
+          "id": "kr-seoul-k313",
+          "name": "Sogang Univ (K313) · 서강대",
+          "latitude": 37.552132,
+          "longitude": 126.935389
+        },
+        {
+          "id": "kr-seoul-529",
+          "name": "Gongdeok (529 / 626 / A02 / K312) · 공덕",
+          "latitude": 37.543255,
+          "longitude": 126.951621
+        },
+        {
+          "id": "kr-seoul-627",
+          "name": "Hyochang Park (627 / K311) · 효창공원앞",
+          "latitude": 37.539034,
+          "longitude": 126.961844
+        },
+        {
+          "id": "kr-seoul-135",
+          "name": "Yongsan (135 / K110) · 용산",
+          "latitude": 37.52989,
+          "longitude": 126.964775
+        },
+        {
+          "id": "kr-seoul-430",
+          "name": "Ichon (430 / K111) · 이촌",
+          "latitude": 37.522408,
+          "longitude": 126.973977
+        },
+        {
+          "id": "kr-seoul-k112",
+          "name": "Seobinggo (K112) · 서빙고",
+          "latitude": 37.51961,
+          "longitude": 126.988358
+        },
+        {
+          "id": "kr-seoul-k113",
+          "name": "Hannam (K113) · 한남",
+          "latitude": 37.529361,
+          "longitude": 127.008984
+        },
+        {
+          "id": "kr-seoul-335",
+          "name": "Oksu (335 / K114) · 옥수",
+          "latitude": 37.541083,
+          "longitude": 127.018
+        },
+        {
+          "id": "kr-seoul-k115",
+          "name": "Eungbong (K115) · 응봉",
+          "latitude": 37.550433,
+          "longitude": 127.034824
+        },
+        {
+          "id": "kr-seoul-208",
+          "name": "Wangsimni (208 / 540 / K210 / K116) · 왕십리",
+          "latitude": 37.5615,
+          "longitude": 127.037859
+        },
+        {
+          "id": "kr-seoul-124",
+          "name": "Cheongnyangni (124 / K209 / K117) · 청량리",
+          "latitude": 37.580095,
+          "longitude": 127.046325
+        },
+        {
+          "id": "kr-seoul-123",
+          "name": "Hoegi (123 / K118) · 회기",
+          "latitude": 37.589702,
+          "longitude": 127.057936
+        },
+        {
+          "id": "kr-seoul-k119",
+          "name": "Jungnang (K119) · 중랑",
+          "latitude": 37.594948,
+          "longitude": 127.076152
+        },
+        {
+          "id": "kr-seoul-720",
+          "name": "Sangbong (720 / K120) · 상봉",
+          "latitude": 37.595463,
+          "longitude": 127.08578
+        },
+        {
+          "id": "kr-seoul-k121",
+          "name": "Mangu (K121) · 망우",
+          "latitude": 37.599988,
+          "longitude": 127.092031
+        },
+        {
+          "id": "kr-seoul-k122",
+          "name": "Yangwon (K122) · 양원",
+          "latitude": 37.606667,
+          "longitude": 127.107778
+        },
+        {
+          "id": "kr-seoul-807",
+          "name": "Guri (807 / K123) · 구리",
+          "latitude": 37.60291,
+          "longitude": 127.142052
+        },
+        {
+          "id": "kr-seoul-k124",
+          "name": "Donong (K124) · 도농",
+          "latitude": 37.608756,
+          "longitude": 127.161105
+        },
+        {
+          "id": "kr-seoul-k125",
+          "name": "Yangjeong (K125) · 양정",
+          "latitude": 37.604269,
+          "longitude": 127.194602
+        },
+        {
+          "id": "kr-seoul-k126",
+          "name": "Deokso (K126) · 덕소",
+          "latitude": 37.586892,
+          "longitude": 127.208835
+        },
+        {
+          "id": "kr-seoul-k127",
+          "name": "Dosim (K127) · 도심",
+          "latitude": 37.579628,
+          "longitude": 127.222798
+        },
+        {
+          "id": "kr-seoul-k128",
+          "name": "Paldang (K128) · 팔당",
+          "latitude": 37.547321,
+          "longitude": 127.243896
+        },
+        {
+          "id": "kr-seoul-k129",
+          "name": "Ungilsan (K129) · 운길산",
+          "latitude": 37.554659,
+          "longitude": 127.310089
+        },
+        {
+          "id": "kr-seoul-k130",
+          "name": "Yangsu (K130) · 양수",
+          "latitude": 37.545998,
+          "longitude": 127.328948
+        },
+        {
+          "id": "kr-seoul-k131",
+          "name": "Sinwon (K131) · 신원",
+          "latitude": 37.525921,
+          "longitude": 127.372745
+        },
+        {
+          "id": "kr-seoul-k132",
+          "name": "Guksu (K132) · 국수",
+          "latitude": 37.516171,
+          "longitude": 127.399402
+        },
+        {
+          "id": "kr-seoul-k133",
+          "name": "Asin (K133) · 아신",
+          "latitude": 37.513954,
+          "longitude": 127.443238
+        },
+        {
+          "id": "kr-seoul-k134",
+          "name": "Obin (K134) · 오빈",
+          "latitude": 37.506061,
+          "longitude": 127.474053
+        },
+        {
+          "id": "kr-seoul-k135",
+          "name": "Yangpyeong (K135) · 양평",
+          "latitude": 37.492674,
+          "longitude": 127.491858
+        },
+        {
+          "id": "kr-seoul-k136",
+          "name": "Wondeok (K136) · 원덕",
+          "latitude": 37.468585,
+          "longitude": 127.547468
+        },
+        {
+          "id": "kr-seoul-k137",
+          "name": "Yongmun (K137) · 용문",
+          "latitude": 37.482085,
+          "longitude": 127.594251
+        },
+        {
+          "id": "kr-seoul-k138",
+          "name": "Jipyeong (K138) · 지평",
+          "latitude": 37.476496,
+          "longitude": 127.629681
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gj-seoul",
+      "lineNumber": "GJ",
+      "name": "Gyeongui–Jungang Line · Seoul Station",
+      "color": "#77C4A3",
+      "stations": [
+        {
+          "id": "kr-seoul-k335",
+          "name": "Munsan (K335) · 문산",
+          "latitude": 37.854565,
+          "longitude": 126.787531
+        },
+        {
+          "id": "kr-seoul-k334",
+          "name": "Paju (K334) · 파주",
+          "latitude": 37.815391,
+          "longitude": 126.792426
+        },
+        {
+          "id": "kr-seoul-k333",
+          "name": "Wollong (K333) · 월롱",
+          "latitude": 37.796201,
+          "longitude": 126.792574
+        },
+        {
+          "id": "kr-seoul-k331",
+          "name": "Geumchon (K331) · 금촌",
+          "latitude": 37.766106,
+          "longitude": 126.774515
+        },
+        {
+          "id": "kr-seoul-k330",
+          "name": "Geumneung (K330) · 금릉",
+          "latitude": 37.751295,
+          "longitude": 126.765401
+        },
+        {
+          "id": "kr-seoul-k329",
+          "name": "Unjeong (K329) · 운정",
+          "latitude": 37.725441,
+          "longitude": 126.767076
+        },
+        {
+          "id": "kr-seoul-k328",
+          "name": "Yadang (K328) · 야당",
+          "latitude": 37.712749,
+          "longitude": 126.761535
+        },
+        {
+          "id": "kr-seoul-k327",
+          "name": "Tanhyeon (K327) · 탄현",
+          "latitude": 37.694114,
+          "longitude": 126.761075
+        },
+        {
+          "id": "kr-seoul-k326",
+          "name": "Ilsan (K326 / S07) · 일산",
+          "latitude": 37.682231,
+          "longitude": 126.769521
+        },
+        {
+          "id": "kr-seoul-k325",
+          "name": "Pungsan (K325 / S08) · 풍산",
+          "latitude": 37.672173,
+          "longitude": 126.786355
+        },
+        {
+          "id": "kr-seoul-k324",
+          "name": "Baengma (K324 / S09) · 백마",
+          "latitude": 37.658346,
+          "longitude": 126.794401
+        },
+        {
+          "id": "kr-seoul-k323",
+          "name": "Goksan (K323 / S10) · 곡산",
+          "latitude": 37.645729,
+          "longitude": 126.801877
+        },
+        {
+          "id": "kr-seoul-314",
+          "name": "Daegok (314 / K322 / S11 / X103) · 대곡",
+          "latitude": 37.631629,
+          "longitude": 126.810351
+        },
+        {
+          "id": "kr-seoul-k321",
+          "name": "Neunggok (K321 / S12) · 능곡",
+          "latitude": 37.618741,
+          "longitude": 126.820745
+        },
+        {
+          "id": "kr-seoul-k320",
+          "name": "Haengsin (K320) · 행신",
+          "latitude": 37.612125,
+          "longitude": 126.834063
+        },
+        {
+          "id": "kr-seoul-k319",
+          "name": "Gangmae (K319) · 강매",
+          "latitude": 37.612396,
+          "longitude": 126.844537
+        },
+        {
+          "id": "kr-seoul-k318",
+          "name": "Korea Aerospace Univ. (K318) · 한국항공대",
+          "latitude": 37.603102,
+          "longitude": 126.868291
+        },
+        {
+          "id": "kr-seoul-k317",
+          "name": "Susaek (K317) · 수색",
+          "latitude": 37.580855,
+          "longitude": 126.895681
+        },
+        {
+          "id": "kr-seoul-618",
+          "name": "Digital Media City (618 / A04 / K316) · 디지털미디어시티",
+          "latitude": 37.577133,
+          "longitude": 126.89993
+        },
+        {
+          "id": "kr-seoul-k315",
+          "name": "Gajwa (K315) · 가좌",
+          "latitude": 37.568611,
+          "longitude": 126.914841
+        },
+        {
+          "id": "kr-seoul-p314",
+          "name": "Sinchon (P314) · 신촌",
+          "latitude": 37.559768,
+          "longitude": 126.942308
+        },
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gc",
+      "lineNumber": "GC",
+      "name": "Gyeongchun Line",
+      "color": "#0C8E72",
+      "stations": [
+        {
+          "id": "kr-seoul-124",
+          "name": "Cheongnyangni (124 / K209 / K117) · 청량리",
+          "latitude": 37.580095,
+          "longitude": 127.046325
+        },
+        {
+          "id": "kr-seoul-123",
+          "name": "Hoegi (123 / K118) · 회기",
+          "latitude": 37.589702,
+          "longitude": 127.057936
+        },
+        {
+          "id": "kr-seoul-k119",
+          "name": "Jungnang (K119) · 중랑",
+          "latitude": 37.594948,
+          "longitude": 127.076152
+        },
+        {
+          "id": "kr-seoul-720",
+          "name": "Sangbong (720 / K120) · 상봉",
+          "latitude": 37.595463,
+          "longitude": 127.08578
+        },
+        {
+          "id": "kr-seoul-k121",
+          "name": "Mangu (K121) · 망우",
+          "latitude": 37.599988,
+          "longitude": 127.092031
+        },
+        {
+          "id": "kr-seoul-648",
+          "name": "Sinnae (648 / P122) · 신내",
+          "latitude": 37.612713,
+          "longitude": 127.103802
+        },
+        {
+          "id": "kr-seoul-p123",
+          "name": "Galmae (P123) · 갈매",
+          "latitude": 37.634135,
+          "longitude": 127.114803
+        },
+        {
+          "id": "kr-seoul-804",
+          "name": "Byeollae (804 / P124) · 별내",
+          "latitude": 37.642369,
+          "longitude": 127.127254
+        },
+        {
+          "id": "kr-seoul-p125",
+          "name": "Toegyewon (P125) · 퇴계원",
+          "latitude": 37.648316,
+          "longitude": 127.143858
+        },
+        {
+          "id": "kr-seoul-p126",
+          "name": "Sareung (P126) · 사릉",
+          "latitude": 37.651145,
+          "longitude": 127.176839
+        },
+        {
+          "id": "kr-seoul-p127",
+          "name": "Geumgok (P127) · 금곡",
+          "latitude": 37.637414,
+          "longitude": 127.207931
+        },
+        {
+          "id": "kr-seoul-p128",
+          "name": "Pyeongnae Hopyeong (P128) · 평내호평",
+          "latitude": 37.653229,
+          "longitude": 127.244452
+        },
+        {
+          "id": "kr-seoul-p129",
+          "name": "Cheonmasan (P129) · 천마산",
+          "latitude": 37.658995,
+          "longitude": 127.285731
+        },
+        {
+          "id": "kr-seoul-p130",
+          "name": "Maseok (P130) · 마석",
+          "latitude": 37.652328,
+          "longitude": 127.311713
+        },
+        {
+          "id": "kr-seoul-p131",
+          "name": "Daeseong-ri (P131) · 대성리",
+          "latitude": 37.683909,
+          "longitude": 127.379165
+        },
+        {
+          "id": "kr-seoul-p132",
+          "name": "Cheongpyeong (P132) · 청평",
+          "latitude": 37.735484,
+          "longitude": 127.426541
+        },
+        {
+          "id": "kr-seoul-p133",
+          "name": "Sangcheon (P133) · 상천",
+          "latitude": 37.770305,
+          "longitude": 127.4542
+        },
+        {
+          "id": "kr-seoul-p134",
+          "name": "Gapyeong (P134) · 가평",
+          "latitude": 37.814515,
+          "longitude": 127.510693
+        },
+        {
+          "id": "kr-seoul-p135",
+          "name": "Gulbongsan (P135) · 굴봉산",
+          "latitude": 37.832086,
+          "longitude": 127.557732
+        },
+        {
+          "id": "kr-seoul-p136",
+          "name": "Baegyang-ri (P136) · 백양리",
+          "latitude": 37.830881,
+          "longitude": 127.589085
+        },
+        {
+          "id": "kr-seoul-p137",
+          "name": "Gangchon (P137) · 강촌",
+          "latitude": 37.805728,
+          "longitude": 127.634054
+        },
+        {
+          "id": "kr-seoul-p138",
+          "name": "Gimyujeong (P138) · 김유정",
+          "latitude": 37.818475,
+          "longitude": 127.714302
+        },
+        {
+          "id": "kr-seoul-p139",
+          "name": "Namchuncheon (P139) · 남춘천",
+          "latitude": 37.864071,
+          "longitude": 127.723761
+        },
+        {
+          "id": "kr-seoul-p140",
+          "name": "Chuncheon (P140) · 춘천",
+          "latitude": 37.884391,
+          "longitude": 127.716603
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gc-kwangwoon",
+      "lineNumber": "GC",
+      "name": "Gyeongchun Line · Kwangwoon Univ.",
+      "color": "#0C8E72",
+      "stations": [
+        {
+          "id": "kr-seoul-119",
+          "name": "Kwangwoon Univ. (119) · 광운대",
+          "latitude": 37.623635,
+          "longitude": 127.061975
+        },
+        {
+          "id": "kr-seoul-720",
+          "name": "Sangbong (720 / K120) · 상봉",
+          "latitude": 37.595463,
+          "longitude": 127.08578
+        },
+        {
+          "id": "kr-seoul-k121",
+          "name": "Mangu (K121) · 망우",
+          "latitude": 37.599988,
+          "longitude": 127.092031
+        },
+        {
+          "id": "kr-seoul-648",
+          "name": "Sinnae (648 / P122) · 신내",
+          "latitude": 37.612713,
+          "longitude": 127.103802
+        },
+        {
+          "id": "kr-seoul-p123",
+          "name": "Galmae (P123) · 갈매",
+          "latitude": 37.634135,
+          "longitude": 127.114803
+        },
+        {
+          "id": "kr-seoul-804",
+          "name": "Byeollae (804 / P124) · 별내",
+          "latitude": 37.642369,
+          "longitude": 127.127254
+        },
+        {
+          "id": "kr-seoul-p125",
+          "name": "Toegyewon (P125) · 퇴계원",
+          "latitude": 37.648316,
+          "longitude": 127.143858
+        },
+        {
+          "id": "kr-seoul-p126",
+          "name": "Sareung (P126) · 사릉",
+          "latitude": 37.651145,
+          "longitude": 127.176839
+        },
+        {
+          "id": "kr-seoul-p127",
+          "name": "Geumgok (P127) · 금곡",
+          "latitude": 37.637414,
+          "longitude": 127.207931
+        },
+        {
+          "id": "kr-seoul-p128",
+          "name": "Pyeongnae Hopyeong (P128) · 평내호평",
+          "latitude": 37.653229,
+          "longitude": 127.244452
+        },
+        {
+          "id": "kr-seoul-p129",
+          "name": "Cheonmasan (P129) · 천마산",
+          "latitude": 37.658995,
+          "longitude": 127.285731
+        },
+        {
+          "id": "kr-seoul-p130",
+          "name": "Maseok (P130) · 마석",
+          "latitude": 37.652328,
+          "longitude": 127.311713
+        },
+        {
+          "id": "kr-seoul-p131",
+          "name": "Daeseong-ri (P131) · 대성리",
+          "latitude": 37.683909,
+          "longitude": 127.379165
+        },
+        {
+          "id": "kr-seoul-p132",
+          "name": "Cheongpyeong (P132) · 청평",
+          "latitude": 37.735484,
+          "longitude": 127.426541
+        },
+        {
+          "id": "kr-seoul-p133",
+          "name": "Sangcheon (P133) · 상천",
+          "latitude": 37.770305,
+          "longitude": 127.4542
+        },
+        {
+          "id": "kr-seoul-p134",
+          "name": "Gapyeong (P134) · 가평",
+          "latitude": 37.814515,
+          "longitude": 127.510693
+        },
+        {
+          "id": "kr-seoul-p135",
+          "name": "Gulbongsan (P135) · 굴봉산",
+          "latitude": 37.832086,
+          "longitude": 127.557732
+        },
+        {
+          "id": "kr-seoul-p136",
+          "name": "Baegyang-ri (P136) · 백양리",
+          "latitude": 37.830881,
+          "longitude": 127.589085
+        },
+        {
+          "id": "kr-seoul-p137",
+          "name": "Gangchon (P137) · 강촌",
+          "latitude": 37.805728,
+          "longitude": 127.634054
+        },
+        {
+          "id": "kr-seoul-p138",
+          "name": "Gimyujeong (P138) · 김유정",
+          "latitude": 37.818475,
+          "longitude": 127.714302
+        },
+        {
+          "id": "kr-seoul-p139",
+          "name": "Namchuncheon (P139) · 남춘천",
+          "latitude": 37.864071,
+          "longitude": 127.723761
+        },
+        {
+          "id": "kr-seoul-p140",
+          "name": "Chuncheon (P140) · 춘천",
+          "latitude": 37.884391,
+          "longitude": 127.716603
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gg",
+      "lineNumber": "GG",
+      "name": "Gyeonggang Line",
+      "color": "#003DA5",
+      "stations": [
+        {
+          "id": "kr-seoul-d11",
+          "name": "Pangyo (D11 / K409) · 판교",
+          "latitude": 37.395256,
+          "longitude": 127.111173
+        },
+        {
+          "id": "kr-seoul-k410",
+          "name": "Seongnam (K410 / X109) · 성남",
+          "latitude": 37.394709,
+          "longitude": 127.11949
+        },
+        {
+          "id": "kr-seoul-k227",
+          "name": "Imae (K227 / K411) · 이매",
+          "latitude": 37.395291,
+          "longitude": 127.12766
+        },
+        {
+          "id": "kr-seoul-k412",
+          "name": "Samdong (K412) · 삼동",
+          "latitude": 37.408731,
+          "longitude": 127.203447
+        },
+        {
+          "id": "kr-seoul-k413",
+          "name": "Gyeonggi Gwangju (K413) · 경기광주",
+          "latitude": 37.398974,
+          "longitude": 127.253201
+        },
+        {
+          "id": "kr-seoul-k414",
+          "name": "Chowol (K414) · 초월",
+          "latitude": 37.373389,
+          "longitude": 127.299996
+        },
+        {
+          "id": "kr-seoul-k415",
+          "name": "Gonjiam (K415) · 곤지암",
+          "latitude": 37.350525,
+          "longitude": 127.346186
+        },
+        {
+          "id": "kr-seoul-k416",
+          "name": "Sindundoyechon (K416) · 신둔도예촌",
+          "latitude": 37.315499,
+          "longitude": 127.405251
+        },
+        {
+          "id": "kr-seoul-k417",
+          "name": "Icheon (K417) · 이천",
+          "latitude": 37.264222,
+          "longitude": 127.442135
+        },
+        {
+          "id": "kr-seoul-k418",
+          "name": "Bubal (K418) · 부발",
+          "latitude": 37.260411,
+          "longitude": 127.490303
+        },
+        {
+          "id": "kr-seoul-k419",
+          "name": "Sejongdaewangneung (K419) · 세종대왕릉",
+          "latitude": 37.293636,
+          "longitude": 127.570764
+        },
+        {
+          "id": "kr-seoul-k420",
+          "name": "Yeoju (K420) · 여주",
+          "latitude": 37.282881,
+          "longitude": 127.628571
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-sh",
+      "lineNumber": "SH",
+      "name": "Seohae Line",
+      "color": "#81A914",
+      "stations": [
+        {
+          "id": "kr-seoul-k326",
+          "name": "Ilsan (K326 / S07) · 일산",
+          "latitude": 37.682231,
+          "longitude": 126.769521
+        },
+        {
+          "id": "kr-seoul-k325",
+          "name": "Pungsan (K325 / S08) · 풍산",
+          "latitude": 37.672173,
+          "longitude": 126.786355
+        },
+        {
+          "id": "kr-seoul-k324",
+          "name": "Baengma (K324 / S09) · 백마",
+          "latitude": 37.658346,
+          "longitude": 126.794401
+        },
+        {
+          "id": "kr-seoul-k323",
+          "name": "Goksan (K323 / S10) · 곡산",
+          "latitude": 37.645729,
+          "longitude": 126.801877
+        },
+        {
+          "id": "kr-seoul-314",
+          "name": "Daegok (314 / K322 / S11 / X103) · 대곡",
+          "latitude": 37.631629,
+          "longitude": 126.810351
+        },
+        {
+          "id": "kr-seoul-k321",
+          "name": "Neunggok (K321 / S12) · 능곡",
+          "latitude": 37.618741,
+          "longitude": 126.820745
+        },
+        {
+          "id": "kr-seoul-512",
+          "name": "Gimpo Int'l Airport (512 / 902 / A05 / S13 / G109) · 김포공항",
+          "latitude": 37.562154,
+          "longitude": 126.802068
+        },
+        {
+          "id": "kr-seoul-s14",
+          "name": "Wonjong (S14) · 원종",
+          "latitude": 37.524063,
+          "longitude": 126.804839
+        },
+        {
+          "id": "kr-seoul-752",
+          "name": "Bucheon Stadium (752 / S15) · 부천종합운동장",
+          "latitude": 37.505617,
+          "longitude": 126.797424
+        },
+        {
+          "id": "kr-seoul-147",
+          "name": "Sosa (147 / S16) · 소사",
+          "latitude": 37.482755,
+          "longitude": 126.79536
+        },
+        {
+          "id": "kr-seoul-s17",
+          "name": "Sosaeul (S17) · 소새울",
+          "latitude": 37.468505,
+          "longitude": 126.797228
+        },
+        {
+          "id": "kr-seoul-s18",
+          "name": "Siheung Daeya (S18) · 시흥대야",
+          "latitude": 37.450479,
+          "longitude": 126.793142
+        },
+        {
+          "id": "kr-seoul-s19",
+          "name": "Sincheon (S19) · 신천",
+          "latitude": 37.439115,
+          "longitude": 126.786835
+        },
+        {
+          "id": "kr-seoul-s20",
+          "name": "Sinhyeon (S20) · 신현",
+          "latitude": 37.40914,
+          "longitude": 126.78788
+        },
+        {
+          "id": "kr-seoul-s22",
+          "name": "Siheung City Hall (S22) · 시흥시청",
+          "latitude": 37.381411,
+          "longitude": 126.805946
+        },
+        {
+          "id": "kr-seoul-s23",
+          "name": "Siheung Neunggok (S23) · 시흥능곡",
+          "latitude": 37.36999,
+          "longitude": 126.808594
+        },
+        {
+          "id": "kr-seoul-s24",
+          "name": "Dalmi (S24) · 달미",
+          "latitude": 37.349,
+          "longitude": 126.809318
+        },
+        {
+          "id": "kr-seoul-s25",
+          "name": "Seonbu (S25) · 선부",
+          "latitude": 37.33459,
+          "longitude": 126.81
+        },
+        {
+          "id": "kr-seoul-452",
+          "name": "Choji (452 / K254 / S26) · 초지",
+          "latitude": 37.320333,
+          "longitude": 126.807101
+        },
+        {
+          "id": "kr-seoul-s27",
+          "name": "Siu (S27) · 시우",
+          "latitude": 37.313097,
+          "longitude": 126.795503
+        },
+        {
+          "id": "kr-seoul-s28",
+          "name": "Wonsi (S28) · 원시",
+          "latitude": 37.302654,
+          "longitude": 126.78679
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-ui",
+      "lineNumber": "UI",
+      "name": "Ui–Sinseol Line",
+      "color": "#B0CE18",
+      "stations": [
+        {
+          "id": "kr-seoul-s110",
+          "name": "Bukhansan Ui (S110) · 북한산우이",
+          "latitude": 37.66284,
+          "longitude": 127.01272
+        },
+        {
+          "id": "kr-seoul-s111",
+          "name": "Solbat Park (S111) · 솔밭공원",
+          "latitude": 37.65607,
+          "longitude": 127.01326
+        },
+        {
+          "id": "kr-seoul-s112",
+          "name": "April 19th National Cemetery (S112) · 4.19민주묘지",
+          "latitude": 37.64954,
+          "longitude": 127.01371
+        },
+        {
+          "id": "kr-seoul-s113",
+          "name": "Gaori (S113) · 가오리",
+          "latitude": 37.64162,
+          "longitude": 127.01681
+        },
+        {
+          "id": "kr-seoul-s114",
+          "name": "Hwagye (S114) · 화계",
+          "latitude": 37.63428,
+          "longitude": 127.0175
+        },
+        {
+          "id": "kr-seoul-s115",
+          "name": "Samyang (S115) · 삼양",
+          "latitude": 37.62706,
+          "longitude": 127.01817
+        },
+        {
+          "id": "kr-seoul-s116",
+          "name": "Samyang Sageori (S116) · 삼양사거리",
+          "latitude": 37.62144,
+          "longitude": 127.02049
+        },
+        {
+          "id": "kr-seoul-s117",
+          "name": "Solsaem (S117) · 솔샘",
+          "latitude": 37.62037,
+          "longitude": 127.01357
+        },
+        {
+          "id": "kr-seoul-s118",
+          "name": "Bukhansan Bogungmun (S118) · 북한산보국문",
+          "latitude": 37.61233,
+          "longitude": 127.00816
+        },
+        {
+          "id": "kr-seoul-s119",
+          "name": "Jeongneung (S119) · 정릉",
+          "latitude": 37.60278,
+          "longitude": 127.01345
+        },
+        {
+          "id": "kr-seoul-418",
+          "name": "Sungshin Women's Univ. (418 / S120) · 성신여대입구",
+          "latitude": 37.592676,
+          "longitude": 127.016734
+        },
+        {
+          "id": "kr-seoul-638",
+          "name": "Bomun (638 / S121) · 보문",
+          "latitude": 37.585468,
+          "longitude": 127.019556
+        },
+        {
+          "id": "kr-seoul-126",
+          "name": "Sinseol-dong (126 / 211-4 / S122) · 신설동",
+          "latitude": 37.575787,
+          "longitude": 127.024363
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-sl",
+      "lineNumber": "SL",
+      "name": "Sillim Line",
+      "color": "#6789CA",
+      "stations": [
+        {
+          "id": "kr-seoul-916",
+          "name": "Saetgang (916 / S401) · 샛강",
+          "latitude": 37.51726,
+          "longitude": 126.928902
+        },
+        {
+          "id": "kr-seoul-137",
+          "name": "Daebang (137 / S402) · 대방",
+          "latitude": 37.513116,
+          "longitude": 126.925862
+        },
+        {
+          "id": "kr-seoul-s403",
+          "name": "Seoul Regional Office of Military Manpower (S403) · 서울지방병무청",
+          "latitude": 37.506047,
+          "longitude": 126.922783
+        },
+        {
+          "id": "kr-seoul-742",
+          "name": "Boramae (742 / S404) · 보라매",
+          "latitude": 37.500114,
+          "longitude": 126.920299
+        },
+        {
+          "id": "kr-seoul-s405",
+          "name": "Boramae Park (S405) · 보라매공원",
+          "latitude": 37.495225,
+          "longitude": 126.918259
+        },
+        {
+          "id": "kr-seoul-s406",
+          "name": "Boramae Medical Center (S406) · 보라매병원",
+          "latitude": 37.492961,
+          "longitude": 126.923886
+        },
+        {
+          "id": "kr-seoul-s407",
+          "name": "Danggok (S407) · 당곡",
+          "latitude": 37.490039,
+          "longitude": 126.927569
+        },
+        {
+          "id": "kr-seoul-230",
+          "name": "Sillim (230 / S408) · 신림",
+          "latitude": 37.484553,
+          "longitude": 126.929591
+        },
+        {
+          "id": "kr-seoul-s409",
+          "name": "Seowon (S409) · 서원",
+          "latitude": 37.478273,
+          "longitude": 126.933228
+        },
+        {
+          "id": "kr-seoul-s410",
+          "name": "Seoul National Univ. Venture Town (S410) · 서울대벤처타운",
+          "latitude": 37.472041,
+          "longitude": 126.933977
+        },
+        {
+          "id": "kr-seoul-s411",
+          "name": "Gwanaksan (S411) · 관악산",
+          "latitude": 37.469169,
+          "longitude": 126.944955
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-g",
+      "lineNumber": "G",
+      "name": "Gimpo Goldline",
+      "color": "#A17800",
+      "stations": [
+        {
+          "id": "kr-seoul-g100",
+          "name": "Yangchon (G100) · 양촌",
+          "latitude": 37.641639,
+          "longitude": 126.614694
+        },
+        {
+          "id": "kr-seoul-g101",
+          "name": "Gurae (G101) · 구래",
+          "latitude": 37.645354,
+          "longitude": 126.6285
+        },
+        {
+          "id": "kr-seoul-g102",
+          "name": "Masan (G102) · 마산",
+          "latitude": 37.640606,
+          "longitude": 126.643944
+        },
+        {
+          "id": "kr-seoul-g103",
+          "name": "Janggi (G103) · 장기",
+          "latitude": 37.644028,
+          "longitude": 126.669
+        },
+        {
+          "id": "kr-seoul-g104",
+          "name": "Unyang (G104) · 운양",
+          "latitude": 37.653861,
+          "longitude": 126.683833
+        },
+        {
+          "id": "kr-seoul-g105",
+          "name": "Geolpo Bukbyeon (G105) · 걸포북변",
+          "latitude": 37.631639,
+          "longitude": 126.70575
+        },
+        {
+          "id": "kr-seoul-g106",
+          "name": "Sau (G106) · 사우",
+          "latitude": 37.620361,
+          "longitude": 126.719722
+        },
+        {
+          "id": "kr-seoul-g107",
+          "name": "Pungmu (G107) · 풍무",
+          "latitude": 37.612333,
+          "longitude": 126.732583
+        },
+        {
+          "id": "kr-seoul-g108",
+          "name": "Gochon (G108) · 고촌",
+          "latitude": 37.60125,
+          "longitude": 126.770361
+        },
+        {
+          "id": "kr-seoul-512",
+          "name": "Gimpo Int'l Airport (512 / 902 / A05 / S13 / G109) · 김포공항",
+          "latitude": 37.562154,
+          "longitude": 126.802068
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-y",
+      "lineNumber": "Y",
+      "name": "Yongin EverLine",
+      "color": "#56AD2D",
+      "stations": [
+        {
+          "id": "kr-seoul-k237",
+          "name": "Giheung (K237 / Y110) · 기흥",
+          "latitude": 37.275555,
+          "longitude": 127.116495
+        },
+        {
+          "id": "kr-seoul-y111",
+          "name": "Kangnam Univ. (Y111) · 강남대",
+          "latitude": 37.270171,
+          "longitude": 127.126067
+        },
+        {
+          "id": "kr-seoul-y112",
+          "name": "Jiseok (Y112) · 지석",
+          "latitude": 37.269737,
+          "longitude": 127.136326
+        },
+        {
+          "id": "kr-seoul-y113",
+          "name": "Eojeong (Y113) · 어정",
+          "latitude": 37.274951,
+          "longitude": 127.14375
+        },
+        {
+          "id": "kr-seoul-y114",
+          "name": "Dongbaek (Y114) · 동백",
+          "latitude": 37.269101,
+          "longitude": 127.152691
+        },
+        {
+          "id": "kr-seoul-y115",
+          "name": "Chodang (Y115) · 초당",
+          "latitude": 37.260806,
+          "longitude": 127.159469
+        },
+        {
+          "id": "kr-seoul-y116",
+          "name": "Samga (Y116) · 삼가",
+          "latitude": 37.24206,
+          "longitude": 127.16818
+        },
+        {
+          "id": "kr-seoul-y117",
+          "name": "Yongin City Hall–Yongin Univ. (Y117) · 시청–용인대",
+          "latitude": 37.239442,
+          "longitude": 127.178885
+        },
+        {
+          "id": "kr-seoul-y118",
+          "name": "Myongji Univ. (Y118) · 명지대",
+          "latitude": 37.238076,
+          "longitude": 127.190291
+        },
+        {
+          "id": "kr-seoul-y119",
+          "name": "Gimnyangjang (Y119) · 김량장",
+          "latitude": 37.237324,
+          "longitude": 127.198611
+        },
+        {
+          "id": "kr-seoul-y120",
+          "name": "Yongin Jungang Market (Y120) · 용인중앙시장",
+          "latitude": 37.237911,
+          "longitude": 127.209053
+        },
+        {
+          "id": "kr-seoul-y121",
+          "name": "Gojin (Y121) · 고진",
+          "latitude": 37.244638,
+          "longitude": 127.214184
+        },
+        {
+          "id": "kr-seoul-y122",
+          "name": "Bopyeong (Y122) · 보평",
+          "latitude": 37.258964,
+          "longitude": 127.218481
+        },
+        {
+          "id": "kr-seoul-y123",
+          "name": "Dunjeon (Y123) · 둔전",
+          "latitude": 37.267212,
+          "longitude": 127.213639
+        },
+        {
+          "id": "kr-seoul-y124",
+          "name": "Jeondae–Everland (Y124) · 전대–에버랜드",
+          "latitude": 37.285413,
+          "longitude": 127.219509
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-u",
+      "lineNumber": "U",
+      "name": "Uijeongbu LRT",
+      "color": "#FDA600",
+      "stations": [
+        {
+          "id": "kr-seoul-u110",
+          "name": "Balgok (U110) · 발곡",
+          "latitude": 37.726983,
+          "longitude": 127.052889
+        },
+        {
+          "id": "kr-seoul-111",
+          "name": "Hoeryong (111 / U111) · 회룡",
+          "latitude": 37.724545,
+          "longitude": 127.047053
+        },
+        {
+          "id": "kr-seoul-u112",
+          "name": "Beomgol (U112) · 범골",
+          "latitude": 37.728728,
+          "longitude": 127.04372
+        },
+        {
+          "id": "kr-seoul-u113",
+          "name": "LRT Uijeongbu (U113) · 경전철의정부",
+          "latitude": 37.7373,
+          "longitude": 127.043321
+        },
+        {
+          "id": "kr-seoul-u114",
+          "name": "Uijeongbu City Hall (U114) · 의정부시청",
+          "latitude": 37.739249,
+          "longitude": 127.034854
+        },
+        {
+          "id": "kr-seoul-u115",
+          "name": "Heungseon (U115) · 흥선",
+          "latitude": 37.743225,
+          "longitude": 127.037177
+        },
+        {
+          "id": "kr-seoul-u117",
+          "name": "Uijeongbu Jung-ang (U117) · 의정부중앙",
+          "latitude": 37.743719,
+          "longitude": 127.049633
+        },
+        {
+          "id": "kr-seoul-u118",
+          "name": "Dong-o (U118) · 동오",
+          "latitude": 37.745191,
+          "longitude": 127.05703
+        },
+        {
+          "id": "kr-seoul-u119",
+          "name": "Sae-mal (U119) · 새말",
+          "latitude": 37.748899,
+          "longitude": 127.063869
+        },
+        {
+          "id": "kr-seoul-u120",
+          "name": "Northern Gyeonggi-do Government (U120) · 경기도청북부청사",
+          "latitude": 37.750732,
+          "longitude": 127.071479
+        },
+        {
+          "id": "kr-seoul-u121",
+          "name": "Hyoja (U121) · 효자",
+          "latitude": 37.753985,
+          "longitude": 127.077315
+        },
+        {
+          "id": "kr-seoul-u122",
+          "name": "Gonjae (U122) · 곤제",
+          "latitude": 37.750543,
+          "longitude": 127.083865
+        },
+        {
+          "id": "kr-seoul-u123",
+          "name": "Eoryong (U123) · 어룡",
+          "latitude": 37.742722,
+          "longitude": 127.085205
+        },
+        {
+          "id": "kr-seoul-u124",
+          "name": "Songsan (U124) · 송산",
+          "latitude": 37.73717,
+          "longitude": 127.087276
+        },
+        {
+          "id": "kr-seoul-u125",
+          "name": "Tapseok (U125) · 탑석",
+          "latitude": 37.733554,
+          "longitude": 127.088906
+        },
+        {
+          "id": "kr-seoul-u126",
+          "name": "Depot Temporary Platform (U126) · 차량기지임시승강장",
+          "latitude": 37.728631,
+          "longitude": 127.094881
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gtx-a-north",
+      "lineNumber": "GTX-A",
+      "name": "GTX-A · Unjeongjungang – Seoul Station",
+      "color": "#9A6292",
+      "stations": [
+        {
+          "id": "kr-seoul-x101",
+          "name": "Unjeongjungang (X101) · 운정중앙",
+          "latitude": 37.71667,
+          "longitude": 126.72833
+        },
+        {
+          "id": "kr-seoul-x102",
+          "name": "KINTEX (X102) · 킨텍스",
+          "latitude": 37.66532,
+          "longitude": 126.74843
+        },
+        {
+          "id": "kr-seoul-314",
+          "name": "Daegok (314 / K322 / S11 / X103) · 대곡",
+          "latitude": 37.631629,
+          "longitude": 126.810351
+        },
+        {
+          "id": "kr-seoul-321",
+          "name": "Yeonsinnae (321 / 614 / X105) · 연신내",
+          "latitude": 37.618889,
+          "longitude": 126.920681
+        },
+        {
+          "id": "kr-seoul-133",
+          "name": "Seoul Station (133 / 426 / A01 / P313 / X106) · 서울역",
+          "latitude": 37.554688,
+          "longitude": 126.97149
+        }
+      ]
+    },
+    {
+      "id": "kr-seoul-line-gtx-a-south",
+      "lineNumber": "GTX-A",
+      "name": "GTX-A · Suseo – Dongtan",
+      "color": "#9A6292",
+      "stations": [
+        {
+          "id": "kr-seoul-349",
+          "name": "Suseo (349 / K221 / X108) · 수서",
+          "latitude": 37.487566,
+          "longitude": 127.101521
+        },
+        {
+          "id": "kr-seoul-k410",
+          "name": "Seongnam (K410 / X109) · 성남",
+          "latitude": 37.394709,
+          "longitude": 127.11949
+        },
+        {
+          "id": "kr-seoul-k235",
+          "name": "Guseong (K235 / X110) · 구성",
+          "latitude": 37.299013,
+          "longitude": 127.105664
+        },
+        {
+          "id": "kr-seoul-x111",
+          "name": "Dongtan (X111) · 동탄",
+          "latitude": 37.201167,
+          "longitude": 127.095111
+        }
+      ]
+    }
+  ]
+}

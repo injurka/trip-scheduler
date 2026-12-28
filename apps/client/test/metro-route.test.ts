@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import kaohsiung from '../../../tools/metro-import/data/kaohsiung.json'
+import seoul from '../../../tools/metro-import/data/kr-seoul.json'
 import taichung from '../../../tools/metro-import/data/taichung.json'
 import taipei from '../../../tools/metro-import/data/taipei.json'
 import { getMetroGeometry, getMetroRidePath } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/metro-route'
@@ -44,6 +45,17 @@ describe('city metro routes', () => {
     expect(getMetroRidePath(luzhou, 'tw-taipei-o12', 'tw-taipei-o50')?.stops).toBe(1)
     expect(luzhou.stations.some(s => s.id === 'tw-taipei-o13')).toBe(false)
   })
+})
+
+test('Seoul Line 2 takes the shorter arc, while the Eungam loop only runs forward', () => {
+  const ring = seoul.lines.find(line => line.id === 'kr-seoul-line-2')!
+  expect(getMetroRidePath(ring, 'kr-seoul-132', 'kr-seoul-243')?.stops).toBe(1)
+  const loop = seoul.lines.find(line => line.id === 'kr-seoul-line-6-eungam')!
+  expect(getMetroRidePath(loop, 'kr-seoul-615', 'kr-seoul-610')?.stops).toBe(1)
+  const forward = getMetroRidePath(loop, 'kr-seoul-610', 'kr-seoul-615')!
+  expect(forward.stops).toBe(5)
+  expect(forward.direction).toContain('Yeokchon')
+  expect(getMetroGeometry(forward.stations)).toHaveLength(6)
 })
 
 test('Kaohsiung and Taichung catalog completeness and circular paths', () => {

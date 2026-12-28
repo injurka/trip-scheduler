@@ -1,0 +1,1003 @@
+{
+  "id": "kr-busan",
+  "city": "Пусан",
+  "country": "Южная Корея",
+  "lines": [
+    {
+      "id": "kr-busan-line-1",
+      "lineNumber": "1",
+      "name": "Line 1",
+      "color": "#F06A00",
+      "stations": [
+        {
+          "id": "kr-busan-095",
+          "name": "Dadaepo Beach (095) · 다대포해수욕장",
+          "latitude": 35.048229,
+          "longitude": 128.965919
+        },
+        {
+          "id": "kr-busan-096",
+          "name": "Dadaepo Harbor (096) · 다대포항",
+          "latitude": 35.057288,
+          "longitude": 128.971151
+        },
+        {
+          "id": "kr-busan-097",
+          "name": "Natgae (097) · 낫개",
+          "latitude": 35.065179,
+          "longitude": 128.979702
+        },
+        {
+          "id": "kr-busan-098",
+          "name": "Sinjangnim (098) · 신장림",
+          "latitude": 35.074222,
+          "longitude": 128.976538
+        },
+        {
+          "id": "kr-busan-099",
+          "name": "Jangnim (099) · 장림",
+          "latitude": 35.081555,
+          "longitude": 128.977308
+        },
+        {
+          "id": "kr-busan-100",
+          "name": "Dongmae (100) · 동매",
+          "latitude": 35.089819,
+          "longitude": 128.974029
+        },
+        {
+          "id": "kr-busan-101",
+          "name": "Sinpyeong (101) · 신평",
+          "latitude": 35.09556,
+          "longitude": 128.96056
+        },
+        {
+          "id": "kr-busan-102",
+          "name": "Hadan (102) · 하단",
+          "latitude": 35.10611,
+          "longitude": 128.96667
+        },
+        {
+          "id": "kr-busan-103",
+          "name": "Dangni (103) · 당리",
+          "latitude": 35.10333,
+          "longitude": 128.97417
+        },
+        {
+          "id": "kr-busan-104",
+          "name": "Saha (104) · 사하",
+          "latitude": 35.09972,
+          "longitude": 128.98333
+        },
+        {
+          "id": "kr-busan-105",
+          "name": "Goejeong (105) · 괴정",
+          "latitude": 35.1,
+          "longitude": 128.9925
+        },
+        {
+          "id": "kr-busan-106",
+          "name": "Daeti (106) · 대티",
+          "latitude": 35.10306,
+          "longitude": 128.99972
+        },
+        {
+          "id": "kr-busan-107",
+          "name": "Seodaesin (107) · 서대신",
+          "latitude": 35.11083,
+          "longitude": 129.01194
+        },
+        {
+          "id": "kr-busan-108",
+          "name": "Dongdaesin (108) · 동대신",
+          "latitude": 35.11056,
+          "longitude": 129.01757
+        },
+        {
+          "id": "kr-busan-109",
+          "name": "Toseong (109) · 토성",
+          "latitude": 35.10083,
+          "longitude": 129.01972
+        },
+        {
+          "id": "kr-busan-110",
+          "name": "Jagalchi (110) · 자갈치",
+          "latitude": 35.0975,
+          "longitude": 129.02694
+        },
+        {
+          "id": "kr-busan-111",
+          "name": "Nampo (111) · 남포",
+          "latitude": 35.09778,
+          "longitude": 129.03472
+        },
+        {
+          "id": "kr-busan-112",
+          "name": "Jungang (112) · 중앙",
+          "latitude": 35.10389,
+          "longitude": 129.03639
+        },
+        {
+          "id": "kr-busan-113",
+          "name": "Busan Station (113) · 부산역",
+          "latitude": 35.11528,
+          "longitude": 129.03972
+        },
+        {
+          "id": "kr-busan-114",
+          "name": "Choryang (114) · 초량",
+          "latitude": 35.12111,
+          "longitude": 129.04296
+        },
+        {
+          "id": "kr-busan-115",
+          "name": "Busanjin (115) · 부산진",
+          "latitude": 35.12778,
+          "longitude": 129.04778
+        },
+        {
+          "id": "kr-busan-116",
+          "name": "Jwacheon (116) · 좌천",
+          "latitude": 35.13417,
+          "longitude": 129.05417
+        },
+        {
+          "id": "kr-busan-117",
+          "name": "Beomil (117) · 범일",
+          "latitude": 35.14139,
+          "longitude": 129.05944
+        },
+        {
+          "id": "kr-busan-118",
+          "name": "Beomnaegol (118) · 범내골",
+          "latitude": 35.14722,
+          "longitude": 129.05917
+        },
+        {
+          "id": "kr-busan-119",
+          "name": "Seomyeon (119 / 219) · 서면",
+          "latitude": 35.15773,
+          "longitude": 129.058843
+        },
+        {
+          "id": "kr-busan-120",
+          "name": "Bujeon (120) · 부전",
+          "latitude": 35.1625,
+          "longitude": 129.06278
+        },
+        {
+          "id": "kr-busan-121",
+          "name": "Yangjeong (121) · 양정",
+          "latitude": 35.17304,
+          "longitude": 129.07119
+        },
+        {
+          "id": "kr-busan-122",
+          "name": "City Hall (122) · 시청",
+          "latitude": 35.17972,
+          "longitude": 129.07667
+        },
+        {
+          "id": "kr-busan-123",
+          "name": "Yeonsan (123 / 305) · 연산",
+          "latitude": 35.186125,
+          "longitude": 129.08157
+        },
+        {
+          "id": "kr-busan-124",
+          "name": "Busan Nat'l Univ. of Edu (124 / K113) · 교대",
+          "latitude": 35.194815,
+          "longitude": 129.07979
+        },
+        {
+          "id": "kr-busan-125",
+          "name": "Dongnae (125 / 402) · 동래",
+          "latitude": 35.20511,
+          "longitude": 129.077935
+        },
+        {
+          "id": "kr-busan-126",
+          "name": "Myeongnyun (126) · 명륜",
+          "latitude": 35.21222,
+          "longitude": 129.07944
+        },
+        {
+          "id": "kr-busan-127",
+          "name": "Oncheonjang (127) · 온천장",
+          "latitude": 35.22056,
+          "longitude": 129.08667
+        },
+        {
+          "id": "kr-busan-128",
+          "name": "Pusan Nat'l Univ. (128) · 부산대",
+          "latitude": 35.23,
+          "longitude": 129.08944
+        },
+        {
+          "id": "kr-busan-129",
+          "name": "Jangjeon (129) · 장전",
+          "latitude": 35.23806,
+          "longitude": 129.08806
+        },
+        {
+          "id": "kr-busan-130",
+          "name": "Guseo (130) · 구서",
+          "latitude": 35.247407,
+          "longitude": 129.091327
+        },
+        {
+          "id": "kr-busan-131",
+          "name": "Dusil (131) · 두실",
+          "latitude": 35.25694,
+          "longitude": 129.09139
+        },
+        {
+          "id": "kr-busan-132",
+          "name": "Namsan (132) · 남산",
+          "latitude": 35.26528,
+          "longitude": 129.0925
+        },
+        {
+          "id": "kr-busan-133",
+          "name": "Beomeosa (133) · 범어사",
+          "latitude": 35.27333,
+          "longitude": 129.09268
+        },
+        {
+          "id": "kr-busan-134",
+          "name": "Nopo (134) · 노포",
+          "latitude": 35.28361,
+          "longitude": 129.095
+        }
+      ]
+    },
+    {
+      "id": "kr-busan-line-2",
+      "lineNumber": "2",
+      "name": "Line 2",
+      "color": "#81BF48",
+      "stations": [
+        {
+          "id": "kr-busan-201",
+          "name": "Jangsan (201) · 장산",
+          "latitude": 35.17,
+          "longitude": 129.17694
+        },
+        {
+          "id": "kr-busan-202",
+          "name": "Jung-dong (202) · 중동",
+          "latitude": 35.16669,
+          "longitude": 129.16887
+        },
+        {
+          "id": "kr-busan-203",
+          "name": "Haeundae (203) · 해운대",
+          "latitude": 35.163518,
+          "longitude": 129.158584
+        },
+        {
+          "id": "kr-busan-204",
+          "name": "Dongbaek (204) · 동백",
+          "latitude": 35.16147,
+          "longitude": 129.147887
+        },
+        {
+          "id": "kr-busan-205",
+          "name": "BEXCO (205 / K119) · 벡스코",
+          "latitude": 35.170405,
+          "longitude": 129.137194
+        },
+        {
+          "id": "kr-busan-206",
+          "name": "Centum City (206) · 센텀시티",
+          "latitude": 35.16892,
+          "longitude": 129.131764
+        },
+        {
+          "id": "kr-busan-207",
+          "name": "Millak (207) · 민락",
+          "latitude": 35.16722,
+          "longitude": 129.121878
+        },
+        {
+          "id": "kr-busan-208",
+          "name": "Suyeong (208 / 301) · 수영",
+          "latitude": 35.166765,
+          "longitude": 129.114711
+        },
+        {
+          "id": "kr-busan-209",
+          "name": "Gwangan (209) · 광안",
+          "latitude": 35.15792,
+          "longitude": 129.113197
+        },
+        {
+          "id": "kr-busan-210",
+          "name": "Geumnyeonsan (210) · 금련산",
+          "latitude": 35.14989,
+          "longitude": 129.111008
+        },
+        {
+          "id": "kr-busan-211",
+          "name": "Namcheon (211) · 남천",
+          "latitude": 35.14217,
+          "longitude": 129.10797
+        },
+        {
+          "id": "kr-busan-212",
+          "name": "Kyungsung Univ.–Pukyong Nat'l Univ. (212) · 경성대–부경대",
+          "latitude": 35.13757,
+          "longitude": 129.10055
+        },
+        {
+          "id": "kr-busan-213",
+          "name": "Daeyeon (213) · 대연",
+          "latitude": 35.13512,
+          "longitude": 129.09218
+        },
+        {
+          "id": "kr-busan-214",
+          "name": "Motgol (214) · 못골",
+          "latitude": 35.13472,
+          "longitude": 129.08442
+        },
+        {
+          "id": "kr-busan-215",
+          "name": "Jigegol (215) · 지게골",
+          "latitude": 35.13558,
+          "longitude": 129.07436
+        },
+        {
+          "id": "kr-busan-216",
+          "name": "Munhyeon (216) · 문현",
+          "latitude": 35.13911,
+          "longitude": 129.06736
+        },
+        {
+          "id": "kr-busan-217",
+          "name": "Busan Int'l Finance Center–Busan Bank (217) · 국제금융센터–부산은행",
+          "latitude": 35.14583,
+          "longitude": 129.06672
+        },
+        {
+          "id": "kr-busan-218",
+          "name": "Jeonpo (218) · 전포",
+          "latitude": 35.15311,
+          "longitude": 129.06533
+        },
+        {
+          "id": "kr-busan-119",
+          "name": "Seomyeon (119 / 219) · 서면",
+          "latitude": 35.15773,
+          "longitude": 129.058843
+        },
+        {
+          "id": "kr-busan-220",
+          "name": "Buam (220) · 부암",
+          "latitude": 35.15744,
+          "longitude": 129.05019
+        },
+        {
+          "id": "kr-busan-221",
+          "name": "Gaya (221) · 가야",
+          "latitude": 35.15589,
+          "longitude": 129.04283
+        },
+        {
+          "id": "kr-busan-222",
+          "name": "Dong-eui Univ. (222) · 동의대",
+          "latitude": 35.15411,
+          "longitude": 129.0325
+        },
+        {
+          "id": "kr-busan-223",
+          "name": "Gaegeum (223) · 개금",
+          "latitude": 35.15325,
+          "longitude": 129.02056
+        },
+        {
+          "id": "kr-busan-224",
+          "name": "Naengjeong (224) · 냉정",
+          "latitude": 35.15125,
+          "longitude": 129.01228
+        },
+        {
+          "id": "kr-busan-225",
+          "name": "Jurye (225) · 주례",
+          "latitude": 35.1505,
+          "longitude": 129.00306
+        },
+        {
+          "id": "kr-busan-226",
+          "name": "Gamjeon (226) · 감전",
+          "latitude": 35.15553,
+          "longitude": 128.99114
+        },
+        {
+          "id": "kr-busan-227",
+          "name": "Sasang (227 / 1) · 사상",
+          "latitude": 35.162241,
+          "longitude": 128.985305
+        },
+        {
+          "id": "kr-busan-228",
+          "name": "Deokpo (228) · 덕포",
+          "latitude": 35.17378,
+          "longitude": 128.98394
+        },
+        {
+          "id": "kr-busan-229",
+          "name": "Modeok (229) · 모덕",
+          "latitude": 35.18036,
+          "longitude": 128.98561
+        },
+        {
+          "id": "kr-busan-230",
+          "name": "Mora (230) · 모라",
+          "latitude": 35.18967,
+          "longitude": 128.98864
+        },
+        {
+          "id": "kr-busan-231",
+          "name": "Gunam (231) · 구남",
+          "latitude": 35.19681,
+          "longitude": 128.99492
+        },
+        {
+          "id": "kr-busan-232",
+          "name": "Gumyeong (232) · 구명",
+          "latitude": 35.20253,
+          "longitude": 128.99931
+        },
+        {
+          "id": "kr-busan-233",
+          "name": "Deokcheon (233 / 313) · 덕천",
+          "latitude": 35.210124,
+          "longitude": 129.005437
+        },
+        {
+          "id": "kr-busan-234",
+          "name": "Sujeong (234) · 수정",
+          "latitude": 35.22336,
+          "longitude": 129.00922
+        },
+        {
+          "id": "kr-busan-235",
+          "name": "Hwamyeong (235) · 화명",
+          "latitude": 35.23585,
+          "longitude": 129.01387
+        },
+        {
+          "id": "kr-busan-236",
+          "name": "Yulli (236) · 율리",
+          "latitude": 35.24672,
+          "longitude": 129.01292
+        },
+        {
+          "id": "kr-busan-237",
+          "name": "Dongwon (237) · 동원",
+          "latitude": 35.25864,
+          "longitude": 129.01242
+        },
+        {
+          "id": "kr-busan-238",
+          "name": "Geumgok (238) · 금곡",
+          "latitude": 35.26733,
+          "longitude": 129.01686
+        },
+        {
+          "id": "kr-busan-239",
+          "name": "Hopo (239) · 호포",
+          "latitude": 35.281,
+          "longitude": 129.017525
+        },
+        {
+          "id": "kr-busan-240",
+          "name": "Jeungsan (240) · 증산",
+          "latitude": 35.30828,
+          "longitude": 129.01028
+        },
+        {
+          "id": "kr-busan-241",
+          "name": "Pusan Nat'l Univ. Yangsan Campus (241) · 부산대양산캠퍼스",
+          "latitude": 35.31697,
+          "longitude": 129.01383
+        },
+        {
+          "id": "kr-busan-242",
+          "name": "Namyangsan (242) · 남양산",
+          "latitude": 35.32533,
+          "longitude": 129.01942
+        },
+        {
+          "id": "kr-busan-243",
+          "name": "Yangsan (243) · 양산",
+          "latitude": 35.33851,
+          "longitude": 129.02643
+        }
+      ]
+    },
+    {
+      "id": "kr-busan-line-3",
+      "lineNumber": "3",
+      "name": "Line 3",
+      "color": "#BB8C00",
+      "stations": [
+        {
+          "id": "kr-busan-208",
+          "name": "Suyeong (208 / 301) · 수영",
+          "latitude": 35.166765,
+          "longitude": 129.114711
+        },
+        {
+          "id": "kr-busan-302",
+          "name": "Mangmi (302) · 망미",
+          "latitude": 35.17153,
+          "longitude": 129.10822
+        },
+        {
+          "id": "kr-busan-303",
+          "name": "Baesan (303) · 배산",
+          "latitude": 35.1735,
+          "longitude": 129.0955
+        },
+        {
+          "id": "kr-busan-304",
+          "name": "Mulmangol (304) · 물만골",
+          "latitude": 35.17681,
+          "longitude": 129.08575
+        },
+        {
+          "id": "kr-busan-123",
+          "name": "Yeonsan (123 / 305) · 연산",
+          "latitude": 35.186125,
+          "longitude": 129.08157
+        },
+        {
+          "id": "kr-busan-306",
+          "name": "Geoje (306 / K112) · 거제",
+          "latitude": 35.18908,
+          "longitude": 129.074162
+        },
+        {
+          "id": "kr-busan-307",
+          "name": "Sports Complex (307) · 종합운동장",
+          "latitude": 35.19125,
+          "longitude": 129.0675
+        },
+        {
+          "id": "kr-busan-308",
+          "name": "Sajik (308) · 사직",
+          "latitude": 35.199,
+          "longitude": 129.065
+        },
+        {
+          "id": "kr-busan-309",
+          "name": "Minam (309 / 401) · 미남",
+          "latitude": 35.205965,
+          "longitude": 129.06837
+        },
+        {
+          "id": "kr-busan-310",
+          "name": "Mandeok (310) · 만덕",
+          "latitude": 35.213,
+          "longitude": 129.0365
+        },
+        {
+          "id": "kr-busan-311",
+          "name": "Namsanjeong (311) · 남산정",
+          "latitude": 35.21333,
+          "longitude": 129.02392
+        },
+        {
+          "id": "kr-busan-312",
+          "name": "Sukdeung (312) · 숙등",
+          "latitude": 35.21197,
+          "longitude": 129.01275
+        },
+        {
+          "id": "kr-busan-233",
+          "name": "Deokcheon (233 / 313) · 덕천",
+          "latitude": 35.210124,
+          "longitude": 129.005437
+        },
+        {
+          "id": "kr-busan-314",
+          "name": "Gupo (314) · 구포",
+          "latitude": 35.20644,
+          "longitude": 128.99631
+        },
+        {
+          "id": "kr-busan-315",
+          "name": "Gangseo-gu Office (315) · 강서구청",
+          "latitude": 35.21125,
+          "longitude": 128.98175
+        },
+        {
+          "id": "kr-busan-316",
+          "name": "Sports Park (316) · 체육공원",
+          "latitude": 35.21261,
+          "longitude": 128.96894
+        },
+        {
+          "id": "kr-busan-317",
+          "name": "Daejeo (317 / 7) · 대저",
+          "latitude": 35.213248,
+          "longitude": 128.960651
+        }
+      ]
+    },
+    {
+      "id": "kr-busan-line-4",
+      "lineNumber": "4",
+      "name": "Line 4",
+      "color": "#217DCB",
+      "stations": [
+        {
+          "id": "kr-busan-309",
+          "name": "Minam (309 / 401) · 미남",
+          "latitude": 35.205965,
+          "longitude": 129.06837
+        },
+        {
+          "id": "kr-busan-125",
+          "name": "Dongnae (125 / 402) · 동래",
+          "latitude": 35.20511,
+          "longitude": 129.077935
+        },
+        {
+          "id": "kr-busan-403",
+          "name": "Suan (403) · 수안",
+          "latitude": 35.20183,
+          "longitude": 129.08378
+        },
+        {
+          "id": "kr-busan-404",
+          "name": "Nangmin (404) · 낙민",
+          "latitude": 35.20025,
+          "longitude": 129.09078
+        },
+        {
+          "id": "kr-busan-405",
+          "name": "Chungnyeolsa (405) · 충렬사",
+          "latitude": 35.19986,
+          "longitude": 129.09764
+        },
+        {
+          "id": "kr-busan-406",
+          "name": "Myeongjang (406) · 명장",
+          "latitude": 35.20503,
+          "longitude": 129.10161
+        },
+        {
+          "id": "kr-busan-407",
+          "name": "Seo-dong (407) · 서동",
+          "latitude": 35.21331,
+          "longitude": 129.10769
+        },
+        {
+          "id": "kr-busan-408",
+          "name": "Geumsa (408) · 금사",
+          "latitude": 35.21583,
+          "longitude": 129.11517
+        },
+        {
+          "id": "kr-busan-409",
+          "name": "Banyeo Agricultural Market (409) · 반여농산물시장",
+          "latitude": 35.21778,
+          "longitude": 129.12397
+        },
+        {
+          "id": "kr-busan-410",
+          "name": "Seokdae (410) · 석대",
+          "latitude": 35.21825,
+          "longitude": 129.13717
+        },
+        {
+          "id": "kr-busan-411",
+          "name": "Youngsan Univ. (411) · 영산대",
+          "latitude": 35.22578,
+          "longitude": 129.14617
+        },
+        {
+          "id": "kr-busan-412",
+          "name": "Witbansong (412) · 윗반송",
+          "latitude": 35.2325,
+          "longitude": 129.15403
+        },
+        {
+          "id": "kr-busan-413",
+          "name": "Gochon (413) · 고촌",
+          "latitude": 35.23603,
+          "longitude": 129.1605
+        },
+        {
+          "id": "kr-busan-414",
+          "name": "Anpyeong (414) · 안평",
+          "latitude": 35.23733,
+          "longitude": 129.17183
+        }
+      ]
+    },
+    {
+      "id": "kr-busan-line-bgl",
+      "lineNumber": "BGL",
+      "name": "Busan–Gimhae Light Rail",
+      "color": "#8652A1",
+      "stations": [
+        {
+          "id": "kr-busan-227",
+          "name": "Sasang (227 / 1) · 사상",
+          "latitude": 35.162241,
+          "longitude": 128.985305
+        },
+        {
+          "id": "kr-busan-2",
+          "name": "Gwaebeop Renecite (2) · 괘법르네시떼",
+          "latitude": 35.163262,
+          "longitude": 128.977684
+        },
+        {
+          "id": "kr-busan-3",
+          "name": "Seobusan Yutongjigu (3) · 서부산유통지구",
+          "latitude": 35.166402,
+          "longitude": 128.954888
+        },
+        {
+          "id": "kr-busan-4",
+          "name": "Gimhae International Airport (4) · 공항",
+          "latitude": 35.171906,
+          "longitude": 128.948586
+        },
+        {
+          "id": "kr-busan-5",
+          "name": "Deokdu (5) · 덕두",
+          "latitude": 35.182001,
+          "longitude": 128.954198
+        },
+        {
+          "id": "kr-busan-6",
+          "name": "Deunggu (6) · 등구",
+          "latitude": 35.196143,
+          "longitude": 128.963599
+        },
+        {
+          "id": "kr-busan-317",
+          "name": "Daejeo (317 / 7) · 대저",
+          "latitude": 35.213248,
+          "longitude": 128.960651
+        },
+        {
+          "id": "kr-busan-8",
+          "name": "Pyeonggang (8) · 평강",
+          "latitude": 35.214105,
+          "longitude": 128.950825
+        },
+        {
+          "id": "kr-busan-9",
+          "name": "Daesa (9) · 대사",
+          "latitude": 35.217657,
+          "longitude": 128.938417
+        },
+        {
+          "id": "kr-busan-10",
+          "name": "Buram (10) · 불암",
+          "latitude": 35.222162,
+          "longitude": 128.927893
+        },
+        {
+          "id": "kr-busan-11",
+          "name": "Jinae (11) · 지내",
+          "latitude": 35.2275,
+          "longitude": 128.923721
+        },
+        {
+          "id": "kr-busan-12",
+          "name": "Gimhae College (12) · 김해대학",
+          "latitude": 35.22899,
+          "longitude": 128.915612
+        },
+        {
+          "id": "kr-busan-13",
+          "name": "Inje Univ (13) · 인제대",
+          "latitude": 35.228099,
+          "longitude": 128.901736
+        },
+        {
+          "id": "kr-busan-14",
+          "name": "Gimhae City Hall (14) · 김해시청",
+          "latitude": 35.227103,
+          "longitude": 128.89041
+        },
+        {
+          "id": "kr-busan-15",
+          "name": "Buwon (15) · 부원",
+          "latitude": 35.226466,
+          "longitude": 128.8839
+        },
+        {
+          "id": "kr-busan-16",
+          "name": "Bonghwang (16) · 봉황",
+          "latitude": 35.227268,
+          "longitude": 128.874307
+        },
+        {
+          "id": "kr-busan-17",
+          "name": "Royal Tomb of King Suro (17) · 수로왕릉",
+          "latitude": 35.232822,
+          "longitude": 128.872141
+        },
+        {
+          "id": "kr-busan-18",
+          "name": "Museum (18) · 박물관",
+          "latitude": 35.240065,
+          "longitude": 128.871863
+        },
+        {
+          "id": "kr-busan-19",
+          "name": "Yeonji Park (19) · 연지공원",
+          "latitude": 35.249658,
+          "longitude": 128.869291
+        },
+        {
+          "id": "kr-busan-20",
+          "name": "Presbyterian Univ. (20) · 장신대",
+          "latitude": 35.259556,
+          "longitude": 128.867114
+        },
+        {
+          "id": "kr-busan-21",
+          "name": "Kaya Univ. (21) · 가야대",
+          "latitude": 35.266727,
+          "longitude": 128.86507
+        }
+      ]
+    },
+    {
+      "id": "kr-busan-line-dh",
+      "lineNumber": "DH",
+      "name": "Donghae Line",
+      "color": "#0054A6",
+      "stations": [
+        {
+          "id": "kr-busan-k110",
+          "name": "Bujeon (K110) · 부전",
+          "latitude": 35.164668,
+          "longitude": 129.06011
+        },
+        {
+          "id": "kr-busan-k111",
+          "name": "Geojehaemaji (K111) · 거제해맞이",
+          "latitude": 35.181197,
+          "longitude": 129.069015
+        },
+        {
+          "id": "kr-busan-306",
+          "name": "Geoje (306 / K112) · 거제",
+          "latitude": 35.18908,
+          "longitude": 129.074162
+        },
+        {
+          "id": "kr-busan-124",
+          "name": "Busan Nat'l Univ. of Edu (124 / K113) · 교대",
+          "latitude": 35.194815,
+          "longitude": 129.07979
+        },
+        {
+          "id": "kr-busan-k114",
+          "name": "Dongnae (K114) · 동래",
+          "latitude": 35.1976,
+          "longitude": 129.09
+        },
+        {
+          "id": "kr-busan-k115",
+          "name": "Allak (K115) · 안락",
+          "latitude": 35.196007,
+          "longitude": 129.101062
+        },
+        {
+          "id": "kr-busan-k116",
+          "name": "Busanwondong (K116) · 부산원동",
+          "latitude": 35.1938,
+          "longitude": 129.113709
+        },
+        {
+          "id": "kr-busan-k117",
+          "name": "Jaesong (K117) · 재송",
+          "latitude": 35.188,
+          "longitude": 129.120109
+        },
+        {
+          "id": "kr-busan-k118",
+          "name": "Centum (K118) · 센텀",
+          "latitude": 35.1793,
+          "longitude": 129.1245
+        },
+        {
+          "id": "kr-busan-205",
+          "name": "BEXCO (205 / K119) · 벡스코",
+          "latitude": 35.170405,
+          "longitude": 129.137194
+        },
+        {
+          "id": "kr-busan-k120",
+          "name": "Sinhaeundae (K120) · 신해운대",
+          "latitude": 35.181832,
+          "longitude": 129.176696
+        },
+        {
+          "id": "kr-busan-k121",
+          "name": "Songjeong (K121) · 송정",
+          "latitude": 35.187832,
+          "longitude": 129.202069
+        },
+        {
+          "id": "kr-busan-k122",
+          "name": "OSIRIA (K122) · 오시리아",
+          "latitude": 35.196256,
+          "longitude": 129.208291
+        },
+        {
+          "id": "kr-busan-k123",
+          "name": "Gijang (K123) · 기장",
+          "latitude": 35.244627,
+          "longitude": 129.218895
+        },
+        {
+          "id": "kr-busan-k124",
+          "name": "Ilgwang (K124) · 일광",
+          "latitude": 35.267556,
+          "longitude": 129.233031
+        },
+        {
+          "id": "kr-busan-k125",
+          "name": "Jwacheon (K125) · 좌천",
+          "latitude": 35.311838,
+          "longitude": 129.245197
+        },
+        {
+          "id": "kr-busan-k126",
+          "name": "Wollae (K126) · 월내",
+          "latitude": 35.328177,
+          "longitude": 129.276626
+        },
+        {
+          "id": "kr-busan-k127",
+          "name": "Seosaeng (K127) · 서생",
+          "latitude": 35.346121,
+          "longitude": 129.29304
+        },
+        {
+          "id": "kr-busan-k128",
+          "name": "Namchang (K128) · 남창",
+          "latitude": 35.419713,
+          "longitude": 129.28223
+        },
+        {
+          "id": "kr-busan-k129",
+          "name": "Mangyang (K129) · 망양",
+          "latitude": 35.456519,
+          "longitude": 129.287856
+        },
+        {
+          "id": "kr-busan-k130",
+          "name": "Deokha (K130) · 덕하",
+          "latitude": 35.494007,
+          "longitude": 129.303094
+        },
+        {
+          "id": "kr-busan-k131",
+          "name": "Gaeunpo (K131) · 개운포",
+          "latitude": 35.507884,
+          "longitude": 129.321097
+        },
+        {
+          "id": "kr-busan-k132",
+          "name": "Taehwagang (K132) · 태화강",
+          "latitude": 35.538669,
+          "longitude": 129.353269
+        }
+      ]
+    }
+  ]
+}

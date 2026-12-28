@@ -31,19 +31,14 @@ export const DEFAULT_TRIP_SECTIONS: Array<{ type: string, title: string, icon: s
   },
 ]
 
-// Цены AIHubMix на 2026-12-14, $ за 1M токенов (вход / выход).
+// Базовые цены AIHubMix на 2026-12-28 без акций, $ за 1M токенов.
 export const AIHUBMIX_MODELS: Array<{ title: string, value: string }> = [
-  { title: '⚡ Google Gemini 3.8 Flash (рекомендуется) · $0.75 вход / $3.75 выход за 1M', value: 'gemini-3.8-flash' },
-  { title: '🪶 Google Gemini 3.1 Flash Lite (экономная) · $0.25 вход / $1.50 выход за 1M', value: 'gemini-3.1-flash-lite' },
-  { title: '🧠 OpenAI GPT 6 Luna (самая дешёвая) · $0.10 вход / $0.50 выход за 1M', value: 'gpt-6-luna' },
-  { title: '🤖 OpenAI GPT 6.1 Terra (баланс) · $1 вход / $5 выход за 1M', value: 'gpt-6.1-terra' },
-  { title: '🚀 OpenAI GPT 6.2 Sol (максимальное качество) · $2 вход / $10 выход за 1M', value: 'gpt-6.2-sol' },
-  { title: '🛸 DeepSeek V4 Flash (быстрая MoE) · $0.142 вход / $0.284 выход за 1M', value: 'deepseek-v4-flash-0731' },
-  { title: '🐋 DeepSeek V4 Pro (рассуждения) · $0.69 вход / $2.08 выход за 1M', value: 'deepseek-v4-pro-0813' },
-  { title: '🌀 Qwen3.8 Flash (дешёвая) · $0.11 вход / $0.38 выход за 1M', value: 'qwen3.8-flash' },
-  { title: '🎩 Claude Haiku 5.5 (точный JSON) · $0.10 вход / $0.50 выход за 1M', value: 'claude-haiku-5-5' },
-  { title: '🔀 AIHubMix Auto Router (авто-выбор; тариф выбранной модели)', value: 'auto' },
-  { title: '✍️ Ввести другое название модели вручную...', value: 'custom' },
+  { title: '⚡ Gemini 3.1 Flash Lite (рекомендуется) · $0.25 вход / $1.50 выход за 1M', value: 'gemini-3.1-flash-lite' },
+  { title: '💎 Gemini 3.8 Flash (подробные описания) · $0.75 вход / $3.75 выход за 1M', value: 'gemini-3.8-flash' },
+  { title: '🎩 Claude Haiku 5.5 (экономичная) · $0.10 вход / $0.50 выход за 1M', value: 'claude-haiku-5-5' },
+  { title: '🐋 DeepSeek V4.1 Flash (экспериментальная) · $0.16 вход / $0.65 выход за 1M', value: 'deepseek-v4.1-flash-1214' },
+  { title: '🌀 Qwen3.8 Flash (экспериментальная) · $0.11 вход / $0.38 выход за 1M', value: 'qwen3.8-flash' },
+  { title: '✍️ Ввести идентификатор модели вручную…', value: 'custom' },
 ]
 
 export const DEFAULT_AIHUBMIX_MODEL = 'gemini-3.1-flash-lite'

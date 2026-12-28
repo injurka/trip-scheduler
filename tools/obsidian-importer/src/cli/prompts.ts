@@ -5,7 +5,6 @@ import { basename } from 'node:path'
 import process from 'node:process'
 import prompts from 'prompts'
 import { colors } from '../config/colors'
-import { AIHUBMIX_MODELS, DEFAULT_AIHUBMIX_MODEL } from '../config/constants'
 import { getConfig } from '../config/loader'
 import { plural } from '../lib/plural'
 import { discoverObsidianTravelFolders, normalizeVaultPath } from '../parsers/vault'
@@ -177,7 +176,8 @@ export async function promptForInteractiveOptions(
   let importSections = cliOptions.importSections ?? true
   let importDocuments = cliOptions.importDocuments ?? ((tripData.documents?.length || 0) > 0)
   let useLlm = cliOptions.useLlm
-  let selectedModel = cliOptions.llmModel || DEFAULT_AIHUBMIX_MODEL
+  const { defaultModel, models } = getConfig()
+  let selectedModel = cliOptions.llmModel || defaultModel
 
   if (!cliOptions.nonInteractive) {
     const checklistTasksCount = tripData.checklistContent.items?.length || 0
@@ -250,13 +250,12 @@ export async function promptForInteractiveOptions(
       useLlm = modeResp.mode === 'llm'
 
       if (useLlm && !cliOptions.llmModel) {
-        const availableModels = getConfig().models || AIHUBMIX_MODELS
         const modelResp = await choose({
           type: 'select',
           name: 'model',
           message: 'Выберите модель AIHubMix / OpenAI для обработки:',
-          choices: availableModels.map(m => ({ title: m.title, value: m.value })),
-          initial: 0,
+          choices: models,
+          initial: Math.max(0, models.findIndex(m => m.value === defaultModel)),
         })
 
         if (!modelResp.model) {
@@ -268,14 +267,14 @@ export async function promptForInteractiveOptions(
           const customModelResp = await prompts({
             type: 'text',
             name: 'customModel',
-            message: 'Введите идентификатор модели (например, gemini-3.8-flash, claude-haiku-5-5, gpt-6.2-sol):',
-            initial: getConfig().defaultModel || DEFAULT_AIHUBMIX_MODEL,
+            message: 'Введите идентификатор модели (например, gemini-3.1-flash-lite или claude-haiku-5-5):',
+            initial: defaultModel,
           })
           if (!customModelResp.customModel) {
             console.log(`\n${colors.yellow}Импорт отменен.${colors.reset}\n`)
             process.exit(0)
           }
-          selectedModel = customModelResp.customModel?.trim() || getConfig().defaultModel || DEFAULT_AIHUBMIX_MODEL
+          selectedModel = customModelResp.customModel?.trim() || defaultModel
         }
         else if (modelResp.model) {
           selectedModel = modelResp.model

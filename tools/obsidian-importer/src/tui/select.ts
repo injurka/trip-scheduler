@@ -1,6 +1,6 @@
 import type { Row } from './screen'
 import prompts from 'prompts'
-import { amber, clean, mint, muted, screen, sky, white, wrap } from './screen'
+import { clean, screen, wrap } from './screen'
 
 interface Choice { compact?: string, title: string, description?: string, value: string, selected?: boolean }
 interface Question {
@@ -27,19 +27,19 @@ export async function choose(question: Question) {
     return await new Promise<Record<string, string | string[] | undefined>>((resolve) => {
       ui.show((w, h) => {
         const current = choices[index]
-        const header: Row[] = wrap(question.message, w).slice(0, 3).map(s => [s, white])
-        header.push([search ? `⌕  ${query || 'Поиск…'}` : multi ? `Выбрано  ${selected.size} / ${choices.length}` : `Пункт  ${index + 1} / ${choices.length}`, sky], [''])
-        const detail: Row[] = wrap(current?.description || (current && (current.compact || Bun.stringWidth(current.title) > w - 6) ? current.title : ''), w).slice(0, Math.max(1, h - header.length - 4)).map(s => [s, muted])
+        const header: Row[] = wrap(question.message, w).slice(0, 3).map(s => [s, 'text'])
+        header.push([search ? `⌕  ${query || 'Поиск…'}` : multi ? `Выбрано  ${selected.size} / ${choices.length}` : `Пункт  ${index + 1} / ${choices.length}`, 'info'], [''])
+        const detail: Row[] = wrap(current?.description || (current && (current.compact || Bun.stringWidth(current.title) > w - 6) ? current.title : ''), w).slice(0, Math.max(1, h - header.length - 4)).map(s => [s, 'muted'])
         const count = Math.max(1, h - header.length - detail.length - 3)
         const start = Math.max(0, Math.min(index - Math.floor(count / 2), choices.length - count))
         const rows: Row[] = choices.slice(start, start + count).map(c => [
           (current === c ? '› ' : '  ') + (multi ? selected.has(c) ? '◉  ' : '○  ' : ' ') + clean(c.compact ?? c.title),
-          current === c ? mint : white,
-          current === c ? '#163740' : undefined,
+          current === c ? 'accent' : 'text',
+          current === c ? 'highlight' : undefined,
         ])
         if (!choices.length)
-          rows.push(['Нет совпадений', amber])
-        return [...header, ...rows, [''], ...detail, [''], [multi ? '↑↓  Пробел выбор   Enter далее   Esc отмена' : '↑↓ выбор    Enter далее    Esc отмена', mint]]
+          rows.push(['Нет совпадений', 'warning'])
+        return [...header, ...rows, [''], ...detail, [''], [multi ? '↑↓  Пробел выбор   Enter далее   Esc отмена' : '↑↓ выбор    Enter далее    Esc отмена', 'accent']]
       })
       ui.listen((key) => {
         if ((key.ctrl && key.name === 'c') || key.name === 'escape') {

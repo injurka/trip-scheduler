@@ -1,0 +1,427 @@
+{
+  "id": "kr-incheon",
+  "city": "Инчхон",
+  "country": "Южная Корея",
+  "lines": [
+    {
+      "id": "kr-incheon-line-1",
+      "lineNumber": "1",
+      "name": "Line 1",
+      "color": "#7CA8D5",
+      "stations": [
+        {
+          "id": "kr-incheon-i107",
+          "name": "Geomdan Lake Park (I107) · 검단호수공원",
+          "latitude": 37.6025,
+          "longitude": 126.688056
+        },
+        {
+          "id": "kr-incheon-i108",
+          "name": "Singeomdanjungang (I108) · 신검단중앙",
+          "latitude": 37.6026,
+          "longitude": 126.698611
+        },
+        {
+          "id": "kr-incheon-i109",
+          "name": "Ara (I109) · 아라",
+          "latitude": 37.592222,
+          "longitude": 126.713333
+        },
+        {
+          "id": "kr-incheon-i110",
+          "name": "Gyeyang (I110) · 계양",
+          "latitude": 37.571539,
+          "longitude": 126.736319
+        },
+        {
+          "id": "kr-incheon-i111",
+          "name": "Gyulhyeon (I111) · 귤현",
+          "latitude": 37.566362,
+          "longitude": 126.742498
+        },
+        {
+          "id": "kr-incheon-i112",
+          "name": "Bakchon (I112) · 박촌",
+          "latitude": 37.553525,
+          "longitude": 126.744946
+        },
+        {
+          "id": "kr-incheon-i113",
+          "name": "Imhak (I113) · 임학",
+          "latitude": 37.545058,
+          "longitude": 126.738642
+        },
+        {
+          "id": "kr-incheon-i114",
+          "name": "Gyesan (I114) · 계산",
+          "latitude": 37.543243,
+          "longitude": 126.728436
+        },
+        {
+          "id": "kr-incheon-i115",
+          "name": "Gyeongin Nat'l Univ of Education (I115) · 경인교대입구",
+          "latitude": 37.538272,
+          "longitude": 126.722603
+        },
+        {
+          "id": "kr-incheon-i116",
+          "name": "Jakjeon (I116) · 작전",
+          "latitude": 37.530271,
+          "longitude": 126.722548
+        },
+        {
+          "id": "kr-incheon-i117",
+          "name": "Galsan (I117) · 갈산",
+          "latitude": 37.517124,
+          "longitude": 126.721566
+        },
+        {
+          "id": "kr-incheon-i118",
+          "name": "Bupyeong-gu Office (I118) · 부평구청",
+          "latitude": 37.508768,
+          "longitude": 126.720547
+        },
+        {
+          "id": "kr-incheon-i119",
+          "name": "Bupyeong Market (I119) · 부평시장",
+          "latitude": 37.498495,
+          "longitude": 126.722282
+        },
+        {
+          "id": "kr-incheon-i120",
+          "name": "Bupyeong (I120) · 부평",
+          "latitude": 37.490541,
+          "longitude": 126.723437
+        },
+        {
+          "id": "kr-incheon-i121",
+          "name": "Dongsu (I121) · 동수",
+          "latitude": 37.485409,
+          "longitude": 126.718464
+        },
+        {
+          "id": "kr-incheon-i122",
+          "name": "Bupyeongsamgeori (I122) · 부평삼거리",
+          "latitude": 37.478267,
+          "longitude": 126.710494
+        },
+        {
+          "id": "kr-incheon-i123",
+          "name": "Ganseogogeori (I123) · 간석오거리",
+          "latitude": 37.466921,
+          "longitude": 126.707861
+        },
+        {
+          "id": "kr-incheon-i124",
+          "name": "Incheon City Hall (I124 / I221) · 인천시청",
+          "latitude": 37.457259,
+          "longitude": 126.70187
+        },
+        {
+          "id": "kr-incheon-i125",
+          "name": "Arts Center (I125) · 예술회관",
+          "latitude": 37.449334,
+          "longitude": 126.700991
+        },
+        {
+          "id": "kr-incheon-i126",
+          "name": "Incheon Bus Terminal (I126) · 인천터미널",
+          "latitude": 37.441917,
+          "longitude": 126.699727
+        },
+        {
+          "id": "kr-incheon-i127",
+          "name": "Munhak Sports Complex (I127) · 문학경기장",
+          "latitude": 37.434964,
+          "longitude": 126.698373
+        },
+        {
+          "id": "kr-incheon-i128",
+          "name": "Seonhak (I128) · 선학",
+          "latitude": 37.426985,
+          "longitude": 126.698872
+        },
+        {
+          "id": "kr-incheon-i129",
+          "name": "Sinyeonsu (I129) · 신연수",
+          "latitude": 37.418032,
+          "longitude": 126.693853
+        },
+        {
+          "id": "kr-incheon-i130",
+          "name": "Woninjae (I130) · 원인재",
+          "latitude": 37.412364,
+          "longitude": 126.687893
+        },
+        {
+          "id": "kr-incheon-i131",
+          "name": "Dongchun (I131) · 동춘",
+          "latitude": 37.404676,
+          "longitude": 126.680835
+        },
+        {
+          "id": "kr-incheon-i132",
+          "name": "Dongmak (I132) · 동막",
+          "latitude": 37.398173,
+          "longitude": 126.673561
+        },
+        {
+          "id": "kr-incheon-i133",
+          "name": "Campus Town (I133) · 캠퍼스타운",
+          "latitude": 37.388209,
+          "longitude": 126.661985
+        },
+        {
+          "id": "kr-incheon-i134",
+          "name": "Technopark (I134) · 테크노파크",
+          "latitude": 37.382311,
+          "longitude": 126.656355
+        },
+        {
+          "id": "kr-incheon-i135",
+          "name": "BIT Zone (I135) · 지식정보단지",
+          "latitude": 37.378021,
+          "longitude": 126.645412
+        },
+        {
+          "id": "kr-incheon-i136",
+          "name": "Incheon National University (I136) · 인천대입구",
+          "latitude": 37.386239,
+          "longitude": 126.639351
+        },
+        {
+          "id": "kr-incheon-i137",
+          "name": "Central Park (I137) · 센트럴파크",
+          "latitude": 37.392833,
+          "longitude": 126.635002
+        },
+        {
+          "id": "kr-incheon-i138",
+          "name": "Int'l Business District (I138) · 국제업무지구",
+          "latitude": 37.400421,
+          "longitude": 126.630105
+        },
+        {
+          "id": "kr-incheon-i139",
+          "name": "Songdo Moonlight Festival Park (I139) · 송도달빛축제공원",
+          "latitude": 37.406875,
+          "longitude": 126.626054
+        }
+      ]
+    },
+    {
+      "id": "kr-incheon-line-2",
+      "lineNumber": "2",
+      "name": "Line 2",
+      "color": "#ED8B00",
+      "stations": [
+        {
+          "id": "kr-incheon-i201",
+          "name": "Geomdan Oryu (I201) · 검단오류",
+          "latitude": 37.595016,
+          "longitude": 126.62801
+        },
+        {
+          "id": "kr-incheon-i202",
+          "name": "Wanggil (I202) · 왕길",
+          "latitude": 37.595019,
+          "longitude": 126.642284
+        },
+        {
+          "id": "kr-incheon-i203",
+          "name": "Geomdan Sageori (I203) · 검단사거리",
+          "latitude": 37.601693,
+          "longitude": 126.656545
+        },
+        {
+          "id": "kr-incheon-i204",
+          "name": "Majeon (I204) · 마전",
+          "latitude": 37.597756,
+          "longitude": 126.667195
+        },
+        {
+          "id": "kr-incheon-i205",
+          "name": "Wanjeong (I205) · 완정",
+          "latitude": 37.592867,
+          "longitude": 126.672961
+        },
+        {
+          "id": "kr-incheon-i206",
+          "name": "Dokjeong (I206) · 독정",
+          "latitude": 37.584927,
+          "longitude": 126.675981
+        },
+        {
+          "id": "kr-incheon-i207",
+          "name": "Geomam (I207) · 검암",
+          "latitude": 37.568611,
+          "longitude": 126.675682
+        },
+        {
+          "id": "kr-incheon-i208",
+          "name": "Geombawi (I208) · 검바위",
+          "latitude": 37.561091,
+          "longitude": 126.677529
+        },
+        {
+          "id": "kr-incheon-i209",
+          "name": "Asiad Stadium (I209) · 아시아드경기장",
+          "latitude": 37.551373,
+          "longitude": 126.677075
+        },
+        {
+          "id": "kr-incheon-i210",
+          "name": "Seo-gu Office (I210) · 서구청",
+          "latitude": 37.543839,
+          "longitude": 126.676795
+        },
+        {
+          "id": "kr-incheon-i211",
+          "name": "Gajeong (I211) · 가정",
+          "latitude": 37.524805,
+          "longitude": 126.675387
+        },
+        {
+          "id": "kr-incheon-i212",
+          "name": "Gajeong Jungang Market (I212) · 가정중앙시장",
+          "latitude": 37.517511,
+          "longitude": 126.676784
+        },
+        {
+          "id": "kr-incheon-i213",
+          "name": "Seongnam (I213) · 석남",
+          "latitude": 37.507211,
+          "longitude": 126.676304
+        },
+        {
+          "id": "kr-incheon-i214",
+          "name": "West Woman's Community Center (I214) · 서부여성회관",
+          "latitude": 37.500298,
+          "longitude": 126.675875
+        },
+        {
+          "id": "kr-incheon-i215",
+          "name": "Incheon Gajwa (I215) · 인천가좌",
+          "latitude": 37.489962,
+          "longitude": 126.675284
+        },
+        {
+          "id": "kr-incheon-i216",
+          "name": "Gajaeul (I216) · 가재울",
+          "latitude": 37.484152,
+          "longitude": 126.683883
+        },
+        {
+          "id": "kr-incheon-i217",
+          "name": "Juan National Industrial Complex (I217) · 주안국가산단",
+          "latitude": 37.473599,
+          "longitude": 126.681102
+        },
+        {
+          "id": "kr-incheon-i218",
+          "name": "Juan (I218) · 주안",
+          "latitude": 37.465234,
+          "longitude": 126.679041
+        },
+        {
+          "id": "kr-incheon-i219",
+          "name": "Citizens Park (I219) · 시민공원",
+          "latitude": 37.458339,
+          "longitude": 126.681009
+        },
+        {
+          "id": "kr-incheon-i220",
+          "name": "Seokbawi Market (I220) · 석바위시장",
+          "latitude": 37.457659,
+          "longitude": 126.692387
+        },
+        {
+          "id": "kr-incheon-i124",
+          "name": "Incheon City Hall (I124 / I221) · 인천시청",
+          "latitude": 37.457259,
+          "longitude": 126.70187
+        },
+        {
+          "id": "kr-incheon-i222",
+          "name": "Seokcheon Sageori (I222) · 석천사거리",
+          "latitude": 37.456932,
+          "longitude": 126.710383
+        },
+        {
+          "id": "kr-incheon-i223",
+          "name": "Moraenae Market (I223) · 모래내시장",
+          "latitude": 37.455842,
+          "longitude": 126.719578
+        },
+        {
+          "id": "kr-incheon-i224",
+          "name": "Mansu (I224) · 만수",
+          "latitude": 37.454962,
+          "longitude": 126.731764
+        },
+        {
+          "id": "kr-incheon-i225",
+          "name": "Namdong-gu Office (I225) · 남동구청",
+          "latitude": 37.448179,
+          "longitude": 126.736581
+        },
+        {
+          "id": "kr-incheon-i226",
+          "name": "Incheon Grand Park (I226) · 인천대공원",
+          "latitude": 37.448475,
+          "longitude": 126.753051
+        },
+        {
+          "id": "kr-incheon-i227",
+          "name": "Unyeon (I227) · 운연",
+          "latitude": 37.439533,
+          "longitude": 126.759609
+        }
+      ]
+    },
+    {
+      "id": "kr-incheon-line-m",
+      "lineNumber": "M",
+      "name": "Incheon Airport Maglev",
+      "color": "#FFCD12",
+      "stations": [
+        {
+          "id": "kr-incheon-m01",
+          "name": "Incheon Airport Terminal 1 Station (M01) · 인천국제공항",
+          "latitude": 37.447222,
+          "longitude": 126.4525
+        },
+        {
+          "id": "kr-incheon-m02",
+          "name": "Long Term Parking Station (M02) · 장기주차장",
+          "latitude": 37.44385,
+          "longitude": 126.455671
+        },
+        {
+          "id": "kr-incheon-m03",
+          "name": "Administration Complex Station (M03) · 합동청사",
+          "latitude": 37.440519,
+          "longitude": 126.458654
+        },
+        {
+          "id": "kr-incheon-m04",
+          "name": "Paradise City Station (M04) · 파라다이스시티",
+          "latitude": 37.437217,
+          "longitude": 126.459858
+        },
+        {
+          "id": "kr-incheon-m05",
+          "name": "Water Park Station (M05) · 워터파크",
+          "latitude": 37.429227,
+          "longitude": 126.434183
+        },
+        {
+          "id": "kr-incheon-m06",
+          "name": "Yongyu Station (M06) · 용유",
+          "latitude": 37.424805,
+          "longitude": 126.423637
+        }
+      ]
+    }
+  ]
+}

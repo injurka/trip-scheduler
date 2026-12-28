@@ -12,13 +12,13 @@ import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitSlider } from '~/components/01.kit/kit-slider'
 import { KitSwitch } from '~/components/01.kit/kit-switch'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
+import { useRoadRoutesPreference, useTripMapRoadRoutes } from '~/components/03.domain/trip-info/composables/use-trip-map-road-routes'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
 import { getRoutingInput } from '~/components/03.domain/trip-info/lib/road-routes'
 import { useCurrentTime } from '~/shared/composables/use-current-time'
 import { useModuleStore } from '../../../composables/use-trip-info-module'
 import { useJourneyPlayer, useTracks } from '../composables/use-journey-player'
-import { useRoadRoutesPreference, useTripMapRoadRoutes } from '../composables/use-trip-map-road-routes'
 import { useTripMetro } from '../composables/use-trip-metro'
 import { exportOverview } from '../lib/export-overview'
 import { buildRows, crossesView, describe, km, line, minutes, mode, modeIcons, modes, pairedRoutes, playbackLayers, rowPoints, summary } from '../lib/journey'
@@ -158,14 +158,7 @@ const filtered = computed(() => {
 const roadInput = computed(() => filtered.value.flatMap(r => r.routes.filter(t => !t.isMetro && !t.isFlight)))
 const fetchEnabled = computed(() => view.value === 'today' || (view.value === 'plan' && (prepareAll.value || selectedDayId.value !== 'all' || roadInput.value.length <= 20)))
 
-const roads = useTripMapRoadRoutes(
-  roadInput,
-  useRoadRoutes,
-  'cache-first',
-  priority,
-  fetchEnabled,
-  () => plan.trip?.id,
-)
+const roads = useTripMapRoadRoutes(roadInput, useRoadRoutes, { priority, fetchEnabled, tripId: () => plan.trip?.id })
 
 const {
   isRouting,
@@ -1081,6 +1074,7 @@ function startDetailsResize(e: MouseEvent) {
                   <KitBtn
                     v-for="(label, key) in colors"
                     :key="key"
+                    class="route-color-option"
                     size="xs"
                     :variant="colorMode === key ? 'tonal' : 'text'"
                     :aria-pressed="colorMode === key"
@@ -2163,6 +2157,9 @@ function startDetailsResize(e: MouseEvent) {
     gap: 8px;
     cursor: pointer;
   }
+}
+.route-color-option {
+  border: 0;
 }
 .color-legend {
   display: grid;

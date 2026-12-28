@@ -5,8 +5,8 @@ import { Icon } from '@iconify/vue'
 import { useStorage } from '@vueuse/core'
 import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
+import { useRoadRoutesPreference, useTripMapRoadRoutes } from '~/components/03.domain/trip-info/composables/use-trip-map-road-routes'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
-import { useRoadRoutesPreference, useTripMapRoadRoutes } from '~/components/04.features/trip-info/trip-sections/map-section/composables/use-trip-map-road-routes'
 import { useTripMetro } from '~/components/04.features/trip-info/trip-sections/map-section/composables/use-trip-metro'
 import { km, modeIcons, modes, routeSummary } from '~/components/04.features/trip-info/trip-sections/map-section/lib/journey'
 import { segments } from '~/components/04.features/trip-info/trip-sections/map-section/lib/segments'
@@ -34,14 +34,7 @@ const parts = computed(() => props.day.activities.map(activity =>
   segments(activity, metro.rides.value.filter(ride => ride.activity.id === activity.id), kinds.value)))
 const routes = computed<MapRoute[]>(() => parts.value.flatMap(part => part.routes))
 
-const { displayRoutes, isRouting } = useTripMapRoadRoutes(
-  routes,
-  useRoadRoutes,
-  'cache-first',
-  undefined,
-  undefined,
-  () => props.day.tripId,
-)
+const { displayRoutes, isRouting } = useTripMapRoadRoutes(routes, useRoadRoutes, { tripId: () => props.day.tripId })
 
 const standalonePoints = computed<MapPoint[]>(() => parts.value.flatMap(part => part.points))
 const routePoints = computed<MapPoint[]>(() => routes.value.flatMap(route =>

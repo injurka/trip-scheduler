@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import type { CalendarDate } from '@internationalized/date'
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { KitRadioOption } from '~/components/01.kit/kit-radio-group'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import type { Trip, TripMedia, UpdateTripInput } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
-import { parseDate } from '@internationalized/date'
 import { defineComponent, h } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
@@ -17,8 +15,10 @@ import { CalendarPopover } from '~/components/02.shared/calendar-popover'
 import { GeoPlacePicker } from '~/components/03.domain/geo-place-picker'
 import { useRequest, useRequestStatus } from '~/plugins/request'
 import { useToast } from '~/shared/composables/use-toast'
+import { formatDate } from '~/shared/lib/date-time'
 import { lazyComponent } from '~/shared/lib/lazy-component'
 import { TripMediaPlacement, TripStatus, TripVisibility } from '~/shared/types/models/trip'
+import { useTripDates } from '../model/use-trip-dates'
 
 enum ETripEditInfoDialogKeys {
   FETCH_TAGS = 'trip-edit-dialog:fetch-tags',
@@ -83,6 +83,18 @@ const coverImages = ref<TripMedia[]>([])
 const isCoverDialogOpen = ref(false)
 const hasFetchedImages = ref(false)
 const editableTrip = ref<Partial<UpdateTripInput & Pick<Trip, 'weatherByPlaceId'>>>({})
+
+const {
+  startDate,
+  endDate,
+  duration,
+  durationError,
+  maxDays,
+  setStartDate,
+  setEndDate,
+  setDuration,
+} = useTripDates(editableTrip)
+
 const selectedCityRefs = ref<GeoPlaceRef[]>([])
 const hasCitiesChanged = ref(false)
 const isFullDescriptionOpen = ref(false)
@@ -101,20 +113,6 @@ const isChanged = computed(() => {
   }
 
   return false
-})
-const startDate = computed({
-  get: () => parseDate(toYyyyMmDd(editableTrip.value.startDate)),
-  set: (date: CalendarDate | null) => {
-    if (date)
-      editableTrip.value.startDate = date.toDate('UTC').toISOString()
-  },
-})
-const endDate = computed({
-  get: () => parseDate(toYyyyMmDd(editableTrip.value.endDate)),
-  set: (date: CalendarDate | null) => {
-    if (date)
-      editableTrip.value.endDate = date.toDate('UTC').toISOString()
-  },
 })
 const descriptionShortModel = computed({
   get: () => editableTrip.value.descriptionShort ?? '',
@@ -214,16 +212,10 @@ function onSelectedCityRefsChange(value: GeoPlaceRef | GeoPlaceRef[] | null) {
   selectedCityRefs.value = Array.isArray(value) ? value : value ? [value] : []
   markCitiesChanged()
 }
-function toYyyyMmDd(date: string | Date | undefined) {
-  if (!date)
-    return new Date().toISOString().split('T')[0]
-
-  return new Date(date).toISOString().split('T')[0]
-}
 function handleSave() {
   const updatedFields: Partial<UpdateTripInput> = {}
 
-  if (!props.trip)
+  if (!props.trip || durationError.value)
     return
 
   for (const fieldKey of fieldsToCompare) {
@@ -375,27 +367,48 @@ async function handleGenerateWeatherInDialog() {
         </div>
       </div>
 
-      <div class="date-pickers">
-        <div class="date-picker">
-          <label>Дата начала</label>
-          <CalendarPopover v-model="startDate">
-            <template #trigger>
-              <button class="date-trigger">
-                {{ startDate?.toString() }}
-              </button>
-            </template>
-          </CalendarPopover>
+      <div class="field-group">
+        <div class="date-pickers">
+          <div class="date-picker">
+            <label>Дата начала</label>
+            <CalendarPopover :model-value="startDate" :clearable="false" @update:model-value="setStartDate">
+              <template #trigger>
+                <button class="date-trigger" :aria-label="`Дата начала ${startDate}`">
+                  {{ formatDate(startDate.toString(), { timeZone: 'UTC' }) }}
+                </button>
+              </template>
+            </CalendarPopover>
+          </div>
+          <KitInput
+            :model-value="duration"
+            label="Дней"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            :max="maxDays"
+            step="1"
+            :aria-invalid="!!durationError"
+            @update:model-value="setDuration"
+          />
+          <div class="date-picker">
+            <label>Дата окончания</label>
+            <CalendarPopover
+              :model-value="endDate"
+              :min-value="startDate"
+              :clearable="false"
+              @update:model-value="setEndDate"
+            >
+              <template #trigger>
+                <button class="date-trigger" :aria-label="`Дата окончания ${endDate}`" aria-live="polite">
+                  {{ formatDate(endDate.toString(), { timeZone: 'UTC' }) }}
+                </button>
+              </template>
+            </CalendarPopover>
+          </div>
         </div>
-        <div class="date-picker">
-          <label>Дата окончания</label>
-          <CalendarPopover v-model="endDate">
-            <template #trigger>
-              <button class="date-trigger">
-                {{ endDate?.toString() }}
-              </button>
-            </template>
-          </CalendarPopover>
-        </div>
+        <p class="field-hint" :class="{ 'date-error': durationError }" aria-live="polite">
+          {{ durationError || 'Первый и последний дни включены.' }}
+        </p>
       </div>
 
       <KitSelectWithSearch
@@ -471,7 +484,7 @@ async function handleGenerateWeatherInDialog() {
         <KitBtn variant="outlined" color="secondary" @click="$emit('update:visible', false)">
           Отмена
         </KitBtn>
-        <KitBtn :disabled="!isChanged" @click="handleSave">
+        <KitBtn :disabled="!isChanged || !!durationError" @click="handleSave">
           Сохранить
         </KitBtn>
       </div>
@@ -534,7 +547,24 @@ async function handleGenerateWeatherInDialog() {
   gap: 1.25rem;
 }
 
-.date-pickers,
+.date-pickers {
+  display: grid;
+  grid-template-columns: 1fr minmax(5rem, 0.6fr) 1fr;
+  gap: 0.75rem;
+
+  > * {
+    min-width: 0;
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr 5rem;
+
+    .date-picker:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
 .budget-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -568,6 +598,10 @@ async function handleGenerateWeatherInDialog() {
     font-size: 0.8rem;
     color: var(--fg-tertiary-color);
     margin: 0 0 2px;
+  }
+
+  .field-hint.date-error {
+    color: var(--fg-error-color);
   }
 
   .field-label-row {

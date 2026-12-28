@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import type { BookingSectionContent } from '../../../trip-sections/booking-section/models/types'
 import type { FinancesSectionContent } from '../../../trip-sections/finances-section/models/types'
 import type { TripSectionType } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { extractActivityLocation, openActivityMapRoute } from '~/components/03.domain/trip-info/lib/activity-location'
 import { minutesToTime } from '~/shared/lib/date-time'
 import { useTripClock } from '../../../composables/use-trip-clock'
 import { useModuleStore } from '../../../composables/use-trip-info-module'
@@ -26,12 +24,6 @@ const clock = computed(() => live.value?.schedule.clock ?? tripClock.value)
 const current = computed(() => live.value?.schedule.current)
 const next = computed(() => live.value?.schedule.next)
 const focus = computed(() => current.value ?? next.value)
-const booking = computed(() => {
-  const block = focus.value?.sections?.find(section => section.type === 'booking')
-  const content = section('bookings')?.content as BookingSectionContent | undefined
-
-  return content?.bookings?.find(b => b.id === block?.bookingId)
-})
 const transactions = computed(() => (section('finances')?.content as FinancesSectionContent | undefined)?.transactions ?? [])
 const spent = computed(() => {
   const totals = new Map<string, number>()
@@ -95,29 +87,14 @@ function openDay(day: string, view = 'plan') {
           </div>
           <strong v-if="!focus">{{ today?.title || 'На сегодня событий больше нет' }}</strong>
         </div>
-        <div class="actions">
-          <KitBtn size="sm" @click="openDay(focus?.dayId || today!.id)">
-            Открыть день
-          </KitBtn>
-          <KitBtn
-            v-if="focus"
-            size="sm"
-            variant="outlined"
-            icon="mdi:directions"
-            @click="openActivityMapRoute(focus)"
-          >
-            {{ extractActivityLocation(focus)?.coordsText ? 'Маршрут' : 'Найти на карте' }}
-          </KitBtn>
-          <KitBtn
-            v-if="booking"
-            size="sm"
-            variant="outlined"
-            icon="mdi:ticket-outline"
-            @click="router.push({ query: { section: 'bookings', booking: booking.id } })"
-          >
-            Открыть бронь
-          </KitBtn>
-        </div>
+        <KitBtn
+          class="open-day"
+          variant="tonal"
+          icon="mdi:arrow-right"
+          aria-label="Открыть день"
+          data-kit-tooltip="Открыть день"
+          @click="openDay(focus?.dayId || today!.id)"
+        />
       </div>
       <small v-if="spent" class="spent">Сегодня оплачено · {{ spent }}</small>
     </template>
@@ -306,10 +283,22 @@ small {
   }
 }
 
-.actions {
-  display: grid;
-  gap: 8px;
-  min-width: 164px;
+.focus-body .open-day {
+  width: 46px;
+  border-radius: var(--r-full);
+  background-color: rgba(var(--fg-accent-color-rgb), 0.1);
+
+  &:focus-visible {
+    outline: 2px solid var(--fg-accent-color);
+    outline-offset: 3px;
+  }
+
+  @include hover {
+    &:not(:disabled) {
+      background-color: rgba(var(--fg-accent-color-rgb), 0.18);
+      box-shadow: none;
+    }
+  }
 }
 
 .spent {
@@ -319,24 +308,12 @@ small {
 
 @container (max-width: 600px) {
   .focus-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 8px;
   }
 
-  .actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-width: 0;
-
-    :deep(.kit-btn) {
-      min-height: 44px;
-      height: auto;
-      padding: 8px;
-      white-space: normal;
-
-      &:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-      }
-    }
+  .event span {
+    flex-wrap: wrap;
+    row-gap: 0;
   }
 
   .focus-header .cache {

@@ -2,7 +2,7 @@ import type { DayProgress } from '../lib/import-plan'
 import type { Row } from './screen'
 import process from 'node:process'
 import { getGeocodeStats } from '../lib/geocode'
-import { amber, clean, mint, muted, screen, sky, wrap } from './screen'
+import { clean, screen, wrap } from './screen'
 
 export function meter(done: number, total: number, width: number) {
   const ratio = total ? Math.min(1, done / total) : 0
@@ -67,39 +67,39 @@ export async function withProgress<T>(
   ui.show((w, h) => {
     const geo = getGeocodeStats()
     const rows: Row[] = [
-      [clock() + (preparing ? '   /   ПОДГОТОВКА ПЛАНА' : '   /   ЗАГРУЗКА В TRIP SCHEDULER'), sky],
+      [clock() + (preparing ? '   /   ПОДГОТОВКА ПЛАНА' : '   /   ЗАГРУЗКА В TRIP SCHEDULER'), 'info'],
       [clean(title)],
       [''],
-      [clean(day?.title || current) || 'Обработка…', mint],
+      [clean(day?.title || current) || 'Обработка…', 'accent'],
     ]
     if (total)
-      rows.push([`${meter(done, total, Math.max(1, Math.min(52, w - 24)))}   ${done}/${total}${preparing ? ' дн.' : ' акт.'}`, mint])
+      rows.push([`${meter(done, total, Math.max(1, Math.min(52, w - 24)))}   ${done}/${total}${preparing ? ' дн.' : ' акт.'}`, 'accent'])
     if (day) {
       if (w >= 70 && h >= 18) {
         const half = Math.floor(w / 2)
         const pair = (left: string, right: string) => `  ${left.padEnd(half - 2)}│  ${right}`
-        rows.push([''], [pair('РАЗБОР ДНЕЙ', 'ГЕОКОДИРОВАНИЕ'), mint, '#163740'], [pair(`Из кеша       ${day.llm.fromCache}`, `Из кеша        ${geo.cacheHits}`), sky, '#182940'], [pair(`Через LLM     ${day.llm.generated}`, `Запросы        ${geo.networkRequests}`), sky, '#182940'], [pair(`Парсер        ${day.llm.fallback}`, `Отклонено      ${geo.resultsRejected + geo.cacheRejected}`), sky, '#182940'], [''])
+        rows.push([''], [pair('РАЗБОР ДНЕЙ', 'ГЕОКОДИРОВАНИЕ'), 'accent', 'highlight'], [pair(`Из кеша       ${day.llm.fromCache}`, `Из кеша        ${geo.cacheHits}`), 'info', 'panel'], [pair(`Через LLM     ${day.llm.generated}`, `Запросы        ${geo.networkRequests}`), 'info', 'panel'], [pair(`Парсер        ${day.llm.fallback}`, `Отклонено      ${geo.resultsRejected + geo.cacheRejected}`), 'info', 'panel'], [''])
       }
       else {
-        rows.push([`ИИ    кеш ${day.llm.fromCache}   LLM ${day.llm.generated}   парсер ${day.llm.fallback}`, sky], [`Гео   кеш ${geo.cacheHits}   сеть ${geo.networkRequests}   ошибки ${geo.networkErrors}`, sky])
+        rows.push([`ИИ    кеш ${day.llm.fromCache}   LLM ${day.llm.generated}   парсер ${day.llm.fallback}`, 'info'], [`Гео   кеш ${geo.cacheHits}   сеть ${geo.networkRequests}   ошибки ${geo.networkErrors}`, 'info'])
       }
     }
     else if (!preparing) {
-      rows.push([`Активности   успешно ${done - failed}   ошибки ${failed}`, failed ? amber : sky])
+      rows.push([`Активности   успешно ${done - failed}   ошибки ${failed}`, failed ? 'warning' : 'info'])
     }
     const list = filtered ? warnings : journal
     const count = Math.max(1, h - rows.length - 3)
     offset = Math.min(offset, Math.max(0, list.length - 1))
-    rows.push([`${filtered ? 'Предупреждения' : 'Журнал'}  ·  ${list.length}     ⚠ ${warnings.length}${offset ? `   ↑ ${offset}` : ''}`, amber, '#242538'])
+    rows.push([`${filtered ? 'Предупреждения' : 'Журнал'}  ·  ${list.length}     ⚠ ${warnings.length}${offset ? `   ↑ ${offset}` : ''}`, 'warning', 'journal'])
     const lines: Row[] = []
     for (let i = list.length - offset - 1; i >= 0 && lines.length < count; i--) {
       const entry = list[i]
-      const color = /⚠|❌/.test(entry) ? amber : muted
+      const color = /⚠|❌/.test(entry) ? 'warning' : 'muted'
       lines.unshift(...wrap(entry, w).map((s): Row => [s, color]))
     }
     rows.push(...lines.slice(-count))
     while (rows.length < h - 1) rows.push([''])
-    rows.push(['↑↓ журнал  End вниз  Tab фильтр  Ctrl+C стоп', mint])
+    rows.push(['↑↓ журнал  End вниз  Tab фильтр  Ctrl+C стоп', 'accent'])
     return rows
   })
   const timer = setInterval(ui.draw, 180)

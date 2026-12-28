@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { useGeolocationMap } from '~/components/03.domain/trip-info/geolocation-section/composables/use-geolocation-map'
 import type { Coordinate, MapPoint, MapRoute } from '~/components/03.domain/trip-info/geolocation-section/models/types'
 import type { TripCityRef } from '~/shared/types/models/geo-place'
 import { Icon } from '@iconify/vue'
+import { useIntersectionObserver } from '@vueuse/core'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { useMapFullscreen } from '~/components/01.kit/kit-map/composables/use-map-fullscreen'
+import { useRoadRoutesPreference, useTripMapRoadRoutes } from '~/components/03.domain/trip-info/composables/use-trip-map-road-routes'
 import { getRouteColor } from '~/components/03.domain/trip-info/geolocation-section/constant/route-color'
 import GeolocationMap from '~/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
-import { isValidCoordinate } from '~/shared/services/geo'
+import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
 
 interface Props {
+  tripId: string
   cityRefs?: TripCityRef[]
   points?: MapPoint[]
   routes?: MapRoute[]
@@ -25,198 +28,96 @@ const props = withDefaults(defineProps<Props>(), {
 
 const router = useRouter()
 const { smAndDown } = useDisplay()
+const useRoadRoutes = useRoadRoutesPreference()
 
 const mapWidgetRef = ref<HTMLElement | null>(null)
 
 const { isFullscreen, toggleFullscreen } = useMapFullscreen(mapWidgetRef)
 
-const isLoading = ref(true)
-const mapPoints = ref<MapPoint[]>([])
-const mapRoutes = ref<MapRoute[]>([])
-const mapCenter = ref<Coordinate>([37.6176, 55.7558])
+const shouldMountMap = ref(typeof IntersectionObserver === 'undefined')
 
-watch(() => [props.cityRefs, props.points, props.routes], () => {
-  initMapData()
-}, { deep: true })
-
-async function initMapData() {
-  if (props.points.length > 0 || props.routes.length > 0) {
-    const points: MapPoint[] = []
-    const routes: MapRoute[] = []
-
-    props.points.forEach((p) => {
-      if (p && p.coordinates && isValidCoordinate(p.coordinates)) {
-        let [lon, lat] = p.coordinates
-
-        if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) {
-          const temp = lat
-          lat = lon
-          lon = temp
-        }
-
-        points.push({
-          id: p.id,
-          coordinates: [lon, lat],
-          type: p.type || 'poi',
-          style: p.style,
-          comment: p.comment,
-          address: p.address,
-        })
-      }
-    })
-
-    props.routes.forEach((r) => {
-      const color = r.transportMode === 'cable' ? getRouteColor(r) : r.color
-
-      if (r.isVisible !== false) {
-        routes.push({
-          id: r.id,
-          title: r.title || 'Маршрут',
-          points: (r.points || []).map((rp) => {
-            let [lon, lat] = rp.coordinates || [0, 0]
-
-            if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) {
-              const temp = lat
-              lat = lon
-              lon = temp
-            }
-
-            return {
-              ...rp,
-              coordinates: [lon, lat],
-            }
-          }),
-          color: color || '#4A90E2',
-          transportMode: r.transportMode,
-          distance: r.distance,
-          duration: r.duration,
-          geometry: r.geometry,
-          isVisible: true,
-          isDirect: r.isDirect,
-        })
-      }
-
-      if (r.points && Array.isArray(r.points)) {
-        r.points.forEach((rp) => {
-          if (rp && rp.coordinates && isValidCoordinate(rp.coordinates)) {
-            let [lon, lat] = rp.coordinates
-
-            if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) {
-              const temp = lat
-              lat = lon
-              lon = temp
-            }
-
-            if (!points.some(m => m.id === rp.id)) {
-              points.push({
-                id: rp.id,
-                coordinates: [lon, lat],
-                type: rp.type || 'via',
-                style: rp.style?.color ? rp.style : { ...rp.style, color },
-                comment: rp.comment,
-                address: rp.address,
-              })
-            }
-          }
-        })
-      }
-    })
-
-    mapPoints.value = points
-    mapRoutes.value = routes
-
-    if (points.length > 0) {
-      mapCenter.value = points[0].coordinates
-    }
-    else if (routes.length > 0 && routes[0].geometry && routes[0].geometry.length > 0) {
-      mapCenter.value = routes[0].geometry[0]
-    }
-
-    isLoading.value = false
-
-    return
+const { stop: stopMapObserver } = useIntersectionObserver(mapWidgetRef, ([entry]) => {
+  if (entry?.isIntersecting) {
+    shouldMountMap.value = true
+    stopMapObserver()
   }
+}, { rootMargin: '500px 0px' })
 
-  if (props.cityRefs.length > 0) {
-    const places = [...props.cityRefs].sort((a, b) => a.position - b.position)
-    const points: MapPoint[] = places.map(place => ({
+// A cached road can extend beyond its endpoints. Preserve the user's view after interaction.
+const mapController = shallowRef<ReturnType<typeof useGeolocationMap>>()
+const hasInteracted = ref(false)
+
+const mapRoutes = computed(() => shouldMountMap.value
+  ? props.routes.filter(route => route.isVisible !== false).map(normalizeRoute)
+  : [])
+
+const { displayRoutes } = useTripMapRoadRoutes(mapRoutes, useRoadRoutes, {
+  mode: 'cache-only',
+  tripId: () => props.tripId,
+})
+
+const mapPoints = computed<MapPoint[]>(() => {
+  if (!props.points.length && !props.routes.length) {
+    return [...props.cityRefs].sort((a, b) => a.position - b.position).map(place => ({
       id: `city-${place.id}`,
       coordinates: [place.longitude, place.latitude],
       type: 'poi',
       comment: `${place.name} · ${place.countryName}`,
     }))
-    const centerSum = points.reduce<[number, number]>((sum, point) => [sum[0] + point.coordinates[0], sum[1] + point.coordinates[1]], [0, 0])
-    mapCenter.value = [centerSum[0] / points.length, centerSum[1] / points.length]
-    mapPoints.value = points
-    mapRoutes.value = []
-    isLoading.value = false
-
-    return
   }
 
-  mapPoints.value = []
-  mapRoutes.value = []
-  isLoading.value = false
+  const points = props.points.filter(point => isValidCoordinate(point?.coordinates))
+  const ids = new Set(points.map(point => point.id))
+
+  props.routes.forEach((route) => {
+    const color = route.transportMode === 'cable' ? getRouteColor(route) : route.color
+
+    for (const point of route.points ?? []) {
+      if (!isValidCoordinate(point?.coordinates) || ids.has(point.id))
+        continue
+
+      ids.add(point.id)
+      points.push({
+        ...point,
+        type: point.type || 'via',
+        style: point.style?.color ? point.style : { ...point.style, color },
+      })
+    }
+  })
+
+  return points
+})
+const mapCenter = computed<Coordinate>(() => mapPoints.value[0]?.coordinates ?? mapRoutes.value[0]?.geometry?.[0] ?? [37.6176, 55.7558])
+
+watch(displayRoutes, fitViewToData)
+
+// Some older routes store latitude first. Keep valid routes and their cache keys unchanged.
+function normalizeRoute(route: MapRoute): MapRoute {
+  if (!route.points)
+    return { ...route, points: [] }
+
+  if (route.points.every(point => isValidCoordinate(point.coordinates)))
+    return route
+
+  const points = route.points.map((point): MapPoint => {
+    const [lon, lat] = point.coordinates ?? [0, 0]
+
+    return Math.abs(lat) > 90 && Math.abs(lon) <= 90 ? { ...point, coordinates: [lat, lon] } : point
+  })
+
+  return { ...route, points }
 }
 function openFullMap() {
   router.push({ query: { ...router.currentRoute.value.query, section: 'map' } })
 }
+function fitViewToData() {
+  if (!hasInteracted.value)
+    mapController.value?.fitToContent(mapPoints.value, displayRoutes.value, { padding: 60, maxZoom: 13.5, duration: 500 })
+}
 function handleMapReady(controller: ReturnType<typeof useGeolocationMap>) {
-  if (controller.mapInstance.value) {
-    fitViewToData(controller.mapInstance.value)
-  }
+  mapController.value = controller
+  fitViewToData()
 }
-function fitViewToData(map: MapLibreMap) {
-  let minLon = Number.POSITIVE_INFINITY
-  let minLat = Number.POSITIVE_INFINITY
-  let maxLon = Number.NEGATIVE_INFINITY
-  let maxLat = Number.NEGATIVE_INFINITY
-
-  const considerPoint = (coords: Coordinate) => {
-    if (!isValidCoordinate(coords))
-      return
-
-    const [lon, lat] = coords
-
-    if (lon < minLon)
-      minLon = lon
-
-    if (lon > maxLon)
-      maxLon = lon
-
-    if (lat < minLat)
-      minLat = lat
-
-    if (lat > maxLat)
-      maxLat = lat
-  }
-
-  mapPoints.value.forEach(p => considerPoint(p.coordinates))
-
-  mapRoutes.value.forEach((r) => {
-    if (r.geometry && r.geometry.length > 0) {
-      r.geometry.forEach(considerPoint)
-    }
-    else if (r.points && r.points.length > 0) {
-      r.points.forEach(p => considerPoint(p.coordinates))
-    }
-  })
-
-  if (minLon !== Number.POSITIVE_INFINITY && maxLon !== Number.NEGATIVE_INFINITY) {
-    map.fitBounds([
-      [minLon, minLat],
-      [maxLon, maxLat],
-    ], {
-      padding: 60,
-      maxZoom: 13.5,
-      duration: 500,
-    })
-  }
-}
-
-onMounted(() => {
-  initMapData()
-})
 </script>
 
 <template>
@@ -235,8 +136,8 @@ onMounted(() => {
       </KitBtn>
     </div>
 
-    <div class="map-wrapper">
-      <div v-if="isLoading" class="loading-state">
+    <div class="map-wrapper" @pointerdown.capture="hasInteracted = true">
+      <div v-if="!shouldMountMap" class="loading-state">
         <Icon icon="mdi:loading" class="spin" />
         <span>Загрузка карты...</span>
       </div>
@@ -253,7 +154,7 @@ onMounted(() => {
         :zoom="10"
         height="100%"
         :points="mapPoints"
-        :routes="mapRoutes"
+        :routes="displayRoutes"
         use-static-renderer
         :readonly="true"
         interactive-on-click

@@ -1,0 +1,135 @@
+{
+  "id": "kr-gwangju",
+  "city": "Кванджу",
+  "country": "Южная Корея",
+  "lines": [
+    {
+      "id": "kr-gwangju-line-1",
+      "lineNumber": "1",
+      "name": "Line 1",
+      "color": "#00A19B",
+      "stations": [
+        {
+          "id": "kr-gwangju-100",
+          "name": "Nokdong (100) · 녹동",
+          "latitude": 35.107028,
+          "longitude": 126.933932
+        },
+        {
+          "id": "kr-gwangju-101",
+          "name": "Sotae (101) · 소태",
+          "latitude": 35.124108,
+          "longitude": 126.932013
+        },
+        {
+          "id": "kr-gwangju-102",
+          "name": "Hak-dong–Jeungsimsa (102) · 학동증심사입구",
+          "latitude": 35.133023,
+          "longitude": 126.928382
+        },
+        {
+          "id": "kr-gwangju-103",
+          "name": "Namgwangju (103) · 남광주",
+          "latitude": 35.138985,
+          "longitude": 126.92318
+        },
+        {
+          "id": "kr-gwangju-104",
+          "name": "Culture Center (104) · 문화전당",
+          "latitude": 35.14661,
+          "longitude": 126.92005
+        },
+        {
+          "id": "kr-gwangju-105",
+          "name": "Geumnamno 4-ga (105) · 금남로4가",
+          "latitude": 35.150976,
+          "longitude": 126.914446
+        },
+        {
+          "id": "kr-gwangju-106",
+          "name": "Geumnamno 5-ga (106) · 금남로5가",
+          "latitude": 35.153658,
+          "longitude": 126.910033
+        },
+        {
+          "id": "kr-gwangju-107",
+          "name": "Yangdong Market (107) · 양동시장",
+          "latitude": 35.154176,
+          "longitude": 126.901089
+        },
+        {
+          "id": "kr-gwangju-108",
+          "name": "Dolgogae (108) · 돌고개",
+          "latitude": 35.152047,
+          "longitude": 126.895637
+        },
+        {
+          "id": "kr-gwangju-109",
+          "name": "Nongseong (109) · 농성",
+          "latitude": 35.153363,
+          "longitude": 126.883973
+        },
+        {
+          "id": "kr-gwangju-110",
+          "name": "Hwajeong (110) · 화정",
+          "latitude": 35.152085,
+          "longitude": 126.876698
+        },
+        {
+          "id": "kr-gwangju-111",
+          "name": "Ssangchon (111) · 쌍촌",
+          "latitude": 35.151793,
+          "longitude": 126.869519
+        },
+        {
+          "id": "kr-gwangju-112",
+          "name": "Uncheon (112) · 운천",
+          "latitude": 35.150486,
+          "longitude": 126.858694
+        },
+        {
+          "id": "kr-gwangju-113",
+          "name": "Sangmu (113) · 상무",
+          "latitude": 35.146784,
+          "longitude": 126.848641
+        },
+        {
+          "id": "kr-gwangju-114",
+          "name": "Kim Daejung Convention Center (114) · 김대중컨벤션센터",
+          "latitude": 35.143214,
+          "longitude": 126.841442
+        },
+        {
+          "id": "kr-gwangju-115",
+          "name": "Airport (115) · 공항",
+          "latitude": 35.144179,
+          "longitude": 126.81153
+        },
+        {
+          "id": "kr-gwangju-116",
+          "name": "Songjeong Park (116) · 송정공원",
+          "latitude": 35.143565,
+          "longitude": 126.799245
+        },
+        {
+          "id": "kr-gwangju-117",
+          "name": "Gwangju Songjeong Station (117) · 광주송정역",
+          "latitude": 35.137529,
+          "longitude": 126.791488
+        },
+        {
+          "id": "kr-gwangju-118",
+          "name": "Dosan (118) · 도산",
+          "latitude": 35.131713,
+          "longitude": 126.787942
+        },
+        {
+          "id": "kr-gwangju-119",
+          "name": "Pyeong-dong (119) · 평동",
+          "latitude": 35.1247,
+          "longitude": 126.769586
+        }
+      ]
+    }
+  ]
+}

@@ -19,17 +19,12 @@ export function usableGeometry(coords?: Coordinate[]): coords is Coordinate[] {
 export function getRoutingInput(route: MapRoute) {
   const mode = route.transportMode ?? 'foot'
 
-  if (mode === 'transit' || mode === 'cable' || (!route.isDirect && usableGeometry(route.geometry)))
+  if (route.isFlight || route.isMetro || mode === 'transit' || mode === 'cable' || (!route.isDirect && usableGeometry(route.geometry)))
     return null
 
   const coordinates = route.points.map(point => point.coordinates)
 
-  if (coordinates.length < 2 || !coordinates.every(isValidCoordinate))
-    return null
-
-  const [start] = coordinates
-
-  if (coordinates.every(([lng, lat]) => lng === start[0] && lat === start[1]))
+  if (!usableGeometry(coordinates))
     return null
 
   return { mode, coordinates, privateOsrm: usePrivateOsrm.value, key: (usePrivateOsrm.value ? 'private:' : '') + JSON.stringify([mode, coordinates]) }
@@ -70,10 +65,19 @@ function nextRoad(pending: Map<string, RoadInput>, priority?: (key: string) => b
   return (priority && Array.from(pending.keys()).find(priority)) ?? pending.keys().next().value!
 }
 
+// The overview only reads cached paths. Deferred routing still syncs existing records.
+type RoadPolicy = 'cache-only' | 'sync-only' | 'cache-first'
+
+async function openServerCache(tripId?: string) {
+  if (tripId && isAppOnline())
+    return connectRoadCache(tripId).catch(() => undefined)
+}
+
 async function restoreRoads(
   pending: Map<string, RoadInput>,
   geometries: Map<string, Coordinate[]>,
   signal: AbortSignal,
+  policy: RoadPolicy,
   progress: (completed: number, total: number) => void,
   metrics?: Map<string, RoadMetrics>,
   tripId?: string,
@@ -99,13 +103,19 @@ async function restoreRoads(
   if (cached.size)
     progress(cached.size, cached.size + pending.size)
 
-  const server = tripId && isAppOnline() ? await connectRoadCache(tripId).catch(() => undefined) : undefined
+  if (policy === 'cache-only' && !pending.size)
+    return
 
-  if (server) {
-    for (const [key, record] of cached)
-      server.enqueue(key, record)
+  const server = await openServerCache(tripId)
 
-    void server.flush()
+  if (server && !signal.aborted) {
+    if (policy !== 'cache-only') {
+      for (const [key, record] of cached)
+        server.enqueue(key, record)
+
+      void server.flush()
+    }
+
     const hits = await server.read([...pending.keys()], signal)
 
     if (!signal.aborted)
@@ -119,7 +129,7 @@ export async function resolveRoadGeometries(
   pending: Map<string, RoadInput>,
   geometries: Map<string, Coordinate[]>,
   signal: AbortSignal,
-  allowFetch: boolean,
+  policy: RoadPolicy,
   progress: (completed: number, total: number) => void,
   metrics?: Map<string, RoadMetrics>,
   priority?: (key: string) => boolean,
@@ -134,6 +144,7 @@ export async function resolveRoadGeometries(
     pending,
     geometries,
     signal,
+    policy,
     progress,
     metrics,
     tripId,
@@ -142,7 +153,7 @@ export async function resolveRoadGeometries(
   if (signal.aborted)
     return
 
-  if (!allowFetch) {
+  if (policy !== 'cache-first') {
     progress(0, 0)
 
     return

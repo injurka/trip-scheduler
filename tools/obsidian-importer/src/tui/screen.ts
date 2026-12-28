@@ -2,12 +2,36 @@ import type { KeyEvent } from '@opentui/core'
 import process from 'node:process'
 import { stripVTControlCharacters } from 'node:util'
 
-export const mint = '#64e6c1'
-export const sky = '#91baff'
-export const amber = '#ffcb79'
-export const muted = '#97aac5'
-export const white = '#edf4ff'
-export type Row = [string, string?, string?]
+const palettes = {
+  dark: {
+    background: '#0c1423',
+    panel: '#182940',
+    highlight: '#163740',
+    journal: '#242538',
+    text: '#edf4ff',
+    muted: '#97aac5',
+    accent: '#64e6c1',
+    info: '#91baff',
+    warning: '#ffcb79',
+  },
+  light: {
+    background: '#faf9f5',
+    panel: '#e5edf5',
+    highlight: '#d3eee7',
+    journal: '#f9ebd2',
+    text: '#1b293c',
+    muted: '#47586a',
+    accent: '#006354',
+    info: '#24538c',
+    warning: '#834600',
+  },
+}
+
+export function resolveTheme(mode: 'light' | 'dark' | null, override?: string) {
+  return override === 'light' || override === 'dark' ? override : mode ?? 'dark'
+}
+
+export type Row = [string, ('text' | 'muted' | 'accent' | 'info' | 'warning')?, ('background' | 'panel' | 'highlight' | 'journal')?]
 export type View = (width: number, height: number) => Row[]
 let enabled = false
 
@@ -49,8 +73,12 @@ export async function screen() {
       consoleMode: 'disabled',
       useMouse: false,
       exitOnCtrlC: false,
-      backgroundColor: '#0c1423',
     })
+    const override = process.env.OBSIDIAN_IMPORTER_THEME
+    if (override !== 'light' && override !== 'dark')
+      await renderer.waitForThemeMode(100)
+    let palette = palettes[resolveTheme(renderer.themeMode, override)]
+    renderer.setBackgroundColor(palette.background)
     const body = new TextRenderable(renderer, { wrapMode: 'none', width: '100%', height: '100%' })
     renderer.root.add(body)
     let view: View = () => []
@@ -58,17 +86,25 @@ export async function screen() {
       const width = Math.max(8, renderer.width - 6)
       const rows = view(width, Math.max(1, renderer.height - 4))
       const frame: Row[] = [
-        ['  ◈   TRIP SCHEDULER    /    OBSIDIAN IMPORTER', mint, '#182940'],
+        ['  ◈   TRIP SCHEDULER    /    OBSIDIAN IMPORTER', 'accent', 'panel'],
         [''],
         ...rows,
       ]
-      body.content = new StyledText(frame.map(([line, color = white, fill = '#0c1423'], i) => {
+      body.content = new StyledText(frame.map(([line, color = 'text', fill = 'background'], i) => {
         let value = `   ${line}`
         if (Bun.stringWidth(value) > width + 3)
           value = `${wrap(value, width + 2)[0]}…`
-        return bg(fill)(fg(color)(value + ' '.repeat(Math.max(0, renderer.width - Bun.stringWidth(value) - 1)) + (i === frame.length - 1 ? '' : '\n')))
+        return bg(palette[fill])(fg(palette[color])(value + ' '.repeat(Math.max(0, renderer.width - Bun.stringWidth(value) - 1)) + (i === frame.length - 1 ? '' : '\n')))
       }))
     }
+    renderer.on('theme_mode', () => {
+      const next = palettes[resolveTheme(renderer.themeMode, override)]
+      if (next === palette)
+        return
+      palette = next
+      renderer.setBackgroundColor(palette.background)
+      draw()
+    })
     renderer.on('resize', draw)
     return {
       show(next: View) {

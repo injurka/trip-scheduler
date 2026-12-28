@@ -42,6 +42,15 @@ const japanCities = [
   'jp-fukuoka',
 ] as const
 
+const koreaCities = [
+  'kr-seoul',
+  'kr-incheon',
+  'kr-busan',
+  'kr-daegu',
+  'kr-daejeon',
+  'kr-gwangju',
+] as const
+
 const availableCities = [
   'taipei',
   'kaohsiung',
@@ -52,6 +61,7 @@ const availableCities = [
   'singapore',
   'kuala-lumpur',
   ...japanCities,
+  ...koreaCities,
 ] as const
 type City = typeof availableCities[number]
 const availableCitySet: ReadonlySet<string> = new Set(availableCities)
@@ -82,14 +92,15 @@ async function main(): Promise<void> {
   const requestedCity = cityIndex >= 0 ? Bun.argv[cityIndex + 1] : 'taipei'
   const all = Bun.argv.includes('--all')
   const japan = Bun.argv.includes('--japan')
+  const korea = Bun.argv.includes('--korea')
 
-  if (japan && (all || cityIndex >= 0))
-    throw new Error('Используйте --japan, --all или --city отдельно')
+  if ([all, japan, korea, cityIndex >= 0].filter(Boolean).length > 1)
+    throw new Error('Используйте --korea, --japan, --all или --city отдельно')
 
   if (!isCity(requestedCity))
     throw new Error(`--city: ${availableCities.join(', ')}`)
 
-  const selectedCities: readonly City[] = all ? availableCities : japan ? japanCities : [requestedCity]
+  const selectedCities: readonly City[] = all ? availableCities : japan ? japanCities : korea ? koreaCities : [requestedCity]
   const systems: System[] = await Promise.all(selectedCities.map(async (city) => {
     const file = Bun.file(new URL(`./data/${city}.json`, import.meta.url))
     return await file.json() as System

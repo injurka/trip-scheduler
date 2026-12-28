@@ -2,7 +2,7 @@ import type { ParsedTripData } from '../types'
 import type { Row } from './screen'
 import process from 'node:process'
 import { computeDayLlmHash, loadLlmCache } from '../lib/cache'
-import { amber, clean, mint, muted, screen, sky, white, wrap } from './screen'
+import { clean, screen, wrap } from './screen'
 
 export function previewDays(days: ParsedTripData['days'], model: string) {
   const cache = loadLlmCache()
@@ -27,27 +27,27 @@ export async function review(trip: ParsedTripData, modules: string[], model: str
       ui.show((w, h) => {
         const cached = days.filter(d => d.cached && !force.has(d.number)).length
         const rows: Row[] = [
-          [prepare ? 'ПРОВЕРКА   /   ПОДГОТОВКА ПЛАНА' : 'ПРОВЕРКА   /   ПОЛНЫЙ ИМПОРТ', sky],
+          [prepare ? 'ПРОВЕРКА   /   ПОДГОТОВКА ПЛАНА' : 'ПРОВЕРКА   /   ПОЛНЫЙ ИМПОРТ', 'info'],
           [`${clean(trip.title)}   ·   ${trip.days.length} дн.`],
-          ...wrap(modules.join(' · '), w).map((line): Row => [line, muted]),
+          ...wrap(modules.join(' · '), w).map((line): Row => [line, 'muted']),
         ]
         if (model) {
-          rows.push([clean(model) + (hasKey ? '' : '   ·   нет ключа AI'), hasKey ? sky : amber], [`Кеш  ${cached}    ${cacheOnly ? 'Парсер' : 'Дней для ИИ'}  ${days.length - cached}`, mint])
+          rows.push([clean(model) + (hasKey ? '' : '   ·   нет ключа AI'), hasKey ? 'info' : 'warning'], [`Кеш  ${cached}    ${cacheOnly ? 'Парсер' : 'Дней для ИИ'}  ${days.length - cached}`, 'accent'])
           const count = Math.max(1, h - rows.length - 4)
           const start = Math.max(0, Math.min(index - Math.floor(count / 2), days.length - count))
           for (const d of days.slice(start, start + count)) {
             const active = days[index] === d
             const hit = d.cached && !force.has(d.number)
             const label = hit ? 'кеш' : cacheOnly ? 'парсер' : force.has(d.number) ? 'заново' : 'LLM'
-            rows.push([`${(active ? '› ' : '  ') + label.padEnd(8) + String(d.number).padStart(2, '0')}   ${d.title}`, hit ? muted : amber, active ? '#163740' : undefined])
+            rows.push([`${(active ? '› ' : '  ') + label.padEnd(8) + String(d.number).padStart(2, '0')}   ${d.title}`, hit ? 'muted' : 'warning', active ? 'highlight' : undefined])
           }
           if (hasKey)
-            rows.push(['↑↓ дни   Пробел заново   A все   C кеш ИИ*', sky], ['* Без кеша — парсер. Геокодинг отдельно.', muted])
+            rows.push(['↑↓ дни   Пробел заново   A все   C кеш ИИ*', 'info'], ['* Без кеша — парсер. Геокодинг отдельно.', 'muted'])
         }
         else if (modules.includes('Активности')) {
-          rows.push(['Встроенный парсер', white])
+          rows.push(['Встроенный парсер', 'text'])
         }
-        rows.push([prepare ? 'Enter  Подготовить план    Esc  Отмена' : 'Enter  Начать импорт    Esc  Отмена', mint, '#163740'])
+        rows.push([prepare ? 'Enter  Подготовить план    Esc  Отмена' : 'Enter  Начать импорт    Esc  Отмена', 'accent', 'highlight'])
         return rows
       })
       ui.listen((key) => {

@@ -4,6 +4,12 @@ import nagoya from '../../../metro-import/data/jp-nagoya.json'
 import osaka from '../../../metro-import/data/jp-osaka.json'
 import tokyo from '../../../metro-import/data/jp-tokyo.json'
 import kaohsiung from '../../../metro-import/data/kaohsiung.json'
+import busan from '../../../metro-import/data/kr-busan.json'
+import daegu from '../../../metro-import/data/kr-daegu.json'
+import daejeon from '../../../metro-import/data/kr-daejeon.json'
+import gwangju from '../../../metro-import/data/kr-gwangju.json'
+import incheon from '../../../metro-import/data/kr-incheon.json'
+import seoul from '../../../metro-import/data/kr-seoul.json'
 import kualaLumpur from '../../../metro-import/data/kuala-lumpur.json'
 import singapore from '../../../metro-import/data/singapore.json'
 import taichung from '../../../metro-import/data/taichung.json'
@@ -139,6 +145,94 @@ describe('metro catalog resolution', () => {
     const parsed = parseActivitiesFromMarkdown(markdown)[0]!
     const result = await enrichActivityWithMediaAndLocation(parsed, new Map(), null, null, new Map(), new Map(), { uploadImages: false, geocode: false, metroCityContext: 'Тайбэй', resolveMetro: createMetroActivityResolver(catalog) })
     expect(metro(result).rides[0]).toMatchObject({ id: metro(parsed).rides[0]!.id, lineId: 'tw-taipei-g', stops: 1 })
+  })
+})
+
+describe('South Korean catalogs', () => {
+  const catalogs = [seoul, incheon, busan, daegu, daejeon, gwangju]
+  const resolve = createMetroActivityResolver({
+    listMetroSystems: async () => catalogs.map(({ id, city }) => ({ id, city })),
+    getMetroSystemDetails: async id => catalogs.find(catalog => catalog.id === id)!,
+  })
+
+  test('matches both Busan Line 1 trips from Markdown, including on a Seoul–Busan travel day', async () => {
+    for (const [from, to, stops, direction] of [
+      ['Seomyeon (119)', 'Toseong (109)', 10, 'Dadaepo Beach'],
+      ['Nampo (111)', 'Seomyeon (119)', 8, 'Nopo'],
+    ] as const) {
+      const markdown = `* **09:00 - 10:00** — Метро:
+\`\`\`transport
+type: metro
+showMap: true
+routes:
+  - from: "${from}"
+    to: "${to}"
+    line: "Line 1"
+    code: "1"
+    direction: "${direction}"
+\`\`\``
+      const result = metro(await resolve(parseActivitiesFromMarkdown(markdown)[0]!, 'Сеул → Пусан'))
+      expect(result).toMatchObject({ mode: 'city', systemId: 'kr-busan', showMap: true })
+      expect(result.rides[0]).toMatchObject({ lineId: 'kr-busan-line-1', lineColor: '#F06A00', stops })
+      expect(result.rides[0]!.direction).toContain(direction)
+    }
+  })
+
+  test('uses the second Seomyeon code and transfers at Sasang for the airport', async () => {
+    const original = activity({ lineNumber: '2', startStation: 'Seomyeon (219)', endStation: 'Sasang (227)' })
+    metro(original).rides.push({ ...metro(original).rides[0]!, id: 'airport', lineNumber: 'BGL', startStation: '사상역', endStation: 'Gimhae International Airport' })
+    expect(metro(await resolve(original, 'Busan · Кимхэ')).rides).toMatchObject([
+      { startStationId: 'kr-busan-119', endStationId: 'kr-busan-227', stops: 8 },
+      { startStationId: 'kr-busan-227', endStationId: 'kr-busan-4', stops: 3 },
+    ])
+  })
+
+  test('resolves only the planned arc of Seoul Line 2 and keeps branch numbers distinct', async () => {
+    const ride = { lineNumber: '2', startStation: 'Euljiro 1-ga (202)', endStation: 'Seongsu (211)', direction: 'Euljiro 3-ga → Wangsimni', stops: 9 }
+    expect(metro(await resolve(activity(ride), 'Сеул')).rides[0]).toMatchObject({ lineId: 'kr-seoul-line-2', stops: 9 })
+    for (const overrides of [{ stops: 10 }, { direction: 'Wangsimni → Euljiro 3-ga' }, { direction: 'City Hall → Chungjeongno' }])
+      expect(metro(await resolve(activity({ ...ride, ...overrides }), 'Seoul')).mode).toBe('free')
+    const branch = metro(await resolve(activity({ lineNumber: '2', startStation: '211-4', endStation: '211' }), '서울특별시'))
+    expect(branch.rides[0]).toMatchObject({ lineId: 'kr-seoul-line-2-seongsu', stops: 4 })
+  })
+
+  test('matches the common track of Seoul Line 5 only when the waypoints are in order', async () => {
+    const original = activity({ lineNumber: 'K', startStation: 'Seoul Forest (K211)', endStation: 'Wangsimni (K210)' })
+    metro(original).rides.push({ ...metro(original).rides[0]!, id: 'next', lineNumber: '5', startStation: 'Wangsimni (540)', endStation: 'Gwangnaru (546)', direction: 'Majang → Gangdong' })
+    expect(metro(await resolve(original, 'Seoul')).rides).toMatchObject([
+      { endStationId: 'kr-seoul-208', stops: 1 },
+      { startStationId: 'kr-seoul-208', stops: 6 },
+    ])
+    metro(original).rides[1]!.direction = 'Gangdong → Majang'
+    expect(metro(await resolve(original, 'Seoul')).mode).toBe('free')
+  })
+
+  test('does not silently substitute stations or join disconnected services', async () => {
+    for (const [city, lineNumber, startStation, endStation] of [
+      ['Пусан', '1', 'Nampo (109)', '119'],
+      ['Сеул', '1', 'Busan Station (113)', 'Seomyeon (119)'],
+      ['Сеул', '5', 'P549', '549'],
+      ['서울', 'GTX-A', 'X106', 'X108'],
+      ['Чеджу', '1', '109', '119'],
+    ] as const)
+      expect(metro(await resolve(activity({ lineNumber, startStation, endStation, direction: '' }), city)).mode).toBe('free')
+  })
+
+  test('selects the right network for other cities and regional lines', async () => {
+    for (const [city, lineNumber, startStation, endStation, systemId, stops] of [
+      ['인천광역시', 'I1', 'I107', 'I124', 'kr-incheon', 17],
+      ['Инчхон', 'AREX', 'A11', 'A10', 'kr-seoul', 1],
+      ['Daegu', '2', '230', 'Yeungnam University', 'kr-daegu', 14],
+      ['Тэджон', '1', 'Daejeon Station', 'Banseok', 'kr-daejeon', 18],
+      ['광주', '1', '공항', '117', 'kr-gwangju', 2],
+      ['Ульсан', 'DH', 'K110', 'K132', 'kr-busan', 22],
+      ['Gimpo', 'G', 'G100', 'G109', 'kr-seoul', 9],
+      ['용인시', 'Y', 'Y110', 'Y124', 'kr-seoul', 14],
+      ['Uijeongbu', 'U', 'U110', 'U126', 'kr-seoul', 15],
+    ] as const) {
+      const result = metro(await resolve(activity({ lineNumber, startStation, endStation, direction: '' }), city))
+      expect(result).toMatchObject({ mode: 'city', systemId, rides: [{ stops }] })
+    }
   })
 })
 

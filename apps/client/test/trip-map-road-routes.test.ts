@@ -3,7 +3,7 @@ import { until } from '@vueuse/core'
 import { afterEach, expect, it, mock } from 'bun:test'
 import { IDBFactory } from 'fake-indexeddb'
 import { effectScope, nextTick, ref, shallowRef } from 'vue'
-import { useTripMapRoadRoutes } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/composables/use-trip-map-road-routes'
+import { useTripMapRoadRoutes } from '../src/renderer/components/03.domain/trip-info/composables/use-trip-map-road-routes'
 
 const originalFetch = globalThis.fetch
 function routeResponse() {
@@ -134,7 +134,7 @@ it('reuses trip geometry for a day without requesting uncached routes', async ()
     const differentPoints = route('other', 'foot', 100.32)
     const routes = shallowRef([original, differentMode, differentPoints])
     const expanded = ref(false)
-    const day = dayScope.run(() => useTripMapRoadRoutes(routes, expanded, 'cache-only'))!
+    const day = dayScope.run(() => useTripMapRoadRoutes(routes, expanded, { mode: 'cache-only' }))!
     expect(day.displayRoutes.value).toBe(routes.value)
 
     expanded.value = true
@@ -176,12 +176,7 @@ it('prioritizes the viewport and retries only the chosen failed segment', async 
 
   try {
     const input = shallowRef([route('far', 'foot', 82), route('near', 'car', 83)])
-    const state = scope.run(() => useTripMapRoadRoutes(
-      input,
-      ref(true),
-      'cache-first',
-      t => t.id === 'near',
-    ))!
+    const state = scope.run(() => useTripMapRoadRoutes(input, ref(true), { priority: t => t.id === 'near' }))!
     await until(state.isRouting).toBe(false, { timeout: 4500, throwOnTimeout: true })
     expect(calls).toEqual(['routed-car', 'routed-foot'])
     state.retry('near')
@@ -204,13 +199,7 @@ it('defers cold network requests until the trip is explicitly prepared', async (
   try {
     const fetchEnabled = ref(false)
     const input = shallowRef([route('deferred', 'car', 79)])
-    const state = scope.run(() => useTripMapRoadRoutes(
-      input,
-      ref(true),
-      'cache-first',
-      undefined,
-      fetchEnabled,
-    ))!
+    const state = scope.run(() => useTripMapRoadRoutes(input, ref(true), { fetchEnabled }))!
     await until(state.isRouting).toBe(false, { timeout: 2000, throwOnTimeout: true })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(state.hasUnresolvedRoutes.value).toBe(true)

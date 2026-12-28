@@ -8,6 +8,7 @@
     "./meta-kind": "./src/meta-kind.ts",
     "./markdown-limits": "./src/markdown-limits.ts",
     "./markdown": "./src/markdown.ts",
+    "./metro-route": "./src/metro-route.ts",
     "./statistics": "./src/statistics.ts",
     "./activity-section": "./src/activity-section.ts"
   },

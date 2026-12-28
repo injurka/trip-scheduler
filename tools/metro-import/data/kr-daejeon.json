@@ -1,0 +1,147 @@
+{
+  "id": "kr-daejeon",
+  "city": "Тэджон",
+  "country": "Южная Корея",
+  "lines": [
+    {
+      "id": "kr-daejeon-line-1",
+      "lineNumber": "1",
+      "name": "Line 1",
+      "color": "#2BA84A",
+      "stations": [
+        {
+          "id": "kr-daejeon-101",
+          "name": "Panam (101) · 판암",
+          "latitude": 36.316896,
+          "longitude": 127.458264
+        },
+        {
+          "id": "kr-daejeon-102",
+          "name": "Sinheung (102) · 신흥",
+          "latitude": 36.319652,
+          "longitude": 127.448792
+        },
+        {
+          "id": "kr-daejeon-103",
+          "name": "Dae-dong (103) · 대동",
+          "latitude": 36.329532,
+          "longitude": 127.442848
+        },
+        {
+          "id": "kr-daejeon-104",
+          "name": "Daejeon Station (104) · 대전역",
+          "latitude": 36.331583,
+          "longitude": 127.433118
+        },
+        {
+          "id": "kr-daejeon-105",
+          "name": "Jungangno (105) · 중앙로",
+          "latitude": 36.328664,
+          "longitude": 127.425842
+        },
+        {
+          "id": "kr-daejeon-106",
+          "name": "Jung-gu Office (106) · 중구청",
+          "latitude": 36.324831,
+          "longitude": 127.419627
+        },
+        {
+          "id": "kr-daejeon-107",
+          "name": "Seodaejeon negeori (107) · 서대전네거리",
+          "latitude": 36.322416,
+          "longitude": 127.412518
+        },
+        {
+          "id": "kr-daejeon-108",
+          "name": "Oryong (108) · 오룡",
+          "latitude": 36.328582,
+          "longitude": 127.405046
+        },
+        {
+          "id": "kr-daejeon-109",
+          "name": "Yongmun (109) · 용문",
+          "latitude": 36.338252,
+          "longitude": 127.393317
+        },
+        {
+          "id": "kr-daejeon-110",
+          "name": "Tanbang (110) · 탄방",
+          "latitude": 36.34544,
+          "longitude": 127.384603
+        },
+        {
+          "id": "kr-daejeon-111",
+          "name": "City Hall (111) · 시청",
+          "latitude": 36.351673,
+          "longitude": 127.386739
+        },
+        {
+          "id": "kr-daejeon-112",
+          "name": "Government Complex Daejeon (112) · 정부청사",
+          "latitude": 36.357661,
+          "longitude": 127.381047
+        },
+        {
+          "id": "kr-daejeon-113",
+          "name": "Galma (113) · 갈마",
+          "latitude": 36.357522,
+          "longitude": 127.372632
+        },
+        {
+          "id": "kr-daejeon-114",
+          "name": "Wolpyeong (114) · 월평",
+          "latitude": 36.358272,
+          "longitude": 127.364382
+        },
+        {
+          "id": "kr-daejeon-115",
+          "name": "Gapcheon (115) · 갑천",
+          "latitude": 36.354578,
+          "longitude": 127.354467
+        },
+        {
+          "id": "kr-daejeon-116",
+          "name": "Yuseong Spa (116) · 유성온천",
+          "latitude": 36.353689,
+          "longitude": 127.341524
+        },
+        {
+          "id": "kr-daejeon-117",
+          "name": "Guam (117) · 구암",
+          "latitude": 36.356605,
+          "longitude": 127.33083
+        },
+        {
+          "id": "kr-daejeon-118",
+          "name": "National Cemetery (118) · 현충원",
+          "latitude": 36.359021,
+          "longitude": 127.321525
+        },
+        {
+          "id": "kr-daejeon-119",
+          "name": "World Cup Stadium (119) · 월드컵경기장",
+          "latitude": 36.366825,
+          "longitude": 127.317859
+        },
+        {
+          "id": "kr-daejeon-120",
+          "name": "Noeun (120) · 노은",
+          "latitude": 36.37415,
+          "longitude": 127.317835
+        },
+        {
+          "id": "kr-daejeon-121",
+          "name": "Jijok (121) · 지족",
+          "latitude": 36.384106,
+          "longitude": 127.319501
+        },
+        {
+          "id": "kr-daejeon-122",
+          "name": "Banseok (122) · 반석",
+          "latitude": 36.392128,
+          "longitude": 127.314581
+        }
+      ]
+    }
+  ]
+}
