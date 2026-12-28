@@ -21,7 +21,7 @@ import { useModuleStore } from '../../../composables/use-trip-info-module'
 import { useJourneyPlayer, useTracks } from '../composables/use-journey-player'
 import { useTripMetro } from '../composables/use-trip-metro'
 import { exportOverview } from '../lib/export-overview'
-import { buildRows, crossesView, describe, km, line, minutes, mode, modeIcons, modes, pairedRoutes, playbackLayers, rowPoints, summary } from '../lib/journey'
+import { buildRows, crossesView, describe, km, line, minutes, mode, modeIcons, modes, pairedRoutes, playbackLayers, rowPoints, summary, timeZoneLabel } from '../lib/journey'
 import { ordered } from '../lib/segments'
 import { clusterPins, overviewLines, overviewStops, placeLabels, todayPlan } from '../lib/views'
 import { TripMapDetailsItem } from './details'
@@ -218,6 +218,8 @@ const allItems = computed(() => {
 })
 const selected = computed(() => allItems.value.get(selectedItemId.value ?? ''))
 const selectedActivity = computed(() => selected.value?.row.activity)
+const selectedRoute = computed(() => selected.value && 'points' in selected.value.item ? selected.value.item : undefined)
+const selectedZoneLabel = computed(() => selected.value && timeZoneLabel(selected.value.row, activeDays.value))
 const selectedRide = computed(() => rides.value.find(r => r.route.id === selectedItemId.value))
 const activityDayId = computed(() => selected.value?.row.day.id)
 const multipleZones = computed(() => {
@@ -1508,18 +1510,19 @@ function startDetailsResize(e: MouseEvent) {
             <TripMapDetailsItem
               :key="selectedActivity.id"
               :activity="selectedActivity"
+              :time-zone="selected?.row.zone"
+              :time-zone-label="selectedZoneLabel"
+              :route-description="selectedRoute && routeDescription(selectedRoute)"
               @close="selectedItemId = null"
             >
-              <small v-if="selected && 'points' in selected.item">{{ routeDescription(selected.item) }} · {{ selected?.row.zone }}</small>
               <KitBtn
-                v-if="selected && 'points' in selected.item && canRetry(selected.item)"
+                v-if="selectedRoute && canRetry(selectedRoute)"
                 size="sm"
                 variant="text"
-                @click="roads.retry(selected.item.id)"
+                @click="roads.retry(selectedRoute.id)"
               >
                 {{ fetchEnabled ? 'Построить заново' : 'Построить по дорогам' }}
               </KitBtn>
-              <small v-else-if="multipleZones">{{ selected?.row.zone }}</small>
               <div v-if="selectedRide" class="metro-details">
                 <strong>
                   <Icon icon="mdi:subway-variant" :color="selectedRide.route.color" />

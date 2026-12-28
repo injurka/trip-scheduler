@@ -8,6 +8,9 @@ import SectionRenderer from './trip-map-details-section-renderer.vue'
 
 interface Props {
   activity: Activity
+  timeZone?: string
+  timeZoneLabel?: string
+  routeDescription?: string
 }
 
 const props = defineProps<Props>()
@@ -23,9 +26,10 @@ const sections = computed(() => props.activity.sections?.filter(section =>
   <article class="activity-item-details">
     <header class="activity-header">
       <div class="activity-meta">
-        <span v-if="activity.startTime || activity.endTime" class="activity-time">
+        <span v-if="activity.startTime || activity.endTime" class="activity-time" :data-kit-tooltip="timeZone">
           <Icon icon="mdi:clock-outline" />
           {{ [activity.startTime, activity.endTime].filter(Boolean).join('–') }}
+          <span v-if="timeZoneLabel" class="activity-zone">{{ timeZoneLabel }}</span>
         </span>
         <span v-if="tagInfo" class="activity-tag">
           <Icon :icon="tagInfo.icon" />
@@ -43,9 +47,15 @@ const sections = computed(() => props.activity.sections?.filter(section =>
       />
     </header>
     <div class="activity-content">
-      <h3 class="activity-title">
-        {{ activity.title }}
-      </h3>
+      <div>
+        <h3 class="activity-title">
+          {{ activity.title }}
+        </h3>
+        <div v-if="routeDescription" class="activity-route">
+          <Icon icon="mdi:map-marker-path" />
+          {{ routeDescription }}
+        </div>
+      </div>
       <slot />
       <SectionRenderer v-for="section in sections" :key="section.id" :section="section" />
     </div>
@@ -103,6 +113,11 @@ const sections = computed(() => props.activity.sections?.filter(section =>
   font-variant-numeric: tabular-nums;
 }
 
+.activity-zone {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 .close-details {
   flex-shrink: 0;
   border-radius: var(--r-full);
@@ -129,6 +144,22 @@ const sections = computed(() => props.activity.sections?.filter(section =>
   font-weight: 600;
   line-height: 1.3;
   text-wrap: pretty;
+}
+
+.activity-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--fg-secondary-color);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+
+  .iconify {
+    flex-shrink: 0;
+    font-size: 1rem;
+  }
 }
 
 @media (max-width: 768px) {

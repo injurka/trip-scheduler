@@ -2,7 +2,7 @@ import type { Coordinate, MapRoute } from '../src/renderer/components/03.domain/
 import type { Activity, Day } from '../src/renderer/shared/types/models/activity'
 import { expect, it } from 'bun:test'
 import { getMetroDurationMinutes } from '../src/renderer/components/03.domain/metro/lib/metro-route'
-import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, routeSummary, rowPoints, summary } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
+import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, routeSummary, rowPoints, summary, timeZoneLabel } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
 import { planPhotos } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/plan-photos'
 import { ordered, segments } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/segments'
 import { clusterPins, overviewStops, todayPlan } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/views'
@@ -49,6 +49,19 @@ it('orders local times by instant and honors hidden routes', () => {
   expect(trip[0].activity.id).toBe('Отель')
   expect(trip[0].routes).toEqual([])
   expect(trip[0].icon).toBe('mdi:bed')
+})
+
+it('shows the local offset only for a day with different time zones', () => {
+  const [penang] = rows({ ...stop('Такси', [100.3, 5.4]), timeZone: 'Asia/Kuala_Lumpur' })
+  const [london] = rows({ ...stop('Лондон', [0, 51]), timeZone: 'Europe/London' })
+  const nextDay = { ...london, day: { ...london.day, id: 'next' } }
+  const trip = [penang, london]
+
+  expect(timeZoneLabel(penang, [penang, nextDay])).toBeUndefined()
+  expect(timeZoneLabel(penang, trip)).toBe('UTC+8')
+  expect(timeZoneLabel(london, trip)).toMatch(/^UTC(?:\+0)?$/)
+  expect(timeZoneLabel({ ...london, start: Date.parse('2026-07-01T10:00Z') }, trip)).toBe('UTC+1')
+  expect(timeZoneLabel({ ...penang, start: Number.NaN }, trip)).toBe('Kuala Lumpur')
 })
 
 it('counts scheduled minutes once, includes direct lengths and separates schematic metro stops', () => {

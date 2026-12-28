@@ -154,6 +154,20 @@ export function buildRows(
   })
 }
 export type Row = ReturnType<typeof buildRows>[number]
+export function timeZoneLabel(row: Row, rows: Row[]) {
+  if (!rows.some(other => other.day.id === row.day.id && other.zone !== row.zone))
+    return undefined
+
+  const place = row.zone.split('/').at(-1)?.replaceAll('_', ' ')
+
+  if (!Number.isFinite(row.start))
+    return place
+
+  const formatter = new Intl.DateTimeFormat('ru-RU', { timeZone: row.zone, timeZoneName: 'shortOffset' })
+
+  return formatter.formatToParts(row.start).find(part => part.type === 'timeZoneName')?.value.replace('GMT', 'UTC') ?? place
+}
+
 export function playbackLayers(rows: Row[], tracks: MapRoute[], dayId?: string) {
   if (!dayId)
     return { rows, tracks }
