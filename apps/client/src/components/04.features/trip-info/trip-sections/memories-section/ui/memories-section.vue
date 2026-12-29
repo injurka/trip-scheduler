@@ -30,6 +30,7 @@ const {
   groupedMemories,
   viewerImages,
   allFilteredMemories,
+  visibleMemories,
   filterRating,
   hasMore,
   loadMore,
@@ -75,8 +76,10 @@ onKeyStroke('Escape', (event) => {
     isFullscreen.value = false
   }
 })
-useIntersectionObserver(loadMoreTrigger, ([{ isIntersecting }]) => {
-  if (isIntersecting && hasMore.value) {
+useIntersectionObserver(loadMoreTrigger, (entries) => {
+  const entry = entries.at(-1)
+
+  if (entry?.isIntersecting && entry.target === loadMoreTrigger.value && hasMore.value) {
     loadMore()
   }
 }, {
@@ -132,7 +135,13 @@ onBeforeMount(() => {
               @go-to-day-plan="handleGoToDayPlan"
             />
 
-            <div v-if="hasMore" ref="loadMoreTrigger" class="load-trigger">
+            <!-- Порция может целиком попасть в свёрнутый день. Новый элемент заново проверит видимость. -->
+            <div
+              v-if="hasMore"
+              :key="visibleMemories.length"
+              ref="loadMoreTrigger"
+              class="load-trigger"
+            >
               <span class="loading-text">
                 <Icon icon="mdi:loading" class="spin" />
                 Загрузка фото...

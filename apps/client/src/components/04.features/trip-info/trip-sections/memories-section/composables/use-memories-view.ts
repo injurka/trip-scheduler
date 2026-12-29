@@ -145,6 +145,7 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
     groupedMemories,
     viewerImages,
     allFilteredMemories,
+    visibleMemories,
     hasMore,
     loadMore,
   }
