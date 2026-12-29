@@ -5,7 +5,7 @@ import { useCursorPages } from '~/03.domain/reports/use-cursor-pages'
 
 export function useJournal(days: () => Period) {
   const filters = ref<EventFilter>({})
-  const { cursor, fromLink, page, reset, next, previous } = useCursorPages()
+  const { cursor, fromLink, page, reset, next, previous, snapshot, resume } = useCursorPages()
   const query = computed<EventQuery>(() => ({
     kind: 'events',
     days: days(),
@@ -23,6 +23,12 @@ export function useJournal(days: () => Period) {
     reset(before)
   }
 
-  watch(days, firstPage, { flush: 'sync' })
-  return { query, page, fromLink, select, next, previous, firstPage }
+  function resetPeriod() {
+    if (filters.value.window)
+      filters.value = { ...filters.value, window: undefined }
+    firstPage()
+  }
+
+  watch(days, resetPeriod, { flush: 'sync' })
+  return { query, page, fromLink, select, next, previous, firstPage, resetPeriod, snapshot, resume }
 }

@@ -12,12 +12,14 @@ const props = defineProps<{ rows: Overview['trend'], hourly: boolean }>()
 const modes = {
   people: [['users', 'Аккаунты', 'accent'], ['guests', 'Гости', 'blue']],
   sessions: [['views', 'Просмотры', 'accent'], ['sessions', 'Сессии', 'blue']],
+  errorRate: [['rate', 'Ошибки API, %', 'danger']],
   api: [['requests', 'Запросы', 'accent'], ['errors', 'Все ошибки', 'danger']],
 } as const
 const options = [
   { value: 'people', label: 'Посетители' },
   { value: 'sessions', label: 'Активность' },
   { value: 'api', label: 'Нагрузка' },
+  { value: 'errorRate', label: 'Доля ошибок API' },
 ] as const
 const selected = useViewOption<keyof typeof modes>('trend', 'people', options.map(item => item.value))
 const canvas = ref<HTMLCanvasElement>()
@@ -26,13 +28,18 @@ const failed = ref(false)
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let chart: Chart<'line'> | undefined
 
+function value(row: Overview['trend'][number], key: typeof modes[keyof typeof modes][number][0]) {
+  if (key !== 'rate')
+    return row[key]
+  return row.requests && row.apiErrors != null ? Number((100 * row.apiErrors / row.requests).toPrecision(4)) : null
+}
 function chartData(palette: ChartPalette): ChartData<'line'> {
   const small = props.rows.length <= 14
   return {
     labels: props.rows.map(({ time }) => props.hourly ? time.slice(11, 16) : `${time.slice(8, 10)}.${time.slice(5, 7)}`),
     datasets: modes[selected.value].map(([key, title, tone]) => ({
       label: title,
-      data: props.rows.map(row => row[key]),
+      data: props.rows.map(row => value(row, key)),
       borderColor: palette[tone],
       borderWidth: 2.5,
       cubicInterpolationMode: 'monotone',
@@ -81,7 +88,7 @@ function draw(animate = false) {
       plugins: { tooltip: palette.tooltip },
       scales: {
         x: { grid: { display: false }, border: { display: false }, ticks: { ...palette.ticks, maxRotation: 0, maxTicksLimit: 8, autoSkipPadding: 18 } },
-        y: { beginAtZero: true, suggestedMax: 1, ticks: { ...palette.ticks, precision: 0, maxTicksLimit: 6 }, border: { display: false }, grid: palette.grid },
+        y: { beginAtZero: true, suggestedMax: 1, ticks: { ...palette.ticks, precision: selected.value === 'errorRate' ? 3 : 0, maxTicksLimit: 6 }, border: { display: false }, grid: palette.grid },
       },
     },
   })
@@ -107,7 +114,13 @@ onMounted(async () => {
     failed.value = true
   }
 })
-watch([chartModule, selected, () => props.rows, () => props.hourly], ([, mode], [, previous]) => draw(mode !== previous), { flush: 'post' })
+watch([chartModule, selected, () => props.rows, () => props.hourly], ([, mode], [, previous]) => {
+  if (mode !== previous) {
+    chart?.destroy()
+    chart = undefined
+  }
+  draw(mode !== previous)
+}, { flush: 'post' })
 onUnmounted(() => {
   theme.disconnect()
   motion.removeEventListener('change', updateMotion)
@@ -128,6 +141,7 @@ onUnmounted(() => {
         <span v-for="[key, title, tone] in modes[selected]" :key="key"><i :style="{ backgroundColor: `var(--${tone})` }" />{{ title }}</span>
         <small>{{ hourly ? 'По часам' : 'По дням' }} · UTC</small>
       </div>
+      <small v-if="selected === 'errorRate'">Доля неудачных ответов среди запросов API. Пропуски означают отсутствие замеров.</small>
       <div class="canvas">
         <KitEmptyState v-if="!rows.length">
           За этот период данных нет
@@ -142,7 +156,7 @@ onUnmounted(() => {
       </div>
       <KitDisclosure label="Данные графика" :icon="table">
         <div class="table-wrap" aria-label="Данные графика" role="region" tabindex="0">
-          <table>
+          <table :data-table-id="`trend-${selected}`">
             <thead>
               <tr>
                 <th>Дата, UTC</th><th v-for="[key, title] in modes[selected]" :key="key">
@@ -154,7 +168,7 @@ onUnmounted(() => {
               <tr v-for="row in rows" :key="row.time">
                 <td>{{ row.time.slice(0, hourly ? 16 : 10).replace('T', ' ') }}</td>
                 <td v-for="[key] in modes[selected]" :key="key">
-                  {{ row[key] }}
+                  {{ value(row, key) ?? '—' }}
                 </td>
               </tr>
             </tbody>

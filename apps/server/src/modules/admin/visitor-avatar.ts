@@ -1,5 +1,7 @@
 import { validate as isUuid } from 'uuid'
 
+const legacyAvatars = new Set(['avatars/ghoul.gif', 'avatars/magic-girl.png', 'avatars/maxim.png'])
+
 const providerPaths = new Map([
   ['lh3.googleusercontent.com', /^\/a-?\/[\w-]+(?:=s\d{1,4}(?:-[a-z\d]+)*)?$/],
   ['avatars.githubusercontent.com', /^\/u\/\d+$/],
@@ -12,6 +14,9 @@ export function visitorAvatar(userId: string | null, value: string | null): stri
     return null
 
   const key = value.replace(/^\//, '')
+  if (legacyAvatars.has(key))
+    return key
+
   const upload = /^avatars\/([\da-f-]+)\/\d{13}-([\da-f-]+)\.(?:webp|jpe?g|png|gif|avif)$/.exec(key)
   if (upload)
     return upload[1] === userId && isUuid(upload[2]) ? key : null

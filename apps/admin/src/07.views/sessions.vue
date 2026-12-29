@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { SessionsReport, Source } from '@injurka/trip-contract/admin'
+import type { useCursorPages } from '~/03.domain/reports/use-cursor-pages'
 import type { EventFilter } from '~/03.domain/telemetry'
 import type { SessionFilter, SessionsQuery } from '~/03.domain/telemetry/queries'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { date, ms, num } from '~/01.shared/lib/format'
 import { KitButton, KitCopy, KitEmptyState, KitSegments, KitSelect, KitSwitch, Pagination } from '~/02.kit'
 import { accountTabs, scopes } from '~/03.domain/author'
-import { useCursorPages } from '~/03.domain/reports/use-cursor-pages'
 import { label } from '~/03.domain/telemetry'
 import { useAccountTabs } from '~/04.features/author/use-account-tabs'
 import VisitorLocation from '~/04.features/visitors/location.vue'
@@ -14,9 +14,9 @@ import ContentReport from '~/05.modules/author/content-report.vue'
 import Profile from '~/05.modules/sessions/profile.vue'
 import Timeline from '~/05.modules/sessions/timeline.vue'
 
-const props = defineProps<{ report?: SessionsReport, query: SessionsQuery }>()
+const props = defineProps<{ report?: SessionsReport, query: SessionsQuery, unavailable?: boolean, timeline: ReturnType<typeof useCursorPages> }>()
 const emit = defineEmits<{ sessions: [filter: SessionFilter], journal: [filter: EventFilter], visitors: [] }>()
-const { cursor, fromLink, page: timelinePage, reset, next, previous } = useCursorPages()
+const { cursor, focus, fromLink, page: timelinePage, reset, next, previous } = props.timeline
 const { origin, back, select, change, viewer } = useAccountTabs(() => props.query, filter => emit('sessions', filter))
 const hasGeo = computed(() => props.report?.items.some(item => item.geo))
 const sessionGeo = computed(() => props.report?.items[0]?.geo)
@@ -26,12 +26,6 @@ const options = [
   { value: 'trpc', label: 'tRPC' },
   { value: 'http', label: 'HTTP' },
 ] as const
-watch(() => props.query, (query, prior) => {
-  if (query.after !== cursor.value || query.sessionId !== prior?.sessionId || query.source !== prior?.source
-    || query.errors !== prior?.errors || query.actor?.id !== prior?.actor?.id || query.range !== prior?.range || query.days !== prior?.days) {
-    reset(query.after)
-  }
-}, { immediate: true })
 function filter(errors: boolean, source?: Source) {
   const { actor, sessionId } = props.query
   emit('sessions', { actor, sessionId, errors, source })
@@ -54,7 +48,7 @@ function paginate(delta: -1 | 0 | 1) {
   else {
     previous()
   }
-  emit('sessions', { actor, sessionId, errors, source, after: cursor.value })
+  emit('sessions', { actor, sessionId, errors, source, after: cursor.value, focus: focus.value })
 }
 </script>
 
@@ -70,19 +64,19 @@ function paginate(delta: -1 | 0 | 1) {
       {{ query.sessionId ? 'К посетителю' : 'К списку посетителей' }}
     </KitButton>
     <KitSelect v-if="query.sessionId" label="Источник" :model-value="query.source ?? ''" :options="options" @update:model-value="filter(!!query.errors, $event || undefined)" />
-    <KitSwitch v-if="!query.content" :model-value="!!query.errors" :label="query.sessionId ? 'Только ошибки' : 'Сессии с ошибками'" @update:model-value="filter($event, query.source)" />
-    <button v-if="query.actor && !query.content" class="link" @click="emit('sessions', {})">
+    <KitSegments
+      v-if="query.actor?.kind === 'user' && !query.sessionId" class="account-tabs"
+      :model-value="query.content?.tab ?? 'activity'" :options="accountTabs" label="Карточка аккаунта"
+      @update:model-value="select"
+    />
+    <button v-if="query.actor && !query.content" class="link all-sessions" @click="emit('sessions', {})">
       Все сессии
     </button>
     <KitSelect
       v-if="query.content" compact class="compact-scope" label="Чьи просмотры" :model-value="query.content.scope" :options="scopes"
       @update:model-value="change({ scope: $event })"
     />
-    <KitSegments
-      v-if="query.actor?.kind === 'user' && !query.sessionId" class="account-tabs"
-      :model-value="query.content?.tab ?? 'activity'" :options="accountTabs" label="Карточка аккаунта"
-      @update:model-value="select"
-    />
+    <KitSwitch v-if="!query.content" :model-value="!!query.errors" :label="query.sessionId ? 'Только ошибки' : 'Сессии с ошибками'" @update:model-value="filter($event, query.source)" />
     <KitSegments
       v-if="query.content" class="scope" label="Чьи просмотры" :model-value="query.content.scope" :options="scopes"
       @update:model-value="change({ scope: $event })"
@@ -91,7 +85,7 @@ function paginate(delta: -1 | 0 | 1) {
   <slot v-if="!report" />
   <template v-else-if="query.content">
     <ContentReport
-      v-if="report.content" :report="report.content" :query="query.content"
+      v-if="report.content" :unavailable="unavailable" :report="report.content" :query="query.content"
       @change="change" @open="viewer"
     />
     <KitEmptyState v-else>
@@ -118,7 +112,7 @@ function paginate(delta: -1 | 0 | 1) {
         </small>
       </div>
     </section>
-    <Timeline :rows="report.timeline" @journal="emit('journal', { ...$event, actor: query.actor, sessionId: query.sessionId })" />
+    <Timeline :focus="query.focus" :rows="report.timeline" @journal="emit('journal', { ...$event, actor: query.actor, sessionId: query.sessionId })" />
     <Pagination
       :page="timelinePage" :from-link="fromLink" :more="report.moreEvents"
       @first="paginate(0)" @previous="paginate(-1)" @next="paginate(1)"
@@ -132,7 +126,7 @@ function paginate(delta: -1 | 0 | 1) {
         Сессий за выбранный период нет
       </KitEmptyState>
       <div v-else class="table-wrap">
-        <table class="records stats">
+        <table data-table-id="sessions" data-table-primary class="records stats">
           <thead>
             <tr>
               <th>Сессия</th><th>Посетитель</th>
@@ -151,6 +145,7 @@ function paginate(delta: -1 | 0 | 1) {
                   </button>
                   <KitCopy :value="item.id" />
                 </span>
+                <small v-if="item.browser || item.release" class="session-environment">{{ [item.browser, item.release].filter(Boolean).join(' · ') }}</small>
               </td>
               <td data-label="Посетитель">
                 <button class="link" @click="emit('sessions', { actor: item.actor })">
@@ -194,8 +189,8 @@ function paginate(delta: -1 | 0 | 1) {
 </template>
 
 <style scoped>
-.scope, .account-tabs { margin-left: auto; }
-.content .account-tabs { margin-left: 0; }
+.session-environment { overflow-wrap: anywhere; white-space: normal; }
+.scope, .account-tabs + .all-sessions { margin-left: auto; }
 .compact-scope { display: none; }
 @container (max-width: 820px) {
   .scope { display: none; }

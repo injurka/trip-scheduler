@@ -1,9 +1,9 @@
 import type { ReportFreshness } from '@injurka/trip-contract/admin'
-import { issueCommandSchema, monitoringCommandSchema, reportQuerySchema } from '@injurka/trip-contract/admin'
+import { issueCommandSchema, lookupSchema, monitoringCommandSchema, reportQuerySchema } from '@injurka/trip-contract/admin'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { telemetryEvents, users } from 'db/schema'
-import { desc, eq } from 'drizzle-orm'
+import { between, desc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { authUtils } from '~/lib/auth.utils'
@@ -12,7 +12,9 @@ import { telemetryStats } from '../telemetry/recorder'
 import { verifyCredentials } from '../user/credentials'
 import { SignInInputSchema } from '../user/user.schemas'
 import { setIssue } from './investigation'
-import { runMonitoringCommand } from './monitoring'
+import { lookup } from './lookup'
+import { readAttention, runMonitoringCommand } from './monitoring'
+import { reportPeriod } from './period'
 import { readReport } from './reports'
 
 export const adminController = new Hono<{ Variables: { adminId: string } }>()
@@ -87,6 +89,13 @@ adminController.post('/monitoring', async (c) => {
   return c.json(response, response.ok ? 200 : 409)
 })
 
+adminController.post('/lookup', async (c) => {
+  const result = lookupSchema.safeParse(await c.req.json().catch(() => null))
+  if (!result.success)
+    return c.body(null, 400)
+  return c.json(await lookup(result.data.text))
+})
+
 adminController.post('/report', async (c) => {
   const result = reportQuerySchema.safeParse(await c.req.json().catch(() => null))
   if (!result.success)
@@ -96,7 +105,11 @@ adminController.post('/report', async (c) => {
   const query = result.data
   if ((query.range && query.range.to > today) || (query.kind === 'overview' && query.compare && query.compare.to > today))
     return c.body(null, 400)
-  const [report, [last]] = await Promise.all([
+  const { start, end } = reportPeriod(query)
+  const cutoff = new Date(Date.now() - telemetryStats().retentionDays * 86400000)
+  // Late offline uploads may predate the normal event window. Keep those rows visible.
+  const [attention, report, [last], earlier] = await Promise.all([
+    readAttention(start, end, query.kind === 'overview'),
     readReport(query),
     // Use the time index across replicas. Offline events may have occurred days before receipt.
     measureDbQuery('telemetry_events', 'select', () => db
@@ -104,8 +117,14 @@ adminController.post('/report', async (c) => {
       .from(telemetryEvents)
       .orderBy(desc(telemetryEvents.createdAt))
       .limit(1)),
+    end < cutoff && !['alerts', 'incidents', 'infrastructure', 'settings', 'system'].includes(query.kind)
+      ? measureDbQuery('telemetry_events', 'select', () => db.select({ id: telemetryEvents.id }).from(telemetryEvents).where(between(telemetryEvents.occurredAt, start, end)).limit(1))
+      : undefined,
   ])
   const freshness: ReportFreshness = {
+    attention,
+    telemetryCutoff: cutoff.toISOString(),
+    ...(earlier?.length && { earlierEvents: true }),
     generatedAt: new Date().toISOString(),
     lastReceivedAt: last?.received.toISOString() ?? null,
     enabled: telemetryStats().enabled,

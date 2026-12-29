@@ -302,6 +302,13 @@
       "when": 1798535540732,
       "tag": "0042_telemetry_content",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798541454021,
+      "tag": "0043_admin_history",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,15 @@ const actor = z.strictObject({ kind: z.enum(['user', 'guest']), id: z.uuid() })
 export const pageSize = 25
 const period = { days, range: dateWindowSchema.optional() }
 const page = z.int().min(1).max(100_000)
+export const lookupSchema = z.strictObject({ text: z.string().trim().min(2).max(80) })
+export type AdminMatch
+  = | { kind: 'session', id: string, actor: Actor, from: string, to: string }
+    | { kind: 'user' | 'trip' | 'post', id: string, userId: string, title: string | null }
+
+export const adminPlatforms = ['web', 'mobile-web', 'tauri', 'android', 'ios', 'pwa'] as const
+const platform = z.enum(adminPlatforms).optional()
+const eventWindow = z.strictObject({ from: z.iso.datetime(), to: z.iso.datetime() })
+  .refine(({ from, to }) => Date.parse(from) <= Date.parse(to))
 const release = z.string().min(1).max(80)
 const simple = <K extends string>(kind: K) => z.strictObject({ kind: z.literal(kind), ...period })
 export const reportQuerySchema = z.discriminatedUnion('kind', [
@@ -28,7 +37,7 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
   simple('performance'),
   simple('system'),
   simple('sync'),
-  simple('releases'),
+  z.strictObject({ kind: z.literal('releases'), ...period, platform }),
   simple('infrastructure'),
   simple('incidents'),
   simple('alerts'),
@@ -37,7 +46,7 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
   simple('trips'),
   simple('ai'),
   simple('settings'),
-  z.strictObject({ kind: z.literal('issues'), ...period, page, state: z.enum([...issueStates, 'regressed']).optional(), search: z.string().max(80).optional() }),
+  z.strictObject({ kind: z.literal('issues'), ...period, page, sort: z.enum(['hits', 'visitors']).optional(), state: z.enum([...issueStates, 'regressed']).optional(), search: z.string().max(80).optional() }),
   z.strictObject({
     kind: z.literal('sessions'),
     ...period,
@@ -47,6 +56,7 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
     sessionId: z.uuid().optional(),
     errors: z.boolean().optional(),
     source: source.optional(),
+    focus: z.int().positive().optional(),
     after: z.int().positive().optional(),
   }),
   z.strictObject({
@@ -69,12 +79,14 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
     sessionId: z.uuid().optional(),
     before: z.int().positive().optional(),
     release: release.optional(),
+    platform,
+    window: eventWindow.optional(),
     frame: z.string().max(100).nullable().optional(),
     code: z.string().max(100).nullable().optional(),
     status: z.int().min(100).max(599).nullable().optional(),
   }),
 ]).refine(q => q.kind !== 'sessions' || (
-  (!q.sessionId || q.actor) && (!q.after || q.sessionId)
+  (!q.focus || (q.sessionId && !q.after)) && (!q.sessionId || q.actor) && (!q.after || q.sessionId)
   && (!q.content || (q.actor?.kind === 'user' && !q.sessionId && !q.source && !q.errors && q.page === 1))
 ))
 export type ReportQuery = z.infer<typeof reportQuerySchema>
@@ -115,7 +127,7 @@ export interface Overview {
     readyP95: number | null
     readySamples: number
   }
-  trend: (Activity & { time: string })[]
+  trend: (Activity & { time: string, apiErrors?: number })[]
   usage: {
     operation: string
     screen: string | null
@@ -237,12 +249,25 @@ export interface PerformanceReport {
 
 export interface Adoption {
   kind: 'adoption'
-  actions: { operation: string, hits: number, users: number, guests: number, errors: number }[]
+  /** Distinct account and guest IDs with a page view during the period. */
+  viewers?: number
+  actions: {
+    operation: string
+    hits: number
+    users: number
+    guests: number
+    errors: number
+    /** Viewers with at least one successful call of this operation. */
+    activeVisitors?: number
+  }[]
   returns: { day: number, eligibleUsers: number, returnedUsers: number, eligibleGuests: number, returnedGuests: number }[]
 }
 
 /** Global ingestion state at response time, independent of the selected report window. */
 export interface ReportFreshness {
+  telemetryCutoff?: string
+  earlierEvents?: boolean
+  attention?: { incidents: number, regressions: number | null, budgetExceeded: boolean | null }
   generatedAt: string
   lastReceivedAt: string | null
   enabled: boolean
@@ -257,6 +282,9 @@ export type Report = SessionsReport | IssuesReport | SyncReport | ReleasesReport
     recorder: {
       enabled: boolean
       pending: number
+      duplicates?: number
+      overflow?: number
+      writeFailures?: number
       dropped: number
       stored: number
       retentionDays: number

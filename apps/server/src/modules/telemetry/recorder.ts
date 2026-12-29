@@ -1,6 +1,6 @@
 import { inArray, lt } from 'drizzle-orm'
 import { db } from '~/../db'
-import { aiAttempts, telemetryEvents, users } from '~/../db/schema'
+import { aiAttempts, generationRuns, telemetryEvents, users } from '~/../db/schema'
 import { measureDbQuery } from '~/lib/db-monitoring'
 
 export type TelemetryEvent = typeof telemetryEvents.$inferInsert
@@ -8,7 +8,8 @@ const retentionDays = 90
 
 async function insertBatch(rows: TelemetryEvent[]) {
   const result = await measureDbQuery('telemetry_events', 'insert', () => db.insert(telemetryEvents).values(rows).onConflictDoNothing())
-  return result.rowCount ?? 0
+  const stored = result.rowCount ?? 0
+  return { stored, duplicates: rows.length - stored }
 }
 
 async function writeBatch(rows: TelemetryEvent[]) {
@@ -28,7 +29,8 @@ async function writeBatch(rows: TelemetryEvent[]) {
     const existing = new Set(active.map(user => user.id))
     const valid = rows.filter(row => !row.userId || existing.has(row.userId))
       .map(row => row.linkedUserId && !existing.has(row.linkedUserId) ? { ...row, linkedUserId: null } : row)
-    return valid.length ? insertBatch(valid) : 0
+    // Account cleanup is intentional, not failed persistence or a replay.
+    return valid.length ? insertBatch(valid) : { stored: 0, duplicates: 0 }
   }
 }
 
@@ -37,11 +39,13 @@ export class TelemetryRecorder {
   private queue: TelemetryEvent[] = []
   private writing = 0
   private stored = 0
-  private dropped = 0
+  private duplicates = 0
+  private overflow = 0
+  private writeFailures = 0
   private timer?: ReturnType<typeof setTimeout>
 
   constructor(
-    private readonly write: (rows: TelemetryEvent[]) => Promise<number>,
+    private readonly write: (rows: TelemetryEvent[]) => Promise<number | { stored: number, duplicates: number }>,
     readonly enabled: boolean,
     private readonly capacity = 2048,
   ) {}
@@ -50,7 +54,10 @@ export class TelemetryRecorder {
     return {
       enabled: this.enabled,
       pending: this.queue.length + this.writing,
-      dropped: this.dropped,
+      dropped: this.overflow + this.writeFailures,
+      duplicates: this.duplicates,
+      overflow: this.overflow,
+      writeFailures: this.writeFailures,
       stored: this.stored,
       retentionDays,
     }
@@ -60,7 +67,7 @@ export class TelemetryRecorder {
     if (!this.enabled)
       return false
     if (this.queue.length + this.writing + rows.length > this.capacity) {
-      this.dropped += rows.length
+      this.overflow += rows.length
       return false
     }
 
@@ -82,12 +89,12 @@ export class TelemetryRecorder {
       this.writing = rows.length
       try {
         const saved = await this.write(rows)
-        this.stored += saved
-        this.dropped += rows.length - saved
+        this.stored += typeof saved === 'number' ? saved : saved.stored
+        this.duplicates += typeof saved === 'number' ? rows.length - saved : saved.duplicates
       }
       catch {
         // Drizzle exceptions contain the query parameters. Expose a count, never the payload.
-        this.dropped += rows.length
+        this.writeFailures += rows.length
       }
       finally {
         this.writing = 0
@@ -106,7 +113,7 @@ export async function pruneTelemetry() {
   const cutoff = new Date(Date.now() - retentionDays * 86400000)
   const limit = 5000
   // Bound transaction size when catching up after downtime.
-  for (const [name, table] of [['telemetry_events', telemetryEvents], ['ai_attempts', aiAttempts]] as const) {
+  for (const [name, table] of [['telemetry_events', telemetryEvents], ['ai_attempts', aiAttempts], ['admin_generation_runs', generationRuns]] as const) {
     const expired = db.select({ id: table.id }).from(table).where(lt(table.createdAt, cutoff)).orderBy(table.createdAt, table.id).limit(limit)
     while (true) {
       const deleted = await measureDbQuery(name, 'delete', () => db

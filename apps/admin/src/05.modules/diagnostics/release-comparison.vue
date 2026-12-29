@@ -35,6 +35,7 @@ const selectedFilter = useViewOption<ReleaseMetric['tone'] | 'all'>('filter', 'a
 const expanded = ref(false)
 const filters = computed(() => groups.map(group => ({
   ...group,
+  label: group.tone === 'equal' && props.metrics.some(row => row.withinTolerance) ? 'В допуске' : group.label,
   count: props.metrics.filter(row => group.tone === 'all' || row.tone === group.tone).length,
 })))
 const comparable = computed(() => props.metrics.filter(row => row.tone !== 'missing').length)
@@ -128,7 +129,7 @@ defineExpose({
       </KitDisclosure>
       <p v-if="visible.some(row => row.smallSample)" class="sample">
         <Icon :icon="info" aria-hidden="true" />
-        При 1–19 замерах p95 показывает время самого медленного запуска.
+        При 1–19 замерах p95 равен максимуму, при 1–3 замерах это верно и для p75. Показатели с выборкой меньше 20 могут сильно меняться.
       </p>
     </div>
   </section>
@@ -136,9 +137,10 @@ defineExpose({
 
 <style scoped>
 .comparison {
-  --positive: color-mix(in srgb, var(--success) 55%, var(--ink));
+  --positive: var(--link);
   container-type: inline-size;
 }
+:global([data-theme=dark]) .comparison { --positive: var(--success); }
 .top, .key, .summary { display: flex; align-items: center; }
 .top { justify-content: space-between; gap: 14px; padding: 18px 20px; }
 .top h2 { scroll-margin-top: 40px; }

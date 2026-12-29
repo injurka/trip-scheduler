@@ -6,6 +6,7 @@ import type {
   GeneratedFile,
   ProposeAiTripConceptInput,
 } from './ai-trip.schemas'
+import type { GenerationOutcome } from '~/lib/llm/generation'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -18,6 +19,7 @@ import {
 } from '@limiteddissolve/obsidian-importer'
 import { TRPCError } from '@trpc/server'
 import { AI_MODELS, createAiChatRequest, DEFAULT_AI_MODEL, parseJsonWithAiRepair } from '~/lib/llm'
+import { trackGeneration } from '~/lib/llm/generation'
 import { geoService } from '~/modules/geo/geo.service'
 import { geoRepository } from '~/repositories/geo.repository'
 import { llmUsageRepository } from '~/repositories/llm-usage.repository'
@@ -1105,7 +1107,7 @@ function progressForImportStage(stage: string): number {
   return IMPORT_PROGRESS.find(s => s.stage === (stage || '').split(':')[0])?.progress ?? 85
 }
 
-async function runJob(jobId: string, userId: string, input: GenerateAiTripInput): Promise<void> {
+async function runJob(jobId: string, userId: string, input: GenerateAiTripInput): Promise<GenerationOutcome> {
   const log = (message: string) => {
     const job = jobs.get(jobId)
     if (job) {
@@ -1281,6 +1283,7 @@ async function runJob(jobId: string, userId: string, input: GenerateAiTripInput)
 
     log(`Импорт завершен: дней=${result.daysCreated}, активностей=${result.activitiesCreated}, заметок=${result.notesCreated}`)
     setJob(jobId, { status: 'done', stage: 'Готово', progress: 100, tripId: result.tripId })
+    return 'done'
   }
   catch (error) {
     console.error('[AI Trip] Ошибка генерации:', error)
@@ -1293,6 +1296,7 @@ async function runJob(jobId: string, userId: string, input: GenerateAiTripInput)
       stage: needsInput ? 'Нужно уточнить города' : 'Ошибка',
       error: message,
     })
+    return needsInput ? 'needs_input' : 'error'
   }
   finally {
     if (tempDir) {
@@ -1332,7 +1336,7 @@ export const aiTripService = {
       attemptsTotal: MAX_CHUNK_ATTEMPTS,
     })
 
-    void runJob(jobId, userId, input).catch(() => {})
+    void trackGeneration(jobId, userId, () => runJob(jobId, userId, input)).catch(() => {})
 
     const hourAgo = Date.now() - 60 * 60 * 1000
     for (const [id, job] of jobs) {

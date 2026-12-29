@@ -1,6 +1,7 @@
 import { desc, eq, sql } from 'drizzle-orm'
 import { db } from '~/../db'
 import { llmTokenUsage } from '~/../db/schema'
+import { generationFor } from '~/lib/llm/generation'
 
 type LlmUsageInsert = typeof llmTokenUsage.$inferInsert
 
@@ -8,8 +9,8 @@ export const llmUsageRepository = {
   /**
    * Creates a new token usage record.
    */
-  async create(data: Omit<LlmUsageInsert, 'id' | 'createdAt'>) {
-    const [newRecord] = await db.insert(llmTokenUsage).values(data).returning()
+  async create(data: Omit<LlmUsageInsert, 'id' | 'createdAt' | 'generationId'>) {
+    const [newRecord] = await db.insert(llmTokenUsage).values({ ...data, generationId: generationFor(data.userId) }).returning()
     return newRecord
   },
 

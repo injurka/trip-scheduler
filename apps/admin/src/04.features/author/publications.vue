@@ -6,7 +6,7 @@ import { date, num } from '~/01.shared/lib/format'
 import { KitEmptyState, KitMeter } from '~/02.kit'
 import { publicationFacts, publicationStatus, publicationTitle, visitors } from '~/03.domain/author'
 
-defineProps<{ report: ContentReport, trips: boolean }>()
+defineProps<{ report: ContentReport, trips: boolean, unavailable?: boolean }>()
 defineEmits<{ select: [id: string] }>()
 </script>
 
@@ -14,19 +14,25 @@ defineEmits<{ select: [id: string] }>()
   <section class="card sheet">
     <div class="heading">
       <h2>{{ trips ? 'Поездки' : 'Посты' }} · {{ num(report.count) }}</h2>
-      <small>По просмотрам за период</small>
+      <small v-if="!unavailable">По просмотрам за период</small>
     </div>
     <KitEmptyState v-if="!report.items.length">
       {{ report.count ? 'На этой странице нет записей' : trips ? 'У автора пока нет поездок' : 'У автора пока нет постов' }}
     </KitEmptyState>
     <div v-else class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="publications" class="records stats">
         <thead>
           <tr>
             <th>{{ trips ? 'Поездка' : 'Пост' }}</th>
-            <th>Просмотры</th>
-            <th>Посетители</th>
-            <th>Последний просмотр, UTC</th>
+            <th v-if="!unavailable">
+              Просмотры
+            </th>
+            <th v-if="!unavailable">
+              Посетители
+            </th>
+            <th v-if="!unavailable">
+              Последний просмотр, UTC
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -38,15 +44,15 @@ defineEmits<{ select: [id: string] }>()
               <small>{{ publicationStatus(item) }}</small>
               <small>{{ publicationFacts(item).join(' · ') }}</small>
             </td>
-            <td data-label="Просмотры">
+            <td v-if="!unavailable" data-label="Просмотры">
               <strong>{{ num(item.views) }}</strong>
               <KitMeter :label="publicationTitle(item)" :value="item.views" :max="report.totals.views" />
             </td>
-            <td data-label="Посетители">
+            <td v-if="!unavailable" data-label="Посетители">
               {{ num(visitors(item)) }}
               <small>Аккаунты {{ num(item.users) }} · Гости {{ num(item.guests) }}</small>
             </td>
-            <td data-label="Последний просмотр, UTC">
+            <td v-if="!unavailable" data-label="Последний просмотр, UTC">
               {{ item.lastSeen ? date(item.lastSeen) : '—' }}
             </td>
           </tr>

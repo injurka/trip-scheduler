@@ -149,7 +149,7 @@ it.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('attributes content views to cur
       expect(detail.viewers).toHaveLength(2)
       expect(detail.popularity?.sections.map(row => [row.screen, row.views])).toEqual([['day', 2], ['map', 1], ['memories', 1]])
       expect(detail.popularity?.days).toMatchObject([
-        { id: secondDay, number: 2, activities: 2, title: 'Два', date: '2025-01-02', views: 2, users: 1, guests: 1 },
+        { id: secondDay, number: 2, tripViewers: 2, activities: 2, title: 'Два', date: '2025-01-02', views: 2, users: 1, guests: 1 },
         { id: firstDay, number: 1, activities: 0, ...zero },
       ])
       const self = await read('trips', { id: trip, scope: 'owner' })
@@ -165,7 +165,7 @@ it.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('attributes content views to cur
       ])
       const popular = (await read('trips', { id: hidden })).popularity!
       expect(popular.days.some(day => day.number === 101)).toBeFalse()
-      expect(popular.daysByVisitors?.[0]).toMatchObject({ number: 101, users: 1, guests: 1, title: '', date: null })
+      expect(popular.daysByVisitors?.[0]).toMatchObject({ number: 101, tripViewers: 1, users: 1, guests: 1, title: '', date: null })
       expect(await read('trips', { id: foreign })).toMatchObject({ totals: zero, viewers: [], items: [] })
       expect(await read('trips', { id: foreign })).not.toHaveProperty('selected')
       await tx.delete(trips).where(eq(trips.id, trip))

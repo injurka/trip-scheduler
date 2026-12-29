@@ -18,7 +18,7 @@ defineEmits<{ open: [filter: SessionFilter] }>()
       Просмотров по выбранным условиям нет
     </KitEmptyState>
     <div v-else class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="viewers" class="records stats">
         <thead>
           <tr>
             <th>Посетитель</th>
@@ -49,7 +49,7 @@ defineEmits<{ open: [filter: SessionFilter] }>()
             <td data-label="Последний просмотр">
               {{ date(item.lastSeen) }}
             </td>
-            <td data-label="Последняя сессия">
+            <td data-label="Последняя сессия" :data-csv="item.sessionId || '—'">
               <KitButton v-if="item.sessionId" variant="ghost" :aria-label="`Сессия посетителя ${item.actor.id.slice(0, 8)}`" @click="$emit('open', { actor: item.actor, sessionId: item.sessionId })">
                 Открыть
               </KitButton>

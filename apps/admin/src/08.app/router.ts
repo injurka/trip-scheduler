@@ -1,5 +1,6 @@
+import type { InjectionKey } from 'vue'
 import type { Page } from '~/06.layouts/navigation'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { inject, onMounted, onScopeDispose, onUnmounted, provide, ref } from 'vue'
 import { pages } from '~/06.layouts/navigation'
 
 export function resolvePage(hash: string): Page {
@@ -7,7 +8,23 @@ export function resolvePage(hash: string): Page {
   return Object.hasOwn(pages, name) ? name as Page : 'overview'
 }
 
+const traversal: InjectionKey<Set<() => void>> = Symbol('history-traversal')
+
+export function onTraversal(restore: () => void) {
+  const handlers = inject(traversal)!
+  handlers.add(restore)
+  onScopeDispose(() => handlers.delete(restore))
+}
+
 export function useRouter() {
+  const handlers = new Set<() => void>()
+  provide(traversal, handlers)
+  function traverse() {
+    // Change the route and restore its filters in one Vue update.
+    sync()
+    for (const restore of handlers)
+      restore()
+  }
   const page = ref(resolvePage(location.hash))
 
   function sync() {
@@ -17,7 +34,7 @@ export function useRouter() {
   }
 
   function navigate(name: Page) {
-    location.hash = name
+    history.pushState({ entry: crypto.randomUUID() }, '', `#${name}`)
     sync()
   }
 
@@ -28,9 +45,9 @@ export function useRouter() {
 
   onMounted(() => {
     sync()
-    window.addEventListener('hashchange', sync)
+    window.addEventListener('popstate', traverse)
   })
-  onUnmounted(() => window.removeEventListener('hashchange', sync))
+  onUnmounted(() => window.removeEventListener('popstate', traverse))
 
   return { page, navigate, replace }
 }

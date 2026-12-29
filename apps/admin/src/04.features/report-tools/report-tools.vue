@@ -3,6 +3,7 @@ import type { DateWindow, Report, ReportQuery } from '@injurka/trip-contract/adm
 import type { Preferences } from '~/03.domain/preferences'
 import type { ViewOptions } from '~/03.domain/preferences/view-options'
 import type { EventFilter } from '~/03.domain/telemetry'
+import type { SessionFilter } from '~/03.domain/telemetry/queries'
 import bookmark from '@iconify-icons/mdi/bookmark-outline'
 import calendar from '@iconify-icons/mdi/calendar-range'
 import close from '@iconify-icons/mdi/close'
@@ -12,9 +13,9 @@ import magnify from '@iconify-icons/mdi/magnify'
 import { Icon } from '@iconify/vue'
 import { computed, onMounted, onUnmounted, ref, toRef, useTemplateRef, watch } from 'vue'
 import { KitButton, KitCalendar, KitCopy, KitDialog, KitSelect, KitSwitch, KitTextField } from '~/02.kit'
-import { asCsv, reportCsv, saveFile } from './export'
+import { asCsv, reportCsv, saveFile, tableValue } from './export'
 import Search from './search.vue'
-import { useTables } from './use-tables'
+import { defaultTable, useTables } from './use-tables'
 
 type Page = ReportQuery['kind']
 const props = defineProps<{
@@ -25,7 +26,7 @@ const props = defineProps<{
   link: string
   view: ViewOptions
 }>()
-const emit = defineEmits<{ restore: [query: ReportQuery, view?: ViewOptions], navigate: [key: Page], journal: [filter: EventFilter], visitors: [term: string] }>()
+const emit = defineEmits<{ restore: [query: ReportQuery, view?: ViewOptions], navigate: [key: Page], journal: [filter: EventFilter], visitors: [term: string], sessions: [filter: SessionFilter, range?: DateWindow] }>()
 const prefs = defineModel<Preferences>('prefs', { required: true })
 const range = defineModel<DateWindow>('range')
 const compare = defineModel<DateWindow>('compare')
@@ -34,7 +35,7 @@ const name = ref('')
 const filterName = useTemplateRef('filterName')
 const id = ref('')
 const tables = useTables(toRef(props, 'root'), () => props.query.kind, prefs.value)
-const table = computed(() => tables.value.find(item => item.id === id.value) ?? tables.value[0])
+const table = computed(() => tables.value.find(item => item.id === id.value) ?? defaultTable(tables.value))
 const options = computed(() => tables.value.map(item => ({ value: item.id, label: item.label })))
 const dateLabel = (dates: DateWindow) => [dates.from, dates.to].map(value => value.split('-').reverse().join('.')).join(' – ')
 const filename = computed(() => `trip-scheduler-${props.query.kind}-${new Date().toISOString().slice(0, 10)}`)
@@ -42,6 +43,11 @@ const filename = computed(() => `trip-scheduler-${props.query.kind}-${new Date()
 function changeColumns(key: string, index: number, visible: boolean) {
   const hidden = prefs.value.hidden[key] ?? []
   prefs.value.hidden[key] = visible ? hidden.filter(column => column !== index) : [...hidden, index]
+}
+
+function openSessions(filter: SessionFilter, period?: DateWindow) {
+  dialog.value = undefined
+  emit('sessions', filter, period)
 }
 
 function save() {
@@ -71,7 +77,7 @@ function csv() {
   const { element, headers, id } = table.value
   const rows = Array.from(element.rows).map(row => Array.from(row.cells)
     .filter(cell => headers[cell.cellIndex] && !prefs.value.hidden[id]?.includes(cell.cellIndex))
-    .map(cell => cell.textContent.trim().replace(/\s+/g, ' ')))
+    .map(tableValue))
   saveFile(`${filename.value}.csv`, asCsv(rows), 'text/csv;charset=utf-8')
 }
 
@@ -92,6 +98,7 @@ onMounted(() => document.addEventListener('keydown', shortcut))
 onUnmounted(() => document.removeEventListener('keydown', shortcut))
 watch(() => props.query.kind, () => {
   dialog.value = undefined
+  id.value = ''
 })
 </script>
 
@@ -107,8 +114,8 @@ watch(() => props.query.kind, () => {
       <button v-if="query.kind === 'overview'" :class="{ active: compare }" @click="dialog = 'compare'">
         <Icon :icon="compareIcon" />{{ compare ? dateLabel(compare) : 'Сравнить' }}
       </button>
-      <button @click="dialog = 'saved'">
-        <Icon :icon="bookmark" />Фильтры
+      <button aria-label="Сохранённые фильтры" @click="dialog = 'saved'">
+        <Icon :icon="bookmark" />Сохранённые
       </button>
     </template>
     <button aria-label="Действия с отчётом" @click="dialog = 'tools'">
@@ -118,7 +125,7 @@ watch(() => props.query.kind, () => {
   <Search
     v-if="dialog === 'search'" :pages="pages" @close="dialog = undefined"
     @navigate="dialog = undefined; emit('navigate', $event)" @journal="dialog = undefined; emit('journal', $event)"
-    @visitors="dialog = undefined; emit('visitors', $event)"
+    @visitors="dialog = undefined; emit('visitors', $event)" @sessions="openSessions"
   />
   <KitDialog v-if="dialog === 'range' || dialog === 'compare'" :title="dialog === 'range' ? 'Период отчёта' : 'Период для сравнения'" @close="dialog = undefined">
     <KitCalendar :initial="dialog === 'range' ? range : compare" :max="new Date().toISOString().slice(0, 10)" :limit="90" @apply="setDates" />
@@ -149,6 +156,7 @@ watch(() => props.query.kind, () => {
         Копировать ссылку на отчёт
       </KitCopy>
       <p>Ссылка включает параметры запроса, в том числе поиск и ID. Доступ к данным требует входа администратора.</p>
+      <p>JSON содержит весь ответ API, включая скрытые столбцы, имена и идентификаторы при их наличии. Проверьте файл перед передачей.</p>
       <KitButton :disabled="!data" @click="saveFile(`${filename}.json`, JSON.stringify(data, null, 2), 'application/json')">
         Скачать текущий ответ JSON
       </KitButton>
@@ -163,6 +171,9 @@ watch(() => props.query.kind, () => {
             <KitSwitch v-if="i && column" :label="column" :model-value="!prefs.hidden[table.id]?.includes(i)" @update:model-value="changeColumns(table.id, i, $event)" />
           </template>
         </div>
+        <KitButton variant="ghost" :aria-disabled="!prefs.hidden[table.id]?.length" @click="prefs.hidden[table.id]?.length && (prefs.hidden[table.id] = [])">
+          Вернуть все столбцы таблицы
+        </KitButton>
         <KitButton variant="primary" @click="csv">
           Скачать видимые столбцы CSV
         </KitButton>
@@ -184,6 +195,7 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--field-line); paddi
 .saved button { overflow-wrap: anywhere; }
 .save .field { flex: 1; }
 .actions { display: grid; gap: 14px; }
+.actions [aria-disabled=true] { opacity: .65; cursor: default; }
 .columns { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 @media (max-width: 590px) {
   kbd { display: none; }

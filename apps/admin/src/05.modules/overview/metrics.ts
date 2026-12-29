@@ -6,7 +6,7 @@ import { comparison, duration } from './comparison'
 export const primary = {
   visitors: 'Посетители',
   active: 'Онлайн · 5 мин',
-  errors: 'Ошибки',
+  errors: 'Ошибки всего',
   readyP95: 'Запуск p95',
 }
 const secondary = {
@@ -71,6 +71,7 @@ export function audienceWindows(info: OverviewInsights) {
 export function overviewMetrics(report: Overview, hidden: string[], hourly: boolean, customRange: boolean) {
   const { totals: t, insights: info, trend } = report
   const cutoff = info ? Date.parse(info.telemetryCutoff) : -Infinity
+  const unavailable = !!info && Date.parse(info.end) < cutoff && !trend.some(row => row.views || row.sessions || row.requests || row.errors || row.users || row.guests)
   const partial = !!info && Date.parse(info.start) < cutoff
   const partialComparison = !!info && Date.parse(info.compareStart) < cutoff
   const previous = !partial && !partialComparison ? info?.previous : undefined
@@ -145,9 +146,10 @@ export function overviewMetrics(report: Overview, hidden: string[], hourly: bool
   }
 
   return {
-    highlights: highlights.filter(visible),
-    details: details.filter(visible).map(item => ({ ...item, title: secondary[item.key] })),
-    audience: info ? audienceWindows(info).filter(visible) : [],
+    unavailable,
+    highlights: unavailable ? [] : highlights.filter(visible),
+    details: details.filter(item => !unavailable || item.key === 'trips' || item.key === 'registrations').filter(visible).map(item => ({ ...item, title: secondary[item.key] })),
+    audience: info && !unavailable ? audienceWindows(info).filter(visible) : [],
     partial,
     partialComparison,
   }

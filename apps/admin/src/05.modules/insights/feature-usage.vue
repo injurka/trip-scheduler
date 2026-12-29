@@ -24,7 +24,7 @@ const openings = computed(() => props.report.openings.filter(row => row.operatio
       <KitSegments v-model="selected" label="Что открывали" :options="options" />
     </div>
     <div v-if="openings.length" class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="openings" class="records stats">
         <thead>
           <tr><th>Экран</th><th>Посетители</th><th>Открытия</th><th>С действием</th><th>Без действий</th><th>Доля без действий</th></tr>
         </thead>
@@ -67,7 +67,7 @@ const openings = computed(() => props.report.openings.filter(row => row.operatio
   <section class="card sheet">
     <h2>Использование функций</h2>
     <div v-if="report.features.length" class="table-wrap features">
-      <table class="records stats">
+      <table data-table-id="usage" class="records stats">
         <thead><tr><th>Действие</th><th>Посетители</th><th>Успешные вызовы</th><th>Ошибки</th><th>Успех</th></tr></thead>
         <tbody>
           <tr v-for="row in report.features" :key="row.operation">

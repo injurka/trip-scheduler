@@ -11,10 +11,17 @@ import PerformanceSummary from '~/05.modules/performance/performance-summary.vue
 const props = defineProps<{ report: PerformanceReport }>()
 const emit = defineEmits<{ journal: [EventFilter] }>()
 const { selected, search, sort, sortOptions, rows, failures, select } = useOperationFilters(() => props.report)
+function api(files: boolean) {
+  select('api')
+  if (files) {
+    search.value = 'upload'
+    sort.value = 'bytes'
+  }
+}
 </script>
 
 <template>
-  <PerformanceSummary v-if="report.network || report.layoutShift" :report="report" @journal="emit('journal', $event)" />
+  <PerformanceSummary v-if="report.network || report.layoutShift" :report="report" @api="api" @journal="emit('journal', $event)" />
   <div class="filters">
     <KitSegments
       class="filter-tabs" label="Показатели производительности" :options="operationTabs" :model-value="selected"

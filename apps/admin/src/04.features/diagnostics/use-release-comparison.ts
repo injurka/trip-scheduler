@@ -5,12 +5,13 @@ import { useViewOption } from '~/03.domain/preferences/view-options'
 
 type Release = ReleasesReport['releases'][number]
 interface Indicator {
+  id: string
   title: string
   percentile?: 'p75' | 'p95'
   unit: 'time' | 'percent' | 'score'
   value: (row: Release) => number | null
   detail?: (row: Release) => string
-  samples?: (row: Release) => number
+  samples?: (row: Release) => number | undefined
 }
 
 const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 4 })
@@ -22,18 +23,23 @@ export const failedSessionRate = (row: Release) => rate(row.failedSessions, row.
 
 const indicators: Indicator[] = [
   {
+    id: 'sessions',
     title: 'Сессии с ошибками',
     unit: 'percent',
     value: failedSessionRate,
+    samples: row => row.sessions,
     detail: row => `${num(row.failedSessions)} из ${num(row.sessions)}`,
   },
   {
+    id: 'api',
     title: 'Ошибки API',
     unit: 'percent',
     value: row => rate(row.apiErrors, row.requests),
+    samples: row => row.requests,
     detail: row => `${num(row.apiErrors)} из ${num(row.requests)}`,
   },
   {
+    id: 'ready',
     title: 'Запуск приложения',
     percentile: 'p95',
     unit: 'time',
@@ -41,11 +47,11 @@ const indicators: Indicator[] = [
     detail: row => `Замеров · ${num(row.readySamples)}`,
     samples: row => row.readySamples,
   },
-  { title: 'Ответ API', percentile: 'p95', unit: 'time', value: row => row.apiP95 },
-  { title: 'Первый контент · FCP', percentile: 'p75', unit: 'time', value: row => row.fcp },
-  { title: 'Основной контент · LCP', percentile: 'p75', unit: 'time', value: row => row.lcp },
-  { title: 'Отклик · INP', percentile: 'p75', unit: 'time', value: row => row.inp },
-  { title: 'Смещение макета · CLS', percentile: 'p75', unit: 'score', value: row => row.cls },
+  { id: 'latency', title: 'Ответ API', percentile: 'p95', unit: 'time', value: row => row.apiP95, samples: row => row.apiSamples },
+  { id: 'fcp', title: 'Первый контент · FCP', percentile: 'p75', unit: 'time', value: row => row.fcp, samples: row => row.fcpSamples },
+  { id: 'lcp', title: 'Основной контент · LCP', percentile: 'p75', unit: 'time', value: row => row.lcp, samples: row => row.lcpSamples },
+  { id: 'inp', title: 'Отклик · INP', percentile: 'p75', unit: 'time', value: row => row.inp, samples: row => row.inpSamples },
+  { id: 'cls', title: 'Смещение макета · CLS', percentile: 'p75', unit: 'score', value: row => row.cls, samples: row => row.clsSamples },
 ]
 
 export function newest(a: Release, b: Release) {
@@ -74,13 +80,12 @@ function reading(metric: Indicator, row?: Release) {
   return {
     value,
     label: value === null ? '—' : format(value, metric.unit),
-    detail: row && value !== null ? metric.detail?.(row) : undefined,
-    // percentile_disc(0.95) picks the maximum for 1–19 startup samples.
-    maximum: samples !== undefined && samples > 0 && samples < 20,
+    detail: row && value !== null ? metric.detail?.(row) ?? (samples === undefined ? undefined : `Замеров · ${num(samples)}`) : undefined,
+    small: samples !== undefined && samples > 0 && samples < 20,
   }
 }
 
-function compare(metric: Indicator, release: Release, base?: Release) {
+function compare(metric: Indicator, release: Release, base: Release | undefined, tolerance: number) {
   const current = reading(metric, release)
   const previous = reading(metric, base)
   const pair = current.value === null || previous.value === null
@@ -91,7 +96,9 @@ function compare(metric: Indicator, release: Release, base?: Release) {
   const relative = delta !== null && pair?.previous ? Math.abs(delta) / pair.previous * 100 : null
 
   return {
+    id: metric.id,
     title: metric.title,
+    tolerance,
     percentile: metric.percentile,
     current: current.label,
     previous: previous.label,
@@ -99,20 +106,35 @@ function compare(metric: Indicator, release: Release, base?: Release) {
     previousDetail: previous.detail,
     pair,
     empty: current.value === null && previous.value === null,
-    smallSample: current.maximum || previous.maximum,
+    smallSample: current.small || previous.small,
+    withinTolerance: !!delta && relative !== null && relative <= tolerance,
     change: delta === null ? '—' : delta === 0 ? 'Без изменений' : sign + format(Math.abs(delta), metric.unit, true),
     relative: relative === null ? '—' : relative === 0 ? '0%' : `${sign}${relative < 0.1 ? tiny.format(relative) : num(relative)}%`,
-    tone: delta === null ? 'missing' : delta === 0 ? 'equal' : delta > 0 ? 'danger' : 'improved',
+    tone: delta === null ? 'missing' : delta === 0 || (relative !== null && relative <= tolerance) ? 'equal' : delta > 0 ? 'danger' : 'improved',
   } as const
 }
 
 export type ReleaseMetric = ReturnType<typeof compare>
 
-export function compareReleases(current: Release, base?: Release) {
-  return indicators.map(metric => compare(metric, current, base))
+export function compareReleases(current: Release, base?: Release, tolerance = 0, limits: Record<string, number> = {}) {
+  return indicators.map(metric => compare(metric, current, base, limits[metric.id] ?? tolerance))
 }
 
 export function useReleaseComparison(report: () => ReleasesReport) {
+  const overrides = useViewOption<string>('limits', '')
+  const limits = computed(() => Object.fromEntries(overrides.value.split(',').flatMap((entry) => {
+    const [key, value] = entry.split('=')
+    return indicators.some(metric => metric.id === key) && ['0', '1', '3', '5', '10'].includes(value) ? [[key, Number(value)]] : []
+  })))
+  function override(key: string, value: string) {
+    const next = { ...limits.value }
+    if (value)
+      next[key] = Number(value)
+    else
+      delete next[key]
+    overrides.value = Object.entries(next).map(([id, amount]) => `${id}=${amount}`).join(',')
+  }
+  const tolerance = useViewOption<string>('tolerance', '0', ['0', '1', '3', '5', '10'])
   const selected = useViewOption<string>('release', '')
   const baseline = useViewOption<string>('baseline', '')
   const releases = computed(() => [...report().releases].sort(newest))
@@ -133,6 +155,9 @@ export function useReleaseComparison(report: () => ReleasesReport) {
   }
 
   return {
+    tolerance,
+    limits,
+    override,
     selected,
     baseline,
     select,
@@ -141,6 +166,6 @@ export function useReleaseComparison(report: () => ReleasesReport) {
     base,
     options: computed(() => releases.value.map(toOption)),
     baseOptions: computed(() => alternatives.value.map(toOption)),
-    metrics: computed(() => current.value ? compareReleases(current.value, base.value) : []),
+    metrics: computed(() => current.value ? compareReleases(current.value, base.value, Number(tolerance.value), limits.value) : []),
   }
 }

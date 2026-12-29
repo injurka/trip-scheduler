@@ -1,3 +1,4 @@
+import type { IssueCommand } from './admin-investigation'
 import { z } from 'zod'
 
 export const alertMetrics = ['errorPercent', 'p95Ms', 'dropped', 'connectionPercent', 'newErrorVisitors', 'dailyUsd'] as const
@@ -6,6 +7,7 @@ export const alertWindowMinutes = 5
 export const alertMinRequests = 20
 export const alertCooldownMinutes = 30
 export const slowDbMs = 250
+export const adminReason = z.string().trim().min(1).max(300)
 
 export const alertLimits = {
   errorPercent: { max: 100, integer: false },
@@ -29,14 +31,32 @@ export const monitoringCommandSchema = z.discriminatedUnion('kind', [
     telegram: z.boolean(),
     threshold: z.number().positive(),
     revision: z.int().min(0).max(2147483646),
+    reason: adminReason.optional(),
   }).refine(rule => validAlertThreshold(rule.metric, rule.threshold)),
   z.strictObject({
     kind: z.literal('closeIncident'),
     id: z.int().positive(),
+    reason: adminReason.optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('takeIncident'),
+    id: z.int().positive(),
+  }),
+  z.strictObject({
+    kind: z.literal('commentIncident'),
+    id: z.int().positive(),
+    reason: adminReason,
   }),
 ])
 export type MonitoringCommand = z.infer<typeof monitoringCommandSchema>
-export type AlertRule = Omit<Extract<MonitoringCommand, { kind: 'saveRule' }>, 'kind'>
+export type AlertRule = Omit<Extract<MonitoringCommand, { kind: 'saveRule' }>, 'kind' | 'reason'>
+
+export interface ThresholdHistory {
+  /** Changes from a lower value to a higher one, skipping unavailable samples. */
+  rises: [number, number][]
+  measured: number
+  expected: number
+}
 
 export interface AlertsReport {
   kind: 'alerts'
@@ -49,6 +69,9 @@ export interface AlertsReport {
     historicalValue?: number | null
     incidents: number
     active: number
+    muted?: boolean
+    lastMeasuredAt?: string | null
+    week?: ThresholdHistory
     updatedAt: string | null
   })[]
 }
@@ -66,6 +89,24 @@ export interface Incident {
   closedAt: string | null
   closedBy: 'admin' | 'recovery' | 'disabled' | null
   delivery: IncidentDelivery
+  recoveredAt?: string | null
+  endedBy?: 'recovery' | 'disabled' | null
+  assignedTo?: string | null
+  insufficient?: boolean
+}
+
+type RuleSettings = Pick<AlertRule, 'enabled' | 'telegram' | 'threshold'>
+export type AdminChange
+  = | { kind: 'rule', metric: AlertMetric, before: RuleSettings, after: RuleSettings }
+    | { kind: 'issue', operation: string, eventId: number, before: IssueCommand['state'], after: IssueCommand['state'] }
+    | { kind: 'closeIncident' | 'takeIncident' | 'commentIncident', metric: AlertMetric, id: number }
+
+export interface AdminAction {
+  id: number
+  time: string
+  admin: string
+  change: AdminChange
+  reason: string | null
 }
 
 export interface IncidentsReport {
@@ -75,6 +116,8 @@ export interface IncidentsReport {
   closed: number
   failed: number
   more: boolean
+  history?: AdminAction[]
+  moreHistory?: boolean
 }
 
 export interface InfrastructureMetrics {
@@ -111,7 +154,9 @@ export interface InfrastructureReport {
   kind: 'infrastructure'
   latest: InfrastructureSample | null
   intervalMinutes: number
-  trend: ({ time: string } & Record<keyof InfrastructureMetrics, number | null>)[]
+  trend: ({ time: string } & Record<keyof InfrastructureMetrics, number | null> & Partial<Record<AlertMetric, number | null>>)[]
+  thresholds?: Partial<Record<AlertMetric, number>>
+  markers?: { time: string, label: string, metric?: AlertMetric, kind: 'opening' | 'closing' | 'release' }[]
   tables: { name: string, bytes: number }[]
   slow: { table: string, operation: string, calls: number, maxMs: number }[]
 }

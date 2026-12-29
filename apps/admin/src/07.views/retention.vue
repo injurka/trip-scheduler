@@ -5,6 +5,8 @@ import { computed } from 'vue'
 import { num, pct } from '~/01.shared/lib/format'
 import { KitButton, KitEmptyState, KitSegments } from '~/02.kit'
 import { useViewOption } from '~/03.domain/preferences/view-options'
+import ReturnMethods from '~/05.modules/adoption/return-methods.vue'
+import ScrollTable from '~/05.modules/adoption/scroll-table.vue'
 
 const props = defineProps<{ report: RetentionReport }>()
 defineEmits<{ journal: [EventFilter] }>()
@@ -40,13 +42,14 @@ const totals = computed(() => props.report.horizons.map((day, i) => {
 </script>
 
 <template>
+  <ReturnMethods current="retention" />
   <section class="card sheet">
     <div class="heading">
       <h2>Возвраты по дате первого просмотра</h2>
       <KitSegments v-model="audience" label="Аудитория когорт" :options="options" />
     </div>
-    <div v-if="rows.length" class="table-wrap cohorts" role="region" aria-label="Удержание посетителей" tabindex="0">
-      <table>
+    <ScrollTable v-if="rows.length" tall label="Удержание посетителей">
+      <table data-table-id="cohorts">
         <thead>
           <tr>
             <th>Когорта, UTC</th><th>Размер</th>
@@ -83,7 +86,7 @@ const totals = computed(() => props.report.horizons.map((day, i) => {
           </tr>
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
     <KitEmptyState v-else>
       За выбранный период новых когорт этой группы нет
     </KitEmptyState>
@@ -101,12 +104,11 @@ const totals = computed(() => props.report.horizons.map((day, i) => {
 </template>
 
 <style scoped>
-.cohorts { max-height: 65vh; }
 th { position: sticky; background: var(--surface-soft); }
 thead th { top: 0; z-index: 1; }
 th:first-child { left: 0; }
 thead th:first-child { z-index: 2; }
 td { background: color-mix(in srgb, var(--accent) var(--share, 0%), transparent); }
-td small { color: inherit; opacity: .8; }
+td small { color: inherit; }
 .summary { font-weight: 650; color: var(--link); }
 </style>

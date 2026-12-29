@@ -170,7 +170,8 @@ test('links repeated city visits to one marker, supports zoom and opens session 
   const map = page.getByRole('group', { name: 'Карта посещений' })
   const visits = page.getByRole('list', { name: 'История мест' })
   await expect(visits.getByRole('button')).toHaveCount(5)
-  await expect(map.getByRole('button', { name: /На карте ·/ })).toHaveCount(4)
+  await expect(map.getByRole('button', { name: /На карте ·/ })).toHaveCount(2)
+  await expect(map.getByRole('button', { name: /Места рядом \(3\)/ })).toBeVisible()
   await visits.getByRole('button', { name: /Ипох/ }).click()
   await expect(map.getByRole('button', { name: /Ипох/ })).toHaveAttribute('aria-pressed', 'true')
   const svg = map.locator('.atlas > svg')
@@ -184,6 +185,34 @@ test('links repeated city visits to one marker, supports zoom and opens session 
   await page.getByRole('button', { name: /c59701d0 ·/ }).click()
   await expect(page.locator('.session-location')).toContainText('Казань Россия')
   await expect(page.locator('.session-location time')).toHaveAttribute('datetime', time)
+})
+
+test('a phone map groups close targets and selects one of the cities without zooming', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await open(page)
+  await page.getByRole('button', { name: /Иван Орлов/ }).click()
+  const map = page.getByRole('group', { name: 'Карта посещений' })
+  const cluster = map.getByRole('button', { name: /Места рядом \(3\)/ })
+  await expect(cluster).toBeVisible()
+  const pins = map.getByRole('button', { name: /На карте ·/ })
+  await expect(pins).toHaveCount(2)
+  expect(await pins.evaluateAll(([first, second]) => {
+    const a = first.getBoundingClientRect()
+    const b = second.getBoundingClientRect()
+    return a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
+  })).toBe(true)
+  await cluster.click()
+  const picker = page.getByRole('dialog', { name: 'Места на карте' })
+  await picker.getByRole('button', { name: /^Куала-Лумпур/ }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(cluster).toHaveAttribute('aria-pressed', 'true')
+  const visits = page.getByRole('list', { name: 'История мест' })
+  await expect(visits.getByRole('button', { name: /Куала-Лумпур/ })).toHaveAttribute('aria-pressed', 'true')
+  await cluster.press('Enter')
+  await expect(picker).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(cluster).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 test('the directory omits empty GeoIP data without inferring a location from the time zone', async ({ page }) => {
@@ -213,4 +242,23 @@ test('CSV only includes the visitor location when its column is visible', async 
   const hidden = await csv()
   expect(hidden).toContain(id)
   expect(hidden).not.toMatch(/Место по IP|Казань|Россия|Непал/)
+})
+
+test('history restores the right visitor after opening another profile from the directory', async ({ page }) => {
+  const requests: ReportQuery[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/admin/report'))
+      requests.push(request.postDataJSON())
+  })
+  await open(page)
+  await page.getByRole('button', { name: /Иван Орлов/ }).click()
+  await page.getByRole('button', { name: 'К списку посетителей' }).click()
+  await page.getByRole('button', { name: /Анна Волкова/ }).click()
+  await expect(page.locator('.visitor-profile')).toContainText('Анна Волкова')
+  const count = requests.length
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /Иван Орлов/ })).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.visitor-profile')).toContainText('Иван Орлов')
+  expect(requests.slice(count)).toMatchObject([{ kind: 'visitors' }, { kind: 'sessions', actor: { id } }])
 })

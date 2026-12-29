@@ -48,6 +48,7 @@ export interface ContentPost extends Publication {
 }
 
 export interface RankedDay extends ContentMetrics {
+  tripViewers?: number
   id: string
   number: number
   title: string

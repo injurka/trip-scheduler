@@ -1,6 +1,7 @@
 import type { Actor, EventRow, Source, Visitor, VisitorGeo } from './admin'
 import type { ContentReport } from './admin-content'
 import { z } from 'zod'
+import { adminReason } from './admin-monitoring'
 
 export const dateWindowSchema = z.strictObject({ from: z.iso.date(), to: z.iso.date() })
   .refine(({ from, to }) => from >= '2000-01-01' && from <= to && Date.parse(to) - Date.parse(from) < 90 * 86400000)
@@ -11,6 +12,7 @@ export const issueCommandSchema = z.strictObject({
   eventId: z.int().positive(),
   state: z.enum(issueStates),
   revision: z.iso.datetime().nullable(),
+  reason: adminReason.optional(),
 })
 export type IssueCommand = z.infer<typeof issueCommandSchema>
 export interface FailureGroup {
@@ -22,7 +24,10 @@ export interface FailureGroup {
   visitors: number
   firstSeen: string
   lastSeen: string
+  /** Highest insertion ID for status updates, including later offline deliveries. */
   eventId: number
+  /** Most recent occurrence, from the same row as lastActor and sessionId. */
+  lastEventId?: number
   releaseCounts: { release: string | null, hits: number }[]
   daily: { date: string, hits: number }[]
   stack: string | null
@@ -30,6 +35,8 @@ export interface FailureGroup {
   sessionId: string | null
   state: IssueCommand['state']
   regressed: boolean
+  updatedBy?: string | null
+  delayed?: { occurredAt: string, receivedAt: string, release: string | null }
   revision: string | null
 }
 
@@ -63,6 +70,9 @@ export interface VisitorPlace extends VisitorGeo {
 
 export interface VisitorProfile {
   summary: Visitor
+  sync?: { deviceId: string, lastSyncAt: string | null, queueSize: number | null, observedAt: string }[]
+  latestSessionId?: string
+  latestFailure?: EventRow
   geography?: { history: VisitorPlace[], more: boolean }
   first: string
   last: string

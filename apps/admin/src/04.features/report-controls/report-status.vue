@@ -5,10 +5,11 @@ import { Icon } from '@iconify/vue'
 import { computed, ref } from 'vue'
 import { date } from '~/01.shared/lib/format'
 import { KitDialog } from '~/02.kit'
+import { quiet } from '~/03.domain/reports/coverage'
 
 const props = defineProps<{ updated: string, loading: boolean, failed: boolean, freshness?: ReportFreshness }>()
 const open = ref(false)
-const warning = computed(() => props.failed || props.freshness?.enabled === false || props.freshness?.lastReceivedAt === null)
+const warning = computed(() => props.failed || quiet(props.freshness) || props.freshness?.enabled === false || props.freshness?.lastReceivedAt === null)
 const label = computed(() => {
   if (props.loading)
     return 'Обновление…'
@@ -39,6 +40,9 @@ const label = computed(() => {
           <dd>{{ freshness.lastReceivedAt ? `${date(freshness.lastReceivedAt)} UTC` : 'Событий пока нет' }}</dd>
         </template>
       </dl>
+      <p v-if="quiet(freshness)">
+        Больше часа без новых событий. Это бывает при низкой активности или задержке сбора.
+      </p>
       <p v-if="failed" class="danger">
         Обновить отчёт не удалось. На экране остались предыдущие данные.
       </p>

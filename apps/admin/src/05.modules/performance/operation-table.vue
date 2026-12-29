@@ -12,7 +12,7 @@ defineEmits<{ journal: [EventFilter] }>()
 <template>
   <section class="card sheet">
     <div class="table-wrap">
-      <table class="records stats">
+      <table :data-table-id="api ? 'api' : 'client'" class="records stats">
         <thead>
           <tr>
             <th>Операция</th><th>{{ api ? 'Источник' : 'Экран' }}</th>

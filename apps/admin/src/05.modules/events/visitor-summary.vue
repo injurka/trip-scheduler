@@ -41,7 +41,7 @@ const hasGeo = computed(() => props.report?.sessions.some(row => row.geo))
         </template>
       </small>
       <div class="table-wrap">
-        <table class="records stats">
+        <table data-table-id="recent-sessions" aria-label="Последние сессии" class="records stats">
           <thead>
             <tr>
               <th>Сессия</th><th>Платформа</th>

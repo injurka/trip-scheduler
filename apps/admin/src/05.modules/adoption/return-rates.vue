@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Adoption } from '@injurka/trip-contract/admin'
 import { num, pct } from '~/01.shared/lib/format'
+import ScrollTable from './scroll-table.vue'
 
 defineProps<{ returns: Adoption['returns'] }>()
 </script>
@@ -8,8 +9,8 @@ defineProps<{ returns: Adoption['returns'] }>()
 <template>
   <section class="card sheet">
     <h2>Возвраты после первого просмотра за период</h2>
-    <div class="table-wrap">
-      <table>
+    <ScrollTable label="Возвраты внутри периода">
+      <table data-table-id="returns">
         <thead><tr><th>День возврата</th><th>Аккаунты</th><th>Гости</th><th>Все ID</th></tr></thead>
         <tbody>
           <tr v-for="r in returns" :key="r.day">
@@ -20,7 +21,7 @@ defineProps<{ returns: Adoption['returns'] }>()
           </tr>
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
     <p class="caption">
       Учитываем просмотр точно в указанный день по UTC. В расчёт входят только ID, для которых этот день уже закончился. Прочерк означает, что данных пока недостаточно.
     </p>

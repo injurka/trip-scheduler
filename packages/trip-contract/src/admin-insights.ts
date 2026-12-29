@@ -51,9 +51,15 @@ export interface RetentionReport {
 
 export interface FunnelsReport {
   kind: 'funnels'
+  /** Object-level conversions. Legacy requests without a correlation ID are excluded. */
+  outcomes?: {
+    publication: { starts: number, tracked: number, completed: number }
+    generation: { starts: number, tracked: number, completed: number }
+  }
   funnels: {
     name: string
     steps: { operation: string, screen?: string, visitors: number }[]
+    segments?: { dimension: 'platform' | 'release', value: string, started: number, converted: number }[]
   }[]
   openings: {
     operation: 'page.view' | 'trip.section'
@@ -76,6 +82,16 @@ export interface TripsReport {
   authors: number
   shared: number
   published: number
+  activation?: {
+    source: TripsReport['sources'][number]['source']
+    eligible: number
+    eligibleDay?: number
+    withActivityDay?: number
+    withActivity: number
+    returned: number
+    immature: number
+    unknown: number
+  }[]
   sources: {
     source: 'manual' | 'import' | 'ai' | 'unknown'
     count: number
@@ -108,6 +124,18 @@ interface Attempts {
 
 export interface AiReport {
   kind: 'ai'
+  budget?: { enabled: boolean, dailyUsd: number }
+  generations?: {
+    started: number
+    done: number
+    failed: number
+    needsInput: number
+    pending: number
+    withUsage: number
+    terminalUsd: number
+    unsuccessfulUsd: number
+    perSuccessUsd: number | null
+  }
   current: {
     asOf: string
     todayUsd: number

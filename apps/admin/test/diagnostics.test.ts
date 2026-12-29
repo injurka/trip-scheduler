@@ -86,3 +86,12 @@ it('keeps the release pair distinct when a version changes or leaves the period'
   expect(pair.current.value.release).toBe('2.0.1')
   expect(pair.base.value).toBeUndefined()
 })
+
+it('separates the measured change from a metric tolerance and flags both small percentile samples', () => {
+  const base = { ...release, apiSamples: 300, fcpSamples: 2 }
+  const current = { ...release, apiP95: 434, apiSamples: 3, fcpSamples: 35, fcp: 78 }
+  const metrics = compareReleases(current, base, 1, { fcp: 5 })
+  expect(metrics[3]).toMatchObject({ change: '+4 мс', smallSample: true, withinTolerance: true, previousDetail: 'Замеров · 300', currentDetail: 'Замеров · 3' })
+  expect(metrics[4]).toMatchObject({ tone: 'equal', withinTolerance: true, smallSample: true, tolerance: 5 })
+  expect(compareReleases(current, base, 1)[4]).toMatchObject({ tone: 'danger', withinTolerance: false })
+})

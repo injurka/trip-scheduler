@@ -10,13 +10,18 @@ export interface Tile {
   color?: string
   sparkline?: readonly (number | null)[]
   comparison?: { label: string, change: string, tone?: 'positive' | 'negative' }
+  action?: () => void
 }
 defineProps<{ items: Tile[] }>()
 </script>
 
 <template>
   <div class="tiles">
-    <article v-for="item in items" :key="item.title" class="card tile" :class="item.color">
+    <component
+      :is="item.action ? 'button' : 'article'" v-for="item in items" :key="item.title"
+      class="card tile" :class="item.color" :type="item.action ? 'button' : undefined"
+      @click="item.action?.()"
+    >
       <div class="tile-label">
         <span v-if="item.icon" class="tile-icon"><Icon :icon="item.icon" /></span>{{ item.title }}
       </div>
@@ -29,7 +34,7 @@ defineProps<{ items: Tile[] }>()
         <b :class="item.comparison.tone">{{ item.comparison.change }}</b>
         {{ item.comparison.label }}
       </small>
-    </article>
+    </component>
   </div>
 </template>
 
@@ -42,6 +47,9 @@ defineProps<{ items: Tile[] }>()
   background-image: radial-gradient(ellipse 85% 130% at 112% -28%, var(--wash), transparent);
   overflow-wrap: anywhere;
 }
+button.tile { display: block; text-align: left; }
+button.tile:hover { border-color: var(--tone); }
+button.tile .tile-label::after { content: '↗'; margin-left: auto; color: var(--link); }
 .blue { --tone: var(--blue); }
 .sand { --tone: var(--sand); }
 .plum { --tone: var(--plum); }

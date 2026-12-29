@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import { ref, shallowRef, watch } from 'vue'
 import { postAdmin } from '../../00.infrastructure'
 
-interface ReportAccess {
+export interface ReportAccess {
   session: Readonly<Ref<{ accessToken: string } | undefined>>
   expire: () => void
 }

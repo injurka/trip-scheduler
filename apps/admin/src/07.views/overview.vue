@@ -23,7 +23,7 @@ const hourly = computed(() => info.value
   ? info.value.start.slice(0, 10) === info.value.end.slice(0, 10)
   : props.days === 1)
 const metrics = computed(() => overviewMetrics(props.report, hidden.value, hourly.value, !!props.customRange))
-const visible = (key: Block) => !hidden.value.includes(key)
+const visible = (key: Block) => !metrics.value.unavailable && !hidden.value.includes(key)
 const problems = computed(() => info.value && visible('problems'))
 const heatmap = computed(() => info.value && visible('heatmap'))
 const empty = computed(() => !metrics.value.highlights.length && !metrics.value.audience.length && !metrics.value.details.length
@@ -48,7 +48,7 @@ const incomplete = computed(() => metrics.value.partial || metrics.value.partial
     </template>
   </KitNotice>
   <template v-else>
-    <KitNotice v-if="incomplete">
+    <KitNotice v-if="incomplete && !metrics.unavailable">
       Часть дат выходит за 90 дней хранения событий.
       <template v-if="metrics.partial">
         За выбранный период показаны только сохранившиеся события.

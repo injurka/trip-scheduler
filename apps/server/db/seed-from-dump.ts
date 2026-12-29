@@ -638,6 +638,7 @@ async function restoreTrips(sourceTrips: DumpTrip[]): Promise<void> {
           console.warn(`   ⚠️  [Activity] day=${day.id}: активность без id/dayId`)
         activitiesToInsert.push({
           ...activity,
+          createdAt: toDate(activity.createdAt),
         })
       })
     })

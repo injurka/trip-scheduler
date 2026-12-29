@@ -96,6 +96,8 @@ async function readTelemetry(tx: Transaction, end: Date, droppedDelta: number | 
 export async function collectMetrics(tx: Transaction, sampledAt: Date, runtime: RuntimeMetrics, current: ActiveFailure) {
   const database = await readDatabase(tx, sampledAt)
   const { detail, ...telemetry } = await readTelemetry(tx, sampledAt, runtime.droppedDelta, current)
-  const sample: typeof samples.$inferSelect = { sampledAt, ...runtime, ...database, ...telemetry }
+  const tag = process.env.TRIP_SCHEDULER_RELEASE
+  const release = tag && /^v?\d+\.\d+\.\d+[\w.+-]{0,60}$/.test(tag) ? tag : null
+  const sample: typeof samples.$inferSelect = { sampledAt, release, ...runtime, ...database, ...telemetry }
   return { sample, detail }
 }

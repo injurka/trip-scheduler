@@ -31,6 +31,14 @@ const dates = computed(() => props.profile.activity.slice().reverse())
         Журнал посетителя
       </KitButton>
     </VisitorHeading>
+    <div v-if="profile.latestSessionId || profile.latestFailure" class="facts">
+      <button v-if="profile.latestSessionId" class="link" @click="emit('sessions', { actor, sessionId: profile.latestSessionId })">
+        Последняя сессия
+      </button>
+      <button v-if="profile.latestFailure" class="link" @click="profile.latestFailure.sessionId ? emit('sessions', { actor, sessionId: profile.latestFailure.sessionId, focus: profile.latestFailure.id }) : emit('journal', { actor, errors: true })">
+        Последний сбой · {{ date(profile.latestFailure.occurredAt ?? profile.latestFailure.createdAt) }}
+      </button>
+    </div>
     <p>Первое событие в хранилище {{ date(profile.first) }} UTC · Последнее {{ date(profile.last) }} UTC</p>
     <p v-if="profile.registeredAt">
       Регистрация {{ profile.registeredAt.slice(0, 10) }}
@@ -47,6 +55,10 @@ const dates = computed(() => props.profile.activity.slice().reverse())
       <span>Хранилище <b>{{ size(profile.account.storageBytes) }}</b></span>
       <span>Запросы ИИ за период <b>{{ num(profile.account.aiRequests) }}</b></span>
       <span>Токены <b>{{ num(profile.account.tokens) }}</b></span>
+    </div>
+    <div v-for="snapshot in profile.sync" :key="snapshot.deviceId" class="entry">
+      <span>Устройство {{ snapshot.deviceId.slice(0, 8) }} · Синхронизация {{ snapshot.lastSyncAt ? `${date(snapshot.lastSyncAt)} UTC` : 'неизвестна' }}</span>
+      <span v-if="snapshot.queueSize !== null">Очередь GPS · <b :class="{ danger: snapshot.queueSize }">{{ num(snapshot.queueSize) }}</b> на {{ date(snapshot.observedAt) }} UTC</span>
     </div>
     <KitDisclosure v-if="profile.links.length" label="Связанные входы">
       <p>Связь подтверждает успешный вход в конкретной гостевой сессии. Guest ID задаётся клиентом.</p>
@@ -77,7 +89,7 @@ const dates = computed(() => props.profile.activity.slice().reverse())
       <KitSparkline v-else class="trend" :values="dates.map(row => row.events)" label="События по дням" />
       <KitDisclosure v-if="dates.length > 1" label="Показатели по дням">
         <div class="table-wrap">
-          <table>
+          <table data-table-id="activity" aria-label="Активность посетителя">
             <thead><tr><th>Дата</th><th>События</th><th>Просмотры</th><th>Ошибки</th></tr></thead>
             <tbody>
               <tr v-for="row in profile.activity" :key="row.day">

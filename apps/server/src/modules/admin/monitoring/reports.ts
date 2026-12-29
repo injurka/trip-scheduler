@@ -3,8 +3,11 @@ import type { SQL } from 'drizzle-orm'
 import type { Transaction } from './metrics'
 import { db } from 'db'
 import { monitoringIncidents as incidents, monitoringRules as rules, monitoringSamples as samples, monitoringSlowOperations as slow } from 'db/monitoring'
-import { and, between, count, desc, gte, isNull, lte, max, min, or, sql, sum } from 'drizzle-orm'
+import { users } from 'db/schema'
+import { and, between, count, desc, eq, gte, isNotNull, isNull, lte, max, min, or, sql, sum } from 'drizzle-orm'
 import { measureDbQuery } from '~/lib/db-monitoring'
+import { countRegressions } from '../investigation'
+import { actionHistory, chartMarkers, readWeek } from './history'
 import { configuredRules, ruleValue } from './rules'
 import { telegramConfig } from './telegram'
 
@@ -13,6 +16,28 @@ function readMonitoring<T>(query: (tx: Transaction) => Promise<T>) {
     accessMode: 'read only',
     isolationLevel: 'repeatable read',
   }))
+}
+
+export async function getAttention(tx: Pick<Transaction, 'select'>, start: Date, end: Date, includeRegressions = true) {
+  const [open] = await tx.select({ total: count() }).from(incidents).where(isNull(incidents.closedAt))
+  const [budget] = await tx.select({ threshold: rules.threshold }).from(rules).where(and(eq(rules.metric, 'dailyUsd'), eq(rules.enabled, true)))
+  let budgetExceeded: boolean | null = null
+  if (budget) {
+    const now = new Date()
+    const since = new Date(Math.max(now.getTime() - 180000, Math.floor(now.getTime() / 86400000) * 86400000))
+    const [sample] = await tx.select({ dailyUsd: samples.dailyUsd }).from(samples).where(between(samples.sampledAt, since, now)).orderBy(desc(samples.sampledAt)).limit(1)
+    if (sample)
+      budgetExceeded = sample.dailyUsd >= budget.threshold
+  }
+  return {
+    incidents: open.total,
+    budgetExceeded,
+    regressions: includeRegressions ? await countRegressions(tx, start, end) : null,
+  }
+}
+
+export function readAttention(start: Date, end: Date, includeRegressions = true) {
+  return readMonitoring(tx => getAttention(tx, start, end, includeRegressions))
 }
 
 function average(column: typeof samples[keyof InfrastructureMetrics]) {
@@ -37,6 +62,11 @@ async function trendData(tx: Transaction, start: Date, end: Date, range: SQL) {
     rps: average(samples.rps),
     p95Ms: max(samples.p95Ms),
     p99Ms: max(samples.p99Ms),
+    dropped: max(samples.dropped),
+    errorPercent: max(samples.errorPercent),
+    connectionPercent: sql<number | null>`max(100.0::float8 * ${samples.connections} / nullif(${samples.maxConnections}, 0))`,
+    newErrorVisitors: max(samples.newErrorVisitors),
+    dailyUsd: max(samples.dailyUsd),
   }).from(samples).where(range).groupBy(sql`1`)
   const points = new Map(rows.map(({ bucket, ...values }) => [bucket, values]))
   const trend: InfrastructureReport['trend'] = []
@@ -74,11 +104,14 @@ export function getInfrastructureReport(start: Date, end: Date): Promise<Infrast
       calls: sum(slow.calls).mapWith(Number),
       maxMs: max(slow.maxMs).mapWith(Number),
     }).from(slow).where(between(slow.sampledAt, start, end)).groupBy(slow.table, slow.operation).orderBy(desc(max(slow.maxMs)), slow.table, slow.operation).limit(20)
-    const { droppedDelta, newErrorVisitors, dailyUsd, ...metrics } = sample ?? {}
+    const { droppedDelta, newErrorVisitors, dailyUsd, release, ...metrics } = sample ?? {}
+    const limits = configuredRules(await tx.select().from(rules)).filter(rule => rule.enabled)
     return {
       kind: 'infrastructure',
       latest: sample ? { ...metrics, sampledAt: sample.sampledAt.toISOString() } : null,
       ...await trendData(tx, start, end, range),
+      thresholds: Object.fromEntries(limits.map(rule => [rule.metric, rule.threshold])),
+      markers: await chartMarkers(tx, start, end),
       tables,
       slow: operations,
     }
@@ -94,13 +127,15 @@ export function getAlertsReport(start: Date, end: Date): Promise<AlertsReport> {
       ? await tx.select().from(samples).where(between(samples.sampledAt, start, end)).orderBy(desc(samples.sampledAt)).limit(1)
       : []
     const configured = configuredRules(await tx.select().from(rules))
+    const histories = await readWeek(tx, new Date())
     const opened = between(incidents.openedAt, start, end)
     const active = isNull(incidents.closedAt)
     const counts = await tx.select({
       metric: incidents.metric,
       opened: sql`count(*) filter (where ${opened})`.mapWith(Number),
       active: sql`count(*) filter (where ${active})`.mapWith(Number),
-    }).from(incidents).where(or(opened, active)).groupBy(incidents.metric)
+      muted: sql<boolean>`bool_or(${isNotNull(incidents.closedAt)} and ${isNull(incidents.recoveredAt)})`,
+    }).from(incidents).where(or(opened, isNull(incidents.recoveredAt))).groupBy(incidents.metric)
     return {
       kind: 'alerts',
       sampledAt: latest?.sampledAt.toISOString() ?? null,
@@ -118,6 +153,8 @@ export function getAlertsReport(start: Date, end: Date): Promise<AlertsReport> {
           historicalValue: historical ? ruleValue(metric, historical) : undefined,
           incidents: totals?.opened ?? 0,
           active: totals?.active ?? 0,
+          muted: totals?.muted ?? false,
+          ...histories.get(metric),
           updatedAt: updatedAt?.toISOString() ?? null,
         }
       }),
@@ -127,21 +164,26 @@ export function getAlertsReport(start: Date, end: Date): Promise<AlertsReport> {
 
 export function getIncidentsReport(start: Date, end: Date): Promise<IncidentsReport> {
   return readMonitoring<IncidentsReport>(async (tx) => {
-    const range = and(lte(incidents.openedAt, end), or(isNull(incidents.closedAt), gte(incidents.closedAt, start)))
+    const range = and(lte(incidents.openedAt, end), or(isNull(incidents.recoveredAt), gte(incidents.recoveredAt, start)))
     const [totals] = await tx.select({
       total: count(),
       closed: count(incidents.closedAt),
       failed: sql`count(*) filter (where ${incidents.delivery} = 'failed')`.mapWith(Number),
     }).from(incidents).where(range)
-    const items = await tx.select().from(incidents).where(range).orderBy(desc(isNull(incidents.closedAt)), desc(incidents.openedAt), desc(incidents.id)).limit(200)
+    const [latest] = await tx.select().from(samples).orderBy(desc(samples.sampledAt)).limit(1)
+    const items = await tx.select({ incident: incidents, assignedTo: users.name }).from(incidents).leftJoin(users, eq(users.id, incidents.assignedToId)).where(range).orderBy(desc(isNull(incidents.closedAt)), desc(isNull(incidents.recoveredAt)), desc(incidents.openedAt), desc(incidents.id)).limit(200)
     return {
       kind: 'incidents',
       active: totals.total - totals.closed,
       closed: totals.closed,
       failed: totals.failed,
       more: items.length < totals.total,
-      items: items.map(({ closedById, recoveredAt, openedAt, closedAt, lastSeen, ...event }) => ({
+      ...await actionHistory(tx, start, end),
+      items: items.map(({ assignedTo, incident: { assignedToId, closedById, recoveredAt, openedAt, closedAt, lastSeen, ...event } }) => ({
         ...event,
+        assignedTo: assignedToId ? assignedTo || `Администратор · ${assignedToId.slice(0, 8)}` : null,
+        insufficient: !recoveredAt && (!latest || ruleValue(event.metric, latest) === null),
+        recoveredAt: recoveredAt?.toISOString() ?? null,
         openedAt: openedAt.toISOString(),
         closedAt: closedAt?.toISOString() ?? null,
         lastSeen: lastSeen.toISOString(),

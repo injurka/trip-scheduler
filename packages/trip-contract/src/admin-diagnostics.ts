@@ -1,5 +1,6 @@
 export interface SyncReport {
   kind: 'sync'
+  asOf?: string
   totals: {
     offline: number
     online: number
@@ -23,6 +24,8 @@ export interface SyncReport {
     release: string | null
     dbVersion: number | null
     queueSize: number | null
+    queueAt?: string | null
+    previousQueue?: number | null
     lastSyncAt: string | null
     lastSeen: string
     operation: string
@@ -48,6 +51,11 @@ export interface ReleasesReport {
     apiP95: number | null
     readyP95: number | null
     readySamples: number
+    apiSamples?: number
+    fcpSamples?: number
+    lcpSamples?: number
+    inpSamples?: number
+    clsSamples?: number
     fcp: number | null
     lcp: number | null
     inp: number | null

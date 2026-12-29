@@ -249,3 +249,18 @@ test('saved filters restore the comparison after a reload without changing the r
   await expect(page.getByRole('button', { name: 'Лучше 2' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('combobox', { name: 'Сортировка релизов' })).toHaveText('По числу сессий')
 })
+
+test('applies individual tolerances on mobile and keeps the selected platform in release errors', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, releases)
+  await page.getByRole('combobox', { name: 'Платформа' }).click()
+  await page.getByRole('option', { name: 'Android' }).click()
+  await page.getByRole('button', { name: 'Допуски по метрикам' }).click()
+  await page.getByRole('combobox', { name: 'Запуск приложения' }).click()
+  await page.getByRole('option', { name: 'Свыше 5%' }).click()
+  await page.getByRole('button', { name: 'Готово' }).click()
+  await expect(page.getByText('В допуске · 5%')).toBeVisible()
+  const request = journal(page)
+  await page.getByRole('button', { name: /Ошибки релиза 2\.0\.4/ }).click()
+  expect((await request).postDataJSON()).toMatchObject({ platform: 'android', release: '2.0.4', errors: true })
+})

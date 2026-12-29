@@ -8,6 +8,7 @@ import { KitButton, KitSegments, KitSelect, KitSwitch, KitTextField } from '~/02
 
 const props = defineProps<{ query: VisitorQuery }>()
 const emit = defineEmits<{ filter: [Partial<VisitorFilter>] }>()
+const expanded = ref(!!props.query.activeOnly || props.query.sort !== 'recent')
 const search = ref(props.query.search)
 watch(() => props.query.search, (value) => {
   search.value = value
@@ -35,7 +36,7 @@ function resetSearch() {
 </script>
 
 <template>
-  <div class="filters">
+  <div class="filters" :class="{ expanded }">
     <KitSegments
       class="filter-tabs" label="Тип посетителя" :options="groups" :model-value="query.audience"
       @update:model-value="filter({ audience: $event })"
@@ -50,11 +51,15 @@ function resetSearch() {
         </KitButton>
       </KitTextField>
     </form>
+    <KitButton class="more" :aria-expanded="expanded" @click="expanded = !expanded">
+      {{ expanded ? 'Скрыть' : (query.sort !== 'recent' || query.activeOnly) ? 'Ещё •' : 'Ещё' }}
+    </KitButton>
     <KitSelect
       class="filter-sort" label="Сортировка" :options="sorts" :model-value="query.sort"
       @update:model-value="filter({ sort: $event })"
     />
     <KitSwitch
+      class="active"
       label="Активны за 5 минут" :model-value="query.activeOnly ?? false"
       @update:model-value="filter({ activeOnly: $event })"
     />
@@ -67,4 +72,11 @@ function resetSearch() {
 <style scoped>
 .filter-search { min-width: 0; }
 .submit { --control-height: 30px; --control-radius: 7px; flex: none; color: var(--link); }
+.more { display: none; }
+@media (max-width: 600px) {
+  .filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .filter-tabs, .filter-sort, .active, .chip { grid-column: 1 / -1; }
+  .filters:not(.expanded) :is(.filter-sort, .active) { display: none; }
+  .more { display: flex; }
+}
 </style>

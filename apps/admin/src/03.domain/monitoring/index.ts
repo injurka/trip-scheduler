@@ -1,5 +1,6 @@
 import type { AlertMetric, IncidentDelivery } from '@injurka/trip-contract/admin'
 import { alertMinRequests, alertWindowMinutes, validAlertThreshold } from '@injurka/trip-contract/admin'
+import { usd } from '~/01.shared/lib/format'
 
 const windowText = `За ${alertWindowMinutes} мин при ${alertMinRequests} запросах и более.`
 export const alertInfo = {
@@ -25,6 +26,8 @@ const plural = new Intl.PluralRules('ru-RU')
 export function alertValue(metric: AlertMetric, value: number | null) {
   if (value === null)
     return '—'
+  if (metric === 'dailyUsd')
+    return usd(value)
   const form = plural.select(value)
   let unit = alertInfo[metric].unit
   if (metric === 'dropped')

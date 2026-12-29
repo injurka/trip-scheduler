@@ -14,6 +14,31 @@ function captureRequests() {
   return { events, recorder }
 }
 
+it('marks only confirmed product results without saving post bodies or client-supplied IDs', async () => {
+  const { events, recorder } = captureRequests()
+  const account = crypto.randomUUID()
+  const id = crypto.randomUUID()
+  const app = new Hono().get('/', (c) => {
+    function success(operation: string, data: unknown, userId?: string) {
+      observeTrpc(c, userId, operation, 1, { ok: true, data }, recorder)
+    }
+    const draft = { id, status: 'draft', title: 'private' }
+    success('post.create', draft, account)
+    success('post.update', draft, account)
+    success('post.update', { ...draft, status: 'completed' }, account)
+    success('aiTrip.generate', { jobId: id }, account)
+    success('aiTrip.generate', { jobId: 'private' }, account)
+    success('aiTrip.generate', { jobId: id })
+    success('post.getById', { ...draft, status: 'completed' }, account)
+    return c.body(null)
+  })
+  await app.request('/')
+  await recorder.flush()
+  expect(events.map(e => e.resultId ?? null)).toEqual([id, null, id, id, null, null, null])
+  expect(events.filter(e => e.code === 'POST_COMPLETED').map(e => e.operation)).toEqual(['post.update'])
+  expect(JSON.stringify(events)).not.toContain('private')
+})
+
 it('uses registered routes and records only relevant HTTP operations without identifiers from the URL', async () => {
   const { events, recorder } = captureRequests()
   const paths: string[] = []

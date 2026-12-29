@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import type { AiReport } from '@injurka/trip-contract/admin'
 import { computed } from 'vue'
-import { num, pct } from '~/01.shared/lib/format'
+import { num, pct, usd } from '~/01.shared/lib/format'
 import { KitEmptyState, KitMeter, KitSegments } from '~/02.kit'
 import { useViewOption } from '~/03.domain/preferences/view-options'
-import { usd } from './price'
 
 const props = defineProps<{ report: AiReport }>()
 const names: Record<string, string> = {
@@ -44,7 +43,7 @@ const rows = computed(() => selected.value === 'models'
       <KitSegments v-model="selected" label="Группировка расходов" :options="options" />
     </div>
     <div v-if="rows.length" class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="costs" class="records stats">
         <thead>
           <tr>
             <th>{{ selected === 'models' ? 'Модель' : 'Функция' }}</th><th>Расходы</th><th>Доля</th>

@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import type { EventRow } from '@injurka/trip-contract/admin'
 import type { EventFilter } from '~/03.domain/telemetry'
+import { ref, useTemplateRef, watch } from 'vue'
 import { date, ms, size } from '~/01.shared/lib/format'
 import { KitDisclosure, KitEmptyState } from '~/02.kit'
 import { actions, label, sources } from '~/03.domain/telemetry'
 
-const props = defineProps<{ rows: EventRow[] }>()
+const props = defineProps<{ rows: EventRow[], focus?: number }>()
 defineEmits<{ journal: [filter: EventFilter] }>()
+const list = useTemplateRef('list')
+const active = ref<number>()
+function highlight(id?: number) {
+  active.value = id
+  const node = list.value?.querySelector<HTMLElement>(`[data-event="${id}"]`)
+  node?.focus({ preventScroll: true })
+  node?.scrollIntoView({ block: 'center' })
+}
+watch([list, () => props.focus], () => highlight(props.focus), { flush: 'post' })
+function nextFailure() {
+  const index = props.rows.findIndex(row => row.id === active.value)
+  highlight((props.rows.slice(index + 1).find(row => row.failed) ?? props.rows.find(row => row.failed))?.id)
+}
 const time = (item: EventRow) => item.occurredAt ?? item.createdAt
 function gap(i: number) {
   const elapsed = Date.parse(time(props.rows[i])) - Date.parse(time(props.rows[i - 1]))
@@ -22,8 +36,11 @@ function gap(i: number) {
     <KitEmptyState v-if="!rows.length">
       Подходящих событий нет
     </KitEmptyState>
-    <ol>
-      <li v-for="(event, i) in rows" :key="event.id" :class="{ failed: event.failed, client: event.source === 'client' }">
+    <button v-if="rows.some(row => row.failed)" class="link" @click="nextFailure">
+      К следующей ошибке на странице
+    </button>
+    <ol ref="list">
+      <li v-for="(event, i) in rows" :key="event.id" :data-event="event.id" tabindex="-1" :class="{ highlighted: active === event.id, failed: event.failed, client: event.source === 'client' }">
         <div>
           <time>{{ date(time(event)) }}</time>
           <small v-if="i">{{ gap(i) }}</small>
@@ -53,6 +70,7 @@ function gap(i: number) {
 
 <style scoped>
 ol { padding: 0; list-style: none; }
+.highlighted { background: var(--surface-soft); outline: 2px solid var(--link); outline-offset: 3px; border-radius: 6px; }
 li { display: grid; grid-template-columns: 135px minmax(0, 1fr) auto; gap: 0 16px; padding: 12px 0; font-size: 13px; }
 time { display: block; margin: 5px 0 2px; font-weight: 560; }
 .body { position: relative; border-left: 2px solid var(--line); padding-left: 20px; margin: -12px 0; padding-block: 12px; }

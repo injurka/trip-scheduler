@@ -6,12 +6,20 @@ import system from '@iconify-icons/mdi/theme-light-dark'
 import moon from '@iconify-icons/mdi/weather-night'
 import sun from '@iconify-icons/mdi/weather-sunny'
 import { Icon } from '@iconify/vue'
+import { apiHost } from '~/00.infrastructure'
 import { palettes, themeNames } from '~/01.shared/theme'
-import { KitButton, KitSelect, KitSwitch } from '~/02.kit'
+import { KitButton, KitSegments, KitSelect, KitSwitch } from '~/02.kit'
 import { intervals } from '~/03.domain/preferences'
+import { pages } from '~/06.layouts/navigation'
 
 defineProps<{ report?: Extract<Report, { kind: 'settings' }>, loading: boolean }>()
 const prefs = defineModel<Preferences>('prefs', { required: true })
+function move(index: number, delta: number) {
+  const list = [...(prefs.value.favorites ?? [])]
+  const [page] = list.splice(index, 1)
+  list.splice(index + delta, 0, page)
+  prefs.value.favorites = list
+}
 const themes = [
   { value: 'light', label: 'Светлая', icon: sun, name: themeNames.light, colors: Object.values(palettes.light) },
   { value: 'dark', label: 'Тёмная', icon: moon, name: themeNames.dark, colors: Object.values(palettes.dark) },
@@ -75,6 +83,17 @@ function moveTheme(event: KeyboardEvent) {
     </section>
     <section class="card">
       <h2>Личные настройки</h2>
+      <KitSegments label="Плотность таблиц" :model-value="prefs.density ?? 'compact'" :options="[{ value: 'compact', label: 'Компактно' }, { value: 'comfortable', label: 'Свободно' }] as const" @update:model-value="prefs.density = $event" />
+      <p>Звёздочка в меню закрепляет раздел в избранном. Можно выбрать до шести разделов.</p>
+      <div v-for="(key, i) of prefs.favorites" :key="key" class="favorite">
+        <span>{{ pages[key]?.title }}</span>
+        <KitButton :disabled="i === 0" :aria-label="`Выше · ${pages[key]?.title}`" @click="move(i, -1)">
+          ↑
+        </KitButton>
+        <KitButton :disabled="i + 1 === prefs.favorites?.length" :aria-label="`Ниже · ${pages[key]?.title}`" @click="move(i, 1)">
+          ↓
+        </KitButton>
+      </div>
       <p>Сохранено наборов фильтров · {{ prefs.saved.length }}. Настройки таблиц привязаны к этому браузеру и аккаунту.</p>
       <KitButton @click="prefs.hidden = {}">
         Показывать все столбцы
@@ -82,6 +101,9 @@ function moveTheme(event: KeyboardEvent) {
     </section>
     <section class="card">
       <h2>Сбор данных</h2>
+      <p class="host">
+        Сервер · {{ apiHost() }}
+      </p>
       <template v-if="report">
         <strong>{{ report.enabled ? 'Включён' : 'Отключён' }}</strong>
         <p>Сервер хранит события {{ report.retentionDays }} дней. За пределами этого окна статистика может быть неполной.</p>
@@ -94,6 +116,9 @@ function moveTheme(event: KeyboardEvent) {
 </template>
 
 <style scoped>
+.host { overflow-wrap: anywhere; }
+.favorite { display: flex; align-items: center; gap: 6px; }
+.favorite span { margin-right: auto; }
 .card { display: flex; flex-direction: column; align-items: start; gap: 14px; }
 .appearance { container-type: inline-size; }
 .filters { align-self: stretch; }

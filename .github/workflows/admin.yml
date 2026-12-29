@@ -1,0 +1,69 @@
+name: Admin checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/admin/**'
+      - 'apps/server/**'
+      - 'apps/client/src/shared/services/telemetry/**'
+      - 'apps/client/test/telemetry*'
+      - 'packages/trip-contract/**'
+      - '.github/workflows/admin.yml'
+      - '.github/scripts/admin-smoke*'
+      - 'bun.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: admin_test
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: admin_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U admin_test -d admin_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd apps/admin typecheck
+      - run: bun run --cwd apps/admin lint
+      - run: bun run build:admin
+      - run: bun run --cwd apps/admin test
+      - run: node --test .github/scripts/admin-smoke.test.mjs
+      - run: bunx vitest run --config test/telemetry.vitest.config.ts
+        working-directory: apps/client
+      - run: bun test --isolate src/modules/telemetry src/modules/admin
+        working-directory: apps/server
+      - name: Migrate a fresh database and run each integration suite in its own process
+        working-directory: apps/server
+        env:
+          DATABASE_URL: postgresql://admin_test:local_test_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/admin_test
+          NODE_ENV: test
+          TELEMETRY_ENABLED: 'true'
+          ADMIN_TELEGRAM_ENABLED: 'false'
+        run: |
+          bun run db:migrate
+          export ADMIN_TEST_DATABASE_URL="$DATABASE_URL"
+          export DIAGNOSTICS_TEST_DATABASE_URL="$DATABASE_URL"
+          for test in src/modules/admin/*.integration.test.ts src/modules/admin/*/*.integration.test.ts src/modules/telemetry/*.integration.test.ts
+          do
+            bun test "$test"
+          done
+      - run: bunx playwright install --with-deps chromium
+        working-directory: apps/admin
+      - run: bun run --cwd apps/admin test:e2e --workers=2

@@ -10,9 +10,9 @@
   --field-line: color-mix(in srgb, var(--border-primary-color) 74%, var(--fg-secondary-color));
   --accent: var(--fg-accent-color);
   --accent-soft: var(--bg-accent-color);
-  --link: color-mix(in srgb, var(--accent) 70%, var(--ink));
-  --action: color-mix(in srgb, var(--accent) 83%, var(--ink));
-  --action-hover: color-mix(in srgb, var(--accent) 65%, var(--ink));
+  --link: #315c45;
+  --action: #3c684f;
+  --action-hover: #31543f;
   --on-accent: var(--fg-inverted-color);
   --nav: var(--surface);
   --nav-ink: var(--ink);

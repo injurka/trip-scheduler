@@ -1,7 +1,9 @@
 import type { AiReport } from '@injurka/trip-contract/admin'
 import type { Read } from './shared'
-import { aiAttempts as a, llmModels as models, llmTokenUsage as usage } from 'db/schema'
+import { monitoringRules } from 'db/monitoring'
+import { aiAttempts as a, generationRuns as jobs, llmModels as models, llmTokenUsage as usage } from 'db/schema'
 import { and, between, count, countDistinct, desc, eq, isNotNull, max, sql } from 'drizzle-orm'
+import { configuredRules } from '../monitoring/rules'
 import { countWhere, dateKey, dayMs, iso, midnight, readInsights } from './shared'
 
 const price = sql`(${usage.inputTokens} * ${models.costPerMillionInputTokens}::numeric
@@ -46,6 +48,40 @@ async function spending(tx: Read, now: Date) {
   }
 }
 
+// The period selects launches. Include their entire recorded cost, even for
+// a repair or retry billed on the following day. One job can have many calls.
+async function generations(tx: Read, start: Date, end: Date) {
+  const runs = tx
+    .select({
+      outcome: jobs.outcome,
+      charges: count(usage.id).as('charges'),
+      cost: estimatedUsd.as('cost'),
+    })
+    .from(jobs)
+    .leftJoin(usage, and(eq(usage.generationId, jobs.id), eq(usage.userId, jobs.userId)))
+    .leftJoin(models, rates)
+    .where(between(jobs.createdAt, start, end))
+    .groupBy(jobs.id)
+    .as('runs')
+  const done = eq(runs.outcome, 'done')
+  const [values] = await tx.select({
+    started: count(),
+    done: countWhere(done),
+    failed: countWhere(eq(runs.outcome, 'error')),
+    needsInput: countWhere(eq(runs.outcome, 'needs_input')),
+    withUsage: countWhere(sql`${runs.outcome} is not null and ${runs.charges} > 0`),
+    missingSuccess: countWhere(sql`${done} and ${runs.charges} = 0`),
+    terminalUsd: sql`coalesce(sum(${runs.cost}) filter (where ${runs.outcome} is not null), 0)`.mapWith(Number),
+    unsuccessfulUsd: sql`coalesce(sum(${runs.cost}) filter (where ${runs.outcome} in ('error', 'needs_input')), 0)`.mapWith(Number),
+  }).from(runs)
+  const { missingSuccess, ...summary } = values
+  return {
+    ...summary,
+    pending: summary.started - summary.done - summary.failed - summary.needsInput,
+    perSuccessUsd: summary.done && !missingSuccess ? summary.terminalUsd / summary.done : null,
+  }
+}
+
 export function getAiReport(start: Date, end: Date): Promise<AiReport> {
   return readInsights('ai', async (tx) => {
     const range = between(usage.createdAt, start, end)
@@ -72,8 +108,12 @@ export function getAiReport(start: Date, end: Date): Promise<AiReport> {
       lastSeen: max(a.createdAt).mapWith(iso),
     }).from(a).where(and(window, isNotNull(a.errorCode))).groupBy(a.model, a.errorCode).orderBy(desc(count()), desc(max(a.createdAt))).limit(50)
 
+    const rules = await tx.select().from(monitoringRules).where(eq(monitoringRules.metric, 'dailyUsd'))
+    const daily = configuredRules(rules).find(rule => rule.metric === 'dailyUsd')!
     return {
       kind: 'ai',
+      generations: await generations(tx, start, end),
+      budget: { enabled: daily.enabled, dailyUsd: daily.threshold },
       current: await spending(tx, new Date()),
       totals,
       models: byModel,

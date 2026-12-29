@@ -12,7 +12,7 @@ defineEmits<{ journal: [EventFilter] }>()
 <template>
   <section class="card sheet">
     <div class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="errors" class="records stats">
         <thead><tr><th>Операция</th><th>Источник</th><th>Код</th><th>Повторы</th><th>Посетители</th><th>Последняя, UTC</th></tr></thead>
         <tbody>
           <tr v-for="row in failures" :key="[row.source, row.operation, row.code, row.status].join(':')">

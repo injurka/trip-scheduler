@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
   return {
     root,
     envDir,
+    define: { 'import.meta.env.ADMIN_DEV_HOST': JSON.stringify(mode === 'development' ? new URL(target).host : '') },
     base: '/admin/',
     resolve: { alias: { '~': root } },
     build: { outDir: '../dist', emptyOutDir: true },

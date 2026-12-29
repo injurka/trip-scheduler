@@ -199,6 +199,8 @@ export const telemetryEvents = pgTable('telemetry_events', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   occurredAt: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
   clientEventId: uuid('client_event_id'),
+  // Internal correlation for successful server operations, never a client field.
+  resultId: uuid('result_id'),
   contentId: uuid('content_id'),
   dayId: uuid('day_id'),
   linkedUserId: uuid('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
@@ -369,6 +371,8 @@ export const days = pgTable('days', {
 
 export const activities = pgTable('activities', {
   id: uuid('id').primaryKey(),
+  // Existing activities have no known creation time. Never date them at migration.
+  createdAt: timestamp('created_at', { withTimezone: true }).$defaultFn(() => new Date()),
   timeZone: text('time_zone'),
   cityId: text('city_id'),
   startTime: text('start_time').notNull(),
@@ -404,8 +408,17 @@ export const llmModels = pgTable('llm_models', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+export const generationRuns = pgTable('admin_generation_runs', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  outcome: text('outcome', { enum: ['done', 'error', 'needs_input'] }),
+}, t => [index('admin_generation_time_idx').on(t.createdAt)])
+
 export const llmTokenUsage = pgTable('llm_token_usage', {
   id: serial('id').primaryKey(),
+  generationId: uuid('generation_id'),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   model: text('model').notNull().references(() => llmModels.id, { onDelete: 'set null' }),
   operation: text('operation').notNull(),
@@ -414,6 +427,7 @@ export const llmTokenUsage = pgTable('llm_token_usage', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => ({
   timeIndex: index('llm_usage_time_idx').on(t.createdAt),
+  generationIndex: index('llm_usage_generation_idx').on(t.generationId).where(sql`${t.generationId} IS NOT NULL`),
   userIdIndex: index('llm_usage_user_id_idx').on(t.userId),
 }))
 

@@ -14,6 +14,12 @@ import { ms, num, pct, size } from '~/01.shared/lib/format'
 import { KitNotice, Tiles } from '~/02.kit'
 
 const props = defineProps<{ report: Extract<Report, { kind: 'system' }> }>()
+const metrics: Record<string, string> = {
+  'CPU · 100% на ядро': 'cpuPercent',
+  'Память RSS / куча': 'rssBytes',
+  'Соединения с БД / лимит': 'connections',
+  'Размер БД': 'databaseBytes',
+}
 const tiles = computed(() => {
   const { product: p, storage: s, database: d } = props.report
   return [
@@ -29,6 +35,7 @@ const groups = computed(() => {
   return [
     { title: 'Сервер API', icon: server, items: {
       'Время работы': `${Math.floor(uptime / 86400)} дн. ${Math.floor(uptime / 3600) % 24} ч ${Math.floor(uptime / 60) % 60} мин`,
+      'Размер БД': size(db.sizeBytes),
       'CPU · 100% на ядро': `${num(runtime.cpuPercent)}%`,
       'Память RSS / куча': `${size(runtime.rssBytes)} / ${size(runtime.heapUsedBytes)}`,
       'Соединения с БД / лимит': `${db.poolTotal} / ${db.poolMax}`,
@@ -40,6 +47,11 @@ const groups = computed(() => {
       'В очереди': num(log.pending),
       'Записано с запуска': num(log.stored),
       'Потеряно с запуска': num(log.dropped),
+      ...log.duplicates !== undefined && {
+        'Повторные доставки': num(log.duplicates),
+        'Переполнение очереди': num(log.overflow ?? 0),
+        'Ошибки записи': num(log.writeFailures ?? 0),
+      },
     } },
     { title: 'Поездки и публикации', icon: map, items: {
       'Публичные поездки': num(p.publicTrips),
@@ -69,7 +81,13 @@ const groups = computed(() => {
       <h2><Icon :icon="group.icon" />{{ group.title }}</h2>
       <dl>
         <div v-for="(value, key) in group.items" :key="key">
-          <dt>{{ key }}</dt><dd>{{ value }}</dd>
+          <dt>
+            <a v-if="metrics[key]" href="#infrastructure" class="link" :data-metric="metrics[key]">{{ key }} ↗</a>
+            <template v-else>
+              {{ key }}
+            </template>
+          </dt>
+          <dd>{{ value }}</dd>
         </div>
       </dl>
     </section>

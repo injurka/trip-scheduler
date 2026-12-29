@@ -87,3 +87,5 @@ export function actor(row: Pick<EventRow, 'guestId' | 'userId'>): Actor | undefi
   if (row.guestId)
     return { kind: 'guest', id: row.guestId }
 }
+
+export const clientOperations = Object.fromEntries(Object.entries(labels).filter(([id]) => id.includes('.')))

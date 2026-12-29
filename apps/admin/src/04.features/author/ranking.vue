@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TripPopularity } from '@injurka/trip-contract/admin'
 import { computed, ref } from 'vue'
-import { num } from '~/01.shared/lib/format'
+import { num, pct } from '~/01.shared/lib/format'
 import { KitButton, KitEmptyState, KitMeter } from '~/02.kit'
 import { ranks } from './ranks'
 
@@ -11,6 +11,7 @@ const props = defineProps<{
   by: 'views' | 'visitors'
   days?: boolean
   limited?: boolean
+  audience?: number
 }>()
 const rows = computed(() => ranks(props.items, props.by))
 const expanded = ref(false)
@@ -35,6 +36,9 @@ const visible = computed(() => expanded.value ? rows.value : rows.value.slice(0,
         <KitMeter :label="row.title" :value="row.value" :max="rows[0].value" :violet="days" />
         <small>
           {{ by === 'views' ? `Посетителей · ${num(row.visitors)}` : `Открытий · ${num(row.views)}` }}
+          <template v-if="row.tripViewers != null && audience">
+            · Охват {{ pct(row.tripViewers, audience) }} ({{ num(row.tripViewers) }} из {{ num(audience) }})
+          </template>
           <template v-if="row.detail">
             · {{ row.detail }}
           </template>

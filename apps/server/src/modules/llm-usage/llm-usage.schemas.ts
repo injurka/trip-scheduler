@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { llmModels, llmTokenUsage } from '~/../db/schema'
 
 // Schema for a single history item returned by the API
-export const LlmUsageSchema = createSelectSchema(llmTokenUsage)
+export const LlmUsageSchema = createSelectSchema(llmTokenUsage).omit({ generationId: true })
 
 // Schema for the summary of token usage
 export const LlmUsageSummarySchema = z.object({

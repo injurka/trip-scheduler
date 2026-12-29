@@ -7,7 +7,7 @@ import { ref, useAttrs, useId, useTemplateRef } from 'vue'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
-  type: 'search' | 'email' | 'password' | 'text'
+  type: 'search' | 'email' | 'password' | 'text' | 'datetime-local'
   label: string
   icon?: { body: string }
   error?: string
@@ -90,6 +90,7 @@ label { font-size: 13px; font-weight: 570; }
 .box.invalid:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 17%, transparent); }
 .prefix { margin-right: 9px; font-size: 18px; }
 input { flex: 1; width: 100%; color: var(--ink); outline: none; line-height: 1.4; padding-block: 6px; }
+input[type="datetime-local"] { min-width: 0; }
 input::placeholder { color: var(--muted); }
 input::-ms-reveal { display: none; }
 input::-webkit-search-cancel-button { appearance: none; }

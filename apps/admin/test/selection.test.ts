@@ -70,3 +70,26 @@ it('keeps cursors scoped to a single journal filter and selected period', () => 
   selectPage('events')
   expect(query.value).toEqual({ kind: 'events', days: 1, errors: false, before: undefined })
 })
+
+it('returns from a later timeline batch to the original event, including after history restoration', () => {
+  const { openSessions, timeline, query, restore } = setup()
+  const actor = { kind: 'user' as const, id: 'c0dd5242-ca32-400b-9953-db7e68484ac1' }
+  const sessionId = 'c0dd5242-ca32-400b-9953-db7e68484ac2'
+  function paginate() {
+    openSessions({ actor, sessionId, after: timeline.cursor.value, focus: timeline.focus.value })
+  }
+  openSessions({ actor, sessionId, focus: 130 })
+  expect(timeline.fromLink.value).toBeTrue()
+  timeline.next(222)
+  paginate()
+  expect(query.value).toMatchObject({ after: 222, focus: undefined })
+  const snapshot = timeline.snapshot()
+  restore(query.value)
+  timeline.resume(snapshot)
+  timeline.previous()
+  paginate()
+  expect(query.value).toMatchObject({ focus: 130, after: undefined })
+  openSessions({ actor, sessionId, errors: true })
+  expect(timeline.focus.value).toBeUndefined()
+  expect(timeline.fromLink.value).toBeFalse()
+})

@@ -1,9 +1,9 @@
 import type { RuntimeSampler } from './runtime'
 import { db } from 'db'
-import { monitoringIncidents as incidents, monitoringSamples as samples, monitoringSlowOperations as slow } from 'db/monitoring'
+import { adminActionHistory, monitoringIncidents as incidents, monitoringSamples as samples, monitoringSlowOperations as slow } from 'db/monitoring'
 import { desc, gte, inArray, isNull, lt, sql } from 'drizzle-orm'
 import cron from 'node-cron'
-import { drainSlowOperations, measureDbQuery } from '~/lib/db-monitoring'
+import { measureDbQuery, takeSlowOperations } from '~/lib/db-monitoring'
 import { evaluateAlerts, monitoringLock } from './incidents'
 import { collectMetrics } from './metrics'
 import { createRuntimeSampler } from './runtime'
@@ -11,27 +11,33 @@ import { sendAlerts, telegramConfig } from './telegram'
 
 export async function persistSample(now: Date, runtime: RuntimeSampler, ready: boolean) {
   const sampledAt = new Date(Math.floor(now.getTime() / 60000) * 60000)
-  const { metrics, acknowledge } = await runtime.read()
-  const operations = drainSlowOperations()
-  const pending = await measureDbQuery('monitoring', 'transaction', () => db.transaction(async (tx) => {
+  let operations: ReturnType<typeof takeSlowOperations> | undefined
+  let reading: Awaited<ReturnType<RuntimeSampler['read']>> | undefined
+  const result = await measureDbQuery('monitoring', 'transaction', () => db.transaction(async (tx) => {
     await tx.execute(sql`set local statement_timeout = '10s'`)
     const lock = await tx.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(${monitoringLock}) as locked`)
     if (!lock.rows[0].locked)
-      return []
+      return
     const [previous] = await tx.select({ time: samples.sampledAt }).from(samples).where(gte(samples.sampledAt, sampledAt)).orderBy(desc(samples.sampledAt)).limit(1)
     if (previous)
-      return []
+      return
 
+    reading = await runtime.read()
+    operations = takeSlowOperations()
     const current = await tx.select().from(incidents).where(isNull(incidents.recoveredAt))
     const error = current.find(row => row.metric === 'newErrorVisitors')
-    const { sample, detail } = await collectMetrics(tx, sampledAt, metrics, error)
+    const { sample, detail } = await collectMetrics(tx, sampledAt, reading.metrics, error)
     await tx.insert(samples).values(sample)
-    if (operations.length)
-      await tx.insert(slow).values(operations.map(row => ({ ...row, sampledAt })))
+    if (operations.rows.length)
+      await tx.insert(slow).values(operations.rows.map(row => ({ ...row, sampledAt })))
     return evaluateAlerts(tx, current, sample, detail, ready, now)
-  }))
-  acknowledge()
-  return pending
+  })).catch((error) => {
+    reading?.restore()
+    operations?.restore()
+    throw error
+  })
+  reading?.acknowledge()
+  return result ?? []
 }
 
 export function pruneMonitoring(now = new Date()) {
@@ -40,6 +46,7 @@ export function pruneMonitoring(now = new Date()) {
     const expired = tx.select({ time: samples.sampledAt }).from(samples).where(lt(samples.sampledAt, cutoff)).orderBy(samples.sampledAt).limit(5000)
     await tx.delete(samples).where(inArray(samples.sampledAt, expired))
     await tx.delete(incidents).where(lt(incidents.recoveredAt, cutoff))
+    await tx.delete(adminActionHistory).where(lt(adminActionHistory.time, cutoff))
   }))
 }
 

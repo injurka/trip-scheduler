@@ -74,11 +74,11 @@ async function overview(tx: Read, range: SQL, start: Date, now: Date, hourly: bo
   const bucket = hourly
     ? sql`floor(extract(epoch from ${e.occurredAt}) / 3600)`.mapWith(Number)
     : sql`floor(extract(epoch from ${e.occurredAt}) / 86400)`.mapWith(Number)
-  const rows = await tx.select({ bucket, ...audience }).from(e).where(range).groupBy(bucket)
+  const rows = await tx.select({ bucket, ...audience, apiErrors: filtered(and(server, eq(e.failed, true))!) }).from(e).where(range).groupBy(bucket)
   const lookup = new Map(rows.map(({ bucket, ...values }) => [bucket, values]))
   const trend = []
   for (let t = start.getTime(); t <= now.getTime(); t += interval) {
-    const item = lookup.get(t / interval) ?? { users: 0, guests: 0, sessions: 0, views: 0, requests: 0, errors: 0 }
+    const item = lookup.get(t / interval) ?? { users: 0, guests: 0, sessions: 0, views: 0, requests: 0, errors: 0, apiErrors: 0 }
     trend.push({ time: new Date(t).toISOString(), ...item })
   }
 
@@ -196,6 +196,8 @@ async function events(tx: Read, range: SQL, geoRange: SQL, query: Query<'events'
     range,
     actor,
     query.source && eq(e.source, query.source),
+    query.platform ? eq(e.platform, query.platform) : undefined,
+    query.window ? between(e.occurredAt, new Date(query.window.from), new Date(query.window.to)) : undefined,
     query.release ? eq(e.release, query.release) : undefined,
     query.frame === undefined ? undefined : query.frame === null ? isNull(e.stack) : eq(firstFrame, query.frame),
     query.status === undefined ? undefined : query.status === null ? isNull(e.status) : eq(e.status, query.status),
@@ -258,7 +260,7 @@ export function readReport(query: ReportQuery): Promise<Report> {
       return Promise.resolve({ kind: 'settings', enabled, retentionDays })
     }
     case 'sync': return getSyncReport(start, end)
-    case 'releases': return getReleasesReport(start, end)
+    case 'releases': return getReleasesReport(start, end, query.platform)
     case 'infrastructure': return getInfrastructureReport(start, end)
     case 'alerts': return getAlertsReport(start, end)
     case 'incidents': return getIncidentsReport(start, end)

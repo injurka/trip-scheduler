@@ -150,3 +150,27 @@ test('unavailable trip link does not fall back to another item or an unrelated a
   await page.getByRole('button', { name: 'К поездкам автора' }).click()
   await expect(page.getByRole('button', { name: trip.title })).toBeVisible()
 })
+
+test('account tabs stay in place when session controls disappear', async ({ page }) => {
+  await start(page)
+  const tabs = page.getByRole('group', { name: 'Карточка аккаунта' })
+  const sessions = page.getByRole('button', { name: 'Все сессии' })
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(sessions).toBeVisible()
+    const position = () => tabs.evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      const panel = el.parentElement!.getBoundingClientRect()
+      return [Math.round(rect.left - panel.left), Math.round(rect.top - panel.top)]
+    })
+    const initial = await position()
+    if (width === 1440)
+      expect(await sessions.evaluate(el => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(await tabs.evaluate(el => el.getBoundingClientRect().right))
+    for (const name of ['Кто заходил', 'Поездки', 'Посты', 'Активность']) {
+      const tab = tabs.getByRole('button', { name })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-pressed', 'true')
+      expect(await position()).toEqual(initial)
+    }
+  }
+})

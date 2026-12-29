@@ -90,3 +90,8 @@ tbody tr:focus-within { background: var(--surface-soft); }
   .stats tr td:last-child:nth-child(even) { grid-column: auto; }
 }
 table .hidden-column { display: none; }
+
+@media (min-width: 701px) {
+  .shell[data-density=compact] :where(.sheet table) :is(td, th) { padding-block: 8px; }
+  .shell[data-density=comfortable] :where(.sheet table) :is(td, th) { padding-block: 15px; }
+}

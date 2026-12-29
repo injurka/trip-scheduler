@@ -15,7 +15,7 @@ defineProps<{ report: InfrastructureReport }>()
         <small>Сейчас, с индексами · топ-20</small>
       </div>
       <div v-if="report.tables.length" class="table-wrap">
-        <table>
+        <table data-table-id="sizes">
           <thead><tr><th>Таблица</th><th>Объём</th></tr></thead>
           <tbody>
             <tr v-for="row in report.tables" :key="row.name">
@@ -38,7 +38,7 @@ defineProps<{ report: InfrastructureReport }>()
         <small>За период от {{ ms(slowDbMs) }} · топ-20</small>
       </div>
       <div v-if="report.slow.length" class="table-wrap">
-        <table>
+        <table data-table-id="slow">
           <thead><tr><th>Операция API</th><th>Вызовы</th><th>Максимум</th></tr></thead>
           <tbody>
             <tr v-for="row in report.slow" :key="`${row.table}.${row.operation}`">

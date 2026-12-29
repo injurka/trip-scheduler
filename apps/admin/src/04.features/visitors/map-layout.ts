@@ -49,7 +49,25 @@ export function mapLayout(points: Point[], selected: Point | undefined, ratio: n
       const v = (point.y - y) / height
       if (u > 1 || v < 0 || v > 1)
         return
-      return { left: `${u * 100}%`, top: `${v * 100}%`, below: v < 0.24 }
+      return { u, v }
     },
   }
+}
+
+// Keep each group's first position fixed. Moving it to the centroid after
+// adding a neighbour could make two previously separate targets overlap.
+export const pinSize = 36
+export function groupPins<T extends { u: number, v: number }>(pins: T[], width: number, height: number) {
+  const groups: { x: number, y: number, pins: T[] }[] = []
+  const radius = pinSize / 2 + 3
+  for (const pin of pins) {
+    const x = clamp(pin.u * width, radius, width - radius)
+    const y = clamp(pin.v * height, radius, height - radius)
+    const group = groups.find(g => Math.abs(x - g.x) < pinSize + 4 && Math.abs(y - g.y) < pinSize + 4)
+    if (group)
+      group.pins.push(pin)
+    else
+      groups.push({ x, y, pins: [pin] })
+  }
+  return groups
 }

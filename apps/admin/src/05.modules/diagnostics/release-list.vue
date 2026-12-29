@@ -43,7 +43,7 @@ const maxSessions = computed(() => Math.max(...props.releases.map(row => row.ses
       <KitSelect v-if="base" v-model="sort" label="Сортировка релизов" :options="sorts" compact />
     </div>
     <div class="table-wrap">
-      <table class="records" :class="{ single: !base }" aria-labelledby="stability-title">
+      <table data-table-id="stability" class="records" :class="{ single: !base }" aria-labelledby="stability-title">
         <thead>
           <tr>
             <th>Релиз</th>

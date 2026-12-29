@@ -7,10 +7,26 @@ import { refreshTokens, trips, users } from '../../db/schema'
 // Keep operation labels only. Never store SQL, parameters or exception text.
 const slowOperations = new Map<string, { table: string, operation: string, calls: number, maxMs: number }>()
 
-export function drainSlowOperations() {
+export function takeSlowOperations() {
   const rows = [...slowOperations.values()]
   slowOperations.clear()
-  return rows
+  return {
+    rows,
+    restore() {
+      // Preserve observations made while the transaction was in flight.
+      for (const row of rows) {
+        const key = `${row.table}.${row.operation}`
+        const newer = slowOperations.get(key)
+        if (newer) {
+          newer.calls += row.calls
+          newer.maxMs = Math.max(newer.maxMs, row.maxMs)
+        }
+        else if (slowOperations.size < 256) {
+          slowOperations.set(key, row)
+        }
+      }
+    },
+  }
 }
 
 /**

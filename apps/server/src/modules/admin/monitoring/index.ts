@@ -1,3 +1,3 @@
 export { startMonitoring } from './collector'
 export { runMonitoringCommand } from './incidents'
-export { getAlertsReport, getIncidentsReport, getInfrastructureReport } from './reports'
+export { getAlertsReport, getAttention, getIncidentsReport, getInfrastructureReport, readAttention } from './reports'

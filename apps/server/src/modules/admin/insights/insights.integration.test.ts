@@ -6,10 +6,14 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin product analytics',
   it('orders journeys, censors incomplete returns, separates trips and provider attempts', async () => {
     process.env.DATABASE_URL = process.env.ADMIN_TEST_DATABASE_URL!
     const { db, pool } = await import('db')
-    const { aiAttempts, days, activities, llmModels, llmTokenUsage, plans, telemetryEvents, trips, users } = await import('db/schema')
+    const { aiAttempts, days, activities, generationRuns, llmModels, llmTokenUsage, plans, telemetryEvents, trips, users } = await import('db/schema')
+    const { generationFor, trackGeneration } = await import('~/lib/llm/generation')
+    const { llmUsageRepository } = await import('~/repositories/llm-usage.repository')
+    const { LlmUsageSchema } = await import('~/modules/llm-usage/llm-usage.schemas')
     const { tripService } = await import('~/modules/trip/trip.service')
     const { createInProcessTransport } = await import('~/modules/ai-trip/in-process.transport')
     const { TripSchema } = await import('~/modules/trip/trip.schemas')
+    const { getAdoption } = await import('../adoption')
     const { getAiReport, getFunnelsReport, getOverviewInsights, getRetentionReport, getTripsReport } = await import('./index')
     const day = 86_400_000
     const today = new Date()
@@ -88,6 +92,13 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin product analytics',
       const people = await getRetentionReport(start, end)
       expect(people.cohorts).toHaveLength(1)
       expect(people.cohorts[0]).toMatchObject({ users: 1, guests: 0, returns: [{ users: 1, guests: 0 }, null, null, null, null] })
+      const adoption = await getAdoption(start, end)
+      expect(adoption.viewers).toBe(2)
+      expect(adoption.actions.find(row => row.operation === 'trip.create')).toMatchObject({ activeVisitors: 2, hits: 2 })
+      expect(adoption.actions.find(row => row.operation === 'activity.create')).toMatchObject({ activeVisitors: 0, errors: 1 })
+      const apiOnly = await getAdoption(time(110), end)
+      expect(apiOnly.viewers).toBe(1)
+      expect(apiOnly.actions.find(row => row.operation === 'trip.create')).toMatchObject({ activeVisitors: 0, guests: 1 })
       const funnels = await getFunnelsReport(start, end)
       const journeys = funnels.funnels.find(f => f.steps[1].operation === 'trip.create')!
       expect(journeys.steps.map(step => step.visitors)).toEqual([2, 2, 1])
@@ -144,6 +155,87 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin product analytics',
       const created = await getTripsReport(start, new Date())
       expect(created.sources.map(s => s.count)).toEqual([2, 2, 2, 2])
       expect(created.shared).toBe(0)
+      expect(travel.activation?.find(row => row.source === 'import')).toMatchObject({ eligible: 0, immature: 1, returned: 0 })
+
+      // Only a return by the author to this trip after its first activity
+      // and before the end of day seven can activate it.
+      const old = [-10, -11, -12, -13].map(offset => ({
+        ...trip,
+        id: crypto.randomUUID(),
+        creationSource: 'manual' as const,
+        createdAt: time(offset * day),
+      }))
+      await db.insert(trips).values(old)
+      const oldDays = old.map(row => ({ tripId: row.id, id: crypto.randomUUID(), title: 'day' }))
+      await db.insert(days).values(oldDays)
+      await db.insert(activities).values(oldDays.slice(0, 3).map((row, i) => ({
+        id: crypto.randomUUID(),
+        title: 'activity',
+        dayId: row.id,
+        startTime: '10:00',
+        endTime: '11:00',
+        createdAt: i === 2 ? null : new Date(old[i].createdAt.getTime() + 100),
+      })))
+      await db.insert(telemetryEvents).values([
+        { ...event(-8 * day, 'content.view', 'trip-info'), contentId: old[0].id },
+        { ...event(-8 * day, 'content.view', 'trip-info'), contentId: old[0].id },
+        { ...event(-8 * day, 'content.view', 'trip-info'), userId: null, guestId: id, contentId: old[1].id },
+        { ...event(-11 * day + 500, 'content.view', 'trip-info'), contentId: old[1].id },
+        { ...event(-3 * day, 'content.view', 'trip-info'), contentId: old[1].id },
+      ])
+      const activated = await getTripsReport(time(-14 * day), time(-9 * day))
+      expect(activated.activation).toEqual([{ source: 'manual', eligibleDay: 3, withActivityDay: 2, eligible: 3, withActivity: 2, returned: 1, unknown: 1, immature: 0 }])
+
+      // Concurrent jobs must not exchange charges. Standalone costs and
+      // unfinished jobs are excluded from cost per completed itinerary.
+      const runs = ['done', 'error', 'needs_input'] as const
+      const jobIds = runs.map(() => crypto.randomUUID())
+      await Promise.all(runs.map((status, i) => trackGeneration(jobIds[i], id, async () => {
+        await Bun.sleep(1)
+        expect(generationFor(id)).toBe(jobIds[i])
+        expect(generationFor(crypto.randomUUID())).toBeUndefined()
+        const charge = { userId: id, model, inputTokens: 1_000_000, outputTokens: 0 }
+        const recorded = await llmUsageRepository.create({ ...charge, operation: 'aiTripGeneration' })
+        expect(recorded.generationId).toBe(jobIds[i])
+        expect(LlmUsageSchema.parse(recorded)).not.toHaveProperty('generationId')
+        if (status === 'done')
+          await llmUsageRepository.create({ ...charge, operation: 'aiTripGeneration:repair' })
+        return status
+      })))
+      expect(generationFor(id)).toBeUndefined()
+      const pendingId = crypto.randomUUID()
+      await db.insert(generationRuns).values({ id: pendingId, userId: id, createdAt: time(1000) })
+      await db.insert(llmTokenUsage).values({ generationId: pendingId, model, userId: id, operation: 'aiTripGeneration', inputTokens: 1_000_000, outputTokens: 0 })
+      const outcomes = await getAiReport(start, new Date())
+      expect(outcomes.generations).toEqual({ started: 4, done: 1, failed: 1, needsInput: 1, pending: 1, withUsage: 3, terminalUsd: 4, unsuccessfulUsd: 2, perSuccessUsd: 4 })
+      expect(outcomes.budget).toMatchObject({ enabled: false, dailyUsd: 10 })
+      expect(empty.generations?.perSuccessUsd).toBeNull()
+
+      const postId = crypto.randomUUID()
+      const published = { ...event(800, 'post.update'), resultId: postId, code: 'POST_COMPLETED' }
+      const web = { platform: 'web', release: '1.0' }
+      await db.insert(telemetryEvents).values([
+        { ...event(500, 'page.view', 'post-list'), ...web },
+        { ...event(550, 'page.view', 'post-create'), ...web },
+        { ...event(600, 'post.create'), ...web, resultId: postId },
+        { ...event(620, 'post.create'), resultId: crypto.randomUUID() },
+        event(700, 'post.create'),
+        published,
+        published,
+        { ...published, resultId: crypto.randomUUID() },
+        ...jobIds.map(resultId => ({ ...event(900, 'aiTrip.generate'), resultId })),
+        event(1000, 'aiTrip.generate'),
+      ])
+      const results = await getFunnelsReport(start, new Date())
+      expect(results.outcomes?.publication).toEqual({ starts: 3, tracked: 2, completed: 1 })
+      expect(results.outcomes?.generation).toEqual({ starts: 4, tracked: 3, completed: 1 })
+      const authorFlow = results.funnels.find(f => f.steps[2].operation === 'post.create')
+      expect(authorFlow?.segments).toEqual([
+        { dimension: 'platform', value: 'web', started: 1, converted: 1 },
+        { dimension: 'release', value: '1.0', started: 1, converted: 1 },
+      ])
+      const drafts = await getFunnelsReport(start, time(750))
+      expect(drafts.outcomes?.publication.completed).toBe(0)
     }
     finally {
       await db.delete(aiAttempts).where(eq(aiAttempts.model, model))

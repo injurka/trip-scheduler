@@ -21,7 +21,7 @@ const tiles = computed(() => {
   <Tiles v-if="report.provider.attempts" :items="tiles" />
   <section class="card sheet">
     <div v-if="report.providerModels.length" class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="provider-models" aria-label="Вызовы моделей" class="records stats">
         <thead>
           <tr>
             <th>Модель</th><th>Вызовы</th><th>Успех</th><th>Ошибки</th><th>Среднее</th><th>p95</th>
@@ -66,7 +66,7 @@ const tiles = computed(() => {
   <section v-if="report.failures.length" class="card sheet">
     <h2>Ошибки провайдера</h2>
     <div class="table-wrap">
-      <table class="records stats">
+      <table data-table-id="provider-errors" class="records stats">
         <thead><tr><th>Модель</th><th>Код</th><th>Ошибки</th><th>Последняя, UTC</th></tr></thead>
         <tbody>
           <tr v-for="row in report.failures" :key="row.model + row.errorCode">

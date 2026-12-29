@@ -16,11 +16,23 @@ async function openReport(page: Page, report: AlertsReport | IncidentsReport | I
       report.rules[0].revision++
       report.rules[0].threshold = command.threshold
     }
-    if (command.kind === 'closeIncident' && report.kind === 'incidents') {
-      report.items[0].closedBy = 'admin'
-      report.items[0].closedAt = time
-      report.active = 0
-      report.closed = 1
+    if (command.kind !== 'saveRule' && report.kind === 'incidents') {
+      const item = report.items[0]
+      if (command.kind === 'takeIncident')
+        item.assignedTo = 'Оператор'
+      if (command.kind === 'closeIncident') {
+        item.closedBy = 'admin'
+        item.closedAt = time
+        report.active = 0
+        report.closed = 1
+      }
+      report.history?.unshift({
+        id: commands.length,
+        time,
+        admin: 'Оператор',
+        reason: 'reason' in command ? command.reason ?? null : null,
+        change: { kind: command.kind, id: command.id, metric: item.metric },
+      })
     }
     return route.fulfill({ json: { ok: true } })
   })
@@ -47,6 +59,7 @@ test('checks a decimal threshold locally, then saves exactly one revised rule', 
       incidents: 0,
       revision: 1,
       updatedAt: null,
+      week: { measured: 120, expected: 10080, rises: [[0, 7], [6, 8], [5, 5.5]] },
     }],
   })
   const threshold = page.getByLabel('Ошибки API · порог, %')
@@ -57,6 +70,7 @@ test('checks a decimal threshold locally, then saves exactly one revised rule', 
   await threshold.fill('5,5')
   await page.getByRole('button', { name: 'Проверить', exact: true }).click()
   await expect(page.getByText('Порог достигнут.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Оценка числа срабатываний · 2.')).toBeVisible()
   expect(commands).toHaveLength(0)
   await save.click()
   await expect(threshold).toHaveValue('5.5')
@@ -66,12 +80,14 @@ test('checks a decimal threshold locally, then saves exactly one revised rule', 
 })
 
 test('asks before closing an incident and refreshes the history after saving', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
   const commands = await openReport(page, {
     kind: 'incidents',
     active: 1,
     closed: 0,
     failed: 0,
     more: false,
+    history: [],
     items: [{
       id: 8,
       metric: 'newErrorVisitors',
@@ -82,6 +98,7 @@ test('asks before closing an incident and refreshes the history after saving', a
       openedAt: time,
       closedAt: null,
       closedBy: null,
+      recoveredAt: null,
       lastSeen: time,
       delivery: 'off',
     }],
@@ -90,10 +107,26 @@ test('asks before closing an incident and refreshes the history after saving', a
   await close.click()
   await page.getByRole('button', { name: 'Отмена' }).click()
   expect(commands).toHaveLength(0)
+  await page.getByRole('button', { name: 'Взять в работу' }).click()
+  await expect(page.getByText('В работе · Оператор')).toBeVisible()
+  await page.getByRole('button', { name: 'Комментарий к инциденту №8' }).click()
+  const add = page.getByRole('dialog').getByRole('button', { name: 'Добавить комментарий' })
+  await expect(add).toBeDisabled()
+  await page.getByRole('dialog').getByRole('textbox').fill('Смотрю логи')
+  await add.click()
+  await expect(page.getByRole('cell', { name: 'Смотрю логи' })).toBeVisible()
   await close.click()
+  await page.getByLabel('Причина закрытия (необязательно)').fill('Причина установлена')
   await page.getByRole('dialog').getByRole('button', { name: 'Закрыть инцидент' }).click()
   await expect(page.getByText('Закрыт вручную')).toBeVisible()
-  expect(commands).toEqual([{ kind: 'closeIncident', id: 8 }])
+  await expect(page.getByText('Превышение продолжается')).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Причина установлена' })).toBeVisible()
+  expect(commands).toEqual([
+    { kind: 'takeIncident', id: 8 },
+    { kind: 'commentIncident', id: 8, reason: 'Смотрю логи' },
+    { kind: 'closeIncident', id: 8, reason: 'Причина установлена' },
+  ])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 test('displays resource measurements, supports a fullscreen chart and leaves missing data empty', async ({ page }) => {
@@ -129,11 +162,23 @@ test('displays resource measurements, supports a fullscreen chart and leaves mis
       dropped: 0,
     },
     trend: [{ time, ...metrics }],
+    thresholds: { p95Ms: 1000 },
+    markers: [
+      { kind: 'release', time, label: 'Версия API · 2.60.1' },
+      { kind: 'opening', time, metric: 'p95Ms', label: 'Открыт №8' },
+    ],
     intervalMinutes: 10,
     slow: [],
     tables: [{ name: 'users', bytes: 64000 }],
   })
   await expect(page.locator('canvas')).toBeVisible()
+  await page.getByRole('button', { name: /CPU процесса/ }).click()
+  await expect(page.getByRole('img', { name: 'CPU процесса' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Показатель инфраструктуры' }).click()
+  await page.getByRole('option', { name: 'Задержка API · p95' }).click()
+  await expect(page.getByText('Текущий порог · 1 с')).toBeVisible()
+  await page.getByRole('button', { name: 'Данные графика' }).click()
+  await expect(page.getByRole('cell', { name: /Версия API · 2.60.1.*Открыт №8/ })).toBeVisible()
   await page.getByRole('button', { name: 'Развернуть график' }).click()
   const dialog = page.getByRole('dialog', { name: 'Динамика ресурсов' })
   await dialog.getByRole('combobox', { name: 'Показатель инфраструктуры' }).click()

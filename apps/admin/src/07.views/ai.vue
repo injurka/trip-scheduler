@@ -2,13 +2,13 @@
 import type { AiReport } from '@injurka/trip-contract/admin'
 import type { EventFilter } from '~/03.domain/telemetry'
 import { computed } from 'vue'
-import { date, num } from '~/01.shared/lib/format'
-import { KitButton, KitDisclosure, Tiles } from '~/02.kit'
+import { date, num, pct, usd } from '~/01.shared/lib/format'
+import { KitButton, KitDisclosure, KitMeter, Tiles } from '~/02.kit'
 import AiCosts from '~/05.modules/insights/ai-costs.vue'
 import AiProvider from '~/05.modules/insights/ai-provider.vue'
-import { usd } from '~/05.modules/insights/price'
+import GenerationSummary from '~/05.modules/insights/generation-summary.vue'
 
-const props = defineProps<{ report: AiReport }>()
+const props = defineProps<{ report: AiReport, unavailable?: boolean }>()
 defineEmits<{ journal: [EventFilter] }>()
 const calendar = computed(() => {
   const { current } = props.report
@@ -33,17 +33,36 @@ const tiles = computed(() => {
 <template>
   <h2>Текущие расходы на {{ date(report.current.asOf) }} UTC</h2>
   <Tiles :items="calendar" />
+  <section v-if="report.budget" class="card budget">
+    <div class="heading">
+      <h2>Суточный бюджет</h2>
+      <a class="link" href="#alerts" data-metric="dailyUsd">Настроить уведомление</a>
+    </div>
+    <div class="spend">
+      <strong>{{ usd(report.current.todayUsd) }} из {{ usd(report.budget.dailyUsd) }}</strong>
+      <KitMeter
+        label="Доля суточного бюджета" :max="100"
+        :value="Math.min(100, report.current.todayUsd / report.budget.dailyUsd * 100)"
+      />
+      <b :class="{ danger: report.current.todayUsd >= report.budget.dailyUsd }">{{ pct(report.current.todayUsd, report.budget.dailyUsd) }}</b>
+    </div>
+    <small>
+      <template v-if="report.current.todayUsd >= report.budget.dailyUsd">Порог достигнут. </template>
+      Уведомление {{ report.budget.enabled ? 'включено' : 'выключено' }}. Превышение порога не блокирует запросы.
+    </small>
+  </section>
   <p class="note">
     Верхний блок всегда показывает текущие календарные периоды UTC. Прогноз равен расходам с начала месяца,
     делённым на прошедшую долю месяца. В начале месяца оценка особенно чувствительна к единичным запросам.
   </p>
   <h2>За выбранный период</h2>
+  <GenerationSummary v-if="report.generations && (!unavailable || report.generations.started)" :runs="report.generations" />
   <Tiles :items="tiles" />
   <AiCosts :report="report" />
   <section v-if="report.totals.requests" class="card">
     <KitDisclosure label="Расходы по дням">
       <div class="table-wrap" role="region" aria-label="Расходы по дням" tabindex="0">
-        <table>
+        <table data-table-id="daily-costs" aria-label="Расходы по дням">
           <thead><tr><th>Дата, UTC</th><th>Запросы</th><th>Расходы</th></tr></thead>
           <tbody>
             <tr v-for="row in report.trend" :key="row.date">
@@ -60,8 +79,8 @@ const tiles = computed(() => {
     Оценка использует сохранённые входные и выходные токены и текущие тарифы моделей. Изменение тарифов влияет и на прошлые периоды.
     Один пользовательский запрос может вызвать несколько обращений к моделям.
   </p>
-  <AiProvider :report="report" />
-  <div class="filters">
+  <AiProvider v-if="!unavailable || report.provider.attempts" :report="report" />
+  <div v-if="!unavailable" class="filters">
     <KitButton @click="$emit('journal', { operation: 'aiTrip.proposeConcept' })">
       Журнал концепций
     </KitButton>
@@ -72,6 +91,12 @@ const tiles = computed(() => {
 </template>
 
 <style scoped>
+.spend { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 18px; align-items: center; margin-bottom: 6px; overflow-wrap: anywhere; }
+.budget .link { font-size: 13px; }
+@container (max-width: 560px) {
+  .spend { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+  .spend .meter { grid-area: 2 / 1 / 3 / -1; }
+}
 .table-wrap { max-height: 360px; margin-top: 10px; }
 thead th { position: sticky; top: 0; }
 </style>

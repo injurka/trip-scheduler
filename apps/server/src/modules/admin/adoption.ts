@@ -11,15 +11,28 @@ export function getAdoption(start: Date, now: Date): Promise<Adoption> {
   const cutoff = new Date(Math.min(today.getTime(), now.getTime() + 1))
   cutoff.setUTCHours(0, 0, 0, 0)
   return measureDbQuery('admin_adoption', 'transaction', () => db.transaction(async (tx) => {
+    // Exclude API-only identities from both sides of the audience share.
+    const actor = sql<string>`coalesce('u:' || ${e.userId}, 'g:' || ${e.guestId})`
+    const visitors = tx.selectDistinct({ id: actor.as('visitor') })
+      .from(e)
+      .where(and(
+        eq(e.operation, 'page.view'),
+        or(isNotNull(e.userId), isNotNull(e.guestId)),
+        between(e.occurredAt, start, now),
+      ))
+      .as('visitors')
+    const [{ viewers }] = await tx.select({ viewers: count() }).from(visitors)
     const hits = sql`count(*) filter (where not ${e.failed})`.mapWith(Number)
     const actions = await tx.select({
       operation: e.operation,
       hits,
       users: sql`count(distinct ${e.userId}) filter (where not ${e.failed})`.mapWith(Number),
       guests: sql`count(distinct ${e.guestId}) filter (where not ${e.failed})`.mapWith(Number),
+      activeVisitors: sql`count(distinct ${visitors.id}) filter (where not ${e.failed})`.mapWith(Number),
       errors: sql`count(*) filter (where ${e.failed})`.mapWith(Number),
     })
       .from(e)
+      .leftJoin(visitors, eq(visitors.id, actor))
       .where(and(ne(e.source, 'client'), between(e.occurredAt, start, now)))
       .groupBy(e.operation)
       .orderBy(desc(hits), e.operation)
@@ -58,6 +71,6 @@ export function getAdoption(start: Date, now: Date): Promise<Adoption> {
       .groupBy(offset)
       .orderBy(offset)
 
-    return { kind: 'adoption' as const, actions, returns }
+    return { kind: 'adoption' as const, actions, returns, viewers }
   }, { accessMode: 'read only', isolationLevel: 'repeatable read' }))
 }

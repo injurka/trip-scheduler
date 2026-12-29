@@ -1,10 +1,11 @@
-import type { AlertMetric, Incident, IncidentDelivery } from '@injurka/trip-contract/admin'
+import type { AdminChange, AlertMetric, Incident, IncidentDelivery } from '@injurka/trip-contract/admin'
 import { sql } from 'drizzle-orm'
-import { bigint, bigserial, boolean, doublePrecision, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 
 // A single sample per UTC minute across all API replicas.
 export const monitoringSamples = pgTable('monitoring_samples', {
   sampledAt: timestamp('sampled_at', { withTimezone: true }).primaryKey(),
+  release: text('release'),
   uptimeSeconds: integer('uptime_seconds').notNull(),
   cpuPercent: doublePrecision('cpu_percent'),
   rssBytes: bigint('rss_bytes', { mode: 'number' }).notNull(),
@@ -65,6 +66,8 @@ export const monitoringIncidents = pgTable('monitoring_incidents', {
   closedAt: timestamp('closed_at', { withTimezone: true }),
   closedBy: text('closed_by').$type<Incident['closedBy']>(),
   closedById: uuid('closed_by_id'),
+  assignedToId: uuid('assigned_to_id'),
+  endedBy: text('ended_by', { enum: ['recovery', 'disabled'] }),
   // A manual close mutes the same breach until it ends.
   recoveredAt: timestamp('recovered_at', { withTimezone: true }),
   delivery: text('delivery').$type<IncidentDelivery>().notNull(),
@@ -73,3 +76,12 @@ export const monitoringIncidents = pgTable('monitoring_incidents', {
   index('monitoring_opened_idx').on(t.openedAt),
   index('monitoring_closed_idx').on(t.closedAt),
 ])
+
+// Keep the action independent of user and event cleanup. Resolve names when reading.
+export const adminActionHistory = pgTable('admin_action_history', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  time: timestamp('time', { withTimezone: true }).notNull().defaultNow(),
+  adminId: uuid('admin_id').notNull(),
+  change: jsonb('change').$type<AdminChange>().notNull(),
+  reason: text('reason'),
+}, t => [index('admin_action_history_time_idx').on(t.time)])

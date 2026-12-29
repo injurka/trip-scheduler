@@ -16,6 +16,16 @@ it('returns only an avatar upload belonging to this user', () => {
   expect(visitorAvatar(null, github)).toBeNull()
 })
 
+it('normalizes known legacy avatars without exposing arbitrary files', () => {
+  for (const key of ['avatars/ghoul.gif', 'avatars/magic-girl.png', 'avatars/maxim.png']) {
+    expect(visitorAvatar(userId, `/${key}`)).toBe(key)
+    expect(visitorAvatar(userId, key)).toBe(key)
+  }
+  expect(visitorAvatar(null, '/avatars/ghoul.gif')).toBeNull()
+  expect(visitorAvatar(userId, '/avatars/other.gif')).toBeNull()
+  expect(visitorAvatar(userId, '/avatars/ghoul.gif?token=secret')).toBeNull()
+})
+
 it('allows provider images and removes query parameters and fragments from reports', () => {
   const google = 'https://lh3.googleusercontent.com/a/ACg8_X-y=s96-c'
   const googleAlternate = 'https://lh3.googleusercontent.com/a-/ACg8_X-y'

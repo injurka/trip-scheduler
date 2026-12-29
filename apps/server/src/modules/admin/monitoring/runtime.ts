@@ -73,12 +73,16 @@ export function createRuntimeSampler() {
         poolMax: pool.options.max,
         droppedDelta: enabled ? Math.max(0, totalDropped - dropped) : null,
       }
-      previous = { time, cpu, network }
       lagMs = null
       return {
         metrics,
         acknowledge() {
+          previous = { time, cpu, network }
           dropped = totalDropped
+        },
+        restore() {
+          if (metrics.lagMs !== null)
+            lagMs = Math.max(lagMs ?? 0, metrics.lagMs)
         },
       }
     },

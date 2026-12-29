@@ -170,6 +170,7 @@ test('mobile menu returns focus and dropdown fits a short viewport with reduced 
   await expect(page.getByRole('button', { name: 'Закрыть меню' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
+  await page.getByRole('button', { name: 'Ещё', exact: true }).click()
   const sort = page.getByRole('combobox', { name: 'Сортировка' })
   await sort.click()
   await sort.press('End')

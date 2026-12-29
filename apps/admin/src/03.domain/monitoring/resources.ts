@@ -1,5 +1,5 @@
-import type { InfrastructureMetrics } from '@injurka/trip-contract/admin'
-import { ms, num, size } from '~/01.shared/lib/format'
+import type { AlertMetric, InfrastructureMetrics } from '@injurka/trip-contract/admin'
+import { ms, num, size, usd } from '~/01.shared/lib/format'
 
 const rps = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 })
 const rate = (value: number) => `${size(value)}/с`
@@ -17,10 +17,15 @@ export const resources = {
   databaseBytes: { name: 'Размер БД', method: 'Максимум', format: size },
   storageBytes: { name: 'Файлы в квотах', method: 'Максимум', format: size },
   freeBytes: { name: 'Свободно на диске', method: 'Минимум', format: size },
-} satisfies Record<keyof InfrastructureMetrics, { name: string, method: string, format: (value: number) => string }>
+  errorPercent: { name: 'Ошибки API', method: 'Максимум', format: (value: number) => `${num(value)}%` },
+  connectionPercent: { name: 'Загрузка PostgreSQL', method: 'Максимум', format: (value: number) => `${num(value)}%` },
+  dropped: { name: 'Потери телеметрии', method: 'Максимум', format: num },
+  newErrorVisitors: { name: 'Новая массовая ошибка', method: 'Максимум', format: num },
+  dailyUsd: { name: 'Расходы ИИ за сутки', method: 'Максимум', format: usd },
+} satisfies Record<keyof InfrastructureMetrics | AlertMetric, { name: string, method: string, format: (value: number) => string }>
 
-export function resourceValue(key: keyof InfrastructureMetrics, value: number | null) {
-  return value === null ? '—' : resources[key].format(value)
+export function resourceValue(key: keyof typeof resources, value: number | null | undefined) {
+  return value == null ? '—' : resources[key].format(value)
 }
 
 export function uptime(seconds: number) {

@@ -16,6 +16,9 @@ export interface SavedReport {
   view?: ViewOptions
 }
 export interface Preferences {
+  density?: 'compact' | 'comfortable'
+  favorites?: ReportQuery['kind'][]
+  collapsed?: string[]
   theme: Theme
   autoRefresh: boolean
   hiddenOverview: string[]
@@ -29,6 +32,12 @@ export function parsePreferences(value: unknown): Preferences {
   if (!value || typeof value !== 'object')
     return defaults
   const stored = value as Partial<Preferences>
+  if (stored.density === 'comfortable')
+    defaults.density = stored.density
+  if (Array.isArray(stored.favorites))
+    defaults.favorites = [...new Set(stored.favorites.filter(item => item !== 'settings' && typeof item === 'string' && /^[a-z]{2,20}$/.test(item)))].slice(0, 6)
+  if (Array.isArray(stored.collapsed))
+    defaults.collapsed = [...new Set(stored.collapsed.filter(item => typeof item === 'string' && item.length <= 40))].slice(0, 10)
   defaults.autoRefresh = stored.autoRefresh === true
   if (Array.isArray(stored.hiddenOverview)) {
     const keys = stored.hiddenOverview.filter(key => typeof key === 'string' && /^[a-z][a-z0-9]{0,39}$/i.test(key))
@@ -46,7 +55,7 @@ export function parsePreferences(value: unknown): Preferences {
     }
   }
   for (const [table, columns] of Object.entries(stored.hidden ?? {})) {
-    if (/^[a-z]+-\d+(?:-\d+)?$/.test(table) && Array.isArray(columns))
+    if (/^[a-z]+-(?:\d+(?:-\d+)?|[a-z][a-z0-9-]{0,49})$/.test(table) && Array.isArray(columns))
       defaults.hidden[table] = columns.filter(i => Number.isInteger(i) && i > 0 && i < 50)
   }
   return defaults

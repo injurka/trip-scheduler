@@ -1,5 +1,7 @@
 import { alertCooldownMinutes, alertMinRequests, monitoringCommandSchema } from '@injurka/trip-contract/admin'
 import { expect, it } from 'bun:test'
+import { TelemetryRecorder } from '../../telemetry/recorder'
+import { summarizeWeek } from './history'
 import { configuredRules, deliveryFor, ruleValue } from './rules'
 import { byteRate, networkCounters } from './runtime'
 import { sendAlerts, telegramConfig } from './telegram'
@@ -30,6 +32,54 @@ it('accepts only known commands with bounded thresholds and revisions', () => {
     expect(monitoringCommandSchema.safeParse({ ...rule, ...patch }).success).toBeFalse()
   }
   expect(monitoringCommandSchema.safeParse({ kind: 'closeIncident', id: 0 }).success).toBeFalse()
+  expect(monitoringCommandSchema.safeParse({ kind: 'commentIncident', id: 7, reason: '   ' }).success).toBeFalse()
+  expect(monitoringCommandSchema.safeParse({ ...rule, reason: 'я'.repeat(301) }).success).toBeFalse()
+})
+
+it('distinguishes queue overflow, failed writes and event replays', async () => {
+  const event = { operation: 'page.view', failed: false, source: 'client' } as const
+  const recorder = new TelemetryRecorder(async (rows) => {
+    if (rows.length === 1)
+      throw new Error('test failure')
+    return { stored: 1, duplicates: 1 }
+  }, true, 2)
+  expect(recorder.enqueue([event, event])).toBeTrue()
+  expect(recorder.enqueue([event])).toBeFalse()
+  await recorder.flush()
+  expect(recorder.stats()).toMatchObject({ duplicates: 1, stored: 1, pending: 0, dropped: 1, overflow: 1, writeFailures: 0 })
+  expect(recorder.enqueue([event])).toBeTrue()
+  await recorder.flush()
+  expect(recorder.stats()).toMatchObject({ duplicates: 1, stored: 1, pending: 0, dropped: 2, overflow: 1, writeFailures: 1 })
+})
+
+it('counts threshold rises across gaps, starting a new AI budget at UTC midnight', () => {
+  const start = Date.UTC(2026, 0, 1, 23, 58)
+  const sample = (minute: number, errorPercent: number, requests = alertMinRequests) => ({
+    sampledAt: new Date(start + minute * 60000),
+    requests,
+    errorPercent,
+    dailyUsd: 2,
+    connections: 3,
+    maxConnections: 10,
+    p95Ms: 200,
+    newErrorVisitors: null,
+    dropped: null,
+  })
+  const week = summarizeWeek([
+    sample(0, 10),
+    sample(1, 0, 19),
+    sample(2, 0, 0),
+    sample(3, 10),
+    sample(4, 4),
+    sample(5, 6),
+    sample(6, 2, 1),
+  ])
+  expect(week.get('errorPercent')).toEqual({
+    lastMeasuredAt: sample(5, 6).sampledAt.toISOString(),
+    week: { expected: 10080, measured: 4, rises: [[0, 10], [4, 6]] },
+  })
+  expect(week.get('dailyUsd')?.week.rises).toEqual([[0, 2], [0, 2]])
+  expect(week.get('dropped')).toMatchObject({ lastMeasuredAt: null, week: { measured: 0, rises: [] } })
 })
 
 it('does not alarm on sparse API traffic or activate Telegram by default', () => {

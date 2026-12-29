@@ -6,7 +6,7 @@ import { num, size } from '~/01.shared/lib/format'
 import { KitButton, Tiles } from '~/02.kit'
 
 const props = defineProps<{ report: PerformanceReport }>()
-defineEmits<{ journal: [EventFilter] }>()
+const emit = defineEmits<{ journal: [EventFilter], api: [files: boolean] }>()
 const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 4 })
 const tiles = computed(() => {
   const { network, layoutShift } = props.report
@@ -14,10 +14,10 @@ const tiles = computed(() => {
   const rps = network?.rps
   const rate = rps !== undefined && rps > 0 && rps < 0.0001 ? '< 0,0001' : decimal.format(rps ?? 0)
   return [
-    { title: 'Операции API', value: network ? num(network.requests) : '—', detail: network ? `${rate} в секунду за период` : 'Нет данных' },
-    { title: 'Сбои сети', value: network ? num(network.failures) : '—', detail: network ? `Тайм-ауты клиента и API · ${num(network.timeouts)}` : 'Нет данных', color: 'sand' },
-    { title: 'Загрузки файлов', value: size(network?.bytes ?? null), detail: 'Включая отдельные части', color: 'blue' },
-    { title: 'Смещение · CLS p75', value: cls == null ? '—' : decimal.format(cls), detail: `Замеры · ${num(layoutShift?.hits ?? 0)}`, color: 'plum' },
+    { title: 'Операции API', action: () => emit('api', false), value: network ? num(network.requests) : '—', detail: network ? `${rate} в секунду за период` : 'Нет данных' },
+    { title: 'Сбои сети', action: () => emit('journal', { source: 'client', operation: 'network.error' }), value: network ? num(network.failures) : '—', detail: network ? `Тайм-ауты клиента и API · ${num(network.timeouts)}` : 'Нет данных', color: 'sand' },
+    { title: 'Загрузки файлов', action: () => emit('api', true), value: size(network?.bytes ?? null), detail: 'Включая отдельные части', color: 'blue' },
+    { title: 'Смещение · CLS p75', action: () => emit('journal', { source: 'client', operation: 'page.cls' }), value: cls == null ? '—' : decimal.format(cls), detail: `Замеры · ${num(layoutShift?.hits ?? 0)}`, color: 'plum' },
   ]
 })
 </script>

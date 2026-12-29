@@ -168,3 +168,33 @@ test('a report link restores the selection before loading, search and theme work
   await expect(page.getByRole('table')).toBeVisible()
   expect(requests.at(-1)).toMatchObject({ kind: 'visitors', search: id })
 })
+
+test('browser history restores a profile between the directory and its timeline, with no identity in the URL or history state', async ({ page }) => {
+  const requests = await open(page)
+  await page.getByRole('button', { name: /Гость 923dc47a/ }).click()
+  await page.getByRole('button', { name: /2078bc3e ·/ }).click()
+  await expect(page.getByText('Стек вызовов')).toBeVisible()
+  expect(await page.evaluate(() => JSON.stringify([location.href, history.state]))).not.toContain(id)
+  await page.goBack()
+  await expect(page.getByText('Сессии посетителя')).toBeVisible()
+  expect(requests.at(-1)).toMatchObject({ kind: 'sessions', actor })
+  expect(requests.at(-1)).not.toHaveProperty('sessionId')
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /Гость 923dc47a/ })).toBeVisible()
+  await page.goForward()
+  await expect(page.getByText('Сессии посетителя')).toBeVisible()
+  await page.goForward()
+  await expect(page.getByText('Стек вызовов')).toBeVisible()
+  expect(requests.at(-1)).toMatchObject({ kind: 'sessions', sessionId, actor })
+})
+
+test('global lookup opens a session outside the current report dates', async ({ page }) => {
+  const requests = await open(page)
+  const range = { from: '2026-09-10', to: '2026-09-11' }
+  await page.route('**/api/admin/lookup', route => route.fulfill({ json: [{ kind: 'session', id: sessionId, actor, ...range }] }))
+  await page.keyboard.press('Control+k')
+  await page.getByPlaceholder('Раздел, действие, имя или ID').fill(sessionId)
+  await page.getByRole('button', { name: /Сессия · 2026-09-10/ }).click()
+  await expect(page.getByText('Стек вызовов')).toBeVisible()
+  expect(requests.at(-1)).toMatchObject({ kind: 'sessions', sessionId, actor, range })
+})

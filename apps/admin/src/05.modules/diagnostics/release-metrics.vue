@@ -10,7 +10,7 @@ defineProps<{ release: string, base?: string, metrics: ReleaseMetric[] }>()
 
 <template>
   <div class="table-wrap">
-    <table :class="{ single: !base }" aria-labelledby="comparison-title">
+    <table data-table-id="comparison" :class="{ single: !base }" aria-labelledby="comparison-title">
       <thead>
         <tr>
           <th scope="col">
@@ -36,7 +36,7 @@ defineProps<{ release: string, base?: string, metrics: ReleaseMetric[] }>()
         <tr v-for="row in metrics" :key="row.title" :data-tone="row.tone">
           <th scope="row">
             <div class="metric">
-              <span>{{ row.title }} <small v-if="row.percentile">{{ row.percentile }}</small></span>
+              <span>{{ row.title }} <small v-if="row.smallSample">· Мало данных </small><small v-if="row.percentile">{{ row.percentile }}</small></span>
               <span v-if="base && row.pair" class="bars" aria-hidden="true">
                 <KitMeter :label="release" :value="row.pair.current" :max="row.pair.max" />
                 <KitMeter :label="base" :value="row.pair.previous" :max="row.pair.max" violet />
@@ -54,6 +54,7 @@ defineProps<{ release: string, base?: string, metrics: ReleaseMetric[] }>()
             </td>
             <td class="difference" data-label="Разница">
               {{ row.change }}
+              <small v-if="row.withinTolerance">В допуске · {{ row.tolerance }}%</small>
             </td>
             <td class="relative">
               <span v-if="row.relative !== '—' && row.tone !== 'equal'" class="trend">

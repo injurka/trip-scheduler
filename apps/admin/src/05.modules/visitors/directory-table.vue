@@ -2,7 +2,7 @@
 import type { Visitors } from '@injurka/trip-contract/admin'
 import type { EventFilter } from '~/03.domain/telemetry'
 import type { SessionFilter } from '~/03.domain/telemetry/queries'
-import right from '@iconify-icons/mdi/chevron-right'
+import right from '@iconify-icons/mdi/timeline-clock-outline'
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 import { date, num } from '~/01.shared/lib/format'
@@ -21,7 +21,7 @@ const hasGeo = computed(() => props.report.items.some(row => row.environment?.ge
 <template>
   <section class="card sheet">
     <div class="table-wrap">
-      <table class="records" :class="{ located: hasGeo }">
+      <table data-table-id="directory" class="records" :class="{ located: hasGeo }">
         <thead>
           <tr>
             <th>Посетитель</th><th>Устройство</th>
@@ -130,5 +130,9 @@ td:nth-child(2) { white-space: normal; min-width: 130px; }
   .records td:last-child { grid-area: 1 / -3 / auto / -1; }
   .records td:nth-child(n+2):nth-child(-n+5) { grid-column: span 5; }
   .records:not(.located) td:nth-child(5) { grid-column: 1 / -1; }
+}
+@container (max-width: 350px) {
+  .records tr { padding: 10px; gap: 9px 3px; grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, 1.33fr)) repeat(4, minmax(0, 1fr)); }
+  .records td[data-label]::before { font-size: 10px; }
 }
 </style>

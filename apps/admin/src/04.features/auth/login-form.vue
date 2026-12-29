@@ -5,6 +5,7 @@ import mail from '@iconify-icons/mdi/email-outline'
 import lock from '@iconify-icons/mdi/lock-outline'
 import { Icon } from '@iconify/vue'
 import { ref, useTemplateRef } from 'vue'
+import { apiHost } from '~/00.infrastructure'
 import { KitButton, KitTextField } from '~/02.kit'
 
 const props = defineProps<{ loginError: string, pending: boolean }>()
@@ -35,7 +36,9 @@ function submit() {
   <form class="card" novalidate @submit.prevent="submit">
     <div>
       <h1>Вход в панель</h1>
-      <p>Для администраторов Trip Scheduler</p>
+      <p class="environment">
+        Сервер · {{ apiHost() }}
+      </p>
     </div>
     <KitTextField
       ref="emailField" v-model="email" type="email" label="Электронная почта"
@@ -59,6 +62,7 @@ function submit() {
 </template>
 
 <style scoped>
+.environment { overflow-wrap: anywhere; }
 form.card {
   --control-height: 46px;
   display: grid;

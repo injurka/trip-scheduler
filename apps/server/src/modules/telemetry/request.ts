@@ -79,6 +79,19 @@ export function observeTrpc(c: Context, userId: string | undefined, operation: s
     code: result.ok ? undefined : result.error.code,
     bytes: result.ok ? jsonBytes(result.data) : undefined,
   })
+  // Only successful, authenticated server results can link a start to its
+  // outcome. A draft can be created long before the post becomes public.
+  if (result.ok && userId && result.data && typeof result.data === 'object') {
+    const data = result.data
+    if (operation === 'aiTrip.generate' && 'jobId' in data && typeof data.jobId === 'string')
+      event.resultId = readId(data.jobId)
+    if ((operation === 'post.create' || operation === 'post.update') && 'id' in data && typeof data.id === 'string' && 'status' in data) {
+      if (operation === 'post.create' || data.status === 'completed')
+        event.resultId = readId(data.id)
+      if (event.resultId && data.status === 'completed')
+        event.code = 'POST_COMPLETED'
+    }
+  }
   // Only a successful server response can link a guest to an account.
   if (result.ok && event.guestId && event.sessionId && (operation === 'user.signIn' || operation === 'user.verifyEmail')) {
     const login = result.data

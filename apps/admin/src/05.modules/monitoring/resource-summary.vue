@@ -9,15 +9,22 @@ import { computed } from 'vue'
 import { ms, num, pct, size } from '~/01.shared/lib/format'
 import { KitMeter, Tiles } from '~/02.kit'
 import { resourceValue, uptime } from '~/03.domain/monitoring/resources'
+import { useViewOption } from '~/03.domain/preferences/view-options'
 
 const props = defineProps<{ sample: InfrastructureSample, trend: InfrastructureReport['trend'] }>()
+const metric = useViewOption<string>('metric', '')
+function choose(key: string) {
+  return () => {
+    metric.value = key
+  }
+}
 const tiles = computed(() => {
   const { sample: s, trend } = props
   return [
-    { title: 'CPU процесса', icon: chip, value: resourceValue('cpuPercent', s.cpuPercent), detail: '100% на одно ядро', sparkline: trend.map(p => p.cpuPercent) },
-    { title: 'Память RSS', icon: memory, value: size(s.rssBytes), detail: `Куча JS · ${size(s.heapBytes)}`, sparkline: trend.map(p => p.rssBytes), color: 'blue' },
-    { title: 'Цикл событий', icon: clock, value: ms(s.lagMs), detail: 'Максимальная задержка', sparkline: trend.map(p => p.lagMs), color: 'sand' },
-    { title: 'Запросы в секунду', icon: pulse, value: resourceValue('rps', s.rps), detail: `За ${alertWindowMinutes} мин · ${s.requests === null ? '—' : num(s.requests)}`, sparkline: trend.map(p => p.rps), color: 'plum' },
+    { title: 'CPU процесса', action: choose('cpuPercent'), icon: chip, value: resourceValue('cpuPercent', s.cpuPercent), detail: '100% на одно ядро', sparkline: trend.map(p => p.cpuPercent) },
+    { title: 'Память RSS', action: choose('rssBytes'), icon: memory, value: size(s.rssBytes), detail: `Куча JS · ${size(s.heapBytes)}`, sparkline: trend.map(p => p.rssBytes), color: 'blue' },
+    { title: 'Цикл событий', action: choose('lagMs'), icon: clock, value: ms(s.lagMs), detail: 'Максимальная задержка', sparkline: trend.map(p => p.lagMs), color: 'sand' },
+    { title: 'Запросы в секунду', action: choose('rps'), icon: pulse, value: resourceValue('rps', s.rps), detail: `За ${alertWindowMinutes} мин · ${s.requests === null ? '—' : num(s.requests)}`, sparkline: trend.map(p => p.rps), color: 'plum' },
   ]
 })
 const groups = computed(() => {

@@ -8,7 +8,7 @@ const keys = {
   retention: ['audience'],
   performance: ['tab', 'sort', 'search'],
   overview: ['trend'],
-  releases: ['release', 'baseline', 'filter', 'sort'],
+  releases: ['release', 'baseline', 'filter', 'sort', 'tolerance', 'limits'],
   adoption: ['all'],
   incidents: ['filter'],
   infrastructure: ['metric'],

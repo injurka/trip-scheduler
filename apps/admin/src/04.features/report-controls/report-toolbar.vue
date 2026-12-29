@@ -44,7 +44,7 @@ const periods = [
   grid-template-areas: 'title live period' 'status live period';
   gap: 1px 18px;
 }
-h1 { grid-area: title; }
+h1 { grid-area: title; min-width: 0; overflow-wrap: anywhere; }
 .report-status { grid-area: status; }
 .live { grid-area: live; justify-self: end; }
 .period { grid-area: period; display: flex; gap: 10px; align-items: center; }
@@ -73,6 +73,16 @@ h1 { grid-area: title; }
   .period { --segment-padding: 3px; --segment-size: 11px; }
 }
 .settings { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title period' 'status period'; }
+@media (min-width: 601px) and (max-width: 1120px) {
+  h1 { display: none; }
+  .toolbar { padding: 0; }
+  .tools { grid-template-areas: 'status live period'; }
+  .settings { grid-template-areas: 'status period'; }
+  @container (width < 720px) {
+    .tools:not(.settings) { grid-template-areas: 'status live' 'period period'; }
+    .period { margin-top: 0; }
+  }
+}
 @media (max-width: 600px) {
   h1 { display: none; }
   .tools { grid-template-areas: 'status live' 'period period'; gap: 2px 6px; }

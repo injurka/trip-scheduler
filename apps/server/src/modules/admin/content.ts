@@ -100,13 +100,18 @@ async function tripPopularity(tx: Read, trip: ContentTrip, scope: SQL): Promise<
   // and the limit. The dates and titles of private days stay in PostgreSQL.
   const visible = trip.visibility === 'public'
   const unique = sql`${metrics.users} + ${metrics.guests}`
+  // A section can be opened directly, without a recorded visit to the trip.
+  // Intersect first, otherwise the fraction could include unrelated viewers.
+  const identity = sql<string>`coalesce('u:' || ${e.userId}, 'g:' || ${e.guestId})`
+  const audience = tx.select({ id: identity.as('viewer') }).from(e).where(and(scope, eq(e.operation, 'content.view'), eq(e.screen, 'trip-info'), eq(e.contentId, trip.id), isNull(e.dayId))).groupBy(e.userId, e.guestId).as('trip_viewers')
   const top = (byVisitors: boolean) => tx.select({
     id: days.id,
+    tripViewers: countDistinct(audience.id),
     number: sql`row_number() over (order by ${days.date}, ${days.createdAt}, ${days.id})`.mapWith(Number),
     date: visible ? days.date : sql<null>`null`,
     title: visible ? days.title : sql<string>`''`,
     ...metrics,
-  }).from(days).leftJoin(e, and(section, eq(e.screen, 'day'), eq(e.dayId, days.id))).where(eq(days.tripId, trip.id)).groupBy(days.id).orderBy(desc(byVisitors ? unique : metrics.views), desc(byVisitors ? metrics.views : unique), days.date, days.createdAt, days.id).limit(dayLimit)
+  }).from(days).leftJoin(e, and(section, eq(e.screen, 'day'), eq(e.dayId, days.id))).leftJoin(audience, eq(identity, audience.id)).where(eq(days.tripId, trip.id)).groupBy(days.id).orderBy(desc(byVisitors ? unique : metrics.views), desc(byVisitors ? metrics.views : unique), days.date, days.createdAt, days.id).limit(dayLimit)
 
   const page = await top(false)
   // A widely read day may be absent from the most frequently opened days.

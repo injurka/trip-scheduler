@@ -10,7 +10,7 @@ import Publications from '~/04.features/author/publications.vue'
 import Ranking from '~/04.features/author/ranking.vue'
 import Viewers from '~/04.features/author/viewers.vue'
 
-const props = defineProps<{ report: ContentReport, query: ContentQuery }>()
+const props = defineProps<{ report: ContentReport, query: ContentQuery, unavailable?: boolean }>()
 defineEmits<{ change: [patch: Partial<ContentQuery>], open: [filter: SessionFilter] }>()
 const totals = computed(() => props.report.totals)
 const selected = computed(() => props.report.selected)
@@ -50,9 +50,9 @@ const by = useViewOption<typeof rankOptions[number]['value']>('rank', 'views', r
           <h2>{{ title }}</h2>
           <small v-if="selected">{{ publicationStatus(selected) }} · {{ publicationFacts(selected).join(' · ') }}</small>
         </div>
-        <small v-if="totals.lastSeen">Последний просмотр · {{ date(totals.lastSeen) }} UTC</small>
+        <small v-if="!unavailable && totals.lastSeen">Последний просмотр · {{ date(totals.lastSeen) }} UTC</small>
       </div>
-      <dl>
+      <dl v-if="!unavailable">
         <div>
           <dt>Просмотры</dt>
           <dd>{{ num(totals.views) }}</dd>
@@ -71,29 +71,33 @@ const by = useViewOption<typeof rankOptions[number]['value']>('rank', 'views', r
         </div>
       </dl>
     </section>
-    <div v-if="popularity" class="popularity report-enter">
+    <div v-if="popularity && !unavailable" class="popularity report-enter">
       <div class="heading">
         <h2>Что открывают в поездке</h2>
         <KitSegments v-model="by" label="Рейтинг поездки" :options="rankOptions" />
       </div>
+      <p class="note">
+        Охват дня показывает, сколько посетителей с открытием поездки открыли и этот день. Прямые переходы без просмотра поездки учитываются только в исходных числах.
+      </p>
       <div class="split">
         <Ranking title="Разделы" :items="popularity.sections" :by="by" />
         <Ranking
           title="Дни маршрута" :items="by === 'visitors' && popularity.daysByVisitors ? popularity.daysByVisitors : popularity.days"
-          :by="by" days :limited="popularity.moreDays"
+          :by="by" days :audience="visitors(totals)" :limited="popularity.moreDays"
         />
       </div>
     </div>
     <Viewers
-      v-if="query.tab === 'profile' || selected" :owner-id="report.owner.id"
+      v-if="!unavailable && (query.tab === 'profile' || selected)" :owner-id="report.owner.id"
       :title="audienceTitle" :items="report.viewers" @open="$emit('open', $event)"
     />
-    <Publications v-else :trips="query.tab === 'trips'" :report="report" @select="$emit('change', { id: $event })" />
+    <Publications v-else-if="query.tab !== 'profile' && !selected" :unavailable="unavailable" :trips="query.tab === 'trips'" :report="report" @select="$emit('change', { id: $event })" />
     <Pagination
+      v-if="!unavailable || (query.tab !== 'profile' && !selected)"
       :page="query.page" :more="report.more"
       @previous="$emit('change', { page: query.page - 1 })" @next="$emit('change', { page: query.page + 1 })"
     />
-    <p v-if="!totals.views" class="note">
+    <p v-if="!unavailable && !totals.views" class="note">
       За выбранный период и для этой аудитории нет записанных просмотров. Версии приложения без привязки к объекту здесь не учитываются.
     </p>
     <KitDisclosure label="Как считаются просмотры">
