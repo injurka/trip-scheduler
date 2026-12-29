@@ -40,9 +40,12 @@ const env = computed(() => props.visitor?.environment)
       <dt>Устройство</dt>
       <dd><VisitorDevice :environment="env" /></dd>
     </div>
-    <div v-if="env.geo">
-      <dt>Примерно по IP · <a class="link" href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">DB-IP</a></dt>
-      <dd><VisitorLocation :geo="env.geo" /></dd>
+    <div v-if="env.geo" class="last-place">
+      <dt>Последнее место по IP · <a class="link" href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">DB-IP</a></dt>
+      <dd>
+        <VisitorLocation :geo="env.geo" />
+        <time v-if="env.geo.observedAt" :datetime="env.geo.observedAt">{{ date(env.geo.observedAt) }} UTC</time>
+      </dd>
     </div>
     <div v-if="env.timeZone">
       <dt>Часовой пояс устройства</dt>
@@ -85,6 +88,8 @@ const env = computed(() => props.visitor?.environment)
 dt { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
 dd { font-size: 14px; }
 dd svg { font-size: 18px; color: var(--muted); }
+.last-place dd { align-items: start; flex-direction: column; gap: 3px; }
+.last-place time { font-size: 12px; color: var(--muted); }
 small { font-weight: 430; }
 @container (max-width: 739px) {
   .environment { grid-template-columns: repeat(2, minmax(0, 1fr)); }

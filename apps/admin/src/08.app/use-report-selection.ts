@@ -61,7 +61,8 @@ export function useReportSelection(page: () => Page, days: () => Period, navigat
   watch([days, range], () => {
     journal.firstPage()
     directory.change({ page: 1 })
-    session.value = { ...session.value, page: 1, after: undefined }
+    const { content } = session.value
+    session.value = { ...session.value, page: 1, after: undefined, content: content && { ...content, page: 1 } }
     issuePage.value = 1
   }, { flush: 'sync' })
 

@@ -27,6 +27,26 @@ function matchesSession(headers: Headers, session?: string) {
   return !!id && (!session || id === session)
 }
 
+function legacyBatch(body: TelemetryBatch) {
+  const { timeZone: _zone, language: _language, ...base } = body
+  const compatible = body.events.filter(event => event.name !== 'content.view' && event.name !== 'content.section'
+    && !(event.name === 'trip.section' && event.screen === 'memories'))
+
+  if (!compatible.length || (!body.timeZone && !body.language && compatible.length === body.events.length && !compatible.some(event => 'bytes' in event)))
+    return
+
+  base.events = compatible.map((event) => {
+    if (!('bytes' in event))
+      return event
+
+    const { bytes: _bytes, ...timing } = event
+
+    return timing
+  })
+
+  return base
+}
+
 async function send(headers: Headers, body: TelemetryBatch): Promise<boolean> {
   if (!isAppOnline())
     return false
@@ -43,19 +63,11 @@ async function send(headers: Headers, body: TelemetryBatch): Promise<boolean> {
       body: JSON.stringify(body),
     })
 
-    // Older APIs or different ICU versions can reject optional fields. Retry once with the same event IDs.
-    if (response.status === 400 && (body.timeZone || body.language || body.events.some(event => 'bytes' in event))) {
-      const { timeZone: _zone, language: _language, ...base } = body
-      base.events = body.events.map((event) => {
-        if (!('bytes' in event))
-          return event
+    // Older APIs reject an entire mixed batch. Keep compatible events and their IDs on the one retry.
+    if (response.status === 400) {
+      const fallback = legacyBatch(body)
 
-        const { bytes: _bytes, ...timing } = event
-
-        return timing
-      })
-
-      return send(headers, base)
+      return fallback ? send(headers, fallback) : true
     }
 
     // Discard permanently invalid payloads. Leave credentials and retries to the normal app lifecycle.

@@ -1,4 +1,5 @@
-import type { Actor, EventRow, Source, Visitor } from './admin'
+import type { Actor, EventRow, Source, Visitor, VisitorGeo } from './admin'
+import type { ContentReport } from './admin-content'
 import { z } from 'zod'
 
 export const dateWindowSchema = z.strictObject({ from: z.iso.date(), to: z.iso.date() })
@@ -41,6 +42,7 @@ export interface IssuesReport {
 export interface VisitSession {
   actor: Actor
   id: string
+  geo?: VisitorGeo | null
   name: string | null
   first: string
   last: string
@@ -53,13 +55,21 @@ export interface VisitSession {
   release: string | null
 }
 
+export interface VisitorPlace extends VisitorGeo {
+  firstSeen: string
+  /** Public city centre from the local gazetteer, never a device location. */
+  center: { lat: number, lng: number } | null
+}
+
 export interface VisitorProfile {
   summary: Visitor
+  geography?: { history: VisitorPlace[], more: boolean }
   first: string
   last: string
   registeredAt: string | null
   account: {
     trips: number
+    posts?: number
     activities: number
     participants: number
     storageBytes: number
@@ -74,6 +84,7 @@ export interface VisitorProfile {
 
 export interface SessionsReport {
   kind: 'sessions'
+  content?: ContentReport
   profile?: VisitorProfile
   items: VisitSession[]
   more: boolean

@@ -11,6 +11,7 @@ import { db, pool } from 'db'
 import { and, eq, isNull, not, sql } from 'drizzle-orm'
 import { geoCatalogCountries, geoCatalogVersions, geoPlaceNames, geoPlaces, countries as legacyCountries } from '~/../db/schema'
 import { geoNamesPlaceId } from './geo-id'
+import { normalizeName } from './normalize-name'
 
 const SOURCE_URLS = {
   cities: 'https://download.geonames.org/export/dump/cities500.zip',
@@ -98,16 +99,6 @@ function option(name: string, fallback?: string): string | undefined {
 
 function hasFlag(name: string): boolean {
   return process.argv.includes(`--${name}`)
-}
-
-function normalizeName(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase('und')
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
 }
 
 function mapLegacyCountryCodes(

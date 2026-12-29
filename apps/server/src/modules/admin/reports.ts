@@ -7,6 +7,7 @@ import { and, between, count, countDistinct, desc, eq, ilike, inArray, isNotNull
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { telemetryStats } from '../telemetry/recorder'
 import { getAdoption } from './adoption'
+import { getContent } from './content'
 import { getReleasesReport, getSyncReport } from './diagnostics'
 import { getAiReport, getFunnelsReport, getOverviewInsights, getRetentionReport, getTripsReport } from './insights'
 import { firstFrame, issues, publicEvent, sessions } from './investigation'
@@ -14,6 +15,7 @@ import { getAlertsReport, getIncidentsReport, getInfrastructureReport } from './
 import { reportPeriod } from './period'
 import { getSystemReport } from './system'
 import { visitorAvatar } from './visitor-avatar'
+import { geoPeriod, latestLocations } from './visitor-geography'
 
 type Query<K extends ReportQuery['kind']> = Extract<ReportQuery, { kind: K }>
 type Read = Pick<typeof db, 'select' | 'selectDistinctOn'>
@@ -110,14 +112,14 @@ function groupedVisitors(tx: Read, scope: SQL, period?: SQL) {
 }
 
 // Prefer the last navigation. Deferred web vitals may still name the screen from initial load.
-async function visitorDetails(tx: Read, range: SQL, rows: Visitor[]): Promise<Visitor[]> {
+async function visitorDetails(tx: Read, range: SQL, geoRange: SQL, rows: Visitor[]): Promise<Visitor[]> {
   if (!rows.length)
     return []
   const accounts = rows.flatMap(row => row.userId ? [row.userId] : [])
   const guests = rows.flatMap(row => row.guestId ? [row.guestId] : [])
   const client = eq(e.source, 'client')
   const navigation = and(client, inArray(e.operation, ['page.view', 'trip.section']), isNotNull(e.screen))!
-  const scope = and(range, or(isNotNull(e.platform), isNotNull(e.geoCountryCode)), or(inArray(e.userId, accounts), inArray(e.guestId, guests)))
+  const scope = and(range, or(isNotNull(e.platform), geoRange), or(inArray(e.userId, accounts), inArray(e.guestId, guests)))
   const observations = await tx.selectDistinctOn([e.userId, e.guestId], {
     userId: e.userId,
     guestId: e.guestId,
@@ -128,25 +130,24 @@ async function visitorDetails(tx: Read, range: SQL, rows: Visitor[]): Promise<Vi
     release: e.release,
     timeZone: e.timeZone,
     language: e.language,
-    countryCode: e.geoCountryCode,
-    city: e.geoCity,
     screen: sql<string | null>`case when ${navigation} then ${e.screen} end`,
   }).from(e).where(scope).orderBy(e.userId, e.guestId, desc(navigation), desc(client), desc(e.occurredAt), desc(e.id))
 
-  return rows.map((row) => {
+  const locations = await latestLocations(tx, geoRange, rows)
+  return rows.map((row, i) => {
     const observation = observations.find(item => item.userId === row.userId && item.guestId === row.guestId)
     const avatarUrl = visitorAvatar(row.userId, row.avatarUrl ?? null)
     if (!observation)
       return { ...row, avatarUrl }
-    const { userId: _user, guestId: _guest, observedAt, platform, countryCode, city, ...context } = observation
-    const geo = countryCode ? { countryCode, city } : null
+    const { userId: _user, guestId: _guest, observedAt, platform, ...context } = observation
+    const geo = locations[i]
     return { ...row, avatarUrl, environment: { ...context, platform: platform ?? 'other', geo, observedAt: iso(observedAt) } }
   })
 }
 
-async function visitorSummary(tx: Read, range: SQL, actor: Actor) {
+async function visitorSummary(tx: Read, range: SQL, geoRange: SQL, actor: Actor) {
   const rows = await groupedVisitors(tx, and(range, eq(actor.kind === 'user' ? e.userId : e.guestId, actor.id))!)
-  const [visitor] = await visitorDetails(tx, range, rows)
+  const [visitor] = await visitorDetails(tx, range, geoRange, rows)
   return visitor
 }
 
@@ -171,12 +172,13 @@ async function listVisitors(tx: Read, range: SQL, query: Query<'visitors'>, star
     .orderBy(...order, desc(max(e.occurredAt)), e.userId, e.guestId)
     .offset((query.page - 1) * pageSize)
     .limit(pageSize + 1)
-  return { kind: 'visitors', items: await visitorDetails(tx, visible, rows.slice(0, pageSize)), more: rows.length > pageSize }
+  const geoRange = geoPeriod(crossesStart ? recent : start, end)
+  return { kind: 'visitors', items: await visitorDetails(tx, visible, geoRange, rows.slice(0, pageSize)), more: rows.length > pageSize }
 }
 
-async function events(tx: Read, range: SQL, query: Query<'events'>): Promise<Events> {
+async function events(tx: Read, range: SQL, geoRange: SQL, query: Query<'events'>): Promise<Events> {
   const actor = query.actor && eq(query.actor.kind === 'user' ? e.userId : e.guestId, query.actor.id)
-  const visitor = query.actor ? await visitorSummary(tx, range, query.actor) : null
+  const visitor = query.actor ? await visitorSummary(tx, range, geoRange, query.actor) : null
   const sessions = actor
     ? await tx.select({
         id: sql<string>`${e.sessionId}`,
@@ -205,7 +207,8 @@ async function events(tx: Read, range: SQL, query: Query<'events'>): Promise<Eve
     cursor ? sql`(${e.occurredAt}, ${e.id}) < ${cursor}` : undefined,
   )).orderBy(desc(e.occurredAt), desc(e.id)).limit(pageSize + 1)
   const items = rows.slice(0, pageSize).map(publicEvent)
-  return { kind: 'events', items, sessions, visitor: visitor ?? null, more: rows.length > pageSize }
+  const locations = visitor ? await latestLocations(tx, geoRange, sessions.map(({ id }) => ({ id, userId: visitor.userId, guestId: visitor.guestId }))) : []
+  return { kind: 'events', items, sessions: sessions.map((row, i) => ({ ...row, geo: locations[i] })), visitor: visitor ?? null, more: rows.length > pageSize }
 }
 
 async function performanceReport(tx: Read, range: SQL, seconds: number): Promise<PerformanceReport> {
@@ -275,11 +278,15 @@ export function readReport(query: ReportQuery): Promise<Report> {
       }
       case 'visitors': return listVisitors(tx, range, query, start, end)
       case 'performance': return performanceReport(tx, range, (end.getTime() - start.getTime()) / 1000)
-      case 'events': return events(tx, range, query)
+      case 'events': return events(tx, range, geoPeriod(start, end), query)
       case 'issues': return issues(tx, query, range)
       case 'sessions': {
         const actor = query.actor
-        const summary = actor && !query.sessionId ? await visitorSummary(tx, range, actor) : undefined
+        if (actor?.kind === 'user' && query.content) {
+          const content = await getContent(tx, actor.id, query.content, start, end)
+          return { kind: 'sessions', content, items: [], more: false, timeline: [], moreEvents: false }
+        }
+        const summary = actor && !query.sessionId ? await visitorSummary(tx, range, geoPeriod(start, end), actor) : undefined
         return sessions(tx, query, range, start, end, summary)
       }
     }

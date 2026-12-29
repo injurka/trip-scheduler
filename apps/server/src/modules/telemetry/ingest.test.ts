@@ -63,6 +63,80 @@ describe('client telemetry', () => {
     expect(recorder.stats()).toMatchObject({ pending: 0, stored: 4, dropped: 0 })
   })
 
+  it('keeps content IDs separate from the visitor and from legacy views in a mixed batch', async () => {
+    const { send, events, recorder } = harness()
+    const profileId = crypto.randomUUID()
+    const postId = crypto.randomUUID()
+    const tripId = crypto.randomUUID()
+    const dayId = crypto.randomUUID()
+    expect((await send({ ...batch, events: [
+      page,
+      { name: 'content.view', screen: 'user-profile', contentId: profileId },
+      { name: 'content.view', screen: 'post-details', contentId: postId },
+      { name: 'content.view', screen: 'trip-info', contentId: tripId },
+      { name: 'trip.section', screen: 'day' },
+      { name: 'content.section', screen: 'day', contentId: tripId, dayId },
+      { name: 'content.section', screen: 'map', contentId: tripId },
+    ] })).status).toBe(202)
+    await recorder.flush()
+    expect(events.map(e => [e.operation, e.screen, e.contentId, e.dayId])).toEqual([
+      ['page.view', 'trip-info', null, null],
+      ['content.view', 'user-profile', profileId, null],
+      ['content.view', 'post-details', postId, null],
+      ['content.view', 'trip-info', tripId, null],
+      ['trip.section', 'day', null, null],
+      ['content.section', 'day', tripId, dayId],
+      ['content.section', 'map', tripId, null],
+    ])
+    expect(events[1]).toMatchObject({ userId: null, guestId, sessionId, failed: false })
+  })
+
+  it('accepts a full buffered batch of day views and preserves replay keys and original times', async () => {
+    const { send, events, recorder } = harness()
+    const contentId = crypto.randomUUID()
+    const occurredAt = Date.now() - 3_600_000
+    const buffered = Array.from({ length: 20 }, (_, i) => ({
+      name: 'content.section',
+      screen: 'day',
+      contentId,
+      dayId: crypto.randomUUID(),
+      clientEventId: crypto.randomUUID(),
+      occurredAt: occurredAt + i,
+    }))
+    expect((await send({ ...batch, events: buffered })).status).toBe(202)
+    await recorder.flush()
+    expect(events.map(e => [e.dayId, e.clientEventId, e.occurredAt?.getTime()]))
+      .toEqual(buffered.map(e => [e.dayId, e.clientEventId, e.occurredAt]))
+  })
+
+  it('rejects the whole batch for invalid content IDs, day combinations, screens or extra fields', async () => {
+    const { send, events, recorder } = harness()
+    const contentId = crypto.randomUUID()
+    const dayId = crypto.randomUUID()
+    const view = { name: 'content.view', screen: 'post-details', contentId }
+    const section = { name: 'content.section', screen: 'map', contentId }
+    for (const invalid of [
+      { ...page, contentId },
+      { name: 'trip.section', screen: 'day', dayId },
+      { ...view, contentId: 'https://example.test/secret' },
+      { ...view, contentId: undefined },
+      { ...view, screen: 'post-edit' },
+      { ...view, dayId },
+      { ...view, userId: crypto.randomUUID() },
+      { ...view, title: 'private' },
+      { ...section, contentId: 'private' },
+      { ...section, screen: 'trip-info' },
+      { ...section, url: '/private' },
+      { ...section, dayId },
+      { ...section, screen: 'day' },
+      { ...section, screen: 'day', dayId: 'private' },
+    ]) {
+      expect((await send({ ...batch, events: [page, invalid] })).status).toBe(400)
+    }
+    await recorder.flush()
+    expect(events).toEqual([])
+  })
+
   it('accepts a positive document size only on page.load and keeps legacy timings', async () => {
     const { send, events, recorder } = harness()
     const load = { ...page, name: 'page.load', durationMs: 43 }

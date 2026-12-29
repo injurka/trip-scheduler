@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  scrollbar-gutter: stable;
   --page: var(--bg-primary-color);
   --surface: var(--bg-secondary-color);
   --surface-soft: color-mix(in srgb, var(--surface) 44%, var(--bg-tertiary-color));
@@ -102,7 +103,7 @@ svg { flex-shrink: 0; font-size: 20px; }
   :root { --gap: 14px; }
 }
 @media (max-width: 520px) {
-  :root { --gap: 12px; --control-height: 44px; }
+  :root { --gap: 12px; --control-height: 44px; scrollbar-gutter: auto; }
   h1 { font-size: 24px; }
   h2 { font-size: 16px; }
   .card:not(.sheet) { padding: 15px; }

@@ -199,6 +199,8 @@ export const telemetryEvents = pgTable('telemetry_events', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   occurredAt: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
   clientEventId: uuid('client_event_id'),
+  contentId: uuid('content_id'),
+  dayId: uuid('day_id'),
   linkedUserId: uuid('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
   deviceId: uuid('device_id'),
   release: text('release'),
@@ -228,6 +230,7 @@ export const telemetryEvents = pgTable('telemetry_events', {
 }, t => [
   check('telemetry_one_actor', sql`${t.userId} IS NULL OR ${t.guestId} IS NULL`),
   uniqueIndex('telemetry_client_event_idx').on(t.clientEventId).where(sql`${t.clientEventId} IS NOT NULL`),
+  index('telemetry_content_idx').on(t.contentId, t.occurredAt).where(sql`${t.contentId} IS NOT NULL`),
   index('telemetry_session_idx').on(t.sessionId, t.occurredAt, t.id).where(sql`${t.sessionId} IS NOT NULL`),
   index('telemetry_linked_user_idx').on(t.linkedUserId).where(sql`${t.linkedUserId} IS NOT NULL`),
   index('telemetry_occurred_idx').on(t.occurredAt, t.id),

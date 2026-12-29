@@ -1,4 +1,4 @@
-import type { ReportQuery, Visitor } from '@injurka/trip-contract/admin'
+import type { ReportQuery, Visitor, VisitorPlace } from '@injurka/trip-contract/admin'
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 
@@ -19,7 +19,7 @@ const account: Visitor = {
   views: 3,
   requests: 9,
   errors: 0,
-  environment: { ...environment, geo: { city: 'Казань', countryCode: 'RU' } },
+  environment: { ...environment, geo: { city: 'Казань', countryCode: 'RU', observedAt: time } },
 }
 const guest: Visitor = {
   ...account,
@@ -30,9 +30,16 @@ const guest: Visitor = {
   firstSeen: time,
   views: 1,
   requests: 0,
-  environment: { ...environment, platform: 'mobile-web', browser: 'Safari', os: 'iOS', timeZone: 'Asia/Kathmandu', language: 'en', screen: 'explore', geo: { countryCode: 'NP', city: null } },
+  environment: { ...environment, platform: 'mobile-web', browser: 'Safari', os: 'iOS', timeZone: 'Asia/Kathmandu', language: 'en', screen: 'explore', geo: { countryCode: 'NP', city: null, observedAt: time } },
 }
 const legacy: Visitor = { ...account, userId: sessionId, name: 'Анна Волкова', avatarUrl: 'https://avatars.githubusercontent.com/u/123', environment: undefined }
+const history: VisitorPlace[] = [
+  { countryCode: 'RU', city: 'Казань', firstSeen: first, observedAt: time, center: { lat: 55.8, lng: 49.1 } },
+  { countryCode: 'MY', city: 'Ипох', firstSeen: '2026-09-07T08:13:00Z', observedAt: '2026-09-08T11:24:00Z', center: { lat: 4.6, lng: 101.1 } },
+  { countryCode: 'MY', city: 'Куала-Лумпур', firstSeen: '2026-09-05T05:10:00Z', observedAt: '2026-09-06T09:00:00Z', center: { lat: 3.14, lng: 101.69 } },
+  { countryCode: 'SG', city: 'Сингапур', firstSeen: '2026-09-03T11:30:00Z', observedAt: '2026-09-04T16:30:00Z', center: { lat: 1.29, lng: 103.85 } },
+  { countryCode: 'RU', city: 'Казань', firstSeen: '2026-09-02T18:12:00Z', observedAt: '2026-09-02T18:42:00Z', center: { lat: 55.8, lng: 49.1 } },
+]
 
 async function open(page: Page, items: Visitor[] = [account, guest, legacy]) {
   await page.route('**/api/admin/login', route => route.fulfill({ json: { admin: { id: 'qa', name: 'Администратор' }, accessToken: 'test' } }))
@@ -46,6 +53,8 @@ async function open(page: Page, items: Visitor[] = [account, guest, legacy]) {
     if ((kind === 'sessions' || kind === 'events') && query.actor) {
       const actor = query.actor
       const visitor = actor.kind === 'guest' ? guest : actor.id === id ? account : legacy
+      const geo = visitor.environment?.geo
+      const places = visitor === account ? history : geo ? [{ ...geo, firstSeen: time, center: null }] : []
       if (kind === 'events') {
         const event = {
           id: 8,
@@ -62,12 +71,13 @@ async function open(page: Page, items: Visitor[] = [account, guest, legacy]) {
           bytes: null,
           durationMs: null,
         }
-        return route.fulfill({ json: { kind, visitor, sessions: [], items: [event], more: false } })
+        return route.fulfill({ json: { kind, visitor, sessions: [{ id: sessionId, firstSeen: first, lastSeen: time, geo, views: 1, requests: 1, errors: 0 }], items: [event], more: false } })
       }
       return route.fulfill({ json: {
         kind,
         profile: {
           summary: visitor,
+          geography: places.length ? { history: places, more: false } : undefined,
           account: visitor.userId ? { trips: 12, activities: 240, participants: 3, storageBytes: 120000000, aiRequests: 6, tokens: 34500 } : null,
           registeredAt: visitor.userId ? '2025-11-12T12:00:00.000Z' : null,
           devices: visitor.environment ? [{ ...visitor.environment, last: time }] : [],
@@ -77,7 +87,7 @@ async function open(page: Page, items: Visitor[] = [account, guest, legacy]) {
           first: visitor.firstSeen,
           last: time,
         },
-        items: [{ actor, name: visitor.name, id: sessionId, events: visitor.views + visitor.requests, first: visitor.firstSeen, last: time, platform: visitor.environment?.platform, errors: 0 }],
+        items: [{ actor, geo, name: visitor.name, id: sessionId, events: visitor.views + visitor.requests, first: visitor.firstSeen, last: time, platform: visitor.environment?.platform, errors: 0 }],
         timeline: [],
         more: false,
         moreEvents: false,
@@ -109,8 +119,9 @@ test('avatar and last device are consistent from directory to profile to journal
   await expect(page.getByRole('row', { name: /Анна Волкова/ }).locator('[data-label="Место по IP"]')).toHaveText('—')
   await page.getByRole('button', { name: /Иван Орлов/ }).press('Enter')
   await expect(credit).toBeVisible()
-  await expect(page.getByText('Казань')).toBeVisible()
-  await expect(page.getByText('Россия')).toBeVisible()
+  await expect(page.locator('.last-place')).toContainText('Казань Россия')
+  await expect(page.locator('.last-place time')).toHaveAttribute('datetime', time)
+  await expect(page.locator('td[data-label="Место по IP"]')).toContainText('Казань Россия')
   await expect(page.getByText('Europe/Moscow', { exact: false })).toBeVisible()
   await expect(page.getByText(/15:31 UTC\+3/)).toBeVisible()
   await expect(page.getByText('Список поездок')).toBeVisible()
@@ -120,8 +131,9 @@ test('avatar and last device are consistent from directory to profile to journal
   await expect(page.getByRole('button', { name: /Иван Орлов · a724d0fb/ })).toBeVisible()
   await expect(photo).toBeVisible()
   await expect(credit).toBeVisible()
-  await expect(page.getByText('Казань')).toBeVisible()
-  await expect(page.getByText('Россия')).toBeVisible()
+  await expect(page.locator('.last-place')).toContainText('Казань Россия')
+  await page.getByRole('button', { name: /Последние сессии/ }).click()
+  await expect(page.locator('.sessions [data-label="Место по IP"]')).toContainText('Казань Россия')
   await expect(page.getByText(/Firefox · Linux/)).toBeVisible()
   await expect(page.getByText(/15:31 UTC\+3/)).toBeVisible()
 })
@@ -135,7 +147,9 @@ test('guest retains the same mosaic on mobile, old reports need no location or i
   const original = await pattern()
   expect(original).toHaveLength(25)
   await page.getByRole('button', { name: /Гость 37c3f5ba/ }).click()
-  await expect(page.getByText('Непал', { exact: true })).toBeVisible()
+  await expect(page.locator('.last-place')).toContainText('Непал')
+  await expect(page.getByText(/на карте показана только страна/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'На карте · Непал' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'DB-IP' })).toBeVisible()
   await expect(page.getByText(/18:16 UTC\+5:45/)).toBeVisible()
   await expect(page.getByText('Английский')).toBeVisible()
@@ -144,9 +158,32 @@ test('guest retains the same mosaic on mobile, old reports need no location or i
   await page.getByRole('button', { name: 'К списку посетителей' }).click()
   await page.getByRole('button', { name: /Анна Волкова/ }).click()
   await expect(page.getByText('Данные об устройстве не получены.')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Карта посещений' })).toHaveCount(0)
   await expect(page.locator('[data-initials="АВ"]')).toBeVisible()
   await expect(page.getByText('Часовой пояс устройства')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'DB-IP' })).toHaveCount(0)
+})
+
+test('links repeated city visits to one marker, supports zoom and opens session location', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: /Иван Орлов/ }).click()
+  const map = page.getByRole('group', { name: 'Карта посещений' })
+  const visits = page.getByRole('list', { name: 'История мест' })
+  await expect(visits.getByRole('button')).toHaveCount(5)
+  await expect(map.getByRole('button', { name: /На карте ·/ })).toHaveCount(4)
+  await visits.getByRole('button', { name: /Ипох/ }).click()
+  await expect(map.getByRole('button', { name: /Ипох/ })).toHaveAttribute('aria-pressed', 'true')
+  const svg = map.locator('.atlas > svg')
+  const initial = await svg.getAttribute('viewBox')
+  await map.getByRole('button', { name: 'Приблизить место' }).click()
+  await expect(svg).not.toHaveAttribute('viewBox', initial!)
+  await map.getByRole('button', { name: 'Показать все места' }).click()
+  await expect(svg).toHaveAttribute('viewBox', initial!)
+  await map.getByRole('button', { name: /Казань/ }).click()
+  await expect(visits.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /c59701d0 ·/ }).click()
+  await expect(page.locator('.session-location')).toContainText('Казань Россия')
+  await expect(page.locator('.session-location time')).toHaveAttribute('datetime', time)
 })
 
 test('the directory omits empty GeoIP data without inferring a location from the time zone', async ({ page }) => {

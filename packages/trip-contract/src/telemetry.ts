@@ -44,6 +44,7 @@ export const sections = [
   'checklist',
   'documents',
   'gallery',
+  'memories',
   'notes',
 ] as const
 
@@ -92,6 +93,9 @@ export const bufferTtlMs = 7 * 86400000
 export const clientEventSchema = z.discriminatedUnion('name', [
   z.strictObject({ ...envelope, name: z.literal('page.view'), screen }),
   z.strictObject({ ...envelope, name: z.literal('trip.section'), screen: z.enum(sections) }),
+  z.strictObject({ ...envelope, name: z.literal('content.view'), screen: z.enum(['user-profile', 'post-details', 'trip-info']), contentId: z.uuid() }),
+  z.strictObject({ ...envelope, name: z.literal('content.section'), screen: z.enum(sections), contentId: z.uuid(), dayId: z.uuid().optional() })
+    .refine(event => (event.screen === 'day') === !!event.dayId),
   z.strictObject({ ...envelope, name: z.literal('page.load'), screen, durationMs, bytes: z.int().positive().optional() }),
   z.strictObject({ ...envelope, name: z.enum(['app.ready', 'page.lcp', 'page.ttfb', 'page.inp', 'page.fcp', 'route.change']), screen, durationMs }),
   z.strictObject({ ...envelope, name: z.literal('page.cls'), screen, cls: z.number().min(0).max(1000) }),

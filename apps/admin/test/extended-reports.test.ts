@@ -15,6 +15,26 @@ it('round trips a share link and rejects malformed or cross-report state', () =>
   expect(reportQuerySchema.safeParse({ ...request, range: { from: '2026-04-04', to: '2026-04-01' } }).success).toBeFalse()
 })
 
+it('preserves a trip ranking in a link and keeps author reports separate from visitor sessions', () => {
+  const actor = { kind: 'user', id: '14848476-ed4a-4b1f-b914-a1de5e739293' } as const
+  const content = { tab: 'trips', id: 'd04188ac-79f1-4ba6-b5ac-f8411bf38d39', scope: 'others', page: 2 } as const
+  const query = { kind: 'sessions', days: 7, page: 1, actor, content } as const
+  const view = { rank: 'visitors' }
+  expect(parseLink(reportLink(query, view))).toEqual({ query, view })
+  for (const patch of [
+    { actor: undefined },
+    { actor: { ...actor, kind: 'guest' } },
+    { content: { ...content, tab: 'profile' } },
+    { content: { ...content, page: 0 } },
+    { page: 2 },
+    { sessionId: actor.id },
+    { after: 12 },
+    { errors: true },
+  ]) {
+    expect(reportQuerySchema.safeParse({ ...query, ...patch }).success).toBeFalse()
+  }
+})
+
 it('rejects invalid local settings and guards CSV formula prefixes', () => {
   expect(parsePreferences({ autoRefresh: 'true', hiddenOverview: ['trend', 1, 'trend', ' ', null, 'apiP95'] }))
     .toMatchObject({ autoRefresh: false, hiddenOverview: ['trend', 'apiP95'] })

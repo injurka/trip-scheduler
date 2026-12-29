@@ -2,9 +2,10 @@ import type { Actor, EventRow, IssueCommand, IssuesReport, ReportQuery, Sessions
 import type { SQL } from 'drizzle-orm'
 import { pageSize } from '@injurka/trip-contract/admin'
 import { db } from 'db'
-import { activities, adminIssues, days, telemetryEvents as e, llmTokenUsage, tripParticipants, trips, users } from 'db/schema'
+import { activities, adminIssues, days, telemetryEvents as e, llmTokenUsage, posts, tripParticipants, trips, users } from 'db/schema'
 import { and, asc, count, countDistinct, desc, eq, ilike, inArray, isNotNull, max, sql } from 'drizzle-orm'
 import { measureDbQuery } from '~/lib/db-monitoring'
+import { geoPeriod, latestLocations, visitorGeography } from './visitor-geography'
 
 type Read = Pick<typeof db, 'select' | 'selectDistinctOn'>
 type Query<K extends ReportQuery['kind']> = Extract<ReportQuery, { kind: K }>
@@ -29,6 +30,8 @@ export function publicEvent(row: Row): EventRow {
     linkedUserId: _linked,
     deviceId: _device,
     clientEventId: _client,
+    contentId: _content,
+    dayId: _day,
     timeZone: _zone,
     language: _language,
     geoCountryCode: _country,
@@ -47,7 +50,8 @@ async function accountStats(tx: Read, userId: string, start: Date, end: Date) {
   const [user] = await tx.select({ storageBytes: users.currentStorageBytes, registeredAt: users.createdAt }).from(users).where(eq(users.id, userId))
   if (!user)
     return { account: null, registeredAt: null }
-  const [tripsTotal] = await tx.select({ trips: count() }).from(trips).where(owned)
+  const postCount = tx.select({ total: count() }).from(posts).where(eq(posts.userId, userId))
+  const [tripsTotal] = await tx.select({ trips: count(), posts: sql`${postCount}`.mapWith(Number) }).from(trips).where(owned)
   const [activityTotal] = await tx.select({ activities: count() }).from(trips).innerJoin(days, eq(days.tripId, trips.id)).innerJoin(activities, eq(activities.dayId, days.id)).where(owned)
   const [members] = await tx.select({ participants: countDistinct(tripParticipants.userId) }).from(trips).innerJoin(tripParticipants, eq(tripParticipants.tripId, trips.id)).where(and(owned, sql`${tripParticipants.userId} <> ${trips.userId}`))
   const [usage] = await tx.select({
@@ -75,7 +79,10 @@ async function profile(tx: Read, actor: Actor, range: SQL, start: Date, end: Dat
     sessionId: row.session!,
   }))
   const product = actor.kind === 'user' ? await accountStats(tx, actor.id, start, end) : { registeredAt: null, account: null }
-  return { summary, ...lifetime, ...product, devices, activity, links, failures }
+  const geography = summary.environment?.geo
+    ? await visitorGeography(tx, and(geoPeriod(start, end), byActor(actor))!)
+    : undefined
+  return { summary, ...lifetime, ...product, devices, activity, links, failures, geography }
 }
 
 export async function sessions(tx: Read, query: Query<'sessions'>, range: SQL, start: Date, end: Date, summary?: Visitor): Promise<SessionsReport> {
@@ -99,9 +106,11 @@ export async function sessions(tx: Read, query: Query<'sessions'>, range: SQL, s
   const timeline = query.sessionId
     ? await tx.select().from(e).where(and(scope, query.errors ? eq(e.failed, true) : undefined, query.source && eq(e.source, query.source), cursor ? sql`(${e.occurredAt}, ${e.id}) > ${cursor}` : undefined)).orderBy(asc(e.occurredAt), asc(e.id)).limit(101)
     : []
+  const items = rows.slice(0, pageSize)
+  const locations = await latestLocations(tx, geoPeriod(start, end), items)
   return {
     kind: 'sessions',
-    items: rows.slice(0, pageSize).map(row => ({ ...row, actor: identity(row)! })),
+    items: items.map((row, i) => ({ ...row, actor: identity(row)!, geo: locations[i] })),
     more: rows.length > pageSize,
     timeline: timeline.slice(0, 100).map(publicEvent),
     moreEvents: timeline.length > 100,

@@ -2,14 +2,15 @@
 import type { Actor, VisitorProfile } from '@injurka/trip-contract/admin'
 import type { EventFilter } from '~/03.domain/telemetry'
 import type { SessionFilter } from '~/03.domain/telemetry/queries'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { date, num, size } from '~/01.shared/lib/format'
 import { KitButton, KitDisclosure, KitSparkline, Tiles } from '~/02.kit'
 import { label } from '~/03.domain/telemetry'
 import VisitorHeading from '~/04.features/visitors/visitor-heading.vue'
 
 const props = defineProps<{ actor: Actor, profile: VisitorProfile }>()
-const emit = defineEmits<{ journal: [filter: EventFilter], sessions: [filter: SessionFilter] }>()
+const emit = defineEmits<{ journal: [filter: EventFilter], sessions: [filter: SessionFilter], tab: [tab: 'trips' | 'posts'] }>()
+const Geography = defineAsyncComponent(() => import('./geography.vue'))
 const summary = computed(() => props.profile.summary)
 const tiles = computed(() => {
   const { activeDays, views, requests, errors, sessions } = summary.value
@@ -35,7 +36,12 @@ const dates = computed(() => props.profile.activity.slice().reverse())
       Регистрация {{ profile.registeredAt.slice(0, 10) }}
     </p>
     <div v-if="profile.account" class="facts">
-      <span>Поездки <b>{{ num(profile.account.trips) }}</b></span>
+      <button class="link" @click="emit('tab', 'trips')">
+        Поездки <b>{{ num(profile.account.trips) }}</b>
+      </button>
+      <button v-if="profile.account.posts !== undefined" class="link" @click="emit('tab', 'posts')">
+        Посты <b>{{ num(profile.account.posts) }}</b>
+      </button>
       <span>Активности <b>{{ num(profile.account.activities) }}</b></span>
       <span>Другие участники <b>{{ num(profile.account.participants) }}</b></span>
       <span>Хранилище <b>{{ size(profile.account.storageBytes) }}</b></span>
@@ -56,6 +62,7 @@ const dates = computed(() => props.profile.activity.slice().reverse())
     </KitDisclosure>
   </section>
   <Tiles :items="tiles" />
+  <Geography v-if="profile.geography?.history.length" :key="actor.kind + actor.id" :geography="profile.geography" />
   <div class="split">
     <section class="card">
       <div class="heading">
@@ -101,8 +108,9 @@ const dates = computed(() => props.profile.activity.slice().reverse())
 .visitor-profile { container-type: inline-size; }
 .single-day { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .single-day > b { color: var(--link); grid-column: 1 / -1; }
-.facts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-block: 18px 4px; gap: 14px; color: var(--muted); font-size: 13px; }
-.facts span { display: flex; flex-direction: column; justify-content: space-between; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); margin-block: 18px 4px; gap: 14px; color: var(--muted); font-size: 13px; }
+.facts > * { display: flex; flex-direction: column; align-items: start; justify-content: space-between; gap: 2px; overflow-wrap: anywhere; }
+.facts button b { color: var(--link); }
 .facts b { display: block; color: var(--ink); font-size: 18px; }
 .entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; justify-content: space-between; width: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
 .trend { color: var(--accent); height: 58px; margin-block: 10px; }

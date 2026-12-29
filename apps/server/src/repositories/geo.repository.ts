@@ -3,16 +3,7 @@ import { and, asc, desc, eq, inArray, like, sql } from 'drizzle-orm'
 import { db } from '~/../db'
 import { geoCatalogCountries, geoCatalogVersions, geoPlaceNames, geoPlaces } from '~/../db/schema'
 import { measureDbQuery } from '~/lib/db-monitoring'
-
-function normalizeName(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase('und')
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-}
+import { normalizeName } from '~/modules/geo/normalize-name'
 
 export const geoRepository = {
   async getCatalogStatus() {

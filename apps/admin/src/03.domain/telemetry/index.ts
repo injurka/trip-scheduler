@@ -71,6 +71,8 @@ const labels: Record<string, string> = {
   'route.change': 'Переход',
   'page.view': 'Просмотр',
   'trip.section': 'Раздел поездки',
+  'content.view': 'Открытие материала или профиля',
+  'content.section': 'Открытие раздела маршрута',
   'client.error': 'Ошибка клиента',
   'route': 'Маршрут',
   'memories': 'Воспоминания',

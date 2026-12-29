@@ -28,7 +28,7 @@ import TripDayPreviewDialog from './trip-day-preview-dialog.vue'
 import TripLinkPreviewDialog from './trip-link-preview-dialog.vue'
 
 const {
-  tripId,
+  retry: retryTrip,
   dayId,
   resolvedSectionId,
   sectionQuery,
@@ -114,7 +114,7 @@ onUnmounted(() => {
       :loading="isLoading || plan.isLoadingNewDay"
       :error="fetchError"
       :data="plan.trip ? days : null"
-      :retry-handler="() => plan.fetchTripDetails(tripId, dayId, sections.setSections)"
+      :retry-handler="retryTrip"
       :transition="dayId ? 'fade' : 'slide-up'"
       class="trip-info-async-wrapper"
     >

@@ -4,8 +4,10 @@ import type { IssuesReport, SessionsReport } from './admin-investigation'
 import type { AlertsReport, IncidentsReport, InfrastructureReport } from './admin-monitoring'
 import type { SystemReport } from './system-report'
 import { z } from 'zod'
+import { contentQuerySchema } from './admin-content'
 import { dateWindowSchema, issueStates } from './admin-investigation'
 
+export * from './admin-content'
 export * from './admin-diagnostics'
 export * from './admin-insights'
 export * from './admin-investigation'
@@ -39,6 +41,7 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('sessions'),
     ...period,
+    content: contentQuerySchema.optional(),
     page,
     actor: actor.optional(),
     sessionId: z.uuid().optional(),
@@ -70,7 +73,10 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
     code: z.string().max(100).nullable().optional(),
     status: z.int().min(100).max(599).nullable().optional(),
   }),
-]).refine(q => q.kind !== 'sessions' || ((!q.sessionId || q.actor) && (!q.after || q.sessionId)))
+]).refine(q => q.kind !== 'sessions' || (
+  (!q.sessionId || q.actor) && (!q.after || q.sessionId)
+  && (!q.content || (q.actor?.kind === 'user' && !q.sessionId && !q.source && !q.errors && q.page === 1))
+))
 export type ReportQuery = z.infer<typeof reportQuerySchema>
 export type Period = z.infer<typeof days>
 
@@ -119,9 +125,16 @@ export interface Overview {
   platforms: { platform: string, views: number, visitors: number }[]
 }
 
+export interface VisitorGeo {
+  countryCode: string
+  city: string | null
+  /** When the server received the event, independent of the last screen. */
+  observedAt: string
+}
+
 export interface VisitorEnvironment {
   observedAt: string
-  geo?: { countryCode: string, city: string | null } | null
+  geo?: VisitorGeo | null
   platform: string
   os: string | null
   browser: string | null
@@ -181,6 +194,7 @@ export interface Events {
   visitor: Visitor | null
   sessions: {
     id: string
+    geo?: VisitorGeo | null
     firstSeen: string
     lastSeen: string
     platform: string | null

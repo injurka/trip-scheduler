@@ -93,17 +93,20 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       expect(directory.items[0]).toMatchObject({ userId: user.id, activeDays: 2, requests: 31 })
       expect(directory.items[0].avatarUrl).toBe('https://avatars.githubusercontent.com/u/123')
       expect(directory.items[0].environment).toMatchObject({ ...userEnvironment, platform: 'web', screen: 'trip-info' })
-      expect(directory.items[0].environment?.geo).toEqual({ countryCode: 'RU', city: 'Казань' })
+      expect(directory.items[0].environment?.geo).toMatchObject({ countryCode: 'RU', city: 'Казань', observedAt: expect.any(String) })
       const all: Visitors = await (await report({ days: 7, kind: 'visitors', audience: 'all', search: '', page: 1, sort: 'recent' })).json()
       // The guest and account deliberately share the same UUID and session.
       const guest = all.items.find(item => item.guestId === guestId)
       expect(guest).toMatchObject({ avatarUrl: null, name: null, environment: guestEnvironment })
-      expect(guest?.environment?.geo).toEqual({ countryCode: 'NP', city: null })
+      expect(guest?.environment?.geo).toMatchObject({ countryCode: 'NP', city: null, observedAt: expect.any(String) })
       const sessionQuery = { days: 7, kind: 'sessions', actor: { kind: 'user', id: user.id }, page: 1 }
       const sessions: SessionsReport = await (await report(sessionQuery)).json()
       expect(sessions.profile?.summary).toEqual(directory.items[0])
+      expect(sessions.items[0].geo).toEqual(directory.items[0].environment?.geo)
+      expect(sessions.profile?.geography?.history[0]).toMatchObject(directory.items[0].environment!.geo!)
       const session: SessionsReport = await (await report({ ...sessionQuery, sessionId })).json()
       expect(session.timeline).toHaveLength(2)
+      expect(session.items[0].geo).toEqual(sessions.items[0].geo)
       const query = { days: 7, kind: 'events', actor: { kind: 'user', id: user.id }, errors: false }
       const page: Events = await (await report(query)).json()
       expect(page.visitor).toEqual(directory.items[0])
@@ -120,6 +123,8 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
         expect(item).not.toHaveProperty('language')
         expect(item).not.toHaveProperty('geoCountryCode')
         expect(item).not.toHaveProperty('geoCity')
+        expect(item).not.toHaveProperty('contentId')
+        expect(item).not.toHaveProperty('dayId')
         expect(item).not.toHaveProperty('geo')
       }
       expect(JSON.stringify(second)).not.toContain(email)
@@ -160,6 +165,7 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       await recorder.flush()
       const journal: Events = await (await report({ ...query, actor: { kind: 'guest', id: guestId } })).json()
       expect(journal.visitor?.environment?.geo).toEqual(guest?.environment?.geo)
+      expect(journal.sessions[0].geo).toEqual(guest?.environment?.geo)
       const tripBytes = new TextEncoder().encode(JSON.stringify(trips)).length
       expect(journal.items.find(item => item.operation === 'trip.list')?.bytes).toBe(tripBytes)
       expect(journal.items.find(item => item.operation === 'user.me')?.bytes).toBe(4)
@@ -190,10 +196,27 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
         browser: null,
         release: null,
         language: null,
-        geo: null,
+        geo: directory.items[0].environment?.geo,
       })
 
+      const content = { tab: 'profile', scope: 'others', page: 1 }
+      const audience = { kind: 'sessions', actor: { kind: 'user', id: user.id }, days: 7, page: 1, content }
+      expect((await post('/admin/report', audience)).status).toBe(401)
+      expect((await report({ ...audience, actor: { kind: 'guest', id: guestId } })).status).toBe(400)
+      expect((await report({ ...audience, sessionId })).status).toBe(400)
+      const view = { name: 'content.view', screen: 'user-profile', contentId: user.id, clientEventId: crypto.randomUUID() }
+      expect((await post('/ingest', { platform: 'web', events: [view, view] })).status).toBe(202)
+      await recorder.flush()
+      const profile: SessionsReport = await (await report(audience)).json()
+      expect(profile.content?.totals).toMatchObject({ users: 0, guests: 1, views: 1 })
+      expect(profile.content?.viewers[0]).toMatchObject({ actor: { kind: 'guest', id: guestId }, sessionId })
+      expect(profile.items).toHaveLength(0)
+      const log: Events = await (await report({ kind: 'events', days: 7, errors: false, operation: 'content.view' })).json()
+      expect(log.items).toHaveLength(1)
+      expect(log.items[0]).not.toHaveProperty('contentId')
+
       await db.update(users).set({ role: 'user' }).where(eq(users.id, user.id))
+      expect((await report(audience)).status).toBe(403)
       expect((await report(overview)).status).toBe(403)
       expect((await post('/admin/login', { email, password })).status).toBe(403)
     }

@@ -4,6 +4,7 @@ import { computed, hasInjectionContext, inject, provide, reactive } from 'vue'
 
 type Kind = ReportQuery['kind']
 const keys = {
+  sessions: ['rank'],
   retention: ['audience'],
   performance: ['tab', 'sort', 'search'],
   overview: ['trend'],

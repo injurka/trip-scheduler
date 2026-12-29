@@ -81,6 +81,8 @@ export function createTelemetryController(target = recorder) {
       timeZone,
       language,
       clientEventId: event.clientEventId,
+      contentId: event.name === 'content.view' || event.name === 'content.section' ? event.contentId : null,
+      dayId: event.name === 'content.section' && event.screen === 'day' ? event.dayId : null,
       occurredAt: new Date(Math.min(event.occurredAt ?? now, now)),
       stack: 'stack' in event ? event.stack : null,
       deviceId: 'deviceId' in event ? event.deviceId : null,

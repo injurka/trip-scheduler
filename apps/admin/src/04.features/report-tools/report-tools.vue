@@ -52,8 +52,11 @@ function save() {
   const query = { ...props.query }
   if ('page' in query)
     query.page = 1
-  if (query.kind === 'sessions')
+  if (query.kind === 'sessions') {
     delete query.after
+    if (query.content)
+      query.content = { ...query.content, page: 1 }
+  }
   if (query.kind === 'events')
     delete query.before
   prefs.value.saved = [{ title, query, view: { ...props.view } }, ...saved].slice(0, 30)

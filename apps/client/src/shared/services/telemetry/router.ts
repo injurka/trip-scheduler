@@ -3,6 +3,7 @@ import type { App } from 'vue'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 import type { Screen } from './reporter'
 import { AppRouteNames } from '~/shared/constants/routes'
+import { contentCollector } from './content'
 import { bindDiagnostics } from './diagnostics'
 import { telemetryEnabled } from './identity'
 import { observePage } from './page'
@@ -25,16 +26,17 @@ function sectionName(route: RouteLocationNormalized): Section | undefined {
   if (!section || section === 'overview')
     return typeof day === 'string' && day ? 'day' : 'overview'
 
-  return sections.find(name => name === section)
+  return section === 'memories' ? 'gallery' : sections.find(name => name === section)
 }
 
-/** The URL, query values, slugs and entity IDs never enter the reporter. */
+/** Route counters never use raw parameters. Only a loaded view can report its canonical model ID. */
 export function installTelemetry(app: App, router: Router, getHeaders: () => Record<string, string>) {
   if (!telemetryEnabled)
     return () => {}
 
   const report = createReporter(getHeaders)
   const current = () => screenName(router.currentRoute.value)
+  app.provide(contentCollector, { current, getHeaders, report })
   const page = observePage(app, report, current)
   app.onUnmount(bindDiagnostics((details, owner) => report.diagnostic(current(), details, owner)))
   const starts = new WeakMap<RouteLocationNormalized, number>()
