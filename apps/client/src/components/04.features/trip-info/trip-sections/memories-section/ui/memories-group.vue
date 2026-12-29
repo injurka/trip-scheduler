@@ -2,7 +2,7 @@
 import type { GroupedMemory, MemoriesGridSize } from '../composables/use-memories-view'
 import type { Day } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { vRipple } from '~/shared/directives/ripple'
@@ -18,7 +18,6 @@ const props = withDefaults(defineProps<Props>(), {
   currentFilterDay: 'all',
   gridSize: 'md',
 })
-
 const emit = defineEmits<{
   (e: 'clickImage', id: string): void
   (e: 'playGroup', firstMemoryId: string): void
@@ -29,11 +28,6 @@ const emit = defineEmits<{
 const isCollapsed = ref(false)
 
 const isDayFiltered = computed(() => props.currentFilterDay === props.group.date)
-
-const starredCount = computed(() => {
-  return props.group.items.filter(item => (item.rating ?? 0) >= 4).length
-})
-
 const isCustomDayTitle = computed(() => {
   if (!props.matchedDay?.title)
     return false
@@ -41,20 +35,22 @@ const isCustomDayTitle = computed(() => {
   return props.matchedDay.title.trim().length > 0
 })
 
+watch(isDayFiltered, (selected) => {
+  if (selected)
+    isCollapsed.value = false
+})
+
 function handleToggleCollapse() {
   isCollapsed.value = !isCollapsed.value
 }
-
 function handlePlayGroup() {
   if (props.group.items.length > 0) {
     emit('playGroup', props.group.items[0].id)
   }
 }
-
 function handleToggleFilter() {
   emit('toggleFilterDay', props.group.date)
 }
-
 function handleGoToPlan() {
   if (props.matchedDay?.id) {
     emit('goToDayPlan', props.matchedDay.id)
@@ -86,21 +82,24 @@ function handleGoToPlan() {
             :icon="group.date === 'no-date' ? 'mdi:image-outline' : 'mdi:calendar-blank-outline'"
             class="date-icon"
           />
-          <span class="group-title">{{ group.title }}</span>
+          <span class="group-title">
+            <span v-if="group.weekday" class="weekday">{{ group.weekday }},</span> {{ group.title }}
+          </span>
 
           <span v-if="matchedDay && isCustomDayTitle" class="day-badge" :data-kit-tooltip="matchedDay.title">
             {{ matchedDay.title }}
           </span>
         </button>
 
-        <span class="count-badge" :data-kit-tooltip="`Всего фото: ${group.items.length}`">
-          {{ group.items.length }}
-        </span>
-
-        <KitTooltip v-if="starredCount > 0" :text="`В избранном: ${starredCount} фото`">
-          <span class="starred-badge">
-            <Icon icon="mdi:star" class="star-icon" />
-            {{ starredCount }}
+        <KitTooltip
+          :text="group.highRatedCount ? `Оценка 4 или 5 звёзд у ${group.highRatedCount} из ${group.count} фото` : ''"
+        >
+          <span class="photo-stats">
+            <span class="count-badge">{{ group.count }} фото</span>
+            <span v-if="group.highRatedCount > 0 && group.highRatedCount < group.count" class="starred-badge">
+              {{ group.highRatedCount }} с оценкой 4–5
+              <Icon icon="mdi:star" class="star-icon" />
+            </span>
           </span>
         </KitTooltip>
 
@@ -268,10 +267,18 @@ function handleGoToPlan() {
   }
 
   .group-title {
-    text-transform: capitalize;
+    flex-shrink: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    .weekday {
+      display: inline-block;
+
+      &::first-letter {
+        text-transform: uppercase;
+      }
+    }
   }
 
   .day-badge {
@@ -289,6 +296,7 @@ function handleGoToPlan() {
 }
 
 .count-badge {
+  white-space: nowrap;
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 7px;
@@ -299,7 +307,18 @@ function handleGoToPlan() {
   line-height: 1.3;
 }
 
+.photo-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-header-chip > :deep(.kit-tooltip-wrapper) {
+  flex-shrink: 0;
+}
+
 .starred-badge {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -308,10 +327,11 @@ function handleGoToPlan() {
   padding: 2px 6px;
   border-radius: var(--r-full);
   background-color: color-mix(in srgb, #f59e0b 15%, transparent);
-  color: #f59e0b;
+  color: var(--fg-primary-color);
   flex-shrink: 0;
 
   .star-icon {
+    color: #f59e0b;
     font-size: 0.85rem;
   }
 }
@@ -468,6 +488,28 @@ function handleGoToPlan() {
   transform: translateY(-8px);
 }
 
+@media (max-width: 760px) {
+  .starred-badge {
+    display: none;
+  }
+}
+
+@media (max-width: 460px) {
+  .chip-divider,
+  .chip-toggle-btn .group-title .weekday,
+  .chip-toggle-btn .date-icon {
+    display: none;
+  }
+
+  .chip-toggle-btn .group-title {
+    flex-shrink: 1;
+  }
+
+  .chip-actions {
+    gap: 0;
+  }
+}
+
 @media (max-width: 600px) {
   .group-header {
     padding: 2px 0;
@@ -515,6 +557,16 @@ function handleGoToPlan() {
       grid-column: auto;
       grid-row: auto;
     }
+  }
+}
+@media (max-width: 359px) {
+  .group-header-chip,
+  .chip-toggle-btn {
+    gap: 3px;
+  }
+
+  .count-badge {
+    padding-inline: 4px;
   }
 }
 </style>

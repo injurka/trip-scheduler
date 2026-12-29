@@ -9,19 +9,35 @@ import { build } from 'vite'
 const mocks = {
   'gallery-fixture': `
     import { createApp } from 'vue'
+    import { addCollection } from '@iconify/vue'
+    import icons from '~/assets/icons-bundle.json'
+    import '~/assets/scss/normalize.scss'
+    import '~/assets/scss/global.scss'
+    import '~/assets/scss/atomic.scss'
     import Gallery from '~/components/04.features/trip-info/trip-sections/memories-section/ui/memories-section.vue'
+    addCollection(icons)
+    document.documentElement.dataset.theme = 'light'
     window.useRoute = window.useRouter = () => ({})
     createApp(Gallery).mount('#app')
   `,
   '~/components/04.features/trip-info/composables/use-trip-info-module': `
     import { reactive, ref } from 'vue'
-    const memories = [9, 30, 57, 4, 120, 2].flatMap((count, day) =>
+    const days = [
+      '🛫 Прилёт в город и прогулка по старому кварталу',
+      '🌆 Вечерняя прогулка по набережной и ужин с видом на город',
+      '🏙️ Огни большого города',
+      '🏮 Уличный фестиваль фонарей',
+      '🏖️ Пляж и поездка на побережье',
+    ].map((title, i) => ({ id: String(i), title, date: '2026-11-' + (i + 18) }))
+    const memories = [9, 30, 57, 4, 122, 2].flatMap((count, day) =>
       Array.from({ length: count }, (_, i) => ({
-        id: day + '-' + i, timestamp: '2026-11-0' + (day + 4) + 'T12:00:00Z',
+        id: day + '-' + i, timestamp: days[day] ? days[day].date + 'T12:00:00Z' : null,
+        rating: day === 4 && i >= 96 ? 4 + i % 2 : 3,
         imageId: day + '-' + i, image: { url: '/photo.png' },
       })))
+    memories.push({ id: 'note', timestamp: '2026-12-01T12:00:00Z' })
     export const useModuleStore = () => ({
-      plan: reactive({ days: ref([]) }),
+      plan: reactive({ days: ref(days) }),
       memories: reactive({ memories: ref(memories), isLoadingMemories: ref(false) }),
     })
   `,
@@ -75,7 +91,77 @@ async function checkGallery(browser, output, fullscreen) {
 
     return image?.naturalWidth > 0 && image.style.opacity === '1'
   })
-  assert.equal(await groups.nth(4).locator('.photo-card').count(), 120)
+  assert.equal(await groups.nth(4).locator('.photo-card').count(), 122)
+  const trigger = page.locator('.filter-trigger')
+  const options = page.getByRole('menuitemradio')
+  await trigger.click()
+  await options.first().waitFor()
+  assert.equal(await options.count(), 7)
+  assert.match(await options.first().textContent(), /224 фото/)
+  assert.match(await options.last().textContent(), /Без даты/)
+  await options.nth(5).click()
+  await groups.nth(1).waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.photo-card').count(), 50)
+  assert.equal(await page.locator('.count-badge').textContent(), '122 фото')
+  assert.match(await page.locator('.starred-badge').textContent(), /26 с оценкой 4–5/)
+
+  if (!fullscreen) {
+    await page.addStyleTag({ content: '#app {max-width: 1000px; margin: 20px auto; padding: 0 12px}' })
+    await toggle(0)
+    await page.locator('.photos-grid').waitFor({ state: 'hidden' })
+
+    for (const width of [1400, 768, 760, 600, 460, 400, 390, 320]) {
+      await page.setViewportSize({ width, height: 820 })
+      await page.evaluate(w => document.documentElement.dataset.theme = w === 768 ? 'dark' : 'light', width)
+      assert(await page.locator('.group-title').evaluate(el => el.scrollWidth <= el.clientWidth), `Date clipped at ${width}px`)
+      assert(await trigger.evaluate(el => el.scrollWidth <= el.clientWidth), `Day selector overflow at ${width}px`)
+      await trigger.click()
+      await options.nth(5).waitFor()
+      assert.equal(await options.nth(5).getAttribute('aria-checked'), 'true')
+      assert.match(await options.nth(5).textContent(), /22 ноября/)
+      assert.match(await options.nth(5).textContent(), /122 фото/)
+
+      if (process.env.PREVIEW_DIR)
+        await page.locator('.gallery-day-menu').screenshot({ path: `${process.env.PREVIEW_DIR}/gallery-${width}.png`, animations: 'disabled' })
+
+      const menu = page.locator('.gallery-day-menu')
+      assert(await menu.evaluate(el => el.scrollWidth <= el.clientWidth))
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      await page.keyboard.press('Escape')
+      await menu.waitFor({ state: 'detached' })
+
+      if (process.env.PREVIEW_DIR) {
+        await page.screenshot({ path: `${process.env.PREVIEW_DIR}/gallery-${width}-header.png`, animations: 'disabled', clip: { x: 0, y: 0, width, height: 190 } })
+      }
+    }
+
+    await page.setViewportSize({ width: 1400, height: 820 })
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await options.first().waitFor()
+    await page.keyboard.press('Escape')
+    await options.first().waitFor({ state: 'detached' })
+    await page.locator('.filter-trigger:focus').waitFor()
+    await page.keyboard.press('Tab')
+    assert(await page.locator('.rating-range').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    await options.first().waitFor()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await options.first().waitFor({ state: 'detached' })
+    assert.match(await trigger.textContent(), /Без даты/)
+    assert.equal(await page.locator('.count-badge').textContent(), '2 фото')
+    await trigger.click()
+    await options.nth(5).click()
+    await page.locator('.rating-range').fill('5')
+    await page.locator('.starred-badge').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.count-badge').textContent(), '13 фото')
+    await trigger.click()
+    assert.match(await options.first().textContent(), /13 фото/)
+    assert.match(await options.nth(1).textContent(), /0 фото/)
+  }
+
   assert.deepEqual(errors, [])
   await page.close()
 }

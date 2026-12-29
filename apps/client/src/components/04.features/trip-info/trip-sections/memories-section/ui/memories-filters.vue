@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import type { MemoriesGridSize } from '../composables/use-memories-view'
+import type { GalleryDayOption, MemoriesGridSize } from '../composables/use-memories-view'
 import { Icon } from '@iconify/vue'
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from 'reka-ui'
 import { computed, ref } from 'vue'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 
 interface Props {
-  availableDays: { value: string, label: string }[]
+  availableDays: GalleryDayOption[]
   sortOptions: { value: string, label: string, icon: string }[]
 }
 
@@ -23,8 +24,7 @@ const gridSize = defineModel<MemoriesGridSize>('gridSize', { default: 'md' })
 const isRatingFilterOpen = ref(false)
 const maxRating = 5
 
-const currentFilterLabel = computed(() =>
-  props.availableDays.find(d => d.value === filterDay.value)?.label || 'Все дни')
+const selectedDay = computed(() => props.availableDays.find(day => day.value === filterDay.value))
 const ratingLabel = computed(() => filterRating.value > 0 ? `От ${filterRating.value} из ${maxRating}` : 'Любой рейтинг')
 const ratingToggleLabel = computed(() => `Фильтр по рейтингу: ${ratingLabel.value.toLowerCase()}`)
 const ratingProgress = computed(() => `${filterRating.value / maxRating * 100}%`)
@@ -41,14 +41,35 @@ function toggleFullscreen() {
     <div class="left-controls">
       <div class="filter-group day-group">
         <span class="filter-label">День:</span>
-        <KitDropdown v-model="filterDay" :items="availableDays" class="day-dropdown">
+        <KitDropdown content-class="gallery-day-menu" restore-focus>
           <template #trigger>
-            <button class="filter-trigger">
+            <button type="button" class="filter-trigger">
               <Icon icon="mdi:calendar-filter-outline" class="trigger-icon" />
-              <span class="trigger-text">{{ currentFilterLabel }}</span>
+              <span v-if="selectedDay?.dateLabel" class="trigger-date">{{ selectedDay.dateLabel }}</span>
+              <span v-if="selectedDay?.label || !selectedDay" class="trigger-text">{{ selectedDay?.label || 'Все дни' }}</span>
               <Icon icon="mdi:chevron-down" class="chevron" />
             </button>
           </template>
+          <DropdownMenuRadioGroup v-model="filterDay" aria-label="День поездки">
+            <DropdownMenuRadioItem
+              v-for="day in availableDays"
+              :key="day.value"
+              :value="day.value"
+              :text-value="day.label || day.dateLabel"
+              class="kit-dropdown-item day-option"
+            >
+              <time v-if="day.dateLabel" :datetime="day.value" class="option-date">
+                <span class="option-weekday">{{ day.weekday }}</span>
+                {{ day.dateLabel }}
+              </time>
+              <span v-if="day.label" class="option-title">
+                <Icon v-if="day.value === 'all'" icon="mdi:calendar-month-outline" />
+                {{ day.label }}
+              </span>
+              <span class="option-count">{{ day.count }} фото</span>
+              <Icon v-if="filterDay === day.value" class="option-check" icon="mdi:check" />
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
         </KitDropdown>
       </div>
 
@@ -159,6 +180,13 @@ function toggleFullscreen() {
 </template>
 
 <style scoped lang="scss">
+:global(.kit-dropdown-content.gallery-day-menu) {
+  width: min(46rem, 100vw - 24px);
+  max-height: min(72dvh, var(--reka-dropdown-menu-content-available-height));
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
 .filters-header {
   display: flex;
   justify-content: space-between;
@@ -175,7 +203,8 @@ function toggleFullscreen() {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .right-controls {
@@ -204,8 +233,16 @@ function toggleFullscreen() {
   white-space: nowrap;
 }
 
+.day-group {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .filter-trigger {
   display: flex;
+  min-width: 0;
+  max-width: 29rem;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
@@ -216,6 +253,25 @@ function toggleFullscreen() {
   font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.2s;
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus-color);
+    outline-offset: 2px;
+  }
+
+  .trigger-date {
+    font-weight: 600;
+  }
+
+  .trigger-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .trigger-date + .trigger-text {
+    padding-left: 8px;
+    border-left: 1px solid var(--border-primary-color);
+  }
 
   &:hover {
     border-color: var(--border-primary-color);
@@ -231,6 +287,78 @@ function toggleFullscreen() {
   .trigger-icon {
     flex-shrink: 0;
   }
+}
+
+.day-option {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto 1rem;
+  gap: 0 12px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+
+  &[data-state='checked'] {
+    background: var(--bg-accent-color);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus-color);
+    outline-offset: -2px;
+  }
+
+  &:first-child {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+}
+
+.option-date {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.option-weekday {
+  width: 1.4rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--fg-secondary-color);
+}
+
+.option-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+
+  &:first-child {
+    grid-column: 1 / 3;
+  }
+
+  svg {
+    color: var(--fg-accent-color);
+    font-size: 1.15rem;
+  }
+}
+
+.option-count {
+  grid-column: 3;
+  color: var(--fg-secondary-color);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.option-check {
+  color: var(--fg-accent-color);
+  font-size: 1.1rem;
+}
+
+.rating-group {
+  flex-shrink: 0;
 }
 
 .rating-slider-container {
@@ -373,7 +501,32 @@ function toggleFullscreen() {
   display: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+  .day-option {
+    grid-template-columns: minmax(0, 1fr) auto 1rem;
+    gap: 2px 8px;
+    padding: 9px 10px;
+
+    .option-title {
+      grid-column: 1;
+    }
+
+    .option-count {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .option-check {
+      grid-column: 3;
+      grid-row: 1;
+    }
+
+    .option-date + .option-title {
+      grid-column: 1 / -1;
+      font-size: 0.85rem;
+    }
+  }
+
   .divider {
     display: none;
   }
@@ -398,20 +551,14 @@ function toggleFullscreen() {
       display: none;
     }
 
-    .day-dropdown {
-      width: 100%;
-    }
-
     .filter-trigger {
       width: 100%;
+      max-width: none;
       height: 36px;
       padding: 6px 10px;
       justify-content: space-between;
 
       .trigger-text {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
         flex: 1;
         text-align: left;
       }
@@ -475,6 +622,40 @@ function toggleFullscreen() {
 
   .filters-header.rating-filter-open .rating-group {
     display: flex;
+  }
+}
+
+@media (min-width: 400px) and (max-width: 560px) {
+  .filter-trigger .trigger-date + .trigger-text {
+    display: none;
+  }
+}
+
+@media (min-width: 400px) and (max-width: 460px) {
+  .day-group .filter-trigger {
+    padding: 6px;
+    font-size: 0.8rem;
+    gap: 2px;
+
+    .trigger-icon {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 399px) {
+  .filters-header {
+    grid-template-columns: minmax(0, 1fr);
+
+    .right-controls {
+      grid-column: 1;
+      grid-row: 2;
+      justify-content: space-between;
+    }
+
+    .rating-group {
+      grid-row: 3;
+    }
   }
 }
 </style>

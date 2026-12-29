@@ -19,6 +19,7 @@ export interface Props<T extends string | number | symbol | object> {
   portalTarget?: HTMLElement
   modal?: boolean
   contentClass?: string
+  restoreFocus?: boolean
 }
 
 const props = withDefaults(defineProps<Props<T>>(), {
@@ -67,7 +68,7 @@ function handleSelect(item: KitDropdownItem<T>) {
         :side="props.side"
         :side-offset="props.sideOffset"
         :align="props.align"
-        @close-auto-focus.prevent
+        @close-auto-focus="!props.restoreFocus && $event.preventDefault()"
       >
         <template v-if="props.items.length > 0">
           <DropdownMenuItem

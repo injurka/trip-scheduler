@@ -11,7 +11,18 @@ import { formatDate } from '~/shared/lib/date-time'
 export interface GroupedMemory {
   date: string
   title: string
+  weekday?: string
   items: Memory[]
+  count: number
+  highRatedCount: number
+}
+
+export interface GalleryDayOption {
+  value: string
+  label: string
+  dateLabel?: string
+  weekday?: string
+  count: number
 }
 
 export type SortType = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc'
@@ -19,6 +30,10 @@ export type MemoriesGridSize = 'sm' | 'md' | 'lg'
 
 export function useMemoriesGridSize() {
   return useStorage<MemoriesGridSize>('trip-scheduler-memories-grid-size', 'md')
+}
+
+function memoryDay(memory: Memory) {
+  return memory.timestamp?.slice(0, 10) || 'no-date'
 }
 
 function compareMemoryDates(a: Memory, b: Memory, direction: 1 | -1): number {
@@ -54,34 +69,44 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
     { value: 'rating-asc', label: 'По рейтингу ↑', icon: 'mdi:star-outline' },
   ]
 
-  const availableDays = computed(() => {
-    const dates = new Set<string>()
-    memories.value.forEach((m) => {
-      if (m.timestamp)
-        dates.add(m.timestamp.split('T')[0])
-    })
-    const sortedDays = Array.from(dates).sort()
-    const options = sortedDays.map(date => ({
+  const photos = computed(() => memories.value.filter(memory => memory.imageId))
+  const ratedPhotos = computed(() => photos.value.filter(memory => (memory.rating ?? 0) >= filterRating.value))
+
+  // Счётчики относятся ко всей выборке, даже когда отрисована только первая порция.
+  const dayStats = computed(() => {
+    const stats = new Map<string, { count: number, highRatedCount: number }>()
+
+    for (const memory of ratedPhotos.value) {
+      const key = memoryDay(memory)
+      const day = stats.get(key) ?? { count: 0, highRatedCount: 0 }
+      day.count++
+
+      if ((memory.rating ?? 0) >= 4)
+        day.highRatedCount++
+
+      stats.set(key, day)
+    }
+
+    return stats
+  })
+
+  const availableDays = computed<GalleryDayOption[]>(() => {
+    const dates = [...new Set(photos.value.map(memoryDay))].sort()
+    const options = dates.map(date => ({
       value: date,
-      label: days.value.find(day => day.date?.slice(0, 10) === date)?.title
-        || formatDate(date, { day: 'numeric', month: 'long' }),
+      label: date === 'no-date' ? 'Без даты' : days.value.find(day => day.date?.slice(0, 10) === date)?.title?.trim() || '',
+      weekday: date === 'no-date' ? undefined : formatDate(date, { weekday: 'short', timeZone: 'UTC' }),
+      dateLabel: date === 'no-date' ? undefined : formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+      count: dayStats.value.get(date)?.count ?? 0,
     }))
 
-    return [{ value: 'all', label: 'Все дни' }, ...options]
+    return [{ value: 'all', label: 'Все дни', count: ratedPhotos.value.length }, ...options]
   })
 
   const allFilteredMemories = computed(() => {
-    let result = [...memories.value.filter(m => !!m.imageId)]
+    const result = ratedPhotos.value.filter(memory => filterDay.value === 'all' || memoryDay(memory) === filterDay.value)
 
-    if (filterDay.value !== 'all')
-      result = result.filter(m => m.timestamp && m.timestamp.startsWith(filterDay.value))
-
-    if (filterRating.value > 0)
-      result = result.filter(m => (m.rating ?? 0) >= filterRating.value)
-
-    result.sort((a, b) => compareMemories(a, b, sortType.value))
-
-    return result
+    return result.sort((a, b) => compareMemories(a, b, sortType.value))
   })
 
   const {
@@ -95,7 +120,7 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
     const groups: Record<string, Memory[]> = {}
 
     visibleMemories.value.forEach((memory) => {
-      const dateKey = memory.timestamp ? memory.timestamp.split('T')[0] : 'no-date'
+      const dateKey = memoryDay(memory)
 
       if (!groups[dateKey])
         groups[dateKey] = []
@@ -118,10 +143,12 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
 
     return sortedKeys.map(date => ({
       date,
+      weekday: date === 'no-date' ? undefined : formatDate(date, { weekday: 'long', timeZone: 'UTC' }),
       title: date === 'no-date'
         ? 'Без даты'
-        : formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),
+        : formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
       items: groups[date],
+      ...dayStats.value.get(date)!,
     }))
   })
 
