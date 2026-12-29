@@ -23,8 +23,7 @@ function draw() {
   chart = undefined
   if (!canvas.value || !plugin.value)
     return
-  const accent = getComputedStyle(canvas.value).getPropertyValue('--accent')
-  const muted = getComputedStyle(canvas.value).getPropertyValue('--muted')
+  const palette = plugin.value.chartPalette(canvas.value)
   const { intervalMinutes } = props.report
   const labels = props.report.trend.map(({ time }) => {
     const value = date(time)
@@ -39,8 +38,10 @@ function draw() {
       datasets: [{
         label: resources[key.value].name,
         data: points.value,
-        borderColor: accent,
-        backgroundColor: accent,
+        borderColor: palette.accent,
+        backgroundColor: palette.accent,
+        pointHoverBackgroundColor: palette.accent,
+        pointHoverBorderColor: palette.surface,
         borderWidth: 2,
         pointRadius: 2,
         pointHoverRadius: 5,
@@ -52,17 +53,19 @@ function draw() {
       animation: false,
       interaction: { intersect: false, mode: 'index' },
       plugins: {
-        tooltip: { callbacks: { label: item => resourceValue(key.value, item.parsed.y) } },
+        tooltip: { ...palette.tooltip, callbacks: { label: item => resourceValue(key.value, item.parsed.y) } },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: muted, maxRotation: 0, maxTicksLimit: 7 } },
-        y: { ticks: { color: muted, maxTicksLimit: 6, callback: value => resourceValue(key.value, Number(value)) } },
+        x: { grid: { display: false }, border: { display: false }, ticks: { ...palette.ticks, maxRotation: 0, maxTicksLimit: 7 } },
+        y: { grid: palette.grid, border: { display: false }, ticks: { ...palette.ticks, maxTicksLimit: 6, callback: value => resourceValue(key.value, Number(value)) } },
       },
     },
   })
 }
 
+const theme = new MutationObserver(draw)
 onMounted(async () => {
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
   try {
     plugin.value = await import('~/00.plugins/chart')
   }
@@ -71,7 +74,10 @@ onMounted(async () => {
   }
 })
 watch([canvas, points, plugin], draw, { flush: 'post' })
-onUnmounted(() => chart?.destroy())
+onUnmounted(() => {
+  theme.disconnect()
+  chart?.destroy()
+})
 </script>
 
 <template>

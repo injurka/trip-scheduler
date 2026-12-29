@@ -32,5 +32,5 @@ const path = computed(() => {
 </template>
 
 <style scoped>
-.spark { width: 100%; height: 28px; display: block; min-width: 0; }
+.spark { width: 100%; height: 28px; display: block; min-width: 0; color: var(--accent); }
 </style>

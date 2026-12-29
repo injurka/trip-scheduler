@@ -36,5 +36,5 @@ const tiles = computed(() => {
 
 <style scoped>
 .journal-links { display: flex; flex-wrap: wrap; gap: 4px; margin-block: -6px; }
-.journal-links button { color: var(--accent); padding-inline: 8px; }
+.journal-links button { color: var(--link); padding-inline: 8px; }
 </style>

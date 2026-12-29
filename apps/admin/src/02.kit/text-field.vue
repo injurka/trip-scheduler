@@ -81,16 +81,16 @@ label { font-size: 13px; font-weight: 570; }
   border-radius: var(--control-radius);
   background: var(--surface);
   border: 1px solid var(--field-line);
-  box-shadow: 0 1px 2px #17273a06;
+  box-shadow: 0 1px 2px var(--bg-pressed-color);
   transition: box-shadow .2s, color .2s, border-color .2s;
 }
-.box:hover { border-color: #a7bcca; }
-.box:focus-within { border-color: #238f83; box-shadow: var(--focus-ring); color: var(--accent); }
-.box.invalid { border-color: #d5837c; color: var(--danger); }
-.box.invalid:focus-within { box-shadow: 0 0 0 3px #be514414; }
+.box:hover { border-color: var(--border-accent-color); }
+.box:focus-within { border-color: var(--border-focus-color); box-shadow: var(--focus-ring); color: var(--link); }
+.box.invalid { border-color: var(--border-error-color); color: var(--danger-text); }
+.box.invalid:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 17%, transparent); }
 .prefix { margin-right: 9px; font-size: 18px; }
 input { flex: 1; width: 100%; color: var(--ink); outline: none; line-height: 1.4; padding-block: 6px; }
-input::placeholder { color: #77869b; }
+input::placeholder { color: var(--muted); }
 input::-ms-reveal { display: none; }
 input::-webkit-search-cancel-button { appearance: none; }
 .suffix {
@@ -100,7 +100,7 @@ input::-webkit-search-cancel-button { appearance: none; }
   border-radius: 7px;
   color: var(--muted);
 }
-.suffix:hover { color: var(--accent); background: var(--accent-soft); }
+.suffix:hover { color: var(--link); background: var(--accent-soft); }
 .suffix svg { font-size: 18px; }
 @media (max-width: 770px) {
   input { font-size: 16px; }

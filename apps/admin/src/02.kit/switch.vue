@@ -20,7 +20,7 @@ defineEmits<{ 'update:modelValue': [checked: boolean] }>()
 
 <style scoped>
 .toggle {
-  --track: #bac6d3;
+  --track: var(--track-rest);
   gap: 9px;
   min-height: var(--control-height);
   text-align: left;
@@ -37,7 +37,7 @@ defineEmits<{ 'update:modelValue': [checked: boolean] }>()
   flex: none;
   border-radius: 20px;
   background: var(--track);
-  box-shadow: inset 0 1px 2px #17273a13;
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shade) 8%, transparent);
   transition: background .22s, box-shadow .2s;
 }
 .knob {
@@ -45,19 +45,19 @@ defineEmits<{ 'update:modelValue': [checked: boolean] }>()
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: white;
-  color: var(--accent);
-  box-shadow: 0 1px 3px #12263936;
+  background: var(--knob);
+  color: var(--link);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--shade) 22%, transparent);
   transition: transform .24s var(--ease);
 }
 .knob svg { font-size: 12px; stroke: currentColor; stroke-width: 1.8; opacity: 0; transform: scale(.5); transition: .2s var(--ease); }
-.toggle[aria-checked=true] { --track: var(--accent); color: var(--accent); }
-[aria-checked=true] .knob { transform: translateX(15px); }
+.toggle[aria-checked=true] { --track: var(--accent); color: var(--link); }
+[aria-checked=true] .knob { transform: translateX(15px); background: var(--on-accent); }
 [aria-checked=true] svg { opacity: 1; transform: none; }
 @media (hover: hover) {
-  .toggle:hover .track { box-shadow: 0 0 0 4px #128c7c10; }
-  .toggle:hover { color: var(--accent); }
-  .toggle[aria-checked=false]:hover { --track: #96a9b9; }
+  .toggle:hover .track { box-shadow: 0 0 0 4px var(--bg-accent-overlay-color); }
+  .toggle:hover { color: var(--link); }
+  .toggle[aria-checked=false]:hover { --track: var(--fg-secondary-color); }
 }
 @media (forced-colors: active) {
   .track { outline: 1px solid ButtonText; }

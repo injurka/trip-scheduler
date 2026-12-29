@@ -33,7 +33,7 @@ onUnmounted(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-.copy { min-height: 30px; min-width: 30px; border-radius: 8px; color: var(--accent); font-size: 13px; padding: 4px; }
+.copy { min-height: 30px; min-width: 30px; border-radius: 8px; color: var(--link); font-size: 13px; padding: 4px; }
 .copy:hover { background: var(--accent-soft); }
 .copy svg { font-size: 16px; }
 .copy-status { font-size: 12px; color: var(--muted); margin-left: 6px; }

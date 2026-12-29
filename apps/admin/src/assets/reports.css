@@ -17,7 +17,7 @@
   container-type: inline-size;
   overflow: auto;
   overscroll-behavior-x: contain;
-  scrollbar-color: #b7c8d7 #f8fafc;
+  scrollbar-color: var(--field-line) var(--surface);
   scrollbar-width: thin;
 }
 .table-wrap:focus-visible { outline-offset: -2px; }
@@ -51,7 +51,7 @@ tbody tr:focus-within { background: var(--surface-soft); }
   th:last-child, td:last-child { padding-right: 15px; }
 }
 .skeleton {
-  background: #edf2f7 linear-gradient(100deg, transparent 35%, #ffffffb3 50%, transparent 65%) 100% 0 / 300% 100% no-repeat;
+  background: var(--surface-soft) linear-gradient(100deg, transparent 35%, var(--glint) 50%, transparent 65%) 100% 0 / 300% 100% no-repeat;
   border-radius: 6px;
   animation: shimmer 1.65s ease-in-out infinite;
 }

@@ -45,7 +45,7 @@ const icons: Record<string, { body: string }> = {
 .platform { display: grid; gap: 7px; margin-top: 16px; font-size: 13px; overflow-wrap: anywhere; }
 .platform-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; }
 .platform-label strong { display: flex; align-items: center; gap: 7px; }
-.platform-label svg { color: #647d96; font-size: 17px; }
+.platform-label svg { color: var(--blue); font-size: 17px; }
 .platform-label span { color: var(--muted); }
 .platform small { font-size: 11px; }
 </style>

@@ -37,14 +37,14 @@ defineProps<{ items: Tile[] }>()
 .tiles { display: grid; gap: var(--gap); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tile {
   --tone: var(--accent);
-  --wash: var(--accent-soft);
+  --wash: color-mix(in srgb, var(--tone) 12%, var(--surface));
   padding: 18px 20px;
   background-image: radial-gradient(ellipse 85% 130% at 112% -28%, var(--wash), transparent);
   overflow-wrap: anywhere;
 }
-.blue { --tone: #3a64b9; --wash: #e8f0ff; }
-.sand { --tone: #a75e15; --wash: #fff1da; }
-.plum { --tone: #8354b8; --wash: #f1e8ff; }
+.blue { --tone: var(--blue); }
+.sand { --tone: var(--sand); }
+.plum { --tone: var(--plum); }
 .tile-label { display: flex; gap: 10px; align-items: center; font-weight: 550; color: var(--ink); }
 .tile-icon {
   flex-shrink: 0;
@@ -61,8 +61,11 @@ defineProps<{ items: Tile[] }>()
 .tile-value .spark { color: var(--tone); flex: 1 1 40px; max-width: 40%; }
 .comparison { margin-top: 9px; }
 .comparison b { background: var(--surface-soft); border-radius: 6px; padding: 2px 6px; }
-.positive { color: var(--accent); }
-.negative { color: var(--danger); }
+.comparison .positive { --change: var(--success); color: var(--link); }
+.comparison .negative { --change: var(--danger); color: var(--danger-text); }
+.comparison :is(.positive, .negative) {
+  background: color-mix(in srgb, var(--change) 9%, var(--surface));
+}
 .tile strong {
   display: block;
   min-width: 0;

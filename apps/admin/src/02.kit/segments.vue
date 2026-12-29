@@ -59,14 +59,14 @@ onUnmounted(() => observer?.disconnect())
   padding: 3px;
   border-radius: calc(var(--control-radius) + 2px);
   background: var(--surface-soft);
-  box-shadow: inset 0 0 0 1px #dce5ed;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 i {
   position: absolute;
   inset: 3px auto 3px 0;
   border-radius: calc(var(--control-radius) - 1px);
   background: var(--surface);
-  box-shadow: 0 1px 4px #1f324419, inset 0 0 0 1px #16263708;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--shade) 10%, transparent), inset 0 0 0 1px var(--bg-pressed-color);
   transition: transform .26s var(--ease), width .26s var(--ease);
   pointer-events: none;
 }
@@ -81,10 +81,10 @@ button {
   color: var(--muted);
   white-space: nowrap;
 }
-button[aria-pressed=true] { color: var(--accent); font-weight: 620; }
+button[aria-pressed=true] { color: var(--link); font-weight: 620; }
 button:focus-visible { z-index: 1; outline-offset: 0; }
 @media (hover: hover) {
-  button:hover { color: var(--accent); }
+  button:hover { color: var(--link); }
 }
 @media (max-width: 520px) {
   button { font-size: var(--segment-size, 12px); padding: 6px var(--segment-padding, 7px); white-space: normal; }

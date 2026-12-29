@@ -65,15 +65,15 @@ form.card {
   grid-template-columns: minmax(0, 1fr);
   padding: 32px;
   gap: 20px;
-  box-shadow: 0 25px 65px #0511264d;
+  box-shadow: 0 25px 65px -20px var(--overlay);
 }
 p { margin-top: 7px; }
 form :deep(input) { font-size: 16px; }
-.danger { background: #fff3f1; display: flex; gap: 8px; font-size: 13px; padding: 12px; border-radius: 10px; }
+.danger { background: var(--bg-error-color); display: flex; gap: 8px; font-size: 13px; padding: 12px; border-radius: 10px; }
 .primary { font-size: 14px; }
 .primary svg { transition: transform .2s var(--ease); }
 .primary:hover svg { transform: translateX(3px); }
-.spinner { width: 17px; height: 17px; border: 2px solid #ffffff61; border-top-color: white; border-radius: 50%; animation: spin .75s linear infinite; }
+.spinner { width: 17px; height: 17px; border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 520px) {
   form.card { padding: 24px; }

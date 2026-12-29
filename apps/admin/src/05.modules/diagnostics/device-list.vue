@@ -71,5 +71,5 @@ const reasons: Record<string, string> = {
 </template>
 
 <style scoped>
-td button { color: var(--accent); padding-inline: 0; }
+td button { color: var(--link); padding-inline: 0; }
 </style>

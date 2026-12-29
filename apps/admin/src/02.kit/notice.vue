@@ -17,9 +17,9 @@ import { Icon } from '@iconify/vue'
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fff6e6;
-  color: #854616;
-  border: 1px solid #f2deba;
+  background: var(--bg-warning-color);
+  color: color-mix(in srgb, var(--sand) 37%, var(--ink));
+  border: 1px solid var(--border-warning-color);
   border-radius: 12px;
 }
 span { flex: 1; }

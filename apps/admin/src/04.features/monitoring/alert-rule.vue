@@ -121,11 +121,11 @@ function save() {
 .rule { display: flex; flex-direction: column; gap: 12px; }
 header, footer, .fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 header, footer { justify-content: space-between; }
-header strong { color: var(--accent); font-size: 16px; }
-header .danger { color: var(--danger); }
+header strong { color: var(--link); font-size: 16px; }
+header .danger { color: var(--danger-text); }
 .fields { margin-top: auto; align-items: end; gap: 6px 16px; }
 .fields > :first-child { flex: 1 1 120px; }
-.preview { background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 10px 12px; }
+.preview { background: var(--accent-soft); color: var(--link); border-radius: 10px; padding: 10px 12px; }
 footer { border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-width: 470px) {
   .fields > :first-child { flex-basis: 100%; }

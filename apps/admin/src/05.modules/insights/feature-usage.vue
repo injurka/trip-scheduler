@@ -106,5 +106,5 @@ const openings = computed(() => props.report.openings.filter(row => row.operatio
 <style scoped>
 .meter { margin-top: 6px; }
 .features { max-height: 510px; }
-td button { padding: 2px 6px; min-height: 30px; text-align: left; color: var(--accent); }
+td button { padding: 2px 6px; min-height: 30px; text-align: left; color: var(--link); }
 </style>

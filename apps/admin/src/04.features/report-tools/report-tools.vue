@@ -169,7 +169,7 @@ watch(() => props.query.kind, () => {
 <style scoped>
 .report-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-block: -6px -4px; }
 .report-tools button { background: transparent; padding: 6px 9px; color: var(--muted); font-weight: 520; font-size: 13px; border-radius: 9px; }
-.report-tools button:hover, .report-tools .active { background: var(--accent-soft); color: var(--accent); }
+.report-tools button:hover, .report-tools .active { background: var(--accent-soft); color: var(--link); }
 .report-tools svg { font-size: 18px; }
 .search { margin-right: auto; }
 kbd { font: inherit; font-size: 11px; border: 1px solid var(--field-line); padding: 1px 5px; border-radius: 5px; }

@@ -75,12 +75,12 @@ const emit = defineEmits<{ sessions: [SessionFilter], page: [number], journal: [
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--accent);
+  color: var(--link);
   background: var(--accent-soft);
 }
-.guest { color: #536891; background: #edf2fb; }
+.guest { color: color-mix(in srgb, var(--blue) 57%, var(--ink)); background: var(--bg-info-color); }
 .open { height: 34px; width: 34px; color: var(--muted); background: var(--surface-soft); border-radius: 10px; }
-.open:hover, .open:focus-visible { color: var(--accent); background: var(--accent-soft); }
+.open:hover, .open:focus-visible { color: var(--link); background: var(--accent-soft); }
 .open svg { transition: transform .18s; }
 .open:hover svg { transform: translateX(2px); }
 @media (min-width: 701px) {

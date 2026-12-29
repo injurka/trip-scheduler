@@ -219,11 +219,11 @@ watch(expanded, (visible, _, cleanup) => {
   color: var(--ink); font-size: 14px; font-weight: 480; text-align: left;
   border: 1px solid var(--field-line); background: var(--surface); border-radius: var(--control-radius);
 }
-.trigger:not(:disabled):hover { border-color: #9ab6be; }
-.trigger:focus-visible, .trigger[aria-expanded=true] { outline: 2px solid transparent; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.trigger:not(:disabled):hover { border-color: var(--border-accent-color); }
+.trigger:focus-visible, .trigger[aria-expanded=true] { outline: 2px solid transparent; border-color: var(--link); box-shadow: var(--focus-ring); }
 .compact .trigger { min-height: 34px; padding: 4px 8px 4px 10px; font-size: 13px; gap: 8px; }
 .chevron { color: var(--muted); font-size: 18px; flex: none; }
-.trigger[aria-expanded=true] .chevron { transform: rotate(180deg); color: var(--accent); }
+.trigger[aria-expanded=true] .chevron { transform: rotate(180deg); color: var(--link); }
 /* Size for the widest label without duplicating option text for assistive technology. */
 .caption { display: grid; min-width: 0; }
 .caption span { grid-area: 1 / 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -231,7 +231,7 @@ watch(expanded, (visible, _, cleanup) => {
 .list {
   position: fixed; z-index: 1000; width: max-content; overflow-y: auto; overscroll-behavior: contain;
   padding: 5px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 13px;
-  box-shadow: 0 12px 30px #17273a1a, 0 2px 6px #17273a0d;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--shade) 15%, transparent), 0 2px 6px color-mix(in srgb, var(--shade) 7%, transparent);
 }
 .option {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -240,8 +240,8 @@ watch(expanded, (visible, _, cleanup) => {
 }
 .option svg { font-size: 17px; flex: none; }
 .option.active { background: var(--surface-soft); }
-.option[aria-selected=true] { background: var(--accent-soft); color: var(--accent); font-weight: 560; }
-.option.active[aria-selected=true] { box-shadow: inset 0 0 0 1px #bde2da; }
+.option[aria-selected=true] { background: var(--accent-soft); color: var(--link); font-weight: 560; }
+.option.active[aria-selected=true] { box-shadow: inset 0 0 0 1px var(--border-button-secondary-color); }
 .dropdown-leave-active { pointer-events: none; }
 @media (pointer: coarse) {
   .option { min-height: 42px; }

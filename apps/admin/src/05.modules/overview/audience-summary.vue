@@ -154,9 +154,9 @@ const active = [
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 13px; margin-block: -7px; }
 .quick button { padding: 0 10px; max-width: 100%; }
 .quick b { color: var(--ink); font-size: 14px; margin-left: 3px; overflow-wrap: anywhere; }
-.quick i { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #208b79; box-shadow: 0 0 0 4px #dbede8; margin-right: 4px; }
-.quick svg { color: #8390a3; font-size: 17px; transition: transform .18s var(--ease), color .18s; }
-.quick .danger { color: var(--danger); }
+.quick i { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 16%, transparent); margin-right: 4px; }
+.quick svg { color: var(--muted); font-size: 17px; transition: transform .18s var(--ease), color .18s; }
+.quick .danger { color: var(--danger-text); }
 @media (hover: hover) {
   .quick button:hover svg { color: var(--accent); transform: translateX(2px); }
 }

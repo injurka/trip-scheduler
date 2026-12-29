@@ -56,10 +56,10 @@ ol { padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: 135px minmax(0, 1fr) auto; gap: 0 16px; padding: 12px 0; font-size: 13px; }
 time { display: block; margin: 5px 0 2px; font-weight: 560; }
 .body { position: relative; border-left: 2px solid var(--line); padding-left: 20px; margin: -12px 0; padding-block: 12px; }
-.body::before { content: ''; position: absolute; top: 22px; left: -6px; width: 10px; height: 10px; background: #7285d4; border-radius: 50%; box-shadow: 0 0 0 4px var(--surface); }
+.body::before { content: ''; position: absolute; top: 22px; left: -6px; width: 10px; height: 10px; background: var(--blue); border-radius: 50%; box-shadow: 0 0 0 4px var(--surface); }
 .client .body::before { background: var(--accent); }
 .failed .body::before { background: var(--danger); }
-.failed .link, .failed p { color: var(--danger); }
+.failed .link, .failed p { color: var(--danger-text); }
 .duration { padding-top: 5px; text-align: right; }
 button, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
 @media (max-width: 580px) {

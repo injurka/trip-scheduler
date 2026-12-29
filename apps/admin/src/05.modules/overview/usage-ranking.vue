@@ -62,11 +62,11 @@ const groups = computed(() => [
   overflow-wrap: anywhere;
 }
 .rank-list button:focus-visible { outline-offset: -2px; }
-.rank-list svg { color: #8390a3; font-size: 17px; transition: transform .18s var(--ease), color .18s; }
+.rank-list svg { color: var(--muted); font-size: 17px; transition: transform .18s var(--ease), color .18s; }
 .rank-value { color: var(--muted); text-align: right; }
 .rank-value b { color: var(--ink); }
 @media (hover: hover) {
-  .rank-list button:hover { color: var(--accent); background: var(--accent-soft); }
+  .rank-list button:hover { color: var(--link); background: var(--accent-soft); }
   .rank-list button:hover svg { color: var(--accent); transform: translateX(2px); }
 }
 @media (max-width: 520px) {

@@ -76,11 +76,11 @@ const display = (date: string) => date ? date.split('-').reverse().join('.') : '
 .month strong::first-letter { text-transform: uppercase; }
 .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; margin: 14px 0; }
 .grid button { height: 40px; border-radius: 9px; font-size: 13px; font-weight: 540; }
-.grid button:not(:disabled):hover, .between { background: var(--accent-soft); color: var(--accent); }
+.grid button:not(:disabled):hover, .between { background: var(--accent-soft); color: var(--link); }
 .grid .between { border-radius: 0; }
 .grid button.today { box-shadow: inset 0 0 0 1px var(--accent); }
 .grid .adjacent { color: var(--muted); }
 .grid button:disabled { opacity: .31; }
-.grid button[aria-pressed=true] { color: white; background: #116e67; }
+.grid button[aria-pressed=true] { color: var(--on-accent); background: var(--action); }
 footer { margin-top: 16px; font-size: 13px; flex-wrap: wrap; }
 </style>

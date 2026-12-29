@@ -9,7 +9,7 @@ const time = '2026-09-10T12:31:56.000Z'
 const visitor = { guestId: id, userId: null, name: null, firstSeen: time, lastSeen: time, sessions: 1, activeDays: 1, views: 2, requests: 1, errors: 1 }
 const failure = { source: 'client', operation: 'client.error', code: 'TypeError', status: null, stack: 'bundle.js:22:11', sessionId }
 
-async function open(page: Page, hash = 'visitors') {
+async function open(page: Page, hash = 'visitors', beforeLogin?: () => Promise<void>) {
   const requests: ReportQuery[] = []
   let state: IssueCommand['state'] = 'new'
   await page.route('**/api/admin/login', route => route.fulfill({ json: { admin: { id: 'qa', name: 'Администратор' }, accessToken: 'test' } }))
@@ -54,12 +54,43 @@ async function open(page: Page, hash = 'visitors') {
     }
   })
   await page.goto(`#${hash}`)
+  await beforeLogin?.()
   await page.getByLabel('Электронная почта').fill('qa@example.invalid')
   await page.getByLabel('Пароль', { exact: true }).fill('test')
   await page.getByRole('button', { name: 'Войти' }).click()
   await expect(page.getByText(/Обновлено в/)).toBeVisible()
   return requests
 }
+
+test('login and settings share both palettes and follow system changes only on request', async ({ page }) => {
+  const root = page.locator('html')
+  const group = page.getByRole('group', { name: 'Тема', exact: true })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await open(page, 'settings', async () => {
+    await expect(root).toHaveCSS('background-color', 'rgb(243, 239, 233)')
+    await group.getByText('Тёмная').click()
+    await expect(root).toHaveCSS('background-color', 'rgb(13, 17, 23)')
+    await expect(page.getByRole('button', { name: 'Войти' })).toHaveCSS('background-color', 'rgb(201, 117, 222)')
+  })
+  const dark = group.getByRole('button', { name: /Космическая Бездна/ })
+  const light = group.getByRole('button', { name: /Пыльный Архив/ })
+  await expect(dark).toHaveAttribute('aria-pressed', 'true')
+  await dark.press('ArrowLeft')
+  await expect(light).toBeFocused()
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(light).toHaveAttribute('aria-pressed', 'true')
+  await light.press('End')
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(group.getByRole('button', { name: /Системная/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#f3efe9')
+  const interval = page.getByRole('combobox', { name: /Интервал/ })
+  await expect(interval).toContainText('1 минута')
+  expect((await interval.boundingBox())!.width).toBeGreaterThan(90)
+})
 
 test('visitor identity opens the matching timeline and stack', async ({ page }) => {
   const requests = await open(page)

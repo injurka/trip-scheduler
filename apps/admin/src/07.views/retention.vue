@@ -108,5 +108,5 @@ th:first-child { left: 0; }
 thead th:first-child { z-index: 2; }
 td { background: color-mix(in srgb, var(--accent) var(--share, 0%), transparent); }
 td small { color: inherit; opacity: .8; }
-.summary { font-weight: 650; color: var(--accent); }
+.summary { font-weight: 650; color: var(--link); }
 </style>

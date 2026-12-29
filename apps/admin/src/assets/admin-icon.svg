@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <style>
+      @media (prefers-color-scheme: dark) {
+        stop:first-child { stop-color: #db90f5 }
+        stop:last-child { stop-color: #c975de }
+        .pin { fill: #0d1117 }
+        .bars { fill: #c975de }
+      }
+    </style>
+    <linearGradient id="accent" x1="0" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#7dae94"/>
+      <stop offset="1" stop-color="#4b8266"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect width="64" height="64" rx="17"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="url(#accent)" d="M0 0h64v64H0z"/>
+    <g fill="none" stroke="#f3efe9" stroke-opacity=".27" stroke-width="1.5">
+      <circle cx="32" cy="28" r="25"/>
+      <circle cx="32" cy="28" r="33"/>
+      <circle cx="32" cy="28" r="41"/>
+    </g>
+  </g>
+  <path class="pin" fill="#f3efe9" d="M32 9C20.4 9 11 17.8 11 29c0 10.1 9.5 19.3 18.6 26.4a4 4 0 0 0 4.8 0C43.5 48.3 53 39.1 53 29 53 17.8 43.6 9 32 9Z"/>
+  <g class="bars" fill="#4b8266">
+    <rect x="20" y="29" width="6" height="9" rx="2.5"/>
+    <rect x="29" y="23" width="6" height="15" rx="2.5"/>
+    <rect x="38" y="19" width="6" height="19" rx="2.5"/>
+  </g>
+</svg>

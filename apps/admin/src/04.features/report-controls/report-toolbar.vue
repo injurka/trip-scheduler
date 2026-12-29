@@ -47,15 +47,15 @@ const periods = [
 }
 h1 { grid-area: title; }
 p { grid-area: status; font-size: 12px; display: flex; align-items: center; gap: 7px; }
-p::before { content: ''; width: 7px; height: 7px; background: #becbd7; border-radius: 50%; }
-.current::before { background: #2b9982; }
-.syncing::before { background: #6094c5; animation: pulse 1.2s ease-in-out infinite; }
+p::before { content: ''; width: 7px; height: 7px; background: var(--fg-tertiary-color); border-radius: 50%; }
+.current::before { background: var(--success); }
+.syncing::before { background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
 .live { grid-area: live; justify-self: end; }
 .period { grid-area: period; display: flex; gap: 10px; align-items: center; }
 .period .segments { flex: 1; }
 .spin { animation: spin 1s linear infinite; color: var(--accent); }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes pulse { 50% { box-shadow: 0 0 0 4px #6094c52b; } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 16%, transparent); } }
 @container (min-width: 720px) and (max-width: 860px) {
   h1 { font-size: 24px; }
   .tools { column-gap: 12px; }

@@ -101,7 +101,7 @@ function openGroup(group: IssuesReport['groups'][number], release?: string) {
 <style scoped>
 .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 30px; border-block: 1px solid var(--line); padding-block: 12px; margin-bottom: 8px; }
 .summary strong { font-size: 19px; }
-.summary svg { color: var(--danger); flex: 1 1 120px; max-width: 180px; }
+.summary svg { color: var(--danger-text); flex: 1 1 120px; max-width: 180px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .chips span, .chips button, pre { background: var(--surface-soft); padding: 6px 10px; border-radius: 9px; font-size: 12px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }

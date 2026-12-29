@@ -66,5 +66,5 @@ function resetSearch() {
 
 <style scoped>
 .filter-search { min-width: 0; }
-.submit { --control-height: 30px; --control-radius: 7px; flex: none; color: var(--accent); }
+.submit { --control-height: 30px; --control-radius: 7px; flex: none; color: var(--link); }
 </style>

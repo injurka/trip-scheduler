@@ -1,13 +1,15 @@
 import type { ReportQuery } from '@injurka/trip-contract/admin'
+import type { Theme } from './theme'
 import type { ViewOptions } from './view-options'
 import { reportQuerySchema } from '@injurka/trip-contract/admin'
-import { onScopeDispose, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { preferencesFor } from '~/00.infrastructure'
+import { useAccountTheme } from './theme'
 import { parseViewOptions } from './view-options'
 
 export const intervals = [30, 60, 120, 300] as const
 export type Interval = typeof intervals[number]
-export type Theme = 'light' | 'dark' | 'system'
+export type { Theme } from './theme'
 export interface SavedReport {
   title: string
   query: ReportQuery
@@ -45,20 +47,18 @@ export function parsePreferences(value: unknown): Preferences {
 
 export function usePreferences(id: string) {
   const storage = preferencesFor(id)
-  const prefs = ref(parsePreferences(storage.read()))
+  const raw = storage.read()
+  const initial = parsePreferences(raw)
+  const theme = useAccountTheme(raw && typeof raw === 'object' && 'theme' in raw ? initial.theme : undefined)
+  const prefs = ref({ ...initial, theme: theme.value })
   const persisted = ref(true)
-  const media = window.matchMedia('(prefers-color-scheme: dark)')
-  function theme() {
-    document.documentElement.dataset.theme = prefs.value.theme === 'system' ? (media.matches ? 'dark' : 'light') : prefs.value.theme
-  }
-  watch(() => prefs.value.theme, theme, { immediate: true })
+  watch(() => prefs.value.theme, (value) => {
+    theme.value = value
+  }, { flush: 'sync' })
   watch(prefs, (value) => {
     persisted.value = storage.save(value)
   }, { deep: true })
-  media.addEventListener('change', theme)
-  onScopeDispose(() => {
-    media.removeEventListener('change', theme)
-    delete document.documentElement.dataset.theme
-  })
+  if (theme.value !== initial.theme && raw)
+    persisted.value = storage.save(prefs.value)
   return { prefs, persisted }
 }

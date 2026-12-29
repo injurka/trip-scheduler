@@ -40,7 +40,7 @@ const tiles = computed(() => {
 
 <style scoped>
 .diagnostics { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); }
-.diagnostics button { color: var(--accent); padding-inline: 8px; }
+.diagnostics button { color: var(--link); padding-inline: 8px; }
 .diagnostics span { padding: 8px; }
 .diagnostics b { color: var(--ink); }
 </style>

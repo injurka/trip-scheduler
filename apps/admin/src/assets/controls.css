@@ -14,17 +14,17 @@
   padding: 6px 10px 6px 12px;
   border-radius: 10px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--link);
   font-size: 13px;
   font-weight: 550;
   overflow-wrap: anywhere;
 }
 .chip svg { font-size: 16px; }
-.link { font-weight: 550; color: var(--accent); text-align: left; min-height: 30px; border-radius: 5px; }
-.link.danger { color: var(--danger); }
+.link { font-weight: 550; color: var(--link); text-align: left; min-height: 30px; border-radius: 5px; }
+.link.danger { color: var(--danger-text); }
 @media (hover: hover) {
-  .chip:hover { background: #cfebe5; }
-  .link:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; color: #0c554f; }
+  .chip:hover { background: var(--bg-accent-overlay-color); }
+  .link:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
 }
 @media (max-width: 770px) {
   .filters { gap: 10px; }
@@ -47,9 +47,9 @@
   padding: 7px 10px;
   max-width: min(360px, calc(100vw - 20px));
   border-radius: 8px;
-  box-shadow: 0 4px 16px #13233924;
-  background: var(--nav);
-  color: white;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--shade) 14%, transparent);
+  background: var(--ink);
+  color: var(--surface);
   font-size: 12px;
   font-weight: 480;
   overflow-wrap: anywhere;

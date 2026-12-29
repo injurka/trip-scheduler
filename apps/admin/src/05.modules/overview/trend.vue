@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Overview } from '@injurka/trip-contract/admin'
 import type { Chart, ChartData } from 'chart.js'
+import type { ChartPalette } from '~/00.plugins/chart'
 import table from '@iconify-icons/mdi/table-large'
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { KitDisclosure, KitEmptyState, KitExpand, KitSelect } from '~/02.kit'
@@ -9,9 +10,9 @@ import { useViewOption } from '~/03.domain/preferences/view-options'
 const props = defineProps<{ rows: Overview['trend'], hourly: boolean }>()
 
 const modes = {
-  people: [['users', 'Аккаунты', '#16847c'], ['guests', 'Гости', '#737bd8']],
-  sessions: [['views', 'Просмотры', '#16847c'], ['sessions', 'Сессии', '#737bd8']],
-  api: [['requests', 'Запросы', '#16847c'], ['errors', 'Все ошибки', '#d65745']],
+  people: [['users', 'Аккаунты', 'accent'], ['guests', 'Гости', 'blue']],
+  sessions: [['views', 'Просмотры', 'accent'], ['sessions', 'Сессии', 'blue']],
+  api: [['requests', 'Запросы', 'accent'], ['errors', 'Все ошибки', 'danger']],
 } as const
 const options = [
   { value: 'people', label: 'Посетители' },
@@ -25,25 +26,27 @@ const failed = ref(false)
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let chart: Chart<'line'> | undefined
 
-function chartData(): ChartData<'line'> {
+function chartData(palette: ChartPalette): ChartData<'line'> {
   const small = props.rows.length <= 14
   return {
     labels: props.rows.map(({ time }) => props.hourly ? time.slice(11, 16) : `${time.slice(8, 10)}.${time.slice(5, 7)}`),
-    datasets: modes[selected.value].map(([key, title, color]) => ({
+    datasets: modes[selected.value].map(([key, title, tone]) => ({
       label: title,
       data: props.rows.map(row => row[key]),
-      borderColor: color,
+      borderColor: palette[tone],
       borderWidth: 2.5,
       cubicInterpolationMode: 'monotone',
-      pointBackgroundColor: '#ffffff',
+      pointBackgroundColor: palette.surface,
+      pointHoverBackgroundColor: palette[tone],
+      pointHoverBorderColor: palette.surface,
       pointRadius: small ? 3.5 : 0,
       pointHoverRadius: 5,
       pointHitRadius: 8,
       fill: true,
       backgroundColor({ chart }) {
         const fill = chart.ctx.createLinearGradient(0, 0, 0, chart.height)
-        fill.addColorStop(0, `${color}29`)
-        fill.addColorStop(1, `${color}00`)
+        fill.addColorStop(0, `${palette[tone]}29`)
+        fill.addColorStop(1, `${palette[tone]}00`)
         return fill
       },
     })),
@@ -57,44 +60,28 @@ function draw(animate = false) {
     return
   }
 
+  const palette = chartModule.value.chartPalette(canvas.value)
   const animation = motion.matches ? false : { duration: 380, easing: 'easeOutCubic' as const }
   if (chart) {
-    chart.data = chartData()
+    chart.data = chartData(palette)
     chart.options.animation = animation
     chart.update(animate ? 'default' : 'none')
     return
   }
 
-  const font = { family: 'Onest Variable, system-ui, sans-serif', size: 11 }
-  const palette = getComputedStyle(canvas.value)
-  const ticks = { color: palette.getPropertyValue('--muted'), font, padding: 6 }
   chart = new chartModule.value.Chart<'line'>(canvas.value, {
     type: 'line',
-    data: chartData(),
+    data: chartData(palette),
     options: {
       locale: 'ru-RU',
       responsive: false,
       maintainAspectRatio: false,
       animation,
       interaction: { intersect: false, mode: 'index' },
-      plugins: {
-        tooltip: {
-          backgroundColor: '#132339f5',
-          cornerRadius: 10,
-          padding: 12,
-          boxPadding: 5,
-          boxWidth: 9,
-          boxHeight: 9,
-          titleFont: { ...font, size: 12, weight: 600 },
-          bodyFont: { ...font, size: 13 },
-          titleMarginBottom: 8,
-          bodySpacing: 6,
-          displayColors: true,
-        },
-      },
+      plugins: { tooltip: palette.tooltip },
       scales: {
-        x: { grid: { display: false }, border: { display: false }, ticks: { ...ticks, maxRotation: 0, maxTicksLimit: 8, autoSkipPadding: 18 } },
-        y: { beginAtZero: true, suggestedMax: 1, ticks: { ...ticks, precision: 0, maxTicksLimit: 6 }, border: { display: false }, grid: { color: palette.getPropertyValue('--line') } },
+        x: { grid: { display: false }, border: { display: false }, ticks: { ...palette.ticks, maxRotation: 0, maxTicksLimit: 8, autoSkipPadding: 18 } },
+        y: { beginAtZero: true, suggestedMax: 1, ticks: { ...palette.ticks, precision: 0, maxTicksLimit: 6 }, border: { display: false }, grid: palette.grid },
       },
     },
   })
@@ -138,7 +125,7 @@ onUnmounted(() => {
         <KitSelect v-model="selected" compact label="Показатели графика" :options="options" />
       </div>
       <div class="legend">
-        <span v-for="[key, title, color] in modes[selected]" :key="key"><i :style="{ backgroundColor: color }" />{{ title }}</span>
+        <span v-for="[key, title, tone] in modes[selected]" :key="key"><i :style="{ backgroundColor: `var(--${tone})` }" />{{ title }}</span>
         <small>{{ hourly ? 'По часам' : 'По дням' }} · UTC</small>
       </div>
       <div class="canvas">

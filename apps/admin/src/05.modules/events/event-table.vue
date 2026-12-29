@@ -62,19 +62,19 @@ function onlySession(row: EventRow) {
 </template>
 
 <style scoped>
-.badge { display: inline-block; background: #dff3ee; color: var(--accent); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
-.badge.trpc { background: #e9effb; color: #385193; }
-.badge.http { background: #f5eafa; color: #703b8a; }
+.badge { display: inline-block; background: var(--accent-soft); color: var(--link); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+.badge.trpc { background: var(--bg-info-color); color: color-mix(in srgb, var(--blue) 55%, var(--ink)); }
+.badge.http { background: var(--bg-warning-color); color: color-mix(in srgb, var(--sand) 42%, var(--ink)); }
 th:nth-child(2), td:nth-child(2) { text-align: left; }
 .result {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent);
+  color: var(--link);
   font-weight: 580;
 }
 .result::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.danger .result { color: var(--danger); }
+.danger .result { color: var(--danger-text); }
 @media (max-width: 700px) {
   tr { grid-template-columns: 1.15fr 1fr; }
   td:first-child { grid-column: span 2; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; }

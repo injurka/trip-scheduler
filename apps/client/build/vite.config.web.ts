@@ -22,7 +22,7 @@ export default mergeConfig(sharedConfig, defineConfig({
     buildStaticPages(() => ({
       root: srcDir,
       envDir: clientDir,
-      define: mockApi,
+      define: { ...sharedConfig.define, ...mockApi },
       optimizeDeps: { noDiscovery: true, include: [] },
       plugins: [Vue(), AutoImport({ ...autoImportOptionsCfg, dts: false, eslintrc: { enabled: false } })],
       resolve: { alias: clientAliases },

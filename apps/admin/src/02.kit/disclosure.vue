@@ -32,7 +32,7 @@ button {
   font-weight: 550;
   padding: 6px 9px;
   margin-left: -9px;
-  color: var(--accent);
+  color: var(--link);
 }
 button svg { font-size: 17px; }
 button:hover, button[aria-expanded=true] { background: var(--accent-soft); }

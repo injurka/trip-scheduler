@@ -55,5 +55,5 @@ defineEmits<{ journal: [EventFilter] }>()
 </template>
 
 <style scoped>
-td button { padding: 0 6px; color: var(--accent); }
+td button { padding: 0 6px; color: var(--link); }
 </style>

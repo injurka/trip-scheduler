@@ -45,6 +45,6 @@ function choose() {
 .matches { max-height: 51dvh; overflow-y: auto; margin-top: 12px; }
 button { width: 100%; padding: 11px 12px; border-radius: 10px; justify-content: flex-start; text-align: left; gap: 12px; overflow-wrap: anywhere; }
 button svg { color: var(--accent); }
-button:hover, button:focus-visible { background: var(--accent-soft); color: var(--accent); outline-offset: -2px; }
+button:hover, button:focus-visible { background: var(--accent-soft); color: var(--link); outline-offset: -2px; }
 small { margin-left: auto; }
 </style>

@@ -40,7 +40,7 @@ defineEmits<{ journal: [EventFilter] }>()
 </template>
 
 <style scoped>
-.heading strong { color: var(--accent); font-size: 19px; }
+.heading strong { color: var(--link); font-size: 19px; }
 .step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; }
 .step + .step { margin-top: 12px; }
 .step button { min-height: 30px; justify-self: start; padding: 2px 4px; text-align: left; color: var(--ink); }

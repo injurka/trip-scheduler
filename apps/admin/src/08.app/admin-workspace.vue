@@ -152,5 +152,5 @@ onUnmounted(() => window.removeEventListener('hashchange', followLink))
 
 <style scoped>
 .report-page { display: flex; flex-direction: column; min-width: 0; gap: var(--gap); }
-.saved-toast { position: fixed; bottom: 24px; left: 50%; translate: -50%; z-index: 20; background: var(--nav); color: white; padding: 12px 20px; border-radius: 12px; box-shadow: var(--shadow); }
+.saved-toast { position: fixed; bottom: 24px; left: 50%; translate: -50%; z-index: 20; background: var(--ink); color: var(--surface); padding: 12px 20px; border-radius: 12px; box-shadow: var(--shadow); }
 </style>

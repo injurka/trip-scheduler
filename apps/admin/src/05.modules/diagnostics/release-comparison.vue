@@ -66,7 +66,7 @@ const { current, base, selected, baseline, options, baseOptions, metrics } = use
 
 <style scoped>
 .versions { display: flex; align-items: center; gap: 8px; max-width: 100%; color: var(--muted); font-size: 13px; }
-.improved { color: var(--accent); }
+.improved { color: var(--link); }
 .note { padding: 14px 20px; }
 @media (max-width: 520px) {
   .versions { display: grid; width: 100%; grid-template-columns: max-content minmax(0, 1fr); margin-top: 6px; }

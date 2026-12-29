@@ -59,8 +59,8 @@ onUnmounted(() => {
 
 <style scoped>
 :global(html:has(.veil)) { overflow: hidden; }
-.veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 14px; background: #0c193b66; backdrop-filter: blur(5px); animation: dim .17s ease-out; }
-.modal { width: min(510px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; box-shadow: 0 24px 80px #06183238; animation: enter .25s var(--ease); }
+.veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 14px; background: var(--overlay); backdrop-filter: blur(5px); animation: dim .17s ease-out; }
+.modal { width: min(510px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; box-shadow: 0 24px 80px color-mix(in srgb, var(--shade) 23%, transparent); animation: enter .25s var(--ease); }
 .wide { width: min(850px, calc(100vw - 28px)); }
 header { flex-wrap: nowrap; margin-bottom: 16px; }
 @keyframes dim { from { opacity: 0; } }
