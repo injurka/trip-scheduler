@@ -68,6 +68,7 @@ const mocks = {
         const { resolvedSectionId } = useTripInfoView()
         const { plan, memories, ui } = useModuleStore(['plan', 'memories', 'ui'])
         window.plan = plan
+        window.ui = ui
         window.memories = memories
         return () => h(AsyncStateWrapper, { loading: plan.isLoading, data: plan.trip, error: plan.fetchError }, {
           success: () => mounted.value && resolvedSectionId.value === 'gallery-' + plan.trip.id
@@ -88,13 +89,36 @@ const mocks = {
     import { reactive, ref } from 'vue'
     export const useAppStore = () => ({ layout: reactive({ isHeaderVisible: ref(true) }) })
   `,
-  '~/components/01.kit/kit-map': 'export const KitMap = {}',
+  '~/components/01.kit/kit-map': `
+    import { h } from 'vue'
+    export const KitMap = {
+      props: ['center', 'markers'],
+      setup: props => () => h('div', {
+        class: 'map-probe',
+        'data-center': JSON.stringify(props.center),
+        'data-markers': JSON.stringify(props.markers),
+      }),
+    }
+  `,
   '~/shared/services/trpc/trpc.service': 'export const trpc = { image: { getMetadata: { query: async () => null } } }',
   '~/shared/lib/env': 'export const SERVER_URL = \'https://localhost\', isMobileApp = false, isTauri = false',
-  '~/shared/lib/url': 'export const resolveApiUrl = url => url, stripAuthTokenFromUrl = url => url',
+  '~/shared/lib/url': 'export const resolveApiUrl = url => url, getImageUrl = url => url, stripAuthTokenFromUrl = url => url',
   '~/shared/store/auth.store': 'export const useAuthStore = () => ({})',
   '~/shared/store/offline.store': 'export const useOfflineStore = () => ({ isTripCached: id => id === "cached", getSavedTripMemories: () => window.makeMemories([2]) })',
-  '~/shared/lib/connectivity': 'export const useConnectivity = () => ({ isOnline: { value: true } }), isAppOnline = () => true, requireAppOnline = () => {}',
+  '~/shared/lib/connectivity': 'export const onlineFetch = fetch, useConnectivity = () => ({ isOnline: { value: true } }), isAppOnline = () => true, requireAppOnline = () => {}',
+}
+
+// The opt-in WebGL check renders the real KitMap, using a local style without network tiles.
+if (process.env.GALLERY_WEBGL) {
+  delete mocks['~/components/01.kit/kit-map']
+  mocks['~/shared/composables/use-map-layers'] = `
+    import { ref } from 'vue'
+    export const useMapLayers = () => ({
+      activeLayer: ref('osm'), layers: ref([]), presets: ref([]), selectedPresetId: ref(null),
+      style: ref({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dbe7db' } }] }),
+    })
+  `
+  mocks['~/shared/lib/map-tile-cache'] = 'export const getMaplibreTransformRequest = () => null, mapTileCacheManager = { releaseBlobUrls() {} }'
 }
 
 async function setup(browser, output, mobile = false) {
@@ -106,6 +130,11 @@ async function setup(browser, output, mobile = false) {
     console.error(error.message)
   })
   await page.route('**/*', (route) => {
+    const worker = output.find(asset => asset.fileName.endsWith('.js') && route.request().url().endsWith(asset.fileName))
+
+    if (worker)
+      return route.fulfill({ contentType: 'text/javascript', body: worker.source || worker.code })
+
     if (route.request().resourceType() === 'image') {
       const [, day, index] = route.request().url().match(/media\/(\d+)-(\d+)/) ?? ['', 0, 0]
 
@@ -175,16 +204,21 @@ async function checkGallery(browser, output, fullscreen) {
   await page.locator('.photo-card').first().waitFor()
   assert((await page.locator('.photo-card').count()) < 50)
   assert.equal(await page.locator('.count-badge').textContent(), '122 фото')
-  assert.match(await page.locator('.starred-badge').textContent(), /26 с оценкой 4–5/)
+  assert.equal(await page.getByText(/с оценкой 4–5/).count(), 0)
 
   if (!fullscreen) {
     await page.addStyleTag({ content: '#app {max-width: 1000px; margin: 20px auto; padding: 0 12px}' })
     await toggle(0)
     await page.locator('.photos-grid').waitFor({ state: 'hidden' })
 
-    for (const width of [1400, 768, 760, 600, 460, 400, 390, 320]) {
+    for (const width of [1920, 1400, 1241, 1120, 1024, 800, 768, 760, 600, 460, 448, 400, 390, 320]) {
       await page.setViewportSize({ width, height: 820 })
       await page.evaluate(w => document.documentElement.dataset.theme = w === 768 ? 'dark' : 'light', width)
+      await page.waitForFunction(show => !!document.querySelector('.gallery-sidebar') === show, width >= 1120)
+
+      if (process.env.PREVIEW_DIR)
+        await page.screenshot({ path: `${process.env.PREVIEW_DIR}/overview-${width}.png`, animations: 'disabled' })
+
       assert(await page.locator('.group-title').evaluate(el => el.scrollWidth <= el.clientWidth), `Date clipped at ${width}px`)
       assert(await trigger.evaluate(el => el.scrollWidth <= el.clientWidth), `Day selector overflow at ${width}px`)
       await trigger.click()
@@ -227,7 +261,6 @@ async function checkGallery(browser, output, fullscreen) {
     await trigger.click()
     await options.nth(5).click()
     await page.locator('.rating-range').fill('5')
-    await page.locator('.starred-badge').waitFor({ state: 'detached' })
     assert.equal(await page.locator('.count-badge').textContent(), '13 фото')
     await trigger.click()
     assert.match(await options.first().textContent(), /13 фото/)
@@ -369,6 +402,7 @@ async function checkViewer(browser, output) {
   assert.match(await counter.textContent(), /18 ноября\s*2 \/ 8/)
   assert.match(await page.locator('.slide-wrapper:not([inert]) img.viewer-image').getAttribute('src'), /0-1-l.jpg/)
   await page.keyboard.press('End')
+  assert.equal(await viewer.locator('.frame-actions').count(), 0)
   assert.match(await counter.textContent(), /Без даты\s*8 \/ 8/)
   await page.locator('.viewer-close-btn').click()
   await page.waitForFunction(() => !history.state?.isModal)
@@ -542,6 +576,11 @@ async function checkMedia(browser, output) {
   assert.equal(await page.locator('.image-viewer-overlay').count(), 0)
   await page.getByLabel('Видео 2 из 3, 18 ноября').click()
   await page.locator('.image-viewer-overlay video').waitFor({ state: 'attached' })
+  await snapshot(page, 'video-mobile')
+  await page.getByRole('button', { name: 'О видео', exact: true }).click()
+  await page.locator('.frame-details').waitFor()
+  await page.getByRole('button', { name: 'Скрыть сведения' }).click()
+  assert.equal(await page.locator('.frame-details').count(), 0)
   assert.equal(videoImages, 0)
   assert.deepEqual(errors, [])
   await page.close()
@@ -608,6 +647,7 @@ async function checkOffline(browser, output) {
 async function checkLongMenu(browser, output) {
   const { page, errors } = await setup(browser, output)
   await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark'
     window.plan.days = Array.from({ length: 25 }, (_, i) => ({
       date: `2026-11-${String(i + 1).padStart(2, '0')}`,
       title: `День ${i + 1}`,
@@ -616,6 +656,17 @@ async function checkLongMenu(browser, output) {
   })
   const trigger = page.locator('.filter-trigger')
   await trigger.click()
+  await page.getByRole('menuitemradio').nth(23).waitFor()
+
+  for (const selector of ['.gallery-day-menu', '.gallery-sidebar .day-list']) {
+    const list = page.locator(selector)
+    assert(await list.evaluate(el => el.scrollHeight > el.clientHeight))
+    // A non-auto scrollbar-width overrides the shared ::-webkit-scrollbar theme in Chromium.
+    assert.equal(await list.evaluate(el => getComputedStyle(el).scrollbarWidth), 'auto', selector)
+    assert.equal(await list.evaluate(el => getComputedStyle(el, '::-webkit-scrollbar').width), '8px', selector)
+  }
+
+  await snapshot(page, 'day-scrollbars')
   await page.getByRole('menuitemradio').nth(23).click()
   await trigger.click()
   await page.waitForFunction(() => {
@@ -624,6 +675,322 @@ async function checkLongMenu(browser, output) {
 
     return menu && active && active.top >= menu.top && active.bottom <= menu.bottom
   })
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
+async function snapshot(page, name) {
+  if (process.env.PREVIEW_DIR) {
+    await page.mouse.move(0, 0)
+    await page.screenshot({ path: `${process.env.PREVIEW_DIR}/${name}.png`, animations: 'disabled' })
+  }
+}
+
+async function checkFilterLayout(browser, output) {
+  const { page, errors } = await setup(browser, output)
+  await page.addStyleTag({ content: '#app {max-width: 1000px; margin: 20px auto; padding: 0 12px}' })
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark'
+    const items = window.makeMemories([9, 30, 57, 91, 82])
+    const highRatings = [3, 16, 10, 0, 0]
+
+    for (const item of items) {
+      const [day, index] = item.id.split('-').map(Number)
+
+      if (index < highRatings[day])
+        item.rating = 4
+    }
+
+    window.memories.memories = items
+  })
+  // Only the first three days are collapsed. Filtering can leave just these groups.
+  const groups = page.locator('.gallery-group')
+
+  for (const index of [0, 1, 2])
+    await groups.nth(index).locator('.chip-toggle-btn').click()
+
+  const positions = () => page.locator('.group-header-chip').evaluateAll(nodes =>
+    nodes.slice(0, 3).map(node => node.getBoundingClientRect().toJSON()))
+
+  for (const width of [1600, 1400, 1120, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 820 })
+    await page.waitForFunction(show => !!document.querySelector('.gallery-sidebar') === show, width >= 1120)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const before = await positions()
+    const toolbar = await page.locator('.quick-filters').boundingBox()
+
+    for (let i = 1; i < before.length; i++)
+      assert.equal(before[i].y - before[i - 1].bottom, 8, `Collapsed day gap at ${width}px`)
+
+    if (width === 1600)
+      await snapshot(page, 'filter-all')
+
+    await page.getByRole('button', { name: '4 и выше', exact: true }).click()
+    assert.equal(await groups.count(), 3)
+    assert.deepEqual(await positions(), before, `Rating moved day headers at ${width}px`)
+
+    if (width === 1600 || width === 390)
+      await snapshot(page, `filter-rating-${width}`)
+
+    await page.getByRole('button', { name: 'Только 5' }).click()
+    await page.locator('.gallery-status').waitFor()
+    assert.deepEqual(await page.locator('.quick-filters').boundingBox(), toolbar, `Empty results moved filters at ${width}px`)
+    await page.getByRole('button', { name: 'Все', exact: true }).click()
+    assert.deepEqual(await positions(), before, `Reset moved day headers at ${width}px`)
+  }
+
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
+async function checkTripOverview(browser, output) {
+  const { page, errors } = await setup(browser, output)
+  const groups = page.locator('.gallery-group')
+  const sidebar = page.locator('.gallery-sidebar')
+  const cards = page.locator('.photo-card')
+  await page.evaluate(() => {
+    window.plan.days = Array.from({ length: 25 }, (_, i) => ({
+      date: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      title: `День ${i + 1}`,
+    }))
+    window.memories.memories = window.makeMemories(Array.from({ length: 25 }).fill(120))
+  })
+  await groups.nth(24).waitFor()
+  await page.getByLabel('Свернуть все', { exact: true }).click()
+  assert.equal(await cards.count(), 0)
+  assert.equal(await groups.locator('.day-cover').count(), 25)
+  await page.getByLabel('На весь экран', { exact: true }).click()
+  await sidebar.locator('.day-list button').nth(22).click()
+  await groups.nth(22).locator('.photo-card').first().waitFor()
+  await page.waitForFunction(() => document.querySelector('.day-link[aria-current] time')?.dateTime === '2026-11-23')
+  assert.equal(await page.locator('.photos-grid').count(), 1)
+  await page.evaluate(() => document.querySelector('.memories-section').scrollTo(0, 0))
+  await page.getByLabel('Свернуть все', { exact: true }).click()
+  await page.getByLabel('Развернуть все', { exact: true }).click()
+  await groups.first().locator('.photo-card').first().waitFor()
+  await page.evaluate(() => document.querySelector('.memories-section').scrollTo(0, 9999999))
+  await page.waitForFunction(() => {
+    const active = document.querySelector('.day-link[aria-current]')
+    const list = document.querySelector('.day-list')
+
+    return active?.querySelector('time')?.dateTime === '2026-11-25'
+      && active.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1
+  })
+  await groups.last().getByLabel('Фото 120 из 120, 25 ноября').waitFor()
+  assert((await cards.count()) < 80)
+  process.stdout.write(`Trip overview · 3,000 files · 25 covers · ${await cards.count()} cards near the last frame\n`)
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
+async function checkNavigation(browser, output, mobile) {
+  const { page, errors } = await setup(browser, output, mobile)
+  const groups = page.locator('.gallery-group')
+  const sidebar = page.getByRole('navigation', { name: 'Дни поездки' })
+  const filters = page.getByRole('group', { name: 'Быстрые фильтры' })
+  const button = name => page.getByRole('button', { name, exact: true })
+  const size = mobile ? 'mobile' : 'desktop'
+  await page.addStyleTag({ content: '#app {max-width: 1000px; margin: 20px auto; padding: 0 12px}' })
+  await page.locator('.photo-card img.image').first().waitFor()
+  await snapshot(page, `grid-${size}`)
+
+  if (!mobile) {
+    const active = sidebar.locator('[aria-current]')
+    const links = sidebar.locator('.day-list button')
+    await active.waitFor()
+    assert.equal(await links.count(), 6)
+    assert.match(await sidebar.locator('.all-days').textContent(), /224/)
+    await links.nth(4).click()
+    await page.waitForFunction(() => document.querySelector('.day-link[aria-current] time')?.dateTime === '2026-11-22')
+    await groups.nth(4).locator('.photo-card').first().waitFor()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForFunction(() => document.querySelector('.day-link[aria-current] time')?.dateTime === '2026-11-18')
+    await button('Скрыть панель дней').click()
+    await sidebar.waitFor({ state: 'detached' })
+    await button('Показать панель дней').click()
+    await sidebar.waitFor()
+  }
+  else {
+    assert.equal(await sidebar.count(), 0)
+  }
+
+  await button('Свернуть все').click()
+  assert.equal(await page.locator('.photo-card, .photo-row').count(), 0)
+  await groups.last().locator('img.ready').waitFor()
+  assert.equal(await groups.locator('.day-cover img').count(), 6)
+  assert.equal(await groups.locator('img:not([src$="-s.jpg"])').count(), 0)
+  await snapshot(page, `days-${size}`)
+  await button('Развернуть все').click()
+  await page.locator('.photo-card').first().waitFor()
+  await button('Свернуть все').click()
+  await page.locator('.filter-trigger').click()
+  await page.getByRole('menuitemradio').nth(5).click()
+  await page.getByRole('button', { name: '4 и выше', exact: true }).click()
+  await page.locator('.photo-card').first().waitFor()
+  assert.equal(await groups.count(), 1)
+  assert.equal(await groups.locator('.count-badge').textContent(), '26 фото')
+  assert.equal(await page.locator('.rating-range').inputValue(), '4')
+  assert.match(await page.locator('.filter-results').textContent(), /26 из 122/)
+  assert.equal(await button('4 и выше').getAttribute('aria-pressed'), 'true')
+  await snapshot(page, `rated-${size}`)
+  await button('Только 5').click()
+  assert.equal(await groups.locator('.count-badge').textContent(), '13 фото')
+  await button('Сбросить фильтры').click()
+  assert.equal(await groups.count(), 6)
+  await groups.first().getByLabel('Показать только этот день').click()
+  await button('Следующий день').click()
+  assert.match(await page.locator('.filter-trigger').textContent(), /19 ноября/)
+  await button('Предыдущий день').click()
+  assert.match(await page.locator('.filter-trigger').textContent(), /18 ноября/)
+  await filters.getByRole('button', { name: 'Без даты' }).click()
+  assert.equal(await groups.locator('.count-badge').textContent(), '2 фото')
+  await button('Все').click()
+
+  await page.evaluate(() => {
+    const items = window.makeMemories([6])
+    items[0].image = {
+      url: '/clip.mp4',
+      mediaType: 'video',
+      latitude: 0,
+      longitude: 0,
+      variants: { poster: '/poster.jpg' },
+    }
+    items[0].comment = 'Ролик'
+    items[1].image = { url: '/video.webm' }
+    items[1].comment = '   '
+    items[2].image.metadata = { iptc: { caption: 'Подпись' } }
+    items[2].image.latitude = 91
+    items[2].image.longitude = 0
+    items[3].image.latitude = 0
+    items[3].image.longitude = -180
+    items[4].image.latitude = -30
+    items[4].image.longitude = 181
+    window.memories.memories = items
+  })
+  const count = page.locator('.count-badge')
+  await button('Видео').click()
+  assert.equal(await count.textContent(), '2 видео')
+  await button('С комментариями').click()
+  assert.equal(await count.textContent(), '1 видео')
+  await button('С геопозицией').click()
+  assert.equal(await count.textContent(), '1 видео')
+  await button('Видео').click()
+  await button('С комментариями').click()
+  assert.equal(await count.textContent(), '1 фото · 1 видео')
+  await button('С геопозицией').click()
+  await button('С комментариями').click()
+  assert.equal(await count.textContent(), '1 фото · 1 видео')
+  await button('Только 5').click()
+  await page.getByText('По этим фильтрам нет фото и видео').waitFor()
+  await button('Сбросить фильтры').click()
+  assert.equal(await count.textContent(), '4 фото · 2 видео')
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
+async function checkFrameDetails(browser, output, mobile) {
+  const { page, errors } = await setup(browser, output, mobile)
+  const viewer = page.getByRole('dialog', { name: 'Просмотр фото и видео' })
+  const map = page.getByRole('dialog', { name: 'Место съёмки' })
+  const resume = page.getByLabel('Вернуться к последнему кадру')
+  await page.evaluate(() => {
+    const memories = window.memories.memories
+    const target = memories.find(item => item.id === '4-121')
+    target.comment = 'Прогулка по берегу на закате'
+    target.image.latitude = 0
+    target.image.longitude = 121.12345
+    target.image.takenAt = '2026-11-22T11:04:00Z'
+    target.image.metadata = { timezoneOffset: 480 }
+  })
+  await page.getByLabel('На весь экран', { exact: true }).click()
+  await page.locator('.filter-trigger').click()
+  await page.getByRole('menuitemradio').nth(5).click()
+  await page.getByRole('button', { name: '4 и выше', exact: true }).click()
+  await page.getByLabel('Сортировка', { exact: true }).click()
+  await page.getByText('По рейтингу внутри дня ↑').click()
+  await page.locator('.open-media').first().click()
+  await viewer.waitFor()
+  assert.equal(await viewer.getByLabel('Показать место съёмки на карте').count(), 0)
+  await page.keyboard.press('End')
+  await page.locator('.frame-comment').waitFor()
+  assert.match(await viewer.locator('.frame-title').textContent(), /Пляж и поездка/)
+  assert.match(await viewer.locator('.frame-comment').textContent(), /Прогулка по берегу/)
+  assert.match(await viewer.locator('.frame-rating').textContent(), /5/)
+  assert.match(await viewer.locator('.frame-meta time').textContent(), /19:04/)
+  await page.waitForFunction(() => document.querySelector('.slide-wrapper:not([inert]) img.viewer-image')?.naturalWidth)
+  await page.waitForFunction(() => {
+    const active = document.querySelector('.thumbnail.active.is-loaded')?.getBoundingClientRect()
+
+    return active && Math.abs(active.left + active.width / 2 - innerWidth / 2) < 12
+  })
+  await snapshot(page, `details-${mobile ? 'mobile' : 'desktop'}`)
+  await page.evaluate(() => {
+    window.memories.memories.find(item => item.id === '4-121').comment += ' Длинный комментарий.'.repeat(60)
+  })
+  await viewer.getByLabel('Прочитать комментарий').click()
+  assert(await viewer.locator('.frame-comment span').evaluate(el => el.scrollHeight > el.clientHeight))
+  await viewer.getByLabel('Свернуть комментарий').click()
+  await viewer.getByLabel('Показать место съёмки на карте').click()
+  await map.waitFor()
+
+  if (process.env.GALLERY_WEBGL) {
+    await map.locator('.maplibregl-canvas').waitFor()
+    await map.locator('.maplibregl-marker').waitFor()
+    await snapshot(page, `map-${mobile ? 'mobile' : 'desktop'}`)
+  }
+  else {
+    const probe = map.locator('.map-probe')
+    assert.deepEqual(JSON.parse(await probe.getAttribute('data-center')), [121.12345, 0])
+    assert.deepEqual(JSON.parse(await probe.getAttribute('data-markers'))[0].coords, { lat: 0, lon: 121.12345 })
+  }
+
+  await page.keyboard.press('ArrowLeft')
+  assert.match(await page.locator('.viewer-counter').textContent(), /26 \/ 26/)
+
+  if (mobile)
+    await page.goBack()
+  else
+    await page.keyboard.press('Escape')
+
+  await map.waitFor({ state: 'detached' })
+  await viewer.waitFor()
+  await page.waitForFunction(() => history.state?.dialogId === 'gallery-viewer')
+
+  if (!mobile)
+    assert(await viewer.getByLabel('Показать место съёмки на карте').evaluate(el => el === document.activeElement))
+
+  if (mobile)
+    await page.evaluate(() => window.ui.setActiveView('memories'))
+
+  await viewer.getByLabel('Перейти к плану дня').click()
+  await page.waitForURL(url => url.searchParams.get('day') === '4' && !url.searchParams.has('section'))
+  assert.equal(await page.evaluate(() => window.ui.activeView), 'plan')
+  assert.equal(await page.evaluate(() => !!history.state?.isModal), false)
+  assert.equal(await page.evaluate(() => !!document.querySelector('#app').inert), false)
+  await page.goBack()
+  await page.locator('[data-memory-id="4-121"]').waitFor()
+  await page.waitForFunction(() => {
+    const rect = document.querySelector('[data-memory-id="4-121"]')?.getBoundingClientRect()
+
+    return rect && rect.top < innerHeight && rect.bottom > 0
+  })
+  assert.equal(await page.locator('.rating-range').inputValue(), '4')
+  assert.equal(await page.locator('.gallery-group').count(), 1)
+  assert.equal(await page.locator('.photo-card:has([aria-current="true"])').getAttribute('data-memory-id'), '4-121')
+  await page.getByLabel('Сортировка', { exact: true }).click()
+  await page.getByText('По рейтингу внутри дня ↓').click()
+  await resume.click()
+  await viewer.waitFor()
+  assert.match(await viewer.locator('.viewer-counter').textContent(), /13 \/ 26/)
+  assert.match(await viewer.locator('.frame-comment').textContent(), /Прогулка по берегу/)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !history.state?.isModal)
+  await page.locator('[data-memory-id="4-121"] [aria-current="true"]:focus').waitFor()
+  await page.evaluate(() => window.router.push('/trip/D?section=gallery'))
+  await page.waitForFunction(() => window.memories.loadedTripId === 'D')
+  assert.equal(await page.locator('.rating-range').inputValue(), '0')
+  assert.equal(await page.locator('.gallery-group').count(), 6)
+  assert.equal(await resume.count(), 0)
   assert.deepEqual(errors, [])
   await page.close()
 }
@@ -641,9 +1008,23 @@ async function testGallery() {
     }],
     build: { write: false, rollupOptions: { input: 'gallery-fixture', output: { codeSplitting: false } } },
   })
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
 
   try {
+    if (process.env.GALLERY_WEBGL) {
+      await checkFrameDetails(browser, output, false)
+      await checkFrameDetails(browser, output, true)
+
+      return
+    }
+
+    await checkFilterLayout(browser, output)
+    await checkLongMenu(browser, output)
+    await checkTripOverview(browser, output)
+    await checkNavigation(browser, output, false)
+    await checkNavigation(browser, output, true)
+    await checkFrameDetails(browser, output, false)
+    await checkFrameDetails(browser, output, true)
     await checkGallery(browser, output, false)
     await checkRequests(browser, output)
     await checkViewer(browser, output)
@@ -653,7 +1034,6 @@ async function testGallery() {
     await checkScale(browser, output, 300)
     await checkMedia(browser, output)
     await checkOffline(browser, output)
-    await checkLongMenu(browser, output)
     await checkGallery(browser, output, true)
   }
   finally {

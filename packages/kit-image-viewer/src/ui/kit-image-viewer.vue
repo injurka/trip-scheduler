@@ -2,7 +2,7 @@
 import type { Component } from 'vue'
 import type { IImageViewerImageMeta, ImageQuality, ImageViewerImage } from '../models/types'
 import { Icon } from '@iconify/vue'
-import { toRef, useEventListener, useIdle } from '@vueuse/core'
+import { toRef, useEventListener, useFocusWithin, useIdle } from '@vueuse/core'
 import { computed, nextTick, onUnmounted, reactive, ref, toRaw, watch } from 'vue'
 import {
   resolveThumbnailUrl as getThumbnailSource,
@@ -79,6 +79,8 @@ const imageRef = ref<HTMLImageElement | null>(null)
 const videoRef = ref<HTMLVideoElement | null>(null)
 const containerRef = ref<HTMLElement | null>(null)
 const thumbnailsRef = ref<HTMLElement | null>(null)
+const footerRef = ref<HTMLElement | null>(null)
+const { focused: footerFocused } = useFocusWithin(footerRef)
 const naturalSize = reactive({ width: 0, height: 0 })
 const isMetadataLoading = ref(false)
 
@@ -175,7 +177,7 @@ const { idle: isIdle } = useIdle(3000, {
 })
 
 const areControlsVisible = computed(() => {
-  if (isMetadataPanelOpen.value || isCurrentVideo.value)
+  if (footerFocused.value || isMetadataPanelOpen.value || isCurrentVideo.value)
     return true
   if (isDragging.value || isZoomed.value)
     return true
@@ -970,7 +972,7 @@ onUnmounted(() => {
 
           <template v-if="$slots.footer">
             <Transition name="controls-fade">
-              <div v-show="areControlsVisible && isUiVisible" class="viewer-footer">
+              <div v-show="areControlsVisible && isUiVisible" ref="footerRef" class="viewer-footer">
                 <slot
                   name="footer"
                   :image="currentImage"

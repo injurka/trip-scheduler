@@ -52,12 +52,12 @@ export function useGalleryViewer(groups: Ref<GroupedMemory[]>) {
     }
   })
 
-  const viewerDate = computed(() => {
+  const frame = computed(() => {
     let index = viewerIndex.value
 
     for (const group of viewerGroups.value) {
       if (index < group.items.length)
-        return group.title
+        return { date: group.title, day: group.date, memory: group.items[index] }
 
       index -= group.items.length
     }
@@ -78,7 +78,7 @@ export function useGalleryViewer(groups: Ref<GroupedMemory[]>) {
     nextViewerDay,
     viewerImages,
     viewerIndex,
-    viewerDate,
+    frame,
     openViewer,
   }
 }

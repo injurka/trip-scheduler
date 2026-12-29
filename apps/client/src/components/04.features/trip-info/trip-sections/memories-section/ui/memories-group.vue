@@ -2,13 +2,16 @@
 import type { GroupedMemory, MemoriesGridSize } from '../composables/use-memories-view'
 import type { Day } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { vRipple } from '~/shared/directives/ripple'
+import MemoriesDayCover from './memories-day-cover.vue'
 import MemoriesGrid from './memories-grid.vue'
 
 interface Props {
+  isCollapsed: boolean
   group: GroupedMemory
+  lastViewedId?: string
   matchedDay?: Day
   currentFilterDay?: string
   gridSize?: MemoriesGridSize
@@ -22,12 +25,18 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'clickImage', id: string): void
   (e: 'playGroup'): void
+  (e: 'toggle'): void
   (e: 'toggleFilterDay', date: string): void
   (e: 'goToDayPlan', dayId: string): void
 }>()
 
 const container = useTemplateRef('container')
-const isCollapsed = ref(false)
+const grid = useTemplateRef('grid')
+defineExpose({
+  getElement: () => container.value,
+  date: computed(() => props.group.date),
+  reveal: (index: number, focus: boolean) => grid.value?.reveal(index, focus),
+})
 
 const isDayFiltered = computed(() => props.currentFilterDay === props.group.date)
 const isCustomDayTitle = computed(() => {
@@ -37,17 +46,12 @@ const isCustomDayTitle = computed(() => {
   return props.matchedDay.title.trim().length > 0
 })
 
-watch(isDayFiltered, (selected) => {
-  if (selected)
-    isCollapsed.value = false
-})
-
 async function handleToggleCollapse() {
   const top = container.value?.getBoundingClientRect().top ?? 0
-  isCollapsed.value = !isCollapsed.value
+  emit('toggle')
 
   // Keep the sticky header in reach when folding a day from several screens down.
-  if (isCollapsed.value && top < 0) {
+  if (!props.isCollapsed && top < 0) {
     await nextTick()
     container.value?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
@@ -63,7 +67,12 @@ function handleGoToPlan() {
 </script>
 
 <template>
-  <div ref="container" class="gallery-group" :class="{ 'is-collapsed': isCollapsed }">
+  <div
+    ref="container"
+    class="gallery-group"
+    :data-day="group.date"
+    :class="{ 'is-collapsed': isCollapsed }"
+  >
     <div class="group-header">
       <div
         class="group-header-chip"
@@ -83,7 +92,9 @@ function handleGoToPlan() {
             class="collapse-icon"
             :class="{ 'is-flipped': isCollapsed }"
           />
+          <MemoriesDayCover v-if="isCollapsed" :media="group.cover" />
           <Icon
+            v-else
             :icon="group.date === 'no-date' ? 'mdi:image-outline' : 'mdi:calendar-blank-outline'"
             class="date-icon"
           />
@@ -96,17 +107,7 @@ function handleGoToPlan() {
           </span>
         </button>
 
-        <KitTooltip
-          :text="group.highRatedCount ? `Оценка 4 или 5 звёзд у ${group.highRatedCount} из ${group.items.length}` : ''"
-        >
-          <span class="photo-stats">
-            <span class="count-badge">{{ group.countLabel }}</span>
-            <span v-if="group.highRatedCount > 0 && group.highRatedCount < group.items.length" class="starred-badge">
-              {{ group.highRatedCount }} с оценкой 4–5
-              <Icon icon="mdi:star" class="star-icon" />
-            </span>
-          </span>
-        </KitTooltip>
+        <span class="count-badge">{{ group.countLabel }}</span>
 
         <div class="chip-divider" />
 
@@ -154,8 +155,10 @@ function handleGoToPlan() {
 
     <MemoriesGrid
       v-if="!isCollapsed"
+      ref="grid"
       :group="group"
       :grid-size="gridSize"
+      :last-viewed-id="lastViewedId"
       :scroll-root="scrollRoot"
       @click-image="emit('clickImage', $event)"
     />
@@ -168,6 +171,14 @@ function handleGoToPlan() {
   flex-direction: column;
   gap: 12px;
   scroll-margin-top: var(--memories-group-header-top, 16px);
+}
+
+.gallery-group + .gallery-group {
+  margin-top: 24px;
+}
+
+.gallery-group.is-collapsed + .gallery-group.is-collapsed {
+  margin-top: 8px;
 }
 
 .group-header {
@@ -193,7 +204,9 @@ function handleGoToPlan() {
   border: 1px solid var(--border-primary-color);
   box-shadow: var(--s-m);
   max-width: 100%;
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 
   &:hover {
     border-color: var(--border-primary-color);
@@ -206,7 +219,48 @@ function handleGoToPlan() {
   }
 
   &.is-collapsed {
-    opacity: 0.92;
+    width: 100%;
+    border-radius: var(--r-l);
+    padding-block: 8px;
+    box-shadow: none;
+
+    .chip-toggle-btn {
+      flex: 1;
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      row-gap: 2px;
+      border-radius: var(--r-m);
+      --cover-size: 46px;
+    }
+
+    .collapse-icon,
+    .day-cover {
+      grid-row: 1 / 3;
+    }
+
+    .group-title {
+      grid-column: 3;
+      font-size: 0.8rem;
+      color: var(--fg-secondary-color);
+    }
+
+    .group-title:last-child {
+      grid-row: 1 / 3;
+      color: var(--fg-primary-color);
+      font-size: 0.9rem;
+    }
+
+    .day-badge {
+      display: block;
+      grid-column: 3;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.9rem;
+      color: var(--fg-primary-color);
+      font-weight: 600;
+    }
   }
 }
 
@@ -292,35 +346,6 @@ function handleGoToPlan() {
   line-height: 1.3;
 }
 
-.photo-stats {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.group-header-chip > :deep(.kit-tooltip-wrapper) {
-  flex-shrink: 0;
-}
-
-.starred-badge {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: var(--r-full);
-  background-color: color-mix(in srgb, #f59e0b 15%, transparent);
-  color: var(--fg-primary-color);
-  flex-shrink: 0;
-
-  .star-icon {
-    color: #f59e0b;
-    font-size: 0.85rem;
-  }
-}
-
 .chip-divider {
   width: 1px;
   height: 16px;
@@ -347,7 +372,10 @@ function handleGoToPlan() {
   color: var(--fg-secondary-color);
   cursor: pointer;
   font-size: 1rem;
-  transition: all 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
 
   &:hover {
     color: var(--fg-primary-color);
@@ -362,7 +390,33 @@ function handleGoToPlan() {
   }
 }
 
+@media (max-width: 900px) {
+  .chip-toggle-btn .group-title .weekday {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
+  .group-header-chip.is-collapsed {
+    .chip-toggle-btn {
+      grid-column: 1 / -1;
+      --cover-size: 40px;
+    }
+
+    .day-badge {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+
+    .chip-actions {
+      grid-row: 2;
+    }
+  }
+
   .group-header-chip {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -384,18 +438,10 @@ function handleGoToPlan() {
     height: 34px;
   }
 
-  .photo-stats {
-    flex-wrap: wrap;
-    gap: 3px 6px;
-  }
-
-  .group-header-chip > :deep(.kit-tooltip-wrapper) {
+  .count-badge {
     justify-self: start;
     max-width: 100%;
-  }
-
-  .count-badge,
-  .starred-badge {
+    white-space: normal;
     font-size: 0.7rem;
     padding: 1px 5px;
   }
@@ -413,7 +459,7 @@ function handleGoToPlan() {
 }
 
 @media (max-width: 600px) {
-  .group-header {
+  .gallery-group:not(.is-collapsed) .group-header {
     padding: 2px 0;
     margin-top: 8px;
   }

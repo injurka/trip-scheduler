@@ -1,11 +1,13 @@
 import type { Ref } from 'vue'
+import type { GallerySort, GalleryState } from '../../../store/gallery-state'
 import type { Day } from '~/shared/types/models/activity'
 import type { Memory } from '~/shared/types/models/memory'
 import type { TripMedia } from '~/shared/types/models/trip'
 import { useStorage } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, toRefs } from 'vue'
 import { isVideoMedia } from '~/components/03.domain/trip-info/lib/helpers'
 import { formatDate } from '~/shared/lib/date-time'
+import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
 
 export type GalleryMemory = Memory & { image: TripMedia }
 
@@ -15,27 +17,51 @@ export interface GroupedMemory {
   weekday?: string
   items: GalleryMemory[]
   countLabel: string
-  highRatedCount: number
+  cover?: TripMedia
 }
 
 export interface GalleryDayOption {
   value: string
+  count: number
+  total: number
+  cover?: TripMedia
   label: string
   dateLabel?: string
   weekday?: string
   countLabel: string
 }
 
-export type SortType = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc'
 export type MemoriesGridSize = 'sm' | 'md' | 'lg'
 
 export function useMemoriesGridSize() {
   return useStorage<MemoriesGridSize>('trip-scheduler-memories-grid-size', 'md')
 }
 
-function countLabel(items: GalleryMemory[]) {
-  const videos = items.filter(item => isVideoMedia(item.image)).length
-  const photos = items.length - videos
+export function memoryComment(item: GalleryMemory) {
+  return item.comment?.trim() || item.image.metadata?.iptc?.caption?.trim()
+}
+
+export function mediaLocation({ latitude: lat, longitude: lon }: TripMedia) {
+  const coords = [lon, lat]
+
+  if (isValidCoordinate(coords))
+    return { lon: coords[0], lat: coords[1] }
+}
+
+export function coverUrl(media?: TripMedia) {
+  const versions = media?.variants
+
+  return versions?.poster || versions?.small || versions?.medium
+}
+
+function galleryDay(timestamp: string | null) {
+  const day = timestamp?.slice(0, 10)
+
+  return day && Number.isFinite(Date.parse(day)) ? day : 'no-date'
+}
+
+function countLabel(total: number, videos: number) {
+  const photos = total - videos
 
   if (!videos)
     return `${photos} фото`
@@ -43,7 +69,7 @@ function countLabel(items: GalleryMemory[]) {
   return photos ? `${photos} фото · ${videos} видео` : `${videos} видео`
 }
 
-function compareMemories(a: GalleryMemory, b: GalleryMemory, sort: SortType) {
+function compareMemories(a: GalleryMemory, b: GalleryMemory, sort: GallerySort) {
   if (sort === 'rating-asc' || sort === 'rating-desc') {
     const difference = (a.rating ?? 0) - (b.rating ?? 0)
 
@@ -59,10 +85,15 @@ function compareMemories(a: GalleryMemory, b: GalleryMemory, sort: SortType) {
   return sort === 'date-asc' ? difference : -difference
 }
 
-export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
-  const sortType = ref<SortType>('date-asc')
-  const filterDay = ref('all')
-  const filterRating = ref(0)
+export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>, state: GalleryState) {
+  const {
+    sortType,
+    filterDay,
+    filterRating,
+    videosOnly,
+    withComment,
+    withGeo,
+  } = toRefs(state)
   const gridSize = useMemoriesGridSize()
 
   const sortOptions = [
@@ -72,68 +103,118 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
     { value: 'rating-asc', label: 'По рейтингу внутри дня ↑', icon: 'mdi:star-outline' },
   ]
 
-  // Keep days with zero matches selectable. A day filter must not affect its own menu.
+  function matchesFilters(memory: GalleryMemory) {
+    return (memory.rating ?? 0) >= filterRating.value
+      && (!withComment.value || !!memoryComment(memory))
+      && (!withGeo.value || !!mediaLocation(memory.image))
+  }
+
+  const planByDate = computed(() => new Map(days.value.map(day => [day.date?.slice(0, 10), day])))
+
+  // The day selector must still list other days and days with zero matches.
   const byDay = computed(() => {
-    const groups = new Map<string, GalleryMemory[]>()
+    const groups = new Map<string, { items: GalleryMemory[], total: number, videos: number }>()
 
     for (const memory of memories.value) {
       if (!isGalleryMemory(memory))
         continue
 
-      const date = memory.timestamp?.slice(0, 10) || 'no-date'
-      const items = groups.get(date) ?? []
+      const date = galleryDay(memory.timestamp)
+      const group = groups.get(date) ?? { items: [] as GalleryMemory[], total: 0, videos: 0 }
+      groups.set(date, group)
+      group.total++
 
-      if ((memory.rating ?? 0) >= filterRating.value)
-        items.push(memory)
+      if (!matchesFilters(memory))
+        continue
 
-      groups.set(date, items)
+      const video = isVideoMedia(memory.image)
+
+      if (videosOnly.value && !video)
+        continue
+
+      if (video)
+        group.videos++
+
+      group.items.push(memory)
     }
 
     return groups
   })
 
   const availableDays = computed<GalleryDayOption[]>(() => {
-    const options = [...byDay.value.keys()].sort().map(date => ({
-      value: date,
-      label: date === 'no-date' ? 'Без даты' : days.value.find(day => day.date?.slice(0, 10) === date)?.title?.trim() || '',
-      weekday: date === 'no-date' ? undefined : formatDate(date, { weekday: 'short', timeZone: 'UTC' }),
-      dateLabel: date === 'no-date' ? undefined : formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
-      countLabel: countLabel(byDay.value.get(date)!),
-    }))
+    let total = 0
+    let count = 0
+    let videos = 0
+    const options = [...byDay.value.keys()].sort().map((date) => {
+      const group = byDay.value.get(date)!
+      total += group.total
+      count += group.items.length
+      videos += group.videos
 
-    return [{ value: 'all', label: 'Все дни', countLabel: countLabel([...byDay.value.values()].flat()) }, ...options]
+      return {
+        value: date,
+        label: date === 'no-date' ? 'Без даты' : planByDate.value.get(date)?.title?.trim() || '',
+        weekday: date === 'no-date' ? undefined : formatDate(date, { weekday: 'short', timeZone: 'UTC' }),
+        dateLabel: date === 'no-date' ? undefined : formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+        count: group.items.length,
+        total: group.total,
+        countLabel: countLabel(group.items.length, group.videos),
+        cover: group.items.find(item => coverUrl(item.image))?.image ?? group.items[0]?.image,
+      }
+    })
+
+    return [{
+      value: 'all',
+      label: 'Все дни',
+      total,
+      count,
+      countLabel: countLabel(count, videos),
+    }, ...options]
   })
 
-  const groupedMemories = computed<GroupedMemory[]>(() => {
-    const dates = [...byDay.value.keys()].filter(date => date !== 'no-date').sort()
+  const orderedDays = computed(() => {
+    const dates = availableDays.value.filter(day => day.count && day.value !== 'all' && day.value !== 'no-date')
 
     if (sortType.value !== 'date-asc')
       dates.reverse()
 
-    if (byDay.value.has('no-date'))
-      dates.push('no-date')
+    const undated = availableDays.value.find(day => day.value === 'no-date' && day.count)
+
+    if (undated)
+      dates.push(undated)
 
     return dates
-      .filter(date => byDay.value.get(date)!.length && (filterDay.value === 'all' || filterDay.value === date))
-      .map((date) => {
-        const items = [...byDay.value.get(date)!].sort((a, b) => compareMemories(a, b, sortType.value))
-
-        return {
-          date,
-          weekday: date === 'no-date' ? undefined : formatDate(date, { weekday: 'long', timeZone: 'UTC' }),
-          title: date === 'no-date'
-            ? 'Без даты'
-            : formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
-          items,
-          countLabel: countLabel(items),
-          highRatedCount: items.filter(item => (item.rating ?? 0) >= 4).length,
-        }
-      })
   })
+
+  const groupedMemories = computed<GroupedMemory[]>(() => orderedDays.value
+    .filter(day => filterDay.value === 'all' || filterDay.value === day.value)
+    .map((day) => {
+      const group = byDay.value.get(day.value)!
+      const items = [...group.items].sort((a, b) => compareMemories(a, b, sortType.value))
+
+      return {
+        date: day.value,
+        weekday: day.weekday ? formatDate(day.value, { weekday: 'long', timeZone: 'UTC' }) : undefined,
+        title: day.dateLabel || day.label,
+        items,
+        cover: day.cover,
+        countLabel: day.countLabel,
+      }
+    }))
+
+  const selectedIndex = computed(() => orderedDays.value.findIndex(day => day.value === filterDay.value))
+  const hasMediaFilters = computed(() => !!filterRating.value || videosOnly.value || withComment.value || withGeo.value)
+  const hasFilters = computed(() => filterDay.value !== 'all' || hasMediaFilters.value)
+  const selectedDay = computed(() => availableDays.value.find(day => day.value === filterDay.value))
+  const count = computed(() => selectedDay.value?.count ?? 0)
+  const total = computed(() => hasMediaFilters.value ? selectedDay.value?.total ?? 0 : availableDays.value[0].total)
 
   function resetFilters() {
     filterDay.value = 'all'
     filterRating.value = 0
+    videosOnly.value = false
+    withComment.value = false
+    withGeo.value = false
   }
 
   return {
@@ -141,7 +222,17 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>) {
     sortType,
     filterDay,
     filterRating,
+    videosOnly,
+    withComment,
+    withGeo,
+    hasFilters,
+    count,
+    total,
+    planByDate,
     availableDays,
+    orderedDays,
+    previousDay: computed(() => orderedDays.value[selectedIndex.value - 1]),
+    nextDay: computed(() => selectedIndex.value < 0 ? undefined : orderedDays.value[selectedIndex.value + 1]),
     sortOptions,
     groupedMemories,
     hasMedia: computed(() => byDay.value.size > 0),

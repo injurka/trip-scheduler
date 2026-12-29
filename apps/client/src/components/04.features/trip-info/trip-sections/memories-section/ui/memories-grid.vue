@@ -3,18 +3,21 @@ import type { GroupedMemory, MemoriesGridSize } from '../composables/use-memorie
 import type { TripMedia } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { useIntersectionObserver, useResizeObserver } from '@vueuse/core'
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { isVideoMedia } from '~/components/03.domain/trip-info/lib/helpers'
+import { memoryComment } from '../composables/use-memories-view'
 
 interface Props {
   group: GroupedMemory
+  lastViewedId?: string
   gridSize: MemoriesGridSize
   scrollRoot: HTMLElement | null
 }
 
 const props = defineProps<Props>()
 defineEmits<{ clickImage: [id: string] }>()
+defineExpose({ reveal })
 
 const grid = useTemplateRef('grid')
 
@@ -58,8 +61,40 @@ function preview(media: TripMedia) {
 
   return (props.gridSize === 'sm' && small) || medium || large || small || media.url
 }
+function scrollRowIntoView(target: HTMLElement) {
+  const bounds = target.getBoundingClientRect()
+  const { top, bottom } = props.scrollRoot?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight }
+  const header = grid.value?.previousElementSibling?.getBoundingClientRect()
+
+  if (bounds.top < Math.max(top, header?.bottom ?? 0) || bounds.bottom > bottom)
+    target.scrollIntoView({ block: 'center', behavior: 'instant' })
+}
+async function reveal(index: number, focus: boolean) {
+  measureColumns()
+
+  if (!columns.value)
+    return
+
+  const row = Math.floor(index / columns.value) + 1
+  await nextTick()
+  const target = rows.value.find(el => Number(el.dataset.row) === row)
+
+  if (!target)
+    return
+
+  scrollRowIntoView(target)
+
+  if (focus) {
+    // A keyboard jump can land in a row the intersection observer hasn't mounted yet.
+    visibleRows.add(row)
+    await nextTick()
+    target.querySelector<HTMLElement>('[aria-current="true"]')?.focus({ preventScroll: true })
+  }
+}
 
 useResizeObserver(grid, measureColumns)
+
+onMounted(measureColumns)
 </script>
 
 <template>
@@ -73,7 +108,12 @@ useResizeObserver(grid, measureColumns)
       @focusin="focusedRow = row"
       @focusout="focusedRow = undefined"
     >
-      <div v-for="(item, column) in rowItems(row)" :key="item.id" class="photo-card">
+      <div
+        v-for="(item, column) in rowItems(row)"
+        :key="item.id"
+        class="photo-card"
+        :data-memory-id="item.id"
+      >
         <KitImage
           v-if="preview(item.image)"
           :src="preview(item.image)"
@@ -88,11 +128,12 @@ useResizeObserver(grid, measureColumns)
         <button
           type="button"
           class="open-media"
-          :aria-label="`${isVideoMedia(item.image) ? 'Видео' : 'Фото'} ${(row - 1) * columns + column + 1} из ${group.items.length}, ${group.title}${item.comment ? `, ${item.comment}` : ''}`"
+          :aria-current="item.id === lastViewedId ? true : undefined"
+          :aria-label="`${isVideoMedia(item.image) ? 'Видео' : 'Фото'} ${(row - 1) * columns + column + 1} из ${group.items.length}, ${group.title}${memoryComment(item) ? `, ${memoryComment(item)}` : ''}`"
           @click="$emit('clickImage', item.id)"
         />
-        <div v-if="item.comment || item.rating" class="photo-overlay" aria-hidden="true">
-          <Icon v-if="item.comment" class="overlay-icon" icon="mdi:comment-text-outline" />
+        <div v-if="memoryComment(item) || item.rating" class="photo-overlay" aria-hidden="true">
+          <Icon v-if="memoryComment(item)" class="overlay-icon" icon="mdi:comment-text-outline" />
           <div v-if="item.rating" class="overlay-rating">
             <Icon icon="mdi:star" class="rating-star" />
             <span>{{ item.rating }}</span>
@@ -142,6 +183,12 @@ useResizeObserver(grid, measureColumns)
   border-radius: inherit;
   background: transparent;
   border: none;
+
+  &[aria-current='true'] {
+    box-shadow:
+      inset 0 0 0 2px var(--fg-accent-color),
+      inset 0 0 0 4px var(--bg-primary-color);
+  }
 
   &:focus-visible {
     outline: 3px solid var(--fg-accent-color);

@@ -2,8 +2,10 @@ import type { RemovableRef } from '@vueuse/core'
 import type { ActiveView, InteractionMode } from '~/components/03.domain/trip-info/models/types'
 import { useStorage } from '@vueuse/core'
 import { isAppOnline, useConnectivity } from '~/shared/lib/connectivity'
+import { createGalleryState } from './gallery-state'
 
 export interface ITripInfoUiState {
+  gallery: ReturnType<typeof createGalleryState>
   quickAction: 'note' | 'activity' | null
   quickExpense: { title: string, date?: string, sourceActivityId?: string } | null
   lastDayByTrip: Record<string, string>
@@ -22,6 +24,7 @@ export interface ITripInfoUiState {
 
 export const useTripInfoUiStore = defineStore('tripInfoUi', {
   state: (): ITripInfoUiState => ({
+    gallery: createGalleryState(),
     quickAction: null,
     quickExpense: null,
     lastDayByTrip: {},
@@ -141,6 +144,7 @@ export const useTripInfoUiStore = defineStore('tripInfoUi', {
     },
 
     reset() {
+      Object.assign(this.gallery, createGalleryState())
       this.quickAction = null
       this.quickExpense = null
       this.isDaysPanelOpen = false

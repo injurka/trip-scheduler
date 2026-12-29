@@ -29,7 +29,12 @@ defineExpose({ hasOpenMenu: computed(() => dayMenuOpen.value || sortMenuOpen.val
 const maxRating = 5
 
 const selectedDay = computed(() => props.availableDays.find(day => day.value === filterDay.value))
-const ratingLabel = computed(() => filterRating.value > 0 ? `От ${filterRating.value} из ${maxRating}` : 'Любой рейтинг')
+const ratingLabel = computed(() => {
+  if (filterRating.value === maxRating)
+    return 'Только 5'
+
+  return filterRating.value > 0 ? `От ${filterRating.value} из ${maxRating}` : 'Любой рейтинг'
+})
 const ratingToggleLabel = computed(() => `Фильтр по рейтингу: ${ratingLabel.value.toLowerCase()}`)
 const ratingProgress = computed(() => `${filterRating.value / maxRating * 100}%`)
 
@@ -120,6 +125,7 @@ function closeMenus() {
 
     <!-- Правая часть: Действия и сортировка -->
     <div class="right-controls">
+      <slot name="layout" />
       <!-- Переключатель масштаба сетки: S / M / L -->
       <div class="filter-group grid-size-group">
         <div class="grid-size-toggle" role="group" aria-label="Масштаб сетки">
@@ -171,7 +177,7 @@ function closeMenus() {
             @click="isRatingFilterOpen = !isRatingFilterOpen"
           >
             <Icon icon="mdi:star" aria-hidden="true" />
-            <span v-if="filterRating > 0" class="rating-toggle-value" aria-hidden="true">{{ filterRating }}+</span>
+            <span v-if="filterRating > 0" class="rating-toggle-value" aria-hidden="true">{{ filterRating }}{{ filterRating < maxRating ? '+' : '' }}</span>
           </button>
         </KitTooltip>
       </div>
@@ -214,7 +220,6 @@ function closeMenus() {
   width: min(46rem, 100vw - 24px);
   max-height: min(72dvh, var(--reka-dropdown-menu-content-available-height));
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .filters-header {
@@ -531,6 +536,18 @@ function closeMenus() {
   display: none;
 }
 
+@media (min-width: 761px) {
+  .filters-header {
+    container: gallery-filters / inline-size;
+  }
+
+  @container gallery-filters (max-width: 780px) {
+    .filter-trigger .trigger-date + .trigger-text {
+      display: none;
+    }
+  }
+}
+
 @media (max-width: 760px) {
   .day-option {
     grid-template-columns: minmax(0, 1fr) auto 1rem;
@@ -655,13 +672,13 @@ function closeMenus() {
   }
 }
 
-@media (min-width: 400px) and (max-width: 560px) {
+@media (min-width: 448px) and (max-width: 610px) {
   .filter-trigger .trigger-date + .trigger-text {
     display: none;
   }
 }
 
-@media (min-width: 400px) and (max-width: 460px) {
+@media (min-width: 448px) and (max-width: 504px) {
   .day-group .filter-trigger {
     padding: 6px;
     font-size: 0.8rem;
@@ -673,7 +690,7 @@ function closeMenus() {
   }
 }
 
-@media (max-width: 399px) {
+@media (max-width: 447px) {
   .filters-header {
     grid-template-columns: minmax(0, 1fr);
 
