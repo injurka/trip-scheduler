@@ -2,16 +2,17 @@
 import type { GroupedMemory, MemoriesGridSize } from '../composables/use-memories-view'
 import type { Day } from '~/shared/types/models/activity'
 import { Icon } from '@iconify/vue'
-import { computed, ref, watch } from 'vue'
-import { KitImage } from '~/components/01.kit/kit-image'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { vRipple } from '~/shared/directives/ripple'
+import MemoriesGrid from './memories-grid.vue'
 
 interface Props {
   group: GroupedMemory
   matchedDay?: Day
   currentFilterDay?: string
   gridSize?: MemoriesGridSize
+  scrollRoot: HTMLElement | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -20,11 +21,12 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<{
   (e: 'clickImage', id: string): void
-  (e: 'playGroup', firstMemoryId: string): void
+  (e: 'playGroup'): void
   (e: 'toggleFilterDay', date: string): void
   (e: 'goToDayPlan', dayId: string): void
 }>()
 
+const container = useTemplateRef('container')
 const isCollapsed = ref(false)
 
 const isDayFiltered = computed(() => props.currentFilterDay === props.group.date)
@@ -40,12 +42,14 @@ watch(isDayFiltered, (selected) => {
     isCollapsed.value = false
 })
 
-function handleToggleCollapse() {
+async function handleToggleCollapse() {
+  const top = container.value?.getBoundingClientRect().top ?? 0
   isCollapsed.value = !isCollapsed.value
-}
-function handlePlayGroup() {
-  if (props.group.items.length > 0) {
-    emit('playGroup', props.group.items[0].id)
+
+  // Keep the sticky header in reach when folding a day from several screens down.
+  if (isCollapsed.value && top < 0) {
+    await nextTick()
+    container.value?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
 }
 function handleToggleFilter() {
@@ -59,7 +63,7 @@ function handleGoToPlan() {
 </script>
 
 <template>
-  <div class="gallery-group" :class="{ 'is-collapsed': isCollapsed }">
+  <div ref="container" class="gallery-group" :class="{ 'is-collapsed': isCollapsed }">
     <div class="group-header">
       <div
         class="group-header-chip"
@@ -69,7 +73,8 @@ function handleGoToPlan() {
           v-ripple
           type="button"
           class="chip-toggle-btn"
-          :aria-label="isCollapsed ? 'Развернуть день' : 'Свернуть день'"
+          :aria-expanded="!isCollapsed"
+          :aria-label="`${isCollapsed ? 'Развернуть' : 'Свернуть'} день — ${group.title}${matchedDay?.title ? `, ${matchedDay.title}` : ''}`"
           data-kit-tooltip
           @click="handleToggleCollapse"
         >
@@ -92,11 +97,11 @@ function handleGoToPlan() {
         </button>
 
         <KitTooltip
-          :text="group.highRatedCount ? `Оценка 4 или 5 звёзд у ${group.highRatedCount} из ${group.count} фото` : ''"
+          :text="group.highRatedCount ? `Оценка 4 или 5 звёзд у ${group.highRatedCount} из ${group.items.length}` : ''"
         >
           <span class="photo-stats">
-            <span class="count-badge">{{ group.count }} фото</span>
-            <span v-if="group.highRatedCount > 0 && group.highRatedCount < group.count" class="starred-badge">
+            <span class="count-badge">{{ group.countLabel }}</span>
+            <span v-if="group.highRatedCount > 0 && group.highRatedCount < group.items.length" class="starred-badge">
               {{ group.highRatedCount }} с оценкой 4–5
               <Icon icon="mdi:star" class="star-icon" />
             </span>
@@ -106,13 +111,13 @@ function handleGoToPlan() {
         <div class="chip-divider" />
 
         <div class="chip-actions">
-          <KitTooltip text="Смотреть фото этого дня">
+          <KitTooltip text="Смотреть этот день">
             <button
               v-ripple
               type="button"
               class="action-btn"
-              aria-label="Смотреть фото этого дня"
-              @click.stop="handlePlayGroup"
+              :aria-label="`Смотреть этот день — ${group.title}`"
+              @click.stop="emit('playGroup')"
             >
               <Icon icon="mdi:play" />
             </button>
@@ -123,6 +128,7 @@ function handleGoToPlan() {
               v-ripple
               type="button"
               class="action-btn"
+              :aria-pressed="isDayFiltered"
               :class="{ 'is-active': isDayFiltered }"
               :aria-label="isDayFiltered ? 'Сбросить фильтр по дню' : 'Показать только этот день'"
               @click.stop="handleToggleFilter"
@@ -146,35 +152,13 @@ function handleGoToPlan() {
       </div>
     </div>
 
-    <Transition name="group-collapse">
-      <div v-show="!isCollapsed" class="photos-grid" :class="`is-size-${gridSize}`">
-        <div
-          v-for="item in group.items"
-          :key="item.id"
-          class="photo-card"
-          @click="emit('clickImage', item.id)"
-        >
-          <KitImage
-            :src="item.image?.variants?.medium || item.image?.url"
-            :thumbhash="item.image?.variants?.thumbhash || item.image?.metadata?.thumbhash"
-            show-loading-indicator
-            object-fit="cover"
-            class="photo-img"
-          />
-          <div class="photo-overlay">
-            <KitTooltip v-if="item.comment" text="Есть комментарий">
-              <span class="overlay-icon">
-                <Icon icon="mdi:comment-text-outline" />
-              </span>
-            </KitTooltip>
-            <div v-if="(item.rating ?? 0) > 0" class="overlay-rating">
-              <Icon icon="mdi:star" class="rating-star" />
-              <span>{{ item.rating }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
+    <MemoriesGrid
+      v-if="!isCollapsed"
+      :group="group"
+      :grid-size="gridSize"
+      :scroll-root="scrollRoot"
+      @click-image="emit('clickImage', $event)"
+    />
   </div>
 </template>
 
@@ -183,6 +167,7 @@ function handleGoToPlan() {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  scroll-margin-top: var(--memories-group-header-top, 16px);
 }
 
 .group-header {
@@ -377,132 +362,49 @@ function handleGoToPlan() {
   }
 }
 
-.photos-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--cell-size, 190px), 1fr));
-  gap: var(--grid-gap, 8px);
-  grid-auto-rows: var(--cell-size, 190px);
-  grid-auto-flow: dense;
-
-  &.is-size-sm {
-    --cell-size: 130px;
-    --grid-gap: 6px;
-  }
-
-  &.is-size-md {
-    --cell-size: 190px;
-    --grid-gap: 8px;
-  }
-
-  &.is-size-lg {
-    --cell-size: 290px;
-    --grid-gap: 12px;
-
-    .photo-card:nth-child(5n) {
-      grid-column: auto;
-      grid-row: auto;
-
-      @media (min-width: 1600px) {
-        grid-column: span 2;
-        grid-row: span 2;
-      }
-    }
-  }
-}
-
-.photo-card {
-  position: relative;
-  border-radius: var(--r-m);
-  overflow: hidden;
-  cursor: pointer;
-  background-color: var(--bg-tertiary-color);
-  transition: transform 0.2s;
-
-  &:nth-child(5n) {
-    grid-column: span 2;
-    grid-row: span 2;
-  }
-
-  @include hover {
-    & {
-      transform: scale(0.98);
-      .photo-overlay {
-        opacity: 1;
-      }
-    }
-  }
-}
-
-.photo-img {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.photo-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 40%);
-  opacity: 0;
-  transition: opacity 0.2s;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 8px;
-
-  .photo-card:has(.image-load-status) & {
-    padding-right: 42px;
-  }
-}
-
-.overlay-icon {
-  color: white;
-  font-size: 1.1rem;
-}
-
-.overlay-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: #fbbf24;
-  font-size: 0.8rem;
-  font-weight: 600;
-  background: rgba(0, 0, 0, 0.45);
-  padding: 2px 6px;
-  border-radius: var(--r-full);
-  margin-left: auto;
-
-  .rating-star {
-    font-size: 0.85rem;
-  }
-}
-
-.group-collapse-enter-active,
-.group-collapse-leave-active {
-  transition: all 0.25s ease-out;
-}
-
-.group-collapse-enter-from,
-.group-collapse-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
-}
-
 @media (max-width: 760px) {
-  .starred-badge {
+  .group-header-chip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-radius: var(--r-l);
+    gap: 3px 8px;
+  }
+
+  .chip-divider {
     display: none;
+  }
+
+  .chip-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .action-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .photo-stats {
+    flex-wrap: wrap;
+    gap: 3px 6px;
+  }
+
+  .group-header-chip > :deep(.kit-tooltip-wrapper) {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .count-badge,
+  .starred-badge {
+    font-size: 0.7rem;
+    padding: 1px 5px;
   }
 }
 
 @media (max-width: 460px) {
-  .chip-divider,
   .chip-toggle-btn .group-title .weekday,
   .chip-toggle-btn .date-icon {
     display: none;
-  }
-
-  .chip-toggle-btn .group-title {
-    flex-shrink: 1;
   }
 
   .chip-actions {
@@ -518,44 +420,16 @@ function handleGoToPlan() {
 
   .group-header-chip {
     width: 100%;
-    justify-content: space-between;
-    padding: 4px 6px 4px 10px;
-    gap: 6px;
+    padding: 6px 6px 6px 10px;
   }
 
   .chip-toggle-btn {
     font-size: 0.85rem;
     gap: 6px;
-    flex: 1;
     min-width: 0;
 
     .day-badge {
       display: none;
-    }
-  }
-
-  .photos-grid {
-    &.is-size-sm {
-      grid-template-columns: repeat(3, 1fr);
-      grid-auto-rows: 110px;
-      gap: 4px;
-    }
-
-    &.is-size-md {
-      grid-template-columns: repeat(2, 1fr);
-      grid-auto-rows: 140px;
-      gap: 6px;
-    }
-
-    &.is-size-lg {
-      grid-template-columns: 1fr;
-      grid-auto-rows: 230px;
-      gap: 10px;
-    }
-
-    .photo-card:nth-child(n) {
-      grid-column: auto;
-      grid-row: auto;
     }
   }
 }
@@ -565,8 +439,8 @@ function handleGoToPlan() {
     gap: 3px;
   }
 
-  .count-badge {
-    padding-inline: 4px;
+  .action-btn {
+    width: 30px;
   }
 }
 </style>

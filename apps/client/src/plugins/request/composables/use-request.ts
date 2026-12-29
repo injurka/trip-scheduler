@@ -132,13 +132,6 @@ export async function useRequest<T>(options: UseRequestOptions<T>): Promise<T | 
 
   const store = useRequestStore()
 
-  if (abortOnUnmount && getCurrentInstance()) {
-    onUnmounted(() => {
-      if (store.statuses.get(key) === 'pending')
-        store.abort(key)
-    })
-  }
-
   if (!force && pendingPromises.has(key))
     return pendingPromises.get(key)! as Promise<T | null>
 
@@ -152,6 +145,13 @@ export async function useRequest<T>(options: UseRequestOptions<T>): Promise<T | 
 
   const controller = new AbortController()
 
+  if (abortOnUnmount && getCurrentInstance()) {
+    onUnmounted(() => {
+      if (store.controllers.get(key) === controller && store.statuses.get(key) === 'pending')
+        store.abort(key)
+    })
+  }
+
   const requestPromise = (async (): Promise<T | null> => {
     if (cancelPrevious)
       store.abort(key)
@@ -163,6 +163,7 @@ export async function useRequest<T>(options: UseRequestOptions<T>): Promise<T | 
 
     try {
       const dbService = await getDatabaseService()
+      controller.signal.throwIfAborted()
       const result = await fn(dbService, controller.signal)
 
       if (controller.signal.aborted)
@@ -178,6 +179,13 @@ export async function useRequest<T>(options: UseRequestOptions<T>): Promise<T | 
       return result
     }
     catch (e) {
+      // The transport can ignore abort or reject late, after another request owns this key.
+      if (controller.signal.aborted) {
+        await onAbort?.()
+
+        return initialData
+      }
+
       await handleRequestFailure(
         e,
         key,
@@ -188,13 +196,13 @@ export async function useRequest<T>(options: UseRequestOptions<T>): Promise<T | 
 
       return initialData
     }
-    finally {
+  })().finally(() => {
+    if (pendingPromises.get(key) === requestPromise)
       pendingPromises.delete(key)
 
-      if (store.controllers.get(key) === controller)
-        store.controllers.delete(key)
-    }
-  })()
+    if (store.controllers.get(key) === controller)
+      store.controllers.delete(key)
+  })
 
   pendingPromises.set(key, requestPromise)
 

@@ -1,30 +1,56 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { KitBtn } from '~/components/01.kit/kit-btn'
 
 interface Props {
-  loading?: boolean
-  hasPhotos?: boolean
+  loading: boolean
+  error?: boolean
+  hasMedia?: boolean
+  readonly?: boolean
 }
 
 defineProps<Props>()
+defineEmits<{ retry: [], reset: [] }>()
 </script>
 
 <template>
-  <div class="gallery-status" :class="{ 'is-loading': loading }" role="status">
+  <div class="gallery-status" role="status">
     <div class="status-icon" aria-hidden="true">
-      <Icon icon="mdi:image-filter-hdr" />
-      <span class="loading-ring" />
+      <Icon :icon="error ? 'mdi:alert-circle-outline' : 'mdi:image-filter-hdr'" />
+      <span v-if="loading" class="loading-ring" />
     </div>
 
     <div class="status-copy">
-      <div class="loading-copy" :aria-hidden="!loading">
-        <p>Загружаем фотографии…</p>
-      </div>
-      <div class="empty-copy" :aria-hidden="loading">
-        <p>Фотографий не найдено</p>
-        <span v-if="!hasPhotos">Добавляйте фото в ленту дня или через меню загрузки.</span>
-      </div>
+      <p v-if="loading">
+        Загружаем галерею…
+      </p>
+      <p v-else-if="error">
+        Не удалось загрузить галерею
+      </p>
+      <p v-else-if="hasMedia">
+        По этим фильтрам нет фото и видео
+      </p>
+      <template v-else>
+        <p>В поездке пока нет фото и видео</p>
+        <span v-if="!readonly">Добавьте их в ленту дня или через меню загрузки.</span>
+      </template>
     </div>
+    <KitBtn
+      v-if="!loading && error"
+      size="sm"
+      icon="mdi:refresh"
+      @click="$emit('retry')"
+    >
+      Повторить
+    </KitBtn>
+    <KitBtn
+      v-else-if="!loading && hasMedia"
+      size="sm"
+      variant="tonal"
+      @click="$emit('reset')"
+    >
+      Сбросить фильтры
+    </KitBtn>
   </div>
 </template>
 
@@ -63,12 +89,6 @@ defineProps<Props>()
 }
 
 .status-copy {
-  display: grid;
-
-  > * {
-    grid-area: 1 / 1;
-  }
-
   p {
     margin: 0;
     color: var(--fg-secondary-color);
@@ -84,36 +104,9 @@ defineProps<Props>()
   }
 }
 
-.loading-ring,
-.loading-copy,
-.is-loading .empty-copy {
-  visibility: hidden;
-  opacity: 0;
-}
-
-.is-loading {
-  .loading-ring,
-  .loading-copy {
-    visibility: visible;
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .loading-ring,
-  .loading-copy,
-  .empty-copy {
-    transition:
-      opacity 240ms ease,
-      visibility 240ms;
-  }
-
   .loading-ring {
-    animation: rotate-ring 950ms linear infinite paused;
-  }
-
-  .is-loading .loading-ring {
-    animation-play-state: running;
+    animation: rotate-ring 950ms linear infinite;
   }
 }
 

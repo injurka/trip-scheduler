@@ -27,7 +27,20 @@ function toggle() {
 
 function selectItem(item: KitViewerDropdownItem<T>) {
   emit('update:modelValue', item.value)
+  close()
+}
+
+function close() {
   isOpen.value = false
+  dropdownRef.value?.querySelector('button')?.focus()
+}
+
+function handleEscape(event: KeyboardEvent) {
+  if (!isOpen.value)
+    return
+  event.stopPropagation()
+  event.preventDefault()
+  close()
 }
 
 onClickOutside(dropdownRef, () => {
@@ -36,7 +49,7 @@ onClickOutside(dropdownRef, () => {
 </script>
 
 <template>
-  <div ref="dropdownRef" class="viewer-dropdown">
+  <div ref="dropdownRef" class="viewer-dropdown" @keydown.esc="handleEscape">
     <div class="trigger-wrapper" @click="toggle">
       <slot name="trigger" />
     </div>

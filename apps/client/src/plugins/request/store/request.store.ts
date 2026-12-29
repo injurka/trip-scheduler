@@ -33,6 +33,9 @@ export const useRequestStore = defineStore('request', {
       if (this.controllers.has(key)) {
         this.controllers.get(key)?.abort()
         this.controllers.delete(key)
+
+        if (this.statuses.get(key) === 'pending')
+          this.setStatus(key, 'aborted')
       }
     },
     reset(key: string) {

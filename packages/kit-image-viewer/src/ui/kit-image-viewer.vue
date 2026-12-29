@@ -5,11 +5,13 @@ import { Icon } from '@iconify/vue'
 import { toRef, useEventListener, useIdle } from '@vueuse/core'
 import { computed, nextTick, onUnmounted, reactive, ref, toRaw, watch } from 'vue'
 import {
+  resolveThumbnailUrl as getThumbnailSource,
   useImageViewerSwipe,
   useImageViewerThumbnails,
   useImageViewerTransform,
   useImageViewerUi,
 } from '../composables'
+import { useViewerFocus } from '../composables/use-viewer-focus'
 import { getThumbHashDataUrl } from '../lib/thumbhash'
 import ImageMetadataPanel from './kit-image-metadata-panel.vue'
 import KitVideoPlayer from './kit-video-player.vue'
@@ -50,6 +52,7 @@ interface Emits {
   (e: 'nextPage'): void
   (e: 'prevPage'): void
   (e: 'fetchMetadata', image: ImageViewerImage): void
+  (e: 'visibleUrlsChange', urls: string[]): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -67,6 +70,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<Emits>()
+
+const overlay = ref<HTMLElement | null>(null)
+const closeButton = ref<HTMLButtonElement | null>(null)
+useViewerFocus(overlay, closeButton)
 
 const imageRef = ref<HTMLImageElement | null>(null)
 const videoRef = ref<HTMLVideoElement | null>(null)
@@ -164,7 +171,7 @@ const {
 const isZoomed = computed(() => transform.scale > props.minZoom)
 
 const { idle: isIdle } = useIdle(3000, {
-  events: ['mousemove', 'mousedown', 'resize', 'touchstart', 'wheel'],
+  events: ['mousemove', 'mousedown', 'resize', 'touchstart', 'wheel', 'keydown'],
 })
 
 const areControlsVisible = computed(() => {
@@ -266,7 +273,7 @@ function startImageLoaderTimeout(index: number, state: ImageLoadState) {
   }, 500))
 }
 
-function getImageUrl(image: ImageViewerImage, quality: ImageQuality): string {
+function getImageSource(image: ImageViewerImage, quality: ImageQuality): string {
   if (!image)
     return ''
   const { variants, url } = image
@@ -286,8 +293,44 @@ function getImageUrl(image: ImageViewerImage, quality: ImageQuality): string {
     rawUrl = url || ''
   }
 
-  return props.resolveUrl ? props.resolveUrl(rawUrl) : rawUrl
+  return rawUrl
 }
+
+function getImageUrl(image: ImageViewerImage, quality: ImageQuality): string {
+  const url = getImageSource(image, quality)
+  return props.resolveUrl ? props.resolveUrl(url) : url
+}
+
+// Report raw sources, independently of any blob URLs returned by the host.
+watch(() => {
+  const urls = new Set<string>()
+  if (!props.visible)
+    return []
+
+  for (const index of [props.currentIndex, ...visibleIndices.value]) {
+    const image = props.images[index]
+    if (!image)
+      continue
+    if (isVideoImage(image)) {
+      if (index === props.currentIndex)
+        urls.add(getImageSource(image, 'original'))
+      continue
+    }
+
+    urls.add(getImageSource(image, index === props.currentIndex ? selectedQuality.value : 'large'))
+    if (image.variants?.small)
+      urls.add(image.variants.small)
+  }
+
+  if (props.enableThumbnails && hasMultipleImages.value) {
+    for (const { image } of visibleThumbnails.value) {
+      const thumbnail = getThumbnailSource(image)
+      if (!isVideoImage(image) || thumbnail !== image.url)
+        urls.add(thumbnail)
+    }
+  }
+  return [...urls]
+}, urls => emit('visibleUrlsChange', urls), { immediate: true })
 
 function handleImageLoad(index: number, event: Event) {
   const state = imageLoadStates[index]
@@ -399,7 +442,7 @@ watch(() => visibleIndices.value.map((index) => {
   return {
     index,
     identity: JSON.stringify([image.url, image.variants]),
-    url: getImageUrl(image, index === props.currentIndex ? selectedQuality.value : 'large'),
+    url: getImageUrl(image, isVideoImage(image) ? 'original' : index === props.currentIndex ? selectedQuality.value : 'large'),
     preview: image.variants?.small ? getImageUrl(image, 'small') : undefined,
   }
 }), (requests) => {
@@ -414,15 +457,22 @@ watch(() => visibleIndices.value.map((index) => {
   }
   for (const request of requests) {
     const old = imageLoadStates[request.index]
-    if (old?.identity === request.identity && old.url === request.url)
+    if (old?.identity === request.identity && old.url === request.url) {
+      if (old.preview !== request.preview) {
+        old.preview = request.preview
+        old.previewLoaded = false
+      }
       continue
+    }
     const sameImage = old?.identity === request.identity
+    const previous = sameImage ? (old.loaded ? old.url : old.previous) : undefined
     const state: ImageLoadState = {
       ...request,
       loaded: false,
       error: false,
       loader: false,
-      previous: sameImage ? (old.loaded ? old.url : old.previous) : undefined,
+      // Offline URLs can be revoked as soon as the active sources change.
+      previous: previous?.startsWith('blob:') ? undefined : previous,
       previewLoaded: sameImage && old.preview === request.preview ? old.previewLoaded : false,
       attempt: 0,
     }
@@ -542,9 +592,14 @@ watch(() => props.visible, (visible, _, onCleanup) => {
 
   const { style } = document.body
   const previousOverflow = style.overflow
+  // A fullscreen parent can release its own lock before this viewer unmounts.
+  if (previousOverflow === 'hidden')
+    return
+
   style.overflow = 'hidden'
   onCleanup(() => {
-    style.overflow = previousOverflow
+    if (style.overflow === 'hidden')
+      style.overflow = previousOverflow
   })
 }, { immediate: true })
 
@@ -556,7 +611,7 @@ watch(() => props.visible, (isVisible) => {
     resetTransform(false)
     closeMetadataPanel()
   }
-})
+}, { immediate: true })
 
 function handleOverlayClick(event: MouseEvent) {
   if (
@@ -672,6 +727,10 @@ onUnmounted(() => {
     <Transition name="viewer-fade">
       <div
         v-if="visible"
+        ref="overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Просмотр фото и видео"
         class="image-viewer-overlay"
         :class="{ 'is-video-viewer': isCurrentVideo, 'has-thumbnails': enableThumbnails && hasMultipleImages }"
         @click="handleOverlayClick"
@@ -682,15 +741,17 @@ onUnmounted(() => {
         @touchcancel="handleTouchEndCombined"
       >
         <div class="viewer-wrapper">
-          <button type="button" class="viewer-close-btn" aria-label="Закрыть просмотр" data-kit-tooltip="Закрыть (Esc)" @click.stop="close">
+          <button ref="closeButton" type="button" class="viewer-close-btn" aria-label="Закрыть просмотр" data-kit-tooltip="Закрыть (Esc)" @click.stop="close">
             <Icon icon="mdi:close" />
           </button>
           <Transition name="controls-fade">
             <div v-show="areControlsVisible" class="viewer-header" :class="{ 'has-visible-ui': isUiVisible }">
               <div class="header-content-wrapper">
                 <div class="header-left">
-                  <div v-if="showCounter && hasMultipleImages && isUiVisible" class="viewer-counter">
-                    {{ currentIndex + 1 }} / {{ images.length }}
+                  <div v-if="showCounter && (hasMultipleImages || $slots.counter) && isUiVisible" class="viewer-counter" aria-live="polite">
+                    <slot name="counter">
+                      {{ currentIndex + 1 }} / {{ images.length }}
+                    </slot>
                   </div>
                 </div>
                 <div class="header-center">
@@ -762,6 +823,7 @@ onUnmounted(() => {
                   v-for="i in visibleIndices"
                   :key="i"
                   class="slide-wrapper"
+                  :inert="i !== currentIndex"
                   :class="{ 'is-ui-hidden': !isUiVisible }"
                   :style="{ transform: `translateX(${i * 100}%)` }"
                 >
@@ -960,18 +1022,8 @@ onUnmounted(() => {
                         @click.stop="goToIndex(item.index)"
                       >
                         <template v-if="!failedThumbnails.has(item.index)">
-                          <video
-                            v-if="isVideoImage(item.image) && resolveThumbnailUrl(item.image) === getImageUrl(item.image, 'original')"
-                            :src="getImageUrl(item.image, 'original')"
-                            muted
-                            playsinline
-                            preload="metadata"
-                            :class="{ loaded: loadedThumbnails.has(item.index) }"
-                            @loadedmetadata="loadedThumbnails.add(item.index)"
-                            @error="failedThumbnails.add(item.index)"
-                          />
                           <img
-                            v-else
+                            v-if="!isVideoImage(item.image) || getThumbnailSource(item.image) !== item.image.url"
                             :src="resolveThumbnailUrl(item.image)"
                             :alt="item.image.alt || `Thumbnail ${item.index + 1}`"
                             loading="lazy"

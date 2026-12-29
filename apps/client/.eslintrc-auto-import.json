@@ -79,6 +79,7 @@
     "createGlobalState": true,
     "createInjectionState": true,
     "createOAuthClientState": true,
+    "createOfflineMediaLookup": true,
     "createPinia": true,
     "createReactiveFn": true,
     "createRef": true,

@@ -138,7 +138,12 @@ export function useTripInfoView() {
     })
   }
 
-  watch(routeTripId, fetchData, { immediate: true })
+  watch(routeTripId, (requested, previous) => {
+    if (previous && requested !== previous)
+      memories.reset()
+
+    fetchData()
+  }, { immediate: true })
 
   watch(() => plan.currentDayId, (newDayId, oldDayId) => {
     if (newDayId && newDayId !== oldDayId) {

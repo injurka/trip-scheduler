@@ -857,6 +857,9 @@ async function commitBaseEntry(
 
   if (previous?.cacheName && previous.cacheName !== session.cacheName && typeof caches !== 'undefined')
     await caches.delete(previous.cacheName).catch(() => false)
+
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new Event('offline-media-changed'))
 }
 
 function createOfflineSession(
@@ -1273,6 +1276,10 @@ export const useOfflineStore = defineStore('offline', {
 
         await offlineStorageService.removeTrip(tripId, this.accountId)
         delete this.savedTrips[tripId]
+
+        if (typeof window !== 'undefined')
+          window.dispatchEvent(new Event('offline-media-changed'))
+
         toast.info('Путешествие удалено из памяти устройства.')
       }
       catch (e) {

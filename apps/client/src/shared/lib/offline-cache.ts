@@ -18,41 +18,53 @@ export function getOfflineCachePrefix(accountId: string): string {
   return `${OFFLINE_CACHE_PREFIX}${encodeURIComponent(accountId)}:`
 }
 
-/** Search only the current account's committed/download caches. Never read legacy shared caches. */
-export async function findOfflineMediaResponse(rawUrl: string): Promise<Response | null> {
-  const accountId = getOfflineAccountId()
-
-  if (!accountId || typeof caches === 'undefined' || !rawUrl)
+async function matchMedia(cache: Cache, url: string) {
+  if (!await cache.match(OFFLINE_CACHE_READY_URL))
     return null
 
-  const url = resolveApiUrl(rawUrl)
   const cleanUrl = stripAuthTokenFromUrl(url)
 
-  try {
-    const names = await caches.keys()
+  return await cache.match(url) ?? (cleanUrl !== url ? cache.match(cleanUrl) : null)
+}
 
-    for (const name of names.filter(name => name.startsWith(getOfflineCachePrefix(accountId))).reverse()) {
-      const cache = await caches.open(name)
+/** Reuse the cache list only for the lifetime of a single viewer session. */
+export function createOfflineMediaLookup() {
+  const accountId = getOfflineAccountId()
+  let names: Promise<string[]> | undefined
 
-      if (!await cache.match(OFFLINE_CACHE_READY_URL))
-        continue
+  return async (rawUrl: string): Promise<Response | null> => {
+    if (!accountId || typeof caches === 'undefined' || !rawUrl || getOfflineAccountId() !== accountId)
+      return null
 
-      const response = await cache.match(url) || await cache.match(cleanUrl)
+    const url = resolveApiUrl(rawUrl)
 
-      if (response && getOfflineAccountId() === accountId)
-        return response
+    try {
+      names ??= caches.keys().then(keys => keys.filter(name => name.startsWith(getOfflineCachePrefix(accountId))).reverse())
+
+      for (const name of await names) {
+        const response = await matchMedia(await caches.open(name), url)
+
+        if (response && getOfflineAccountId() === accountId)
+          return response
+      }
+
+      return null
     }
+    catch {
+      names = undefined
 
-    return null
-  }
-  catch {
-    return null
+      return null
+    }
   }
 }
 
-export async function getOfflineImageUrl(url: string): Promise<string | null> {
+export function findOfflineMediaResponse(url: string) {
+  return createOfflineMediaLookup()(url)
+}
+
+export async function getOfflineImageUrl(url: string, lookup = findOfflineMediaResponse): Promise<string | null> {
   try {
-    const response = await findOfflineMediaResponse(url)
+    const response = await lookup(url)
 
     // Opaque responses can be served by a SW but cannot be decoded into a Blob in a WebView.
     if (!response || response.type === 'opaque')

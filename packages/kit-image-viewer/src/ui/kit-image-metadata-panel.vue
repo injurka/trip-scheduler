@@ -4,6 +4,7 @@ import type { IImageViewerImageMeta, ImageViewerMapMarker } from '../models/type
 import { Icon } from '@iconify/vue'
 import { onClickOutside } from '@vueuse/core'
 import { computed, ref } from 'vue'
+import { useViewerFocus } from '../composables/use-viewer-focus'
 import KitViewerTooltip from './kit-viewer-tooltip.vue'
 
 interface Props {
@@ -22,6 +23,9 @@ const emit = defineEmits<{
 }>()
 
 const panelRef = ref<HTMLElement | null>(null)
+const overlay = ref<HTMLElement | null>(null)
+const closeButton = ref<HTMLButtonElement | null>(null)
+useViewerFocus(overlay, closeButton)
 const showExtended = ref(false)
 const showMap = ref(false)
 
@@ -234,7 +238,7 @@ const extendedInfo = computed(() => {
 <template>
   <Teleport to="body">
     <Transition name="slide-from-right">
-      <div v-if="visible" class="metadata-overlay">
+      <div v-if="visible" ref="overlay" class="metadata-overlay" role="dialog" aria-modal="true" aria-label="Информация о снимке">
         <div ref="panelRef" class="metadata-panel">
           <header class="panel-header">
             <div class="panel-title">
@@ -245,6 +249,7 @@ const extendedInfo = computed(() => {
               <KitViewerTooltip v-if="downloadUrl" text="Скачать">
                 <button
                   class="download-btn-panel"
+                  aria-label="Скачать оригинал"
                   :disabled="isDownloading"
                   @click.stop="emit('download')"
                 >
@@ -252,7 +257,7 @@ const extendedInfo = computed(() => {
                 </button>
               </KitViewerTooltip>
               <KitViewerTooltip text="Закрыть">
-                <button class="close-btn-panel" @click.stop="$emit('close')">
+                <button ref="closeButton" class="close-btn-panel" aria-label="Закрыть информацию" @click.stop="$emit('close')">
                   <Icon icon="mdi:close" />
                 </button>
               </KitViewerTooltip>

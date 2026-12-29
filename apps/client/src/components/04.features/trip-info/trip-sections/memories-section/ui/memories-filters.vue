@@ -2,7 +2,7 @@
 import type { GalleryDayOption, MemoriesGridSize } from '../composables/use-memories-view'
 import { Icon } from '@iconify/vue'
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from 'reka-ui'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 
@@ -12,16 +12,20 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{
-  (e: 'toggleFullscreen'): void
-}>()
 const filterDay = defineModel<string>('filterDay', { required: true })
 const filterRating = defineModel<number>('filterRating', { required: true })
 const sortOrder = defineModel<string>('sortOrder', { required: true })
 const isFullscreen = defineModel<boolean>('isFullscreen', { default: false })
 const gridSize = defineModel<MemoriesGridSize>('gridSize', { default: 'md' })
 
+const dayList = useTemplateRef('dayList')
+
 const isRatingFilterOpen = ref(false)
+const dayMenuOpen = ref(false)
+const sortMenuOpen = ref(false)
+
+defineExpose({ hasOpenMenu: computed(() => dayMenuOpen.value || sortMenuOpen.value), closeMenus })
+
 const maxRating = 5
 
 const selectedDay = computed(() => props.availableDays.find(day => day.value === filterDay.value))
@@ -29,9 +33,27 @@ const ratingLabel = computed(() => filterRating.value > 0 ? `От ${filterRating
 const ratingToggleLabel = computed(() => `Фильтр по рейтингу: ${ratingLabel.value.toLowerCase()}`)
 const ratingProgress = computed(() => `${filterRating.value / maxRating * 100}%`)
 
-function toggleFullscreen() {
-  isFullscreen.value = !isFullscreen.value
-  emit('toggleFullscreen')
+watch(dayList, (list, _, onCleanup) => {
+  if (!list)
+    return
+
+  const frame = requestAnimationFrame(() => {
+    const menu = list.closest<HTMLElement>('[role="menu"]')
+    const selected = list.querySelector('[aria-checked="true"]')?.getBoundingClientRect()
+
+    if (menu && selected) {
+      const bounds = menu.getBoundingClientRect()
+
+      if (selected.top < bounds.top || selected.bottom > bounds.bottom)
+        menu.scrollTop += selected.top - bounds.top - (bounds.height - selected.height) / 2
+    }
+  })
+  onCleanup(() => cancelAnimationFrame(frame))
+}, { flush: 'post' })
+
+function closeMenus() {
+  dayMenuOpen.value = false
+  sortMenuOpen.value = false
 }
 </script>
 
@@ -41,7 +63,7 @@ function toggleFullscreen() {
     <div class="left-controls">
       <div class="filter-group day-group">
         <span class="filter-label">День:</span>
-        <KitDropdown content-class="gallery-day-menu" restore-focus>
+        <KitDropdown v-model:open="dayMenuOpen" content-class="gallery-day-menu" restore-focus>
           <template #trigger>
             <button type="button" class="filter-trigger">
               <Icon icon="mdi:calendar-filter-outline" class="trigger-icon" />
@@ -50,25 +72,27 @@ function toggleFullscreen() {
               <Icon icon="mdi:chevron-down" class="chevron" />
             </button>
           </template>
-          <DropdownMenuRadioGroup v-model="filterDay" aria-label="День поездки">
-            <DropdownMenuRadioItem
-              v-for="day in availableDays"
-              :key="day.value"
-              :value="day.value"
-              :text-value="day.label || day.dateLabel"
-              class="kit-dropdown-item day-option"
-            >
-              <time v-if="day.dateLabel" :datetime="day.value" class="option-date">
-                <span class="option-weekday">{{ day.weekday }}</span>
-                {{ day.dateLabel }}
-              </time>
-              <span v-if="day.label" class="option-title">
-                <Icon v-if="day.value === 'all'" icon="mdi:calendar-month-outline" />
-                {{ day.label }}
-              </span>
-              <span class="option-count">{{ day.count }} фото</span>
-              <Icon v-if="filterDay === day.value" class="option-check" icon="mdi:check" />
-            </DropdownMenuRadioItem>
+          <DropdownMenuRadioGroup v-model="filterDay" as-child aria-label="День поездки">
+            <div ref="dayList">
+              <DropdownMenuRadioItem
+                v-for="day in availableDays"
+                :key="day.value"
+                :value="day.value"
+                :text-value="day.label || day.dateLabel"
+                class="kit-dropdown-item day-option"
+              >
+                <time v-if="day.dateLabel" :datetime="day.value" class="option-date">
+                  <span class="option-weekday">{{ day.weekday }}</span>
+                  {{ day.dateLabel }}
+                </time>
+                <span v-if="day.label" class="option-title">
+                  <Icon v-if="day.value === 'all'" icon="mdi:calendar-month-outline" />
+                  {{ day.label }}
+                </span>
+                <span class="option-count">{{ day.countLabel }}</span>
+                <Icon v-if="filterDay === day.value" class="option-check" icon="mdi:check" />
+              </DropdownMenuRadioItem>
+            </div>
           </DropdownMenuRadioGroup>
         </KitDropdown>
       </div>
@@ -153,7 +177,13 @@ function toggleFullscreen() {
       </div>
 
       <div class="filter-group sort-group">
-        <KitDropdown v-model="sortOrder" :items="sortOptions" align="end">
+        <KitDropdown
+          v-model="sortOrder"
+          v-model:open="sortMenuOpen"
+          :items="sortOptions"
+          align="end"
+          restore-focus
+        >
           <template #trigger>
             <KitTooltip text="Сортировка">
               <button class="icon-trigger" aria-label="Сортировка">
@@ -169,7 +199,7 @@ function toggleFullscreen() {
           <button
             class="icon-trigger"
             :aria-label="isFullscreen ? 'Свернуть' : 'На весь экран'"
-            @click="toggleFullscreen"
+            @click="isFullscreen = !isFullscreen"
           >
             <Icon :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'" />
           </button>

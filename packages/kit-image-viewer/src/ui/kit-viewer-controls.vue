@@ -60,6 +60,7 @@ const currentQuality = computed({
     <KitViewerTooltip :text="isUiVisible ? 'Скрыть интерфейс' : 'Показать интерфейс'">
       <button
         class="control-btn"
+        :aria-label="isUiVisible ? 'Скрыть интерфейс' : 'Показать интерфейс'"
         @click="emit('update:isUiVisible', !isUiVisible)"
       >
         <Icon :icon="isUiVisible ? 'mdi:eye-off-outline' : 'mdi:eye-outline'" />
@@ -73,7 +74,7 @@ const currentQuality = computed({
           align="end"
         >
           <template #trigger>
-            <button class="control-btn">
+            <button class="control-btn" aria-label="Выбрать качество">
               <Icon :icon="qualityIcon" />
             </button>
           </template>
@@ -84,6 +85,7 @@ const currentQuality = computed({
         <button
           class="control-btn"
           :class="{ loading: isMetadataLoading }"
+          :aria-label="isVideo ? 'Информация о видео' : 'Информация о снимке'"
           :disabled="isMetadataLoading"
           @click.stop="emit('showMetadata')"
         >
@@ -96,9 +98,10 @@ const currentQuality = computed({
         <button
           class="control-btn"
           :disabled="!isZoomed"
+          aria-label="Сбросить масштаб"
           @click="emit('resetTransform')"
         >
-          <Icon icon="mdi:backup-restore" />
+          <Icon icon="mdi:fit-to-screen-outline" />
         </button>
       </KitViewerTooltip>
     </div>

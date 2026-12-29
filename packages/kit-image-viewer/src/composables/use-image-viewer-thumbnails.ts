@@ -26,7 +26,7 @@ export function isVideoImage(img?: ImageViewerImage | null): boolean {
 
 export function resolveThumbnailUrl(image: ImageViewerImage, resolveUrl?: (url: string) => string): string {
   const v = image.variants
-  const rawUrl = v?.thumbnail || v?.thumb || v?.preview || v?.small || v?.medium || image.url || ''
+  const rawUrl = v?.thumbnail || v?.thumb || v?.preview || v?.small || v?.poster || v?.medium || image.url || ''
   return resolveUrl ? resolveUrl(rawUrl) : rawUrl
 }
 
@@ -157,6 +157,22 @@ export function useImageViewerThumbnails(options: UseImageViewerThumbnailsOption
   function getThumbnailUrl(image: ImageViewerImage): string {
     return resolveThumbnailUrl(image, resolveUrl)
   }
+
+  // A previously failed network thumbnail can be replaced by an offline blob.
+  watch(() => visibleThumbnails.value.map(({ index, image }) => [index, getThumbnailUrl(image)] as const), (current, previous) => {
+    const old = new Map(previous)
+    for (const [index, url] of current) {
+      if (old.get(index) !== url) {
+        failedThumbnails.value.delete(index)
+        loadedThumbnails.value.delete(index)
+      }
+      old.delete(index)
+    }
+    for (const index of old.keys()) {
+      failedThumbnails.value.delete(index)
+      loadedThumbnails.value.delete(index)
+    }
+  })
 
   tryOnUnmounted(() => {
     if (scrollRaf === null)

@@ -53,11 +53,13 @@ function getMediaViewerMeta(media: TripMedia): CustomImageViewerImageMeta {
   }
 }
 
-function getMediaViewerUrl(media: TripMedia): string {
-  const isVideo = media.mediaType === 'video' || /\.(?:mp4|webm|mov|mkv|avi|ogg|quicktime)$/i.test(media.url)
+export function isVideoMedia(media: TripMedia): boolean {
+  return media.mediaType === 'video' || /\.(?:mp4|webm|mov|mkv|avi|ogg|quicktime)(?:[?#].*)?$/i.test(media.url)
+}
 
+function getMediaViewerUrl(media: TripMedia): string {
   // Для видео оставляем web-вариант: это совместимый сжатый MP4 для плеера.
-  if (isVideo)
+  if (isVideoMedia(media))
     return media.variants?.web || media.url
 
   // Для изображений url — это настоящий оригинал. Качество «Оригинал»
@@ -95,7 +97,7 @@ export function getTagInfo(tag?: EActivityTag) {
 export function tripMediaToViewerImage(media: TripMedia): ImageViewerImage {
   return {
     url: getMediaViewerUrl(media),
-    mediaType: media.mediaType || 'image',
+    mediaType: isVideoMedia(media) ? 'video' : 'image',
     variants: media.variants,
     alt: getMediaViewerAlt(media),
     caption: media.metadata?.iptc?.caption,

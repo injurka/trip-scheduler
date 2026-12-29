@@ -31,6 +31,7 @@ export interface ITripInfoMemoriesState {
   memories: Memory[]
   processingMemories: Map<string, IProcessingMemory>
   currentTripId: string | null
+  loadedTripId: string | null
 }
 
 export const useTripMemoriesStore = defineStore('tripMemories', {
@@ -38,10 +39,12 @@ export const useTripMemoriesStore = defineStore('tripMemories', {
     memories: [],
     processingMemories: new Map(),
     currentTripId: null,
+    loadedTripId: null,
   }),
 
   getters: {
     isLoadingMemories: () => useRequestStatus(ETripMemoriesKeys.FETCH).value,
+    hasMemoriesError: () => useRequestStatus(ETripMemoriesKeys.FETCH, 'error').value,
     isCreatingMemory: () => useRequestStatus(ETripMemoriesKeys.CREATE).value,
     isMutateMemory: () => useRequestStatus([
       ETripMemoriesKeys.UPDATE,
@@ -91,19 +94,25 @@ export const useTripMemoriesStore = defineStore('tripMemories', {
 
   actions: {
     fetchMemories(tripId: string) {
-      if (this.currentTripId === tripId && this.memories.length > 0)
+      if (this.currentTripId === tripId && (this.loadedTripId === tripId || this.isLoadingMemories))
         return
+
+      if (this.currentTripId && this.currentTripId !== tripId)
+        this.reset()
 
       this.currentTripId = tripId
       const offlineStore = useOfflineStore()
 
-      useRequest<Memory[]>({
+      // The gallery, overview and day timeline share this request until the trip is reset.
+      return useRequest<Memory[]>({
         key: ETripMemoriesKeys.FETCH,
-        abortOnUnmount: true,
         fn: db => db.memories.getByTripId(tripId),
         onSuccess: (result) => {
-          if (this.currentTripId === tripId)
-            this.memories = result
+          if (this.currentTripId !== tripId)
+            return
+
+          this.memories = result
+          this.loadedTripId = tripId
         },
         onError: () => {
           if (this.currentTripId === tripId && offlineStore.isTripCached(tripId)) {
@@ -388,7 +397,8 @@ export const useTripMemoriesStore = defineStore('tripMemories', {
         key: ETripMemoriesKeys.CREATE,
         fn: db => db.memories.create(data),
         onSuccess: (newMemory) => {
-          this.memories.push(newMemory)
+          if (this.currentTripId === data.tripId)
+            this.memories.push(newMemory)
         },
       })
     },
@@ -444,7 +454,8 @@ export const useTripMemoriesStore = defineStore('tripMemories', {
           key: ETripMemoriesKeys.DELETE,
           fn: db => db.memories.delete(id),
           onError: () => {
-            this.memories.splice(index, 0, removedMemory)
+            if (this.currentTripId === removedMemory.tripId)
+              this.memories.splice(index, 0, removedMemory)
           },
         })
       }
@@ -500,11 +511,18 @@ export const useTripMemoriesStore = defineStore('tripMemories', {
     },
 
     reset() {
-      this.getProcessingMemories.forEach(p => this.cancelMemoryUpload(p.tempId))
+      useRequestStore().reset(ETripMemoriesKeys.FETCH)
+      this.getProcessingMemories.forEach((item) => {
+        if (item.status === 'uploading')
+          this.cancelMemoryUpload(item.tempId)
+        else
+          URL.revokeObjectURL(item.previewUrl)
+      })
 
       this.memories = []
       this.processingMemories.clear()
       this.currentTripId = null
+      this.loadedTripId = null
     },
   },
 })
