@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ActivityBreakdownList from '../src/renderer/components/03.domain/activity-day-summary/activity-breakdown-list.vue'
-import Widget from '../src/renderer/components/04.features/trip-info/trip-overview/ui/content/trip-statistics-widget.vue'
+import ActivityBreakdownList from '../src/components/03.domain/activity-day-summary/activity-breakdown-list.vue'
+import Widget from '../src/components/04.features/trip-info/trip-overview/ui/content/trip-statistics-widget.vue'
 
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))
 const api = vi.hoisted(() => ({ query: vi.fn(), mutate: vi.fn() }))

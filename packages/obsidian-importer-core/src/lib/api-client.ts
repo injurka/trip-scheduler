@@ -245,7 +245,7 @@ export class ApiClient {
   }): Promise<{ id: string, title: string, startDate: string, endDate: string }> {
     return await this.request('/trips', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, creationSource: 'import' }),
     })
   }
 

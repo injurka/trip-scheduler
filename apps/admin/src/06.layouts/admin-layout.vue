@@ -1,0 +1,312 @@
+<script setup lang="ts">
+import type { Page } from './navigation'
+import close from '@iconify-icons/mdi/close'
+import exit from '@iconify-icons/mdi/logout'
+import menu from '@iconify-icons/mdi/menu'
+import { Icon } from '@iconify/vue'
+import { nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { Brand, vTooltip } from '~/02.kit'
+import { headings, pages } from './navigation'
+
+const props = defineProps<{ page: Page, name?: string | null }>()
+const emit = defineEmits<{ navigate: [page: Page], logout: [] }>()
+const mobile = window.matchMedia('(max-width: 1020px)')
+const compact = ref(mobile.matches)
+const mobileMenu = ref(false)
+const sidebar = useTemplateRef('sidebar')
+const trigger = useTemplateRef('trigger')
+const dismiss = useTemplateRef('dismiss')
+const signOut = useTemplateRef('signOut')
+
+function closeMenu() {
+  mobileMenu.value = false
+}
+
+function navigate(page: Page) {
+  closeMenu()
+  emit('navigate', page)
+}
+
+function onMenuKey(event: KeyboardEvent) {
+  if (event.defaultPrevented)
+    return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMenu()
+    return
+  }
+  if (event.key !== 'Tab')
+    return
+  const first = dismiss.value
+  const last = signOut.value
+  if (!sidebar.value?.contains(document.activeElement) || event.target === (event.shiftKey ? first : last)) {
+    event.preventDefault()
+    const destination = event.shiftKey ? last : first
+    destination?.focus()
+  }
+}
+
+function syncLayout() {
+  const inMenu = mobileMenu.value || sidebar.value?.contains(document.activeElement)
+  compact.value = mobile.matches
+  closeMenu()
+  if (inMenu) {
+    nextTick(() => {
+      const current = sidebar.value?.querySelector<HTMLAnchorElement>('[aria-current="page"]')
+      const destination = compact.value ? trigger.value : current
+      destination?.focus({ preventScroll: true })
+    })
+  }
+}
+
+function revealPage() {
+  const current = sidebar.value?.querySelector<HTMLAnchorElement>('[aria-current="page"]')
+  const list = current?.closest('nav')
+  if (list && current) {
+    const top = current.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (top < 0 || top + current.offsetHeight > list.clientHeight)
+      list.scrollTop += top - list.clientHeight / 2
+  }
+}
+onMounted(revealPage)
+watch(() => props.page, () => {
+  closeMenu()
+  nextTick(revealPage)
+})
+watch(mobileMenu, (open, _, cleanup) => {
+  if (!compact.value)
+    return
+  if (open && sidebar.value) {
+    revealPage()
+    document.addEventListener('keydown', onMenuKey)
+    cleanup(() => document.removeEventListener('keydown', onMenuKey))
+  }
+  const destination = open ? dismiss.value : trigger.value
+  destination?.focus({ preventScroll: true })
+}, { flush: 'post' })
+onMounted(() => mobile.addEventListener('change', syncLayout))
+onUnmounted(() => mobile.removeEventListener('change', syncLayout))
+</script>
+
+<template>
+  <div class="shell">
+    <div class="mobile" :inert="mobileMenu">
+      <Brand />
+      <button
+        ref="trigger" class="nav-button" type="button" aria-label="Меню" aria-controls="admin-navigation"
+        aria-haspopup="dialog" :aria-expanded="mobileMenu" @click="mobileMenu = true"
+      >
+        <Icon :icon="menu" />
+      </button>
+    </div>
+    <div class="shade" :class="{ open: mobileMenu }" aria-hidden="true" @click="closeMenu" />
+    <aside ref="sidebar" :class="{ open: mobileMenu }" :inert="compact && !mobileMenu">
+      <div
+        id="admin-navigation" class="admin-drawer" :role="mobileMenu ? 'dialog' : undefined"
+        :aria-modal="mobileMenu || undefined" :aria-label="mobileMenu ? 'Меню' : undefined"
+      >
+        <div class="masthead">
+          <Brand />
+          <button ref="dismiss" class="nav-button dismiss" type="button" aria-label="Закрыть меню" @click="closeMenu">
+            <Icon :icon="close" />
+          </button>
+        </div>
+        <nav aria-label="Разделы панели">
+          <template v-for="(item, key) in pages" :key="key">
+            <h2 v-if="headings[key]">
+              {{ headings[key] }}
+            </h2>
+            <a :href="`#${key}`" :aria-current="page === key ? 'page' : undefined" @click.prevent="navigate(key)">
+              <Icon :icon="item.icon" />{{ item.title }}
+            </a>
+          </template>
+        </nav>
+        <div class="profile">
+          <span class="avatar" aria-hidden="true">{{ name?.slice(0, 1).toUpperCase() || 'А' }}</span>
+          <div class="identity">
+            <strong v-tooltip="name || undefined">{{ name || 'Администратор' }}</strong>
+            <small v-if="name && name !== 'Администратор'">Администратор</small>
+          </div>
+          <button ref="signOut" v-tooltip class="nav-button logout" type="button" aria-label="Выйти" @click="emit('logout')">
+            <Icon :icon="exit" />
+          </button>
+        </div>
+      </div>
+    </aside>
+    <main class="content" :inert="mobileMenu">
+      <slot />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.shell {
+  --mint: #85e7d3;
+  --sidebar: radial-gradient(ellipse at 4% 0%, #27736e38, transparent 47%), linear-gradient(165deg, var(--nav), #101e32);
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.mobile, .shade, .nav-button.dismiss { display: none; }
+aside {
+  background: var(--sidebar);
+  color: #f7fbff;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #536378 transparent;
+}
+.admin-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px 11px 12px;
+}
+.masthead, .profile, nav a, nav h2 { display: flex; align-items: center; }
+.masthead { padding-inline: 9px; gap: 8px; justify-content: space-between; }
+nav { flex: 1; min-height: 0; overflow-y: auto; margin: 14px -6px 10px; padding: 4px 6px 10px; scrollbar-width: thin; scrollbar-color: #375068 transparent; }
+nav h2 {
+  margin: 17px 13px 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: #99aec4;
+  font-weight: 650;
+  gap: 12px;
+}
+nav h2::after { content: ''; height: 1px; background: #d3efff1c; flex: 1; }
+nav a {
+  position: relative;
+  text-decoration: none;
+  padding: 7px 12px;
+  min-height: 35px;
+  gap: 10px;
+  font-size: 13px;
+  margin-top: 2px;
+  font-weight: 500;
+  color: #c9d6e5;
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
+}
+nav a svg { color: #9fb3ca; }
+nav a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: var(--mint);
+  opacity: 0;
+  transform: scaleY(.35);
+}
+nav a[aria-current] {
+  background: linear-gradient(105deg, #247269a6, #24585e73);
+  box-shadow: inset 0 0 0 1px #7cebd52b;
+  color: #e4fffa;
+  font-weight: 590;
+}
+nav a[aria-current]::before { opacity: 1; transform: scaleY(1); }
+nav a[aria-current] svg { color: var(--mint); }
+.profile {
+  padding: 10px 8px;
+  gap: 9px;
+  border-radius: 15px;
+  border: 1px solid #d5ebff1a;
+  background: #d5ebff0a;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 620;
+  color: #d3fff6;
+  background: linear-gradient(145deg, #326365, #26405a);
+  box-shadow: inset 0 0 0 1px #b1f3e636;
+}
+.identity { flex: 1; min-width: 0; }
+.identity strong, .identity small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.identity strong { font-size: 13px; }
+.identity small { font-size: 11px; color: #a7b9cd; }
+.nav-button {
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--control-radius);
+  color: #d1dfed;
+  background: #f6faff0a;
+  box-shadow: inset 0 0 0 1px #e3f2ff26;
+}
+.logout { width: 36px; height: 36px; }
+.logout svg { font-size: 18px; }
+.nav-button:focus-visible, nav a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+@media (hover: hover) {
+  nav a:not([aria-current]):hover, .nav-button:hover { background-color: #ffffff10; color: white; }
+  nav a:not([aria-current]):hover svg { color: #d4eee9; }
+  .logout:hover { background-color: #ee876e1f; color: #ffc9bb; box-shadow: inset 0 0 0 1px #ffc9bb47; }
+}
+.content {
+  width: 100%;
+  max-width: 1620px;
+  margin: 0 auto;
+  padding: 30px clamp(18px, 2.45vw, 46px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+@media (max-width: 1020px) {
+  :global(html:has(.admin-drawer[aria-modal="true"])) { overflow: hidden; }
+  .shell { display: block; }
+  .mobile, .nav-button.dismiss, .shade { display: flex; }
+  .mobile {
+    background: var(--sidebar);
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+  }
+  .masthead { padding: 0 0 0 5px; }
+  .admin-drawer { padding: 12px 14px max(16px, env(safe-area-inset-bottom)); }
+  .nav-button { width: 44px; height: 44px; }
+  nav a { min-height: 46px; }
+  aside, .shade { position: fixed; visibility: hidden; pointer-events: none; }
+  aside {
+    inset: 0 auto 0 0;
+    width: min(304px, calc(100vw - 42px));
+    z-index: 41;
+    transform: translateX(-100%);
+    box-shadow: 12px 0 56px #07142238;
+  }
+  .shade { inset: 0; z-index: 40; background: #09162680; backdrop-filter: blur(3px); opacity: 0; touch-action: none; }
+  aside.open, .shade.open { visibility: visible; pointer-events: auto; }
+  aside.open { transform: none; }
+  .shade.open { opacity: 1; }
+}
+@media (max-width: 520px) {
+  .content { padding: 20px 12px; }
+}
+@media (min-width: 521px) and (max-width: 1020px) {
+  .content { padding-top: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav a, .nav-button { transition: background-color .16s, color .16s, box-shadow .16s, transform .16s var(--ease); }
+  nav a::before, nav a svg, .nav-button svg { transition: transform .18s var(--ease), opacity .18s, color .18s; }
+  nav a:active, .nav-button:active { transform: scale(.975); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  nav a:not([aria-current]):hover svg, .logout:hover svg { transform: translateX(2px); }
+  .dismiss:hover svg { transform: rotate(8deg); }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 1020px) {
+  aside { transition: transform .24s var(--ease), visibility 0s .24s; }
+  .shade { transition: opacity .2s, visibility 0s .2s; }
+  aside.open, .shade.open { transition-delay: 0s; }
+}
+</style>

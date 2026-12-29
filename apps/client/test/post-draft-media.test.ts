@@ -1,4 +1,4 @@
-import type { CreatePostInput, UpdatePostInput } from '../src/renderer/shared/types/models/post'
+import type { CreatePostInput, UpdatePostInput } from '../src/shared/types/models/post'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -34,8 +34,8 @@ mock.module('~/plugins/request', () => ({
   },
 }))
 mock.module('~/shared/composables/use-toast', () => ({ useToast: () => ({ error: () => {}, success: () => {} }) }))
-mock.module('../src/renderer/components/05.modules/post/store/post.store', () => ({ EPostRequestKeys: { CREATE: 'create', UPDATE: 'update' } }))
-const { usePostDraftStore } = await import('../src/renderer/components/05.modules/post/store/post-draft.store')
+mock.module('../src/components/05.modules/post/store/post.store', () => ({ EPostRequestKeys: { CREATE: 'create', UPDATE: 'update' } }))
+const { usePostDraftStore } = await import('../src/components/05.modules/post/store/post-draft.store')
 
 beforeEach(() => {
   setActivePinia(createPinia())

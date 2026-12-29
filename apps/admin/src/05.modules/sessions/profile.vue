@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import type { Actor, VisitorProfile } from '@injurka/trip-contract/admin'
+import type { EventFilter } from '~/03.domain/telemetry'
+import type { SessionFilter } from '~/03.domain/telemetry/queries'
+import { computed } from 'vue'
+import { date, num, size } from '~/01.shared/lib/format'
+import { KitButton, KitCopy, KitDisclosure, KitSparkline, Tiles } from '~/02.kit'
+import { label } from '~/03.domain/telemetry'
+
+const props = defineProps<{ actor: Actor, profile: VisitorProfile }>()
+const emit = defineEmits<{ journal: [filter: EventFilter], sessions: [filter: SessionFilter] }>()
+const summary = computed(() => props.profile.summary)
+const tiles = computed(() => {
+  const { activeDays, views, requests, errors, sessions } = summary.value
+  return [
+    { title: 'Активных дней', value: num(activeDays), detail: `Сессии · ${num(sessions)}` },
+    { title: 'Просмотры', value: num(views), color: 'blue', detail: 'Открытия экранов' },
+    { title: 'Запросы', value: num(requests), color: 'plum', detail: 'HTTP и tRPC' },
+    { title: 'Ошибки', value: num(errors), color: 'sand', detail: 'Клиент и сервер' },
+  ]
+})
+const dates = computed(() => props.profile.activity.slice().reverse())
+</script>
+
+<template>
+  <section class="card">
+    <div class="heading">
+      <div>
+        <h2>{{ actor.kind === 'guest' ? 'Гость' : summary.name || 'Аккаунт' }}</h2>
+        <div class="identifier">
+          <code>{{ actor.kind === 'guest' ? 'Guest ID' : 'User ID' }} · {{ actor.id }}</code><KitCopy :value="actor.id" />
+        </div>
+      </div>
+      <KitButton @click="emit('journal', { actor })">
+        Журнал посетителя
+      </KitButton>
+    </div>
+    <p>Первое событие в хранилище {{ date(profile.first) }} UTC · Последнее {{ date(profile.last) }} UTC</p>
+    <p v-if="profile.registeredAt">
+      Регистрация {{ profile.registeredAt.slice(0, 10) }}
+    </p>
+    <div v-if="profile.account" class="facts">
+      <span>Поездки <b>{{ num(profile.account.trips) }}</b></span>
+      <span>Активности <b>{{ num(profile.account.activities) }}</b></span>
+      <span>Другие участники <b>{{ num(profile.account.participants) }}</b></span>
+      <span>Хранилище <b>{{ size(profile.account.storageBytes) }}</b></span>
+      <span>Запросы ИИ за период <b>{{ num(profile.account.aiRequests) }}</b></span>
+      <span>Токены <b>{{ num(profile.account.tokens) }}</b></span>
+    </div>
+    <KitDisclosure v-if="profile.links.length" label="Связанные входы">
+      <p>Связь подтверждает успешный вход в конкретной гостевой сессии. Guest ID задаётся клиентом.</p>
+      <div v-for="link in profile.links" :key="link.time + link.sessionId" class="entry">
+        <small>{{ date(link.time) }} UTC</small>
+        <button class="link" @click="emit('sessions', { actor: link.actor })">
+          {{ link.actor.kind === 'guest' ? 'Гость' : 'Аккаунт' }} · {{ link.actor.id }}
+        </button>
+        <button class="link" @click="emit('sessions', { actor: actor.kind === 'guest' ? actor : link.actor, sessionId: link.sessionId })">
+          Сессия входа
+        </button>
+      </div>
+    </KitDisclosure>
+  </section>
+  <Tiles :items="tiles" />
+  <div class="split">
+    <section class="card">
+      <div class="heading">
+        <h2>Активность по дням</h2><small>UTC · дни с событиями</small>
+      </div>
+      <KitSparkline class="trend" :values="dates.map(row => row.events)" label="События по дням" />
+      <KitDisclosure label="Показатели по дням">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Дата</th><th>События</th><th>Просмотры</th><th>Ошибки</th></tr></thead>
+            <tbody>
+              <tr v-for="row in profile.activity" :key="row.day">
+                <td>{{ row.day }}</td><td>{{ num(row.events) }}</td><td>{{ num(row.views) }}</td><td>{{ num(row.errors) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </KitDisclosure>
+    </section>
+    <section class="card">
+      <h2>Среда и ошибки</h2>
+      <p v-if="!profile.devices.length">
+        Данные об устройстве не получены.
+      </p>
+      <div v-for="(device, i) in profile.devices" :key="i" class="entry">
+        <b>{{ [label(device.platform), device.os, device.browser, device.release].filter(Boolean).join(' · ') }}</b>
+        <small>{{ date(device.last) }}</small>
+      </div>
+      <button v-for="item in profile.failures" :key="item.operation + item.code" class="link entry" @click="emit('journal', { actor, errors: true, operation: item.operation, code: item.code })">
+        {{ label(item.operation) }} · {{ item.code || 'Ошибка' }} <b class="danger">{{ item.hits }}</b>
+      </button>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.identifier, .facts, .entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.facts { margin-block: 18px 4px; gap: 14px 28px; color: var(--muted); font-size: 13px; }
+.facts b { display: block; color: var(--ink); font-size: 18px; }
+.entry { justify-content: space-between; width: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+.trend { color: var(--accent); height: 58px; margin-block: 10px; }
+.table-wrap { max-height: 260px; }
+h2 { margin-bottom: 6px; }
+</style>

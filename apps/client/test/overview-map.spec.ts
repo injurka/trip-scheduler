@@ -1,11 +1,11 @@
-import type { Coordinate, MapRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
+import type { Coordinate, MapRoute } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
 import Polyline from '@mapbox/polyline'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { getRoutingInput } from '../src/renderer/components/03.domain/trip-info/lib/road-routes'
-import MapWidget from '../src/renderer/components/04.features/trip-info/trip-overview/ui/content/map-widget.vue'
-import { setForcedOffline } from '../src/renderer/shared/lib/connectivity'
+import { getRoutingInput } from '../src/components/03.domain/trip-info/lib/road-routes'
+import MapWidget from '../src/components/04.features/trip-info/trip-overview/ui/content/map-widget.vue'
+import { setForcedOffline } from '../src/shared/lib/connectivity'
 
 enableAutoUnmount(afterEach)
 
@@ -17,7 +17,10 @@ const api = vi.hoisted(() => ({
   calculate: vi.fn(),
 }))
 vi.mock('~/shared/services/geo/road-geometry-cache', () => ({ readRoadGeometries: api.local, saveRoadGeometry: api.save }))
-vi.mock('~/shared/services/geo/routing.service', () => ({ routingService: { calculateRoute: api.calculate } }))
+vi.mock('~/shared/services/geo/routing.service', async importOriginal => ({
+  ...await importOriginal<typeof import('../src/shared/services/geo/routing.service')>(),
+  routingService: { calculateRoute: api.calculate },
+}))
 vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
 vi.mock('~/shared/services/trpc/trpc.service', () => ({
   trpc: {

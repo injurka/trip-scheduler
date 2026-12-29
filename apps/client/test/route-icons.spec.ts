@@ -1,9 +1,9 @@
-import type { ActivitySectionGeolocation, MapRoute, TransportMode } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
+import type { ActivitySectionGeolocation, MapRoute, TransportMode } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, onMounted, reactive, ref } from 'vue'
-import GeolocationRouteList from '../src/renderer/components/03.domain/trip-info/geolocation-section/ui/geolocation-route-list.vue'
-import GeolocationSection from '../src/renderer/components/03.domain/trip-info/geolocation-section/ui/geolocation-section.vue'
+import GeolocationRouteList from '../src/components/03.domain/trip-info/geolocation-section/ui/geolocation-route-list.vue'
+import GeolocationSection from '../src/components/03.domain/trip-info/geolocation-section/ui/geolocation-section.vue'
 
 vi.mock('@vueuse/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@vueuse/core')>()
@@ -15,7 +15,7 @@ vi.mock('~/components/01.kit/kit-btn', () => ({ KitBtn: defineComponent({ setup:
 vi.mock('~/components/01.kit/kit-tooltip', () => ({ KitTooltip: defineComponent({ setup: (_, { slots }) => () => slots.default?.() }) }))
 vi.mock('~/components/01.kit/kit-inline-md-editor', () => ({ KitInlineMdEditorWrapper: defineComponent({ setup: () => () => h('span') }) }))
 vi.mock('~/shared/lib/geo-export', () => ({ exportRouteToGpx: vi.fn() }))
-vi.mock('../src/renderer/components/03.domain/trip-info/geolocation-section/ui/geolocation-poi-list.vue', () => ({ default: defineComponent({ setup: () => () => h('div') }) }))
+vi.mock('../src/components/03.domain/trip-info/geolocation-section/ui/geolocation-poi-list.vue', () => ({ default: defineComponent({ setup: () => () => h('div') }) }))
 
 describe('route transport icons', () => {
   it('changes the header icon for every selected mode, including readonly display', async () => {
@@ -56,7 +56,7 @@ vi.mock('~/shared/services/geo', () => ({
   nominatimService: {},
   routingService: { calculateRoute: vi.fn(async () => ({ geometry: [], distance: 0, duration: 0, isDirect: true })) },
 }))
-vi.mock('../src/renderer/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue', () => ({
+vi.mock('../src/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue', () => ({
   default: defineComponent({
     emits: ['mapReady'],
     setup(_, { emit }) {

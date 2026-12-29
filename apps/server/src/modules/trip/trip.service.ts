@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 import type { TripWeatherData } from '../../../db/schema.type'
-import type { CreateTripInputSchema, ListTripsInputSchema, TripWithDaysSchema, UpdateTripInputSchema } from './trip.schemas'
+import type { ListTripsInputSchema, TripCreation, TripWithDaysSchema, UpdateTripInputSchema } from './trip.schemas'
 import { createTRPCError } from '~/lib/trpc'
 import { commentRepository } from '~/repositories/comment.repository'
 import { dayRepository } from '~/repositories/day.repository'
@@ -136,7 +136,7 @@ export const tripService = {
     return tripRepository.isShareSlugAvailable(shareSlug, tripId)
   },
 
-  async create(data: z.infer<typeof CreateTripInputSchema>, userId: string) {
+  async create(data: TripCreation, userId: string) {
     await quotaService.checkTripCreationQuota(userId)
 
     const selectedPlaces = await geoRepository.getByIds({ ids: data.cityIds ?? [], locale: 'ru' })

@@ -1,6 +1,6 @@
-import type { Memory } from '../src/renderer/shared/types/models/memory'
+import type { Memory } from '../src/shared/types/models/memory'
 import { describe, expect, it } from 'vitest'
-import { groupMemories } from '../src/renderer/components/04.features/trip-info/trip-memories/lib/group-memories'
+import { groupMemories } from '../src/components/04.features/trip-info/trip-memories/lib/group-memories'
 
 function memory(id: string, time: string, patch: Partial<Memory> = {}): Memory {
   return {

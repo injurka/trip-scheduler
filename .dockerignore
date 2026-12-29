@@ -1,26 +1,29 @@
-# Git
-.git
-.gitignore
-
-# Зависимости и результаты сборки
-node_modules
-
-# Сборки и артефакты
-dist
-*.tsbuildinfo
-
-# Сид-данные для разработки (не нужны в проде)
+# Build only from the workspaces and lockfile, including the bundled travel skills.
+*
+!package.json
+!bun.lock
+!apps
+!packages
+!tools
+apps/native
 apps/server/db/mock
 apps/server/db/dump
+apps/server/static
+tools/metro-import
+tools/obsidian-importer/backups
 
-# Окружение и секреты
-.env
-.env.*
-
-# IDE и системное
-.idea
-.vscode
-*.DS_Store
-
-# Документация (не нужна в образе)
-*.md
+**/node_modules
+**/dist
+**/dist-*
+**/.cache
+**/.types
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*
+**/.aws
+**/.git
+**/.firecrawl
+**/test-results
+**/playwright-report

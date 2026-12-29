@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { isAppOnline, onlineFetch, setForcedOffline, useConnectivity } from '../src/renderer/shared/lib/connectivity'
+import { isAppOnline, onlineFetch, setForcedOffline, useConnectivity } from '../src/shared/lib/connectivity'
 
 afterEach(() => setForcedOffline(false))
 

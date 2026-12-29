@@ -1,15 +1,15 @@
-import type { FinancesSectionContent, Transaction } from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/models/types'
+import type { FinancesSectionContent, Transaction } from '../src/components/04.features/trip-info/trip-sections/finances-section/models/types'
 import { FinanceTransactionSchema } from '@injurka/finance-contract'
 import { parseDate } from '@internationalized/date'
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { KitCalendar } from '../src/renderer/components/01.kit/kit-calendar'
-import { normalizeTransactionPhotos, useFinancesSection } from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/composables/use-finances-section'
-import Dashboard from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/finances-dashboard.vue'
-import FinancesDateFilter from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/finances-date-filter.vue'
-import TransactionsList from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/transactions-list.vue'
-import FinancesSection from '../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/finances-section.vue'
+import { KitCalendar } from '../src/components/01.kit/kit-calendar'
+import { normalizeTransactionPhotos, useFinancesSection } from '../src/components/04.features/trip-info/trip-sections/finances-section/composables/use-finances-section'
+import Dashboard from '../src/components/04.features/trip-info/trip-sections/finances-section/ui/components/finances-dashboard.vue'
+import FinancesDateFilter from '../src/components/04.features/trip-info/trip-sections/finances-section/ui/components/finances-date-filter.vue'
+import TransactionsList from '../src/components/04.features/trip-info/trip-sections/finances-section/ui/components/transactions-list.vue'
+import FinancesSection from '../src/components/04.features/trip-info/trip-sections/finances-section/ui/finances-section.vue'
 
 vi.mock('~/shared/composables/use-confirm', () => ({ useConfirm: () => async () => false }))
 vi.mock('~/plugins/request', () => ({ useRequest: vi.fn(), useRequestStatus: () => ({ value: false }) }))
@@ -19,8 +19,8 @@ vi.mock('vue-chartjs', () => ({
   Bar: { name: 'Bar', props: ['data', 'options'], render: () => null },
 }))
 // Editors are outside the filtering flow and require API services.
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/ai-finances-creator.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/finances-section/ui/components/transaction-form-dialog.vue', () => ({ default: { name: 'TransactionFormDialog', props: ['visible'], render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/finances-section/ui/components/ai-finances-creator.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/finances-section/ui/components/transaction-form-dialog.vue', () => ({ default: { name: 'TransactionFormDialog', props: ['visible'], render: () => null } }))
 
 function transaction(
   id: string,

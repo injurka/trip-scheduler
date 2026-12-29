@@ -1,8 +1,8 @@
-import type { TripMedia } from '../src/renderer/shared/types/models/trip'
+import type { TripMedia } from '../src/shared/types/models/trip'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h } from 'vue'
-import { useTripMemoriesVault } from '../src/renderer/components/04.features/trip-info/trip-memories/composables/use-trip-memories-vault'
+import { useTripMemoriesVault } from '../src/components/04.features/trip-info/trip-memories/composables/use-trip-memories-vault'
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),

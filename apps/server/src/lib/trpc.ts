@@ -89,7 +89,13 @@ const metricsMiddleware = t.middleware(async ({ path, type, ctx, next }) => {
   trpcRequestDurationHistogram.observe({ path, type, status }, durationMs / 1000)
   trpcRequestCounter.inc({ path, type, status })
 
-  observeTrpc(ctx.c, ctx.user?.id, path, durationMs, result.ok ? undefined : result.error)
+  // The account comes exclusively from a successful server response, never from a guest header.
+  const login = result.ok && (path === 'user.signIn' || path === 'user.verifyEmail') ? result.data : null
+  const linkedUserId = login && typeof login === 'object' && 'user' in login
+    && login.user && typeof login.user === 'object' && 'id' in login.user && typeof login.user.id === 'string'
+    ? login.user.id
+    : undefined
+  observeTrpc(ctx.c, ctx.user?.id, path, durationMs, result.ok ? undefined : result.error, undefined, linkedUserId)
 
   return result
 })

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import PostVideoThumbnail from '../src/renderer/components/05.modules/post/ui/shared/post-video-thumbnail.vue'
+import PostVideoThumbnail from '../src/components/05.modules/post/ui/shared/post-video-thumbnail.vue'
 
 let intersect: (entries: { isIntersecting: boolean }[]) => void
 vi.mock('@vueuse/core', () => ({

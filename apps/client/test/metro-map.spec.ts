@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { computed, reactive, ref, watch } from 'vue'
-import MetroMap from '../src/renderer/components/03.domain/metro/ui/metro-map.vue'
-import GeolocationMap from '../src/renderer/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
-import CitiesListDialog from '../src/renderer/components/04.features/trip-info/trip-overview/ui/dialogs/cities-list-dialog.vue'
+import MetroMap from '../src/components/03.domain/metro/ui/metro-map.vue'
+import GeolocationMap from '../src/components/03.domain/trip-info/geolocation-section/ui/geolocation-map.vue'
+import CitiesListDialog from '../src/components/04.features/trip-info/trip-overview/ui/dialogs/cities-list-dialog.vue'
 
 const {
   fit,
@@ -223,7 +223,7 @@ it('shares a single map with the route editor and respects readonly and parent f
 })
 
 it('mounts the shared controls only inside the supplied toolbar and cleans up on unmount', async () => {
-  const { default: KitMap } = await import('../src/renderer/components/01.kit/kit-map/ui/kit-map.vue')
+  const { default: KitMap } = await import('../src/components/01.kit/kit-map/ui/kit-map.vue')
   const target = document.createElement('div')
   const wrapper = mount(KitMap, { props: { center: [1, 2], controlsTarget: null, fitContent: fit } })
   await flushPromises()

@@ -5,11 +5,11 @@ import path from 'node:path'
 import process from 'node:process'
 import { getIcons } from '@iconify/utils'
 import { getErrorCode } from '@injurka/type-utils'
+import { srcDir } from './paths.ts'
 
 const require = createRequire(import.meta.url)
 
-const SOURCE_DIR = path.resolve(__dirname, '../src/renderer')
-const OUTPUT_FILE = path.resolve(__dirname, '../src/renderer/assets/icons-bundle.json')
+const OUTPUT_FILE = path.resolve(srcDir, 'assets/icons-bundle.json')
 
 const ICON_REGEX = /\bmdi:[\w-]+/g
 
@@ -39,7 +39,7 @@ async function scanFiles(dir: string): Promise<string[]> {
 
 async function bundle() {
   console.log('🔍 Сканирование иконок...')
-  const usedIcons = await scanFiles(SOURCE_DIR)
+  const usedIcons = await scanFiles(srcDir)
 
   if (usedIcons.length === 0) {
     console.warn('⚠️ Иконки не найдены. Проверьте путь сканирования или префикс.')

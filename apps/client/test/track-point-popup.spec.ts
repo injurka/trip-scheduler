@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import Popup from '../src/renderer/components/04.features/day-track-player/ui/day-track-point-popup.vue'
+import Popup from '../src/components/04.features/day-track-player/ui/day-track-point-popup.vue'
 
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))
 vi.mock('~/components/01.kit/kit-btn', () => ({ KitBtn: { template: '<button><slot /></button>' } }))

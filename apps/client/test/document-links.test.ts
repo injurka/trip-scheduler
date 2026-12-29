@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { getDocumentLinkPath } from '../src/renderer/shared/lib/document-link'
+import { getDocumentLinkPath } from '../src/shared/lib/document-link'
 
 describe('document link targets', () => {
   it('resolves a stored path without adding credentials', () => {

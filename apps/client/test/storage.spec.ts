@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createApp } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { useStorageModule } from '../src/renderer/components/05.modules/account/storage/composables/use-storage'
+import { useStorageModule } from '../src/components/05.modules/account/storage/composables/use-storage'
 
 const rows = Array.from({ length: 49 }, (_, index) => ({
   id: String(index),

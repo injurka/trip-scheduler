@@ -1,6 +1,6 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createTrackingQueue } from '../src/renderer/shared/services/tracking/tracking-queue'
+import { createTrackingQueue } from '../src/shared/services/tracking/tracking-queue'
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())

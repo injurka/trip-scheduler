@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, effectScope, h, ref } from 'vue'
-import { useCalendarDay } from '../src/renderer/shared/composables/use-calendar-day'
+import { useCalendarDay } from '../src/shared/composables/use-calendar-day'
 
 const m = vi.hoisted(() => ({
   route: { query: { day: '2026-11-16' }, params: {} },
@@ -19,9 +19,9 @@ vi.mock('~/shared/services/tracking/geotrack-client', () => ({
   deleteStoredPoint: vi.fn(),
 }))
 const { useDayTrackData }
-  = await import('../src/renderer/components/04.features/day-track-player/composables/use-day-track-data')
+  = await import('../src/components/04.features/day-track-player/composables/use-day-track-data')
 const { useActivityTracking }
-  = await import('../src/renderer/components/05.modules/activity-tracking/composables/use-activity-tracking')
+  = await import('../src/components/05.modules/activity-tracking/composables/use-activity-tracking')
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('auth_user', JSON.stringify({ id: 'alice' }))

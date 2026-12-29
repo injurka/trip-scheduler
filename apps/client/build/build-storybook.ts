@@ -1,11 +1,11 @@
-import { fileURLToPath, URL } from 'node:url'
 import Vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vite'
-import { autoImportOptionsCfg } from './cfg/auto-import'
-import { iconsCfg } from './cfg/icons'
-import { postcssHoverMedia } from './lib/postcss-hover-media'
+import { autoImportOptionsCfg } from './cfg/auto-import.ts'
+import { iconsCfg } from './cfg/icons.ts'
+import { postcssHoverMedia } from './lib/postcss-hover-media.ts'
+import { clientAliases } from './paths.ts'
 
 export default defineConfig({
   css: {
@@ -24,9 +24,7 @@ export default defineConfig({
     Icons(iconsCfg),
   ],
   resolve: {
-    alias: {
-      '~': fileURLToPath(new URL('../src/renderer', import.meta.url)),
-    },
+    alias: clientAliases,
     extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
   },
   optimizeDeps: {

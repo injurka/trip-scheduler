@@ -1,13 +1,13 @@
-import type { Booking } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/models/types'
+import type { Booking } from '../src/components/04.features/trip-info/trip-sections/booking-section/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import BookingSection from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'
-import BookingDateTimeField from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/shared/booking-date-time-field.vue'
-import TripInfoSkeleton from '../src/renderer/components/05.modules/trip-info/ui/states/trip-info-skeleton.vue'
-import { TripsHubKey } from '../src/renderer/components/05.modules/trips-hub/composables'
-import TripCard from '../src/renderer/components/05.modules/trips-hub/ui/list-trip/trip-card/card-item.vue'
+import BookingSection from '../src/components/04.features/trip-info/trip-sections/booking-section/ui/booking-section.vue'
+import BookingDateTimeField from '../src/components/04.features/trip-info/trip-sections/booking-section/ui/shared/booking-date-time-field.vue'
+import TripInfoSkeleton from '../src/components/05.modules/trip-info/ui/states/trip-info-skeleton.vue'
+import { TripsHubKey } from '../src/components/05.modules/trips-hub/composables'
+import TripCard from '../src/components/05.modules/trips-hub/ui/list-trip/trip-card/card-item.vue'
 
 // Only services and unrelated maps/photos/editors are replaced; cards, buttons, tabs and tooltips are real.
 vi.mock('~/shared/composables/use-confirm', () => ({ useConfirm: () => async () => false }))
@@ -18,10 +18,10 @@ vi.mock('~/components/01.kit/kit-map', () => ({ KitMap: { render: () => null } }
 vi.mock('~/components/01.kit/kit-image', () => ({ KitImage: { render: () => null } }))
 vi.mock('~/components/04.features/trip-info/trip-comments', () => ({ TripCommentsWidget: { render: () => null } }))
 vi.mock('~/components/04.features/trip-info/trip-edit-info-dialog', () => ({ TripEditInfoDialog: { render: () => null } }))
-vi.mock('../src/renderer/components/05.modules/trips-hub/composables', () => ({ TripsHubKey: Symbol('tripsHub') }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/cards/components/booking-photos.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/dialogs/add-booking-dialog.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/booking-section/ui/shared/ai-booking-creator.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/05.modules/trips-hub/composables', () => ({ TripsHubKey: Symbol('tripsHub') }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/booking-section/ui/cards/components/booking-photos.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/booking-section/ui/dialogs/add-booking-dialog.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/booking-section/ui/shared/ai-booking-creator.vue', () => ({ default: { render: () => null } }))
 
 const wrappers: ReturnType<typeof mount>[] = []
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })

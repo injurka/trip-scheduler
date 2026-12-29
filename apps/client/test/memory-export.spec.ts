@@ -1,6 +1,6 @@
-import type { TripMedia } from '../src/renderer/shared/types/models/trip'
+import type { TripMedia } from '../src/shared/types/models/trip'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { exportMemoryFiles, memoryExportName } from '../src/renderer/components/04.features/trip-info/trip-memories/lib/export-memories'
+import { exportMemoryFiles, memoryExportName } from '../src/components/04.features/trip-info/trip-memories/lib/export-memories'
 
 const native = vi.hoisted(() => vi.fn())
 vi.mock('@tauri-apps/api/core', () => ({ invoke: native }))

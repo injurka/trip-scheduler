@@ -19,8 +19,8 @@ vi.mock('~/shared/services/trpc/trpc.service', () => ({ trpc: { tracking: { inge
 vi.mock('~/shared/services/tracking/geotrack-client', () => ({ geotrack: { getUnsent: m.getUnsent, markSynced: m.markSynced, localPoints: m.getLocal }, parseTrackPoint: (p: unknown) => p, deleteStoredPoint: vi.fn() }))
 vi.mock('~/shared/services/database/tracking.service', () => ({ trackingService: { getDay: m.getDay } }))
 vi.mock('vue-router', () => ({ useRoute: () => m.route, useRouter: () => ({ replace: vi.fn() }) }))
-vi.mock('../src/renderer/components/04.features/day-track-player/lib/track-preview-client', async () => {
-  const { createTrackPreviewTask } = await import('../src/renderer/components/04.features/day-track-player/lib/track-preview-task')
+vi.mock('../src/components/04.features/day-track-player/lib/track-preview-client', async () => {
+  const { createTrackPreviewTask } = await import('../src/components/04.features/day-track-player/lib/track-preview-task')
 
   return {
     createTrackPreviewProcessor: () => {
@@ -37,9 +37,9 @@ vi.mock('../src/renderer/components/04.features/day-track-player/lib/track-previ
     },
   }
 })
-const { runSync } = await import('../src/renderer/shared/services/tracking/track-sync')
-const { useDayTrackData } = await import('../src/renderer/components/04.features/day-track-player/composables/use-day-track-data')
-const { useDayTrackPlayback } = await import('../src/renderer/components/04.features/day-track-player/composables/use-day-track-playback')
+const { runSync } = await import('../src/shared/services/tracking/track-sync')
+const { useDayTrackData } = await import('../src/components/04.features/day-track-player/composables/use-day-track-data')
+const { useDayTrackPlayback } = await import('../src/components/04.features/day-track-player/composables/use-day-track-playback')
 const start = Date.parse('2026-11-15T12:00:00Z')
 function point(tsUtc = start, sessionId = 'session-A', lat = 55) {
   return {

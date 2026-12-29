@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('~/shared/lib/env', () => ({ isMobileApp: true }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke, addPluginListener: vi.fn() }))
-const { geotrack } = await import('../src/renderer/shared/services/tracking/geotrack-client')
+const { geotrack } = await import('../src/shared/services/tracking/geotrack-client')
 const ownerId = '11111111-1111-4111-8111-111111111111'
 const positions = [{
   ownerId,
@@ -62,7 +62,7 @@ it('does not restart a service stopped from the notification while WebView was c
     isRunning: true,
   }))
   vi.resetModules()
-  const restored = (await import('../src/renderer/shared/services/tracking/geotrack-client')).geotrack
+  const restored = (await import('../src/shared/services/tracking/geotrack-client')).geotrack
   await vi.waitFor(async () => {
     const status = await restored.status()
     expect(status.transitioning).toBe(false)

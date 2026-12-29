@@ -35,12 +35,12 @@ const mocks = {
   '~/shared/lib/lazy-component': 'export {defineAsyncComponent as lazyComponent} from "vue"',
 }
 async function testStyles() {
-  const renderer = fileURLToPath(new URL('../src/renderer', import.meta.url))
+  const srcDir = fileURLToPath(new URL('../src', import.meta.url))
   const { output } = await build({
     configFile: false,
     logLevel: 'error',
     css: { preprocessorOptions: { scss: { additionalData: '@use "~/assets/scss/_setup.scss" as *;' } } },
-    resolve: { alias: Object.fromEntries([...Object.keys(mocks).map(key => [key, `mock:${key}`]), ['~', renderer]]) },
+    resolve: { alias: Object.fromEntries([...Object.keys(mocks).map(key => [key, `mock:${key}`]), ['~', srcDir]]) },
     plugins: [vue(), AutoImport({ imports: ['vue', 'pinia'], dts: false }), {
       name: 'style-fixture',
       resolveId: id => id.startsWith('mock:') ? id : null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { groupTimelineMedia, prepareGroupAnalysisFrame, readStoredTimelineMedia, readTimelineMedia, videoCreationDate } from '../src/renderer/components/05.modules/post/lib/media-timeline'
+import { groupTimelineMedia, prepareGroupAnalysisFrame, readStoredTimelineMedia, readTimelineMedia, videoCreationDate } from '../src/components/05.modules/post/lib/media-timeline'
 
 const item = (capturedAt: string, extra = {}) => ({ file: new File([''], 'photo.jpg'), capturedAt, source: 'exif' as const, ...extra })
 

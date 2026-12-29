@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { groupPhotos, locatePhotos } from '../src/renderer/components/04.features/trip-info/trip-memories/lib/map-photos'
+import { groupPhotos, locatePhotos } from '../src/components/04.features/trip-info/trip-memories/lib/map-photos'
 
 function image(longitude: number, latitude = 0) {
   return { url: 'photo.jpg', meta: { longitude, latitude } }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { refreshImportedPhotoRating } from '../src/renderer/components/04.features/trip-info/trip-memories/composables/refresh-imported-photo-rating'
+import { refreshImportedPhotoRating } from '../src/components/04.features/trip-info/trip-memories/composables/refresh-imported-photo-rating'
 
 describe('background photo rating refresh', () => {
   it('waits for metadata and applies the persisted rating', async () => {

@@ -1,4 +1,4 @@
-import { reportQuerySchema } from '@injurka/trip-contract/admin'
+import { issueCommandSchema, monitoringCommandSchema, reportQuerySchema } from '@injurka/trip-contract/admin'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { users } from 'db/schema'
@@ -9,9 +9,11 @@ import { authUtils } from '~/lib/auth.utils'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { verifyCredentials } from '../user/credentials'
 import { SignInInputSchema } from '../user/user.schemas'
+import { setIssue } from './investigation'
+import { runMonitoringCommand } from './monitoring'
 import { readReport } from './reports'
 
-export const adminController = new Hono()
+export const adminController = new Hono<{ Variables: { adminId: string } }>()
 
 adminController.use('*', async (c, next) => {
   c.header('Cache-Control', 'private, no-store')
@@ -49,7 +51,7 @@ adminController.post('/login', async (c) => {
   }
 })
 
-adminController.post('/report', async (c) => {
+adminController.use('*', async (c, next) => {
   const token = c.req.header('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   const payload = token && await authUtils.verifyAdminToken(token)
   if (!payload)
@@ -63,11 +65,36 @@ adminController.post('/report', async (c) => {
   if (user?.role !== 'admin')
     return c.body(null, 403)
 
+  c.set('adminId', payload.id)
+  return next()
+})
+
+adminController.post('/issue', async (c) => {
+  const result = issueCommandSchema.safeParse(await c.req.json().catch(() => null))
+  if (!result.success)
+    return c.body(null, 400)
+  const ok = await setIssue(result.data, c.get('adminId'))
+  return c.json({ ok }, ok ? 200 : 409)
+})
+
+adminController.post('/monitoring', async (c) => {
+  const result = monitoringCommandSchema.safeParse(await c.req.json().catch(() => null))
+  if (!result.success)
+    return c.body(null, 400)
+  const response = await runMonitoringCommand(result.data, c.get('adminId'))
+  return c.json(response, response.ok ? 200 : 409)
+})
+
+adminController.post('/report', async (c) => {
   const result = reportQuerySchema.safeParse(await c.req.json().catch(() => null))
   if (!result.success)
     return c.body(null, 400)
 
-  return c.json(await readReport(result.data))
+  const today = new Date().toISOString().slice(0, 10)
+  const query = result.data
+  if ((query.range && query.range.to > today) || (query.kind === 'overview' && query.compare && query.compare.to > today))
+    return c.body(null, 400)
+  return c.json(await readReport(query))
 })
 
 adminController.onError((_error, c) => {

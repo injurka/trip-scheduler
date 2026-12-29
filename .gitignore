@@ -27,7 +27,8 @@ dist-ssr
 .env
 src_prompt.md
 project_prompt.md
-./docker/letsencrypt/acme.json
+/docker/letsencrypt/acme.json
+/docker/.env.*
 docs
 .hermes-workspace
 tools/obsidian-importer/backups/

@@ -9,7 +9,7 @@ mock.module('~/plugins/request/lib/service', () => ({ getDatabaseService: () => 
 mock.module('~/shared/lib/connectivity', () => ({ requireAppOnline: () => {}, useConnectivity: () => ({ forcedOffline }) }))
 mock.module('~/shared/lib/env', () => ({ SERVER_URL: 'https://test.example' }))
 mock.module('~/shared/store/auth.store', () => ({ useAuthStore: () => auth }))
-const { runNativeMemoryUploads } = await import('../src/renderer/components/04.features/trip-info/trip-memories/lib/native-memory-upload')
+const { runNativeMemoryUploads } = await import('../src/components/04.features/trip-info/trip-memories/lib/native-memory-upload')
 
 function fixture(size = 1) {
   const file = new File([new Uint8Array(size)], 'photo.jpg', { type: 'image/jpeg' })

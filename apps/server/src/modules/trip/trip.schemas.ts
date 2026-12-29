@@ -125,12 +125,18 @@ export const GenerateWeatherOutputSchema = z.object({
 export const CreateTripInputSchema = TripSchema.pick({
   title: true,
 }).extend({
+  creationSource: z.enum(['manual', 'import']).optional(),
   cityIds: CityIdsInputSchema.optional(),
   description: z.string().optional(),
   startDate: z.union([z.date(), z.string()]).optional(),
   endDate: z.union([z.date(), z.string()]).optional(),
   shareSlug: ShareSlugSchema.optional(),
 })
+
+// Only the internal AI transport can create a trip with the 'ai' source.
+export type TripCreation = Omit<z.infer<typeof CreateTripInputSchema>, 'creationSource'> & {
+  creationSource?: z.infer<typeof CreateTripInputSchema>['creationSource'] | 'ai'
+}
 
 export const ListTripsInputSchema = z.object({
   tab: z.enum(['my', 'public']).optional(),

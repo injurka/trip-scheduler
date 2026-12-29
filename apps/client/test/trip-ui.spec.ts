@@ -2,12 +2,12 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, Teleport } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { focusActivity } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/focus-activity'
-import { useNoteNavigation } from '../src/renderer/components/04.features/trip-info/trip-sections/notes-section/composables/use-note-navigation'
-import { useTripDayPreview } from '../src/renderer/components/05.modules/trip-info/composables/use-trip-day-preview'
-import { useTripLinkPreview } from '../src/renderer/components/05.modules/trip-info/composables/use-trip-link-preview'
-import { useCurrentTime } from '../src/renderer/shared/composables/use-current-time'
-import { useFullscreenBackground } from '../src/renderer/shared/composables/use-fullscreen-background'
+import { focusActivity } from '../src/components/04.features/trip-info/trip-plan/lib/focus-activity'
+import { useNoteNavigation } from '../src/components/04.features/trip-info/trip-sections/notes-section/composables/use-note-navigation'
+import { useTripDayPreview } from '../src/components/05.modules/trip-info/composables/use-trip-day-preview'
+import { useTripLinkPreview } from '../src/components/05.modules/trip-info/composables/use-trip-link-preview'
+import { useCurrentTime } from '../src/shared/composables/use-current-time'
+import { useFullscreenBackground } from '../src/shared/composables/use-fullscreen-background'
 
 const wrappers: ReturnType<typeof mount>[] = []
 afterEach(() => {

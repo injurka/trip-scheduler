@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/vue3'import type { ImageViewerImage, ImageViewerOptions } from '../../src/renderer/components/01.kit/kit-image-viewer'
-import { KitImageViewer, useImageViewer } from '../../src/renderer/components/01.kit/kit-image-viewer'
+import type { Meta, StoryObj } from '@storybook/vue3'import type { ImageViewerImage, ImageViewerOptions } from '../../src/components/01.kit/kit-image-viewer'
+import { KitImageViewer, useImageViewer } from '../../src/components/01.kit/kit-image-viewer'
 
 /**
  * The `ImageViewer` is a full-screen modal component for displaying single or multiple images.

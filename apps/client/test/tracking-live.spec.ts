@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/lib/env', () => ({ isMobileApp: false }))
 vi.mock('~/shared/services/tracking/track-sync', () => ({ runSync: vi.fn() }))
-const { geotrack } = await import('../src/renderer/shared/services/tracking/geotrack-client')
+const { geotrack } = await import('../src/shared/services/tracking/geotrack-client')
 it('clears a GPS timeout after a fresh accepted fix', async () => {
   localStorage.setItem('auth_user', JSON.stringify({ id: '11111111-1111-4111-8111-111111111111' }))
   let onPosition!: PositionCallback
@@ -100,7 +100,7 @@ it('recognizes sustained slow walking in live telemetry once geometry confirms i
 })
 
 it('cancels auto-resume on denial and ignores late errors after permission is granted again', async () => {
-  const { hasActiveStoredSession } = await import('../src/renderer/shared/services/tracking/geotrack-client')
+  const { hasActiveStoredSession } = await import('../src/shared/services/tracking/geotrack-client')
   localStorage.setItem('auth_user', JSON.stringify({ id: '11111111-1111-4111-8111-111111111111' }))
   const errors: PositionErrorCallback[] = []
   const clearWatch = vi.fn()

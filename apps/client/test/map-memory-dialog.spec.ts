@@ -1,8 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { useDialogHistory } from '../src/renderer/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
-import { useCurrentLocationRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/composables/use-current-location-route'
+import { useDialogHistory } from '../src/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
+import { useCurrentLocationRoute } from '../src/components/03.domain/trip-info/geolocation-section/composables/use-current-location-route'
 
 const mocks = vi.hoisted(() => ({ gps: vi.fn(), calculate: vi.fn(), error: vi.fn() }))
 vi.mock('~/shared/services/geo/current-position', () => ({ getCurrentCoordinates: mocks.gps }))

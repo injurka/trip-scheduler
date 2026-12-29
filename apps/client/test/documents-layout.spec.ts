@@ -1,8 +1,8 @@
-import type { DocumentFile, DocumentFolder } from '../src/renderer/components/04.features/trip-info/trip-sections/documents-section/models/types'
+import type { DocumentFile, DocumentFolder } from '../src/components/04.features/trip-info/trip-sections/documents-section/models/types'
 import { mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
-import DocumentsSection from '../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/documents-section.vue'
+import DocumentsSection from '../src/components/04.features/trip-info/trip-sections/documents-section/ui/documents-section.vue'
 
 const width = ref(1080)
 const currentFolderId = ref<string | null>('a')
@@ -45,18 +45,18 @@ vi.mock('~/components/01.kit/kit-drawer', () => ({
     },
   }),
 }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/document-edit-dialog.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/document-item.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/document-preview-dialog.vue', () => ({ default: { render: () => null } }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/partials/index.ts', async () => ({
-  DocumentsHeader: (await import('../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/partials/documents-header.vue')).default,
+vi.mock('../src/components/04.features/trip-info/trip-sections/documents-section/ui/document-edit-dialog.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/documents-section/ui/document-item.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/documents-section/ui/document-preview-dialog.vue', () => ({ default: { render: () => null } }))
+vi.mock('../src/components/04.features/trip-info/trip-sections/documents-section/ui/partials/index.ts', async () => ({
+  DocumentsHeader: (await import('../src/components/04.features/trip-info/trip-sections/documents-section/ui/partials/documents-header.vue')).default,
   DocumentsBulkBar: { render: () => null },
   DocumentsDropzoneOverlay: { render: () => null },
   DocumentsFoldersGrid: { render: () => null },
   DocumentsToolbar: { render: () => null },
   DocumentsViewBar: { render: () => null },
 }))
-vi.mock('../src/renderer/components/04.features/trip-info/trip-sections/documents-section/composables/use-documents-section', () => ({
+vi.mock('../src/components/04.features/trip-info/trip-sections/documents-section/composables/use-documents-section', () => ({
   useDocumentsSection: () => ({
     isUploading: ref(false),
     uploadProgress: ref({ current: 0, total: 0 }),

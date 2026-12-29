@@ -1,8 +1,8 @@
-import type { Activity } from '../src/renderer/shared/types/models/activity'
+import type { Activity } from '../src/shared/types/models/activity'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { activityZone, applySchedule, conflicts, daySchedule, dayTimeZone, localClock, reorder, scheduleChanges, scheduleSlots } from '../src/renderer/components/03.domain/trip-info/lib/schedule'
-import { useDayNotesStore } from '../src/renderer/components/04.features/trip-info/trip-plan/store/day-notes.store'
+import { activityZone, applySchedule, conflicts, daySchedule, dayTimeZone, localClock, reorder, scheduleChanges, scheduleSlots } from '../src/components/03.domain/trip-info/lib/schedule'
+import { useDayNotesStore } from '../src/components/04.features/trip-info/trip-plan/store/day-notes.store'
 
 function event(
   id: string,

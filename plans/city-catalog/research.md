@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Города поездки | `apps/server/db/schema.ts`, `src/modules/trip/trip.schemas.ts` | `trips.cities` — JSONB `string[]`; контракт API тоже принимает строки. Связи с каталогом нет. |
 | Подсказки | `apps/server/src/repositories/trip.repository.ts` → `getUniqueCities` | DISTINCT по всем сохранённым строкам поездок; это накопленные пользовательские значения. |
-| Редактирование | `apps/client/src/renderer/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue` | `KitSelectWithSearch`, `multiple`, `creatable`; любое название можно создать. |
+| Редактирование | `apps/client/src/components/04.features/trip-info/trip-edit-info-dialog/ui/trip-edit-info-dialog.vue` | `KitSelectWithSearch`, `multiple`, `creatable`; любое название можно создать. |
 | Создание | `components/05.modules/trips-hub/composables/use-trips-hub.ts` | Форма нового путешествия и фильтры используют `cities: string[]`. Проследить UI-обёртку создания до mutation. |
 | Общий селект | `components/01.kit/kit-select-with-search/ui/kit-select-with-search.vue` | Локальный поиск по `items`, наружу испускается только `update:modelValue`. При исчезновении выбранного item из списка тег может показать `String(value)`, то есть UUID. Нужны remote search и отдельное сохранение выбранных labels. |
 | API клиента | `shared/services/api/index.ts`, `model/types.ts`, `repositories/trip.repository.ts` | Реальный слой называется `shared/services/api`, хотя текст архитектурного skill упоминает database. Новый репозиторий подключать по фактической реализации. |

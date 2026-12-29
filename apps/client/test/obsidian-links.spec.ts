@@ -3,9 +3,9 @@ import { EditorState } from '@milkdown/kit/prose/state'
 import { EditorView } from '@milkdown/kit/prose/view'
 import { Marked } from 'marked'
 import { describe, expect, it, vi } from 'vitest'
-import { noteDecorations } from '../src/renderer/components/01.kit/kit-inline-md-editor/lib/obsidian-decorations'
-import { displayObsidianLabels, followNoteLink } from '../src/renderer/components/01.kit/kit-markdown-viewer/ui/obsidian-links'
-import { tripDayQuery } from '../src/renderer/components/05.modules/trip-info/composables/trip-day-link'
+import { noteDecorations } from '../src/components/01.kit/kit-inline-md-editor/lib/obsidian-decorations'
+import { displayObsidianLabels, followNoteLink } from '../src/components/01.kit/kit-markdown-viewer/ui/obsidian-links'
+import { tripDayQuery } from '../src/components/05.modules/trip-info/composables/trip-day-link'
 
 function render(markdown: string, resolve?: Parameters<typeof displayObsidianLabels>[1]) {
   const html = new Marked().parse(markdown, { async: false })

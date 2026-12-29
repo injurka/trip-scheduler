@@ -1,11 +1,11 @@
-import type { UseDayTrackMapOptions } from '../src/renderer/components/04.features/day-track-player/composables/use-day-track-map'
-import type { DayData, DayPoint } from '../src/renderer/components/04.features/day-track-player/models/types'
+import type { UseDayTrackMapOptions } from '../src/components/04.features/day-track-player/composables/use-day-track-map'
+import type { DayData, DayPoint } from '../src/components/04.features/day-track-player/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, effectScope, h, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter, createWebHashHistory, createWebHistory, matchedRouteKey } from 'vue-router'
-import { useDialogHistory, waitForDialogHistory } from '../src/renderer/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
-import Player from '../src/renderer/components/04.features/day-track-player/ui/day-track-player.vue'
+import { useDialogHistory, waitForDialogHistory } from '../src/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
+import Player from '../src/components/04.features/day-track-player/ui/day-track-player.vue'
 
 const api = vi.hoisted(() => ({
   confirm: vi.fn(),
@@ -18,8 +18,8 @@ const api = vi.hoisted(() => ({
   closePopup: vi.fn(),
   mapOptions: null as unknown as UseDayTrackMapOptions,
 }))
-vi.mock('../src/renderer/components/04.features/day-track-player/lib/track-preview-client', async () => {
-  const { createTrackPreviewTask } = await import('../src/renderer/components/04.features/day-track-player/lib/track-preview-task')
+vi.mock('../src/components/04.features/day-track-player/lib/track-preview-client', async () => {
+  const { createTrackPreviewTask } = await import('../src/components/04.features/day-track-player/lib/track-preview-task')
 
   return {
     createTrackPreviewProcessor: () => {
@@ -43,7 +43,7 @@ vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthentic
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 vi.mock('~/components/01.kit/kit-image-viewer', () => ({ KitImageViewer: { render: () => null }, useImageViewer: () => ({ isOpen: ref(false), images: ref([]), currentIndex: ref(0) }) }))
 vi.mock('~/components/01.kit/kit-map', () => ({ KitMap: { template: '<div />' } }))
-vi.mock('../src/renderer/components/04.features/day-track-player/composables/use-day-track-map', () => ({
+vi.mock('../src/components/04.features/day-track-player/composables/use-day-track-map', () => ({
   useDayTrackMap: (options: UseDayTrackMapOptions) => {
     api.mapOptions = options
 
@@ -57,7 +57,7 @@ vi.mock('../src/renderer/components/04.features/day-track-player/composables/use
     }
   },
 }))
-vi.mock('../src/renderer/components/04.features/day-track-player/composables/use-day-track-photos', () => ({
+vi.mock('../src/components/04.features/day-track-player/composables/use-day-track-photos', () => ({
   useDayTrackPhotos: () => ({
     isPhotosVisible: ref(true),
     locatedPhotos: ref([]),
@@ -71,7 +71,7 @@ vi.mock('../src/renderer/components/04.features/day-track-player/composables/use
     closePhotoPopup: vi.fn(),
   }),
 }))
-vi.mock('../src/renderer/components/04.features/day-track-player/composables/use-day-track-timezone', () => ({
+vi.mock('../src/components/04.features/day-track-player/composables/use-day-track-timezone', () => ({
   useDayTrackTimezone: () => ({
     timeLabel: ref('10:00'),
     timezoneMode: ref('track'),

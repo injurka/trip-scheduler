@@ -1,8 +1,8 @@
 import { hasGalleryBlocks, renderGalleryMarkdown } from '@injurka/obsidian-importer-core/parsers/gallery'
 import { MarkdownLibrarySchema } from '@injurka/trip-contract/markdown'
 import { describe, expect, it } from 'bun:test'
-import { renderMarkdown } from '../src/renderer/components/01.kit/kit-markdown-viewer/ui/markdown-appearance'
-import { defaultLibrary, resolveAppearance } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/markdown-library'
+import { renderMarkdown } from '../src/components/01.kit/kit-markdown-viewer/ui/markdown-appearance'
+import { defaultLibrary, resolveAppearance } from '../src/components/04.features/trip-info/trip-plan/lib/markdown-library'
 
 describe('day metadata styles', () => {
   it('accepts all built-in styles and rules under the persistence contract', () => {

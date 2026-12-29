@@ -1,7 +1,7 @@
-import type { IProcessingMemory } from '../src/renderer/components/04.features/trip-info/trip-memories/types'
+import type { IProcessingMemory } from '../src/components/04.features/trip-info/trip-memories/types'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import UploadingIndicator from '../src/renderer/components/04.features/trip-info/trip-memories/ui/processing/uploading-indicator.vue'
+import UploadingIndicator from '../src/components/04.features/trip-info/trip-memories/ui/processing/uploading-indicator.vue'
 
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 

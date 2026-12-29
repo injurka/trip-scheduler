@@ -1,6 +1,6 @@
-import type { OfflineTripEntry } from '../src/renderer/shared/store/offline.store'
+import type { OfflineTripEntry } from '../src/shared/store/offline.store'
 import { beforeEach, describe, expect, it } from 'bun:test'
-import { OfflineStorageService } from '../src/renderer/shared/services/offline/offline-storage.service'
+import { OfflineStorageService } from '../src/shared/services/offline/offline-storage.service'
 import { MemoryStorage } from './helpers/offline-browser'
 
 function entry(account: string): OfflineTripEntry {

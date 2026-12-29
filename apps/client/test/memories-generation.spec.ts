@@ -1,9 +1,9 @@
-import type { Memory } from '../src/renderer/shared/types/models/memory'
+import type { Memory } from '../src/shared/types/models/memory'
 import { Time } from '@internationalized/date'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { KitTimeField } from '../src/renderer/components/01.kit/kit-time-field'
-import GenerateDialog from '../src/renderer/components/04.features/trip-info/trip-memories/ui/dialogs/generate-memories-dialog.vue'
+import { KitTimeField } from '../src/components/01.kit/kit-time-field'
+import GenerateDialog from '../src/components/04.features/trip-info/trip-memories/ui/dialogs/generate-memories-dialog.vue'
 
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 

@@ -49,15 +49,44 @@ export const sections = [
 
 const durationMs = z.number().int().min(0).max(600_000)
 const screen = z.enum(screens)
+const timestamp = z.int().min(0).max(8640000000000000)
+const envelope = { occurredAt: timestamp.optional(), clientEventId: z.uuidv4().optional() }
+const diagnostic = {
+  ...envelope,
+  screen,
+  deviceId: z.uuidv4(),
+  dbVersion: z.int().positive().max(65535).optional(),
+}
+const sync = {
+  ...diagnostic,
+  queueSize: z.int().min(0).max(2147483647).optional(),
+  lastSyncAt: timestamp.optional(),
+}
+
+export const releaseSchema = z.string().max(40).regex(/^\d{1,6}\.\d{1,6}\.\d{1,6}(?:-(?:alpha|beta|rc|dev)(?:\.?\d{1,6})?)?$/)
+export const osSchema = z.enum(['Windows', 'macOS', 'Linux', 'Android', 'iOS', 'ChromeOS', 'other'])
+export const browserSchema = z.enum(['Chrome', 'Firefox', 'Edge', 'Opera', 'Safari', 'Samsung', 'WebView', 'other'])
+// Only extension and numeric source positions survive. Never accept names, paths, URLs or messages.
+const stack = z.string().max(120).regex(/^(?:js|ts|vue|wasm):\d{1,8}:\d{1,8}(?:\n(?:js|ts|vue|wasm):\d{1,8}:\d{1,8}){0,4}$/)
+export const bufferTtlMs = 7 * 86400000
 export const clientEventSchema = z.discriminatedUnion('name', [
-  z.strictObject({ name: z.literal('page.view'), screen }),
-  z.strictObject({ name: z.literal('trip.section'), screen: z.enum(sections) }),
-  z.strictObject({ name: z.enum(['app.ready', 'page.load', 'page.lcp', 'page.ttfb', 'route.change']), screen, durationMs }),
-  z.strictObject({ name: z.literal('client.error'), screen, code: z.enum(['runtime', 'promise', 'resource', 'vue', 'router', 'startup']) }),
+  z.strictObject({ ...envelope, name: z.literal('page.view'), screen }),
+  z.strictObject({ ...envelope, name: z.literal('trip.section'), screen: z.enum(sections) }),
+  z.strictObject({ ...envelope, name: z.enum(['app.ready', 'page.load', 'page.lcp', 'page.ttfb', 'page.inp', 'page.fcp', 'route.change']), screen, durationMs }),
+  z.strictObject({ ...envelope, name: z.literal('page.cls'), screen, cls: z.number().min(0).max(1000) }),
+  z.strictObject({ ...envelope, name: z.literal('client.error'), screen, code: z.enum(['runtime', 'promise', 'resource', 'vue', 'router', 'startup']), stack: stack.optional() }),
+  z.strictObject({ ...envelope, name: z.literal('network.error'), screen, code: z.enum(['timeout', 'fetch']) }),
+  z.strictObject({ ...diagnostic, name: z.enum(['offline.start', 'offline.end']), code: z.enum(['manual', 'network']) }),
+  z.strictObject({ ...diagnostic, name: z.literal('offline.error'), code: z.enum(['quota', 'read', 'write', 'download']) }),
+  z.strictObject({ ...sync, name: z.enum(['sync.queue', 'sync.retry', 'sync.success', 'sync.recovered']), code: z.enum(['gps', 'native']) }),
+  z.strictObject({ ...sync, name: z.enum(['sync.error', 'sync.conflict']), code: z.enum(['gps', 'native', 'storage', 'partial', 'network', 'auth', 'conflict']) }),
 ])
 
 export const telemetryBatchSchema = z.strictObject({
   platform: z.enum(['web', 'mobile-web', 'tauri', 'android', 'ios', 'pwa']),
+  release: releaseSchema.optional(),
+  os: osSchema.optional(),
+  browser: browserSchema.optional(),
   events: z.array(clientEventSchema).min(1).max(20),
 })
 export type ClientEvent = z.infer<typeof clientEventSchema>

@@ -1,7 +1,7 @@
 import type { Pinia } from 'pinia'
 import type { Router } from 'vue-router'
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import { createOAuthClientState, verifyOAuthClientState } from '../src/renderer/shared/lib/oauth-state'
+import { createOAuthClientState, verifyOAuthClientState } from '../src/shared/lib/oauth-state'
 
 let incoming: (urls: string[]) => Promise<void>
 let currentUrls: string[] = []
@@ -25,7 +25,7 @@ mock.module('@tauri-apps/plugin-deep-link', () => ({
   getCurrent: async () => currentUrls,
   onOpenUrl: async (handler: typeof incoming) => { incoming = handler },
 }))
-mock.module('../src/renderer/shared/lib/env', () => ({
+mock.module('../src/shared/lib/env', () => ({
   isTauri: true,
   isMobile: false,
   isMobileApp: false,
@@ -33,10 +33,10 @@ mock.module('../src/renderer/shared/lib/env', () => ({
   WEB_APP_URL: 'https://example.com',
   getAppBaseUrl: () => 'https://example.com',
 }))
-mock.module('../src/renderer/shared/store/auth.store', () => ({ useAuthStore: () => auth }))
-mock.module('../src/renderer/shared/store/toast.store', () => ({ useToastStore: () => toast }))
+mock.module('../src/shared/store/auth.store', () => ({ useAuthStore: () => auth }))
+mock.module('../src/shared/store/toast.store', () => ({ useToastStore: () => toast }))
 
-const { initializeDeepLinks } = await import('../src/renderer/shared/lib/deep-link')
+const { initializeDeepLinks } = await import('../src/shared/lib/deep-link')
 
 beforeEach(() => {
   storage.clear()

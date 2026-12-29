@@ -14,7 +14,7 @@ beforeEach(() => {
 it('installs only a device-scoped GPS key and never copies browser login tokens', async () => {
   localStorage.setItem('auth_token', 'browser-private-access')
   localStorage.setItem('auth_refresh_token', 'browser-private-refresh')
-  const { ensureNativeTrackingSync } = await import('../src/renderer/shared/services/tracking/native-sync')
+  const { ensureNativeTrackingSync } = await import('../src/shared/services/tracking/native-sync')
   await ensureNativeTrackingSync()
   expect(m.invoke).toHaveBeenCalledWith('tracking_configure', { config: { ownerId: 'account-A', serverUrl: 'https://gps.example.test', syncToken: 'scoped-device-token' } })
   expect(JSON.stringify(m.invoke.mock.calls)).not.toContain('browser-private')
@@ -24,7 +24,7 @@ it('discards a grant returned after switching accounts and clears native configu
   m.grant.mockReturnValue(new Promise((r) => {
     resolve = r
   }))
-  const { ensureNativeTrackingSync } = await import('../src/renderer/shared/services/tracking/native-sync')
+  const { ensureNativeTrackingSync } = await import('../src/shared/services/tracking/native-sync')
   const configuring = ensureNativeTrackingSync()
   await vi.waitFor(() => expect(m.grant).toHaveBeenCalledOnce())
   localStorage.setItem('auth_user', JSON.stringify({ id: 'account-B' }))
@@ -36,8 +36,8 @@ it('discards a grant returned after switching accounts and clears native configu
 })
 
 it('serializes offline changes and resumes only after Android confirms online mode', async () => {
-  const { bindNativeOfflineMode } = await import('../src/renderer/shared/services/tracking/native-sync')
-  const { setForcedOffline } = await import('../src/renderer/shared/lib/connectivity')
+  const { bindNativeOfflineMode } = await import('../src/shared/services/tracking/native-sync')
+  const { setForcedOffline } = await import('../src/shared/lib/connectivity')
   const resume = vi.fn()
   const stop = bindNativeOfflineMode(resume, vi.fn())
   setForcedOffline(true)

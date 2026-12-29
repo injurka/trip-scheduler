@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { checklistDescription, checklistMapCoords, isChecklistMapUrl } from '../src/renderer/components/04.features/trip-info/trip-sections/checklist-section/lib/location'
+import { checklistDescription, checklistMapCoords, isChecklistMapUrl } from '../src/components/04.features/trip-info/trip-sections/checklist-section/lib/location'
 
 describe('checklist map presentation', () => {
   it('recognizes map resources without hiding normal websites', () => {

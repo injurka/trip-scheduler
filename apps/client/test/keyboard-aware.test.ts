@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { computeKeyboardGeometry, computeRevealDelta, isKeyboardEditable } from '../src/renderer/shared/lib/keyboard-aware'
+import { computeKeyboardGeometry, computeRevealDelta, isKeyboardEditable } from '../src/shared/lib/keyboard-aware'
 
 const SCREEN = 800
 

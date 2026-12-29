@@ -1,0 +1,58 @@
+.filters {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.filters .filter-search { flex: 1 1 190px; max-width: 320px; }
+.filters .filter-sort { min-width: 188px; }
+.filters .chip {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 6px 10px 6px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.chip svg { font-size: 16px; }
+.link { font-weight: 550; color: var(--accent); text-align: left; min-height: 30px; border-radius: 5px; }
+.link.danger { color: var(--danger); }
+@media (hover: hover) {
+  .chip:hover { background: #cfebe5; }
+  .link:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; color: #0c554f; }
+}
+@media (max-width: 770px) {
+  .filters { gap: 10px; }
+  .filters .filter-search { max-width: none; }
+}
+@container (max-width: 795px) {
+  .filters .filter-tabs:has(~ [role="switch"]) { width: 100%; }
+  .filters .filter-search { max-width: none; }
+}
+@container (max-width: 730px) {
+  .filters .filter-tabs { width: 100%; }
+}
+@media (max-width: 570px) {
+  .filters .filter-search, .filters .filter-sort { flex: 1 0 100%; width: 100%; min-width: 0; }
+}
+.kit-tooltip {
+  position: fixed;
+  z-index: 1100;
+  pointer-events: none;
+  padding: 7px 10px;
+  max-width: min(360px, calc(100vw - 20px));
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #13233924;
+  background: var(--nav);
+  color: white;
+  font-size: 12px;
+  font-weight: 480;
+  overflow-wrap: anywhere;
+  animation: hint .14s var(--ease);
+}
+@keyframes hint { from { opacity: 0; transform: translateY(3px); } }

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import {
   exportTrackGpx,
   originalTrackView,
-} from '../src/renderer/components/04.features/day-track-player/lib/track-export'
+} from '../src/components/04.features/day-track-player/lib/track-export'
 
 const base = {
   clientPointId: 'point-0001',

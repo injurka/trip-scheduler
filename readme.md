@@ -40,7 +40,7 @@
     -   Утилита для взаимодействия с веб-страницами и извлечения информации.
 
 -   **`docker` (Инфраструктура)**
-    -   Конфигурации для запуска окружения, включая **Grafana** для мониторинга производительности.
+    -   [Сборка веб-клиента, панели администратора и API для Portainer](docker/readme.md).
 
 
 ## 🛠️ Установка и запуск
@@ -48,7 +48,7 @@
 ### Предварительные требования
 
 -   [Bun](https://bun.sh/) (v1.4.0 или выше).
--   [Docker](https://www.docker.com/get-started/) и Docker Compose.
+-   PostgreSQL и доступ к тестовому бакету S3.
 
 ### Пошаговая инструкция
 
@@ -63,56 +63,26 @@
     bun install
     ```
 
-3.  **Настройте и запустите бэкенд:**
-
-    a. **Запустите контейнер с PostgreSQL:**
-    ```bash
-    docker run -p 5432:5432 \
-      --name trip-scheduler-db \
-      -e POSTGRES_USER=trip-scheduler \
-      -e POSTGRES_PASSWORD=trip-scheduler \
-      -e POSTGRES_DB=trip_scheduler_dev \
-      -d \
-      --restart always \
-      postgres:latest
-    ```
-
-    b. **Создайте файл окружения** в `apps/server/.env` и добавьте в него:
-    ```env
-    DATABASE_URL="postgresql://trip-scheduler:trip-scheduler@localhost:5432/trip_scheduler_dev"
-    API_URL="http://localhost:8080"
-    ```
-
-    c. **Примените миграции и наполните БД сервера:**
-    ```bash
-    bun --cwd ./apps/server run db:migrate
-    bun --cwd ./apps/server run db:seed-mock
-    ```
+3.  **Настройте API.** Создайте `apps/server/.env` по [примеру](apps/server/.env.example).
+    Укажите `DATABASE_URL` для локальной PostgreSQL, `JWT_SECRET`, `RESEND_API_KEY` и параметры `S3_*`.
+    При запуске сервер применяет миграции и проверяет доступ к бакету.
 
 ### Запуск в режиме разработки
 
-Откройте два терминала для одновременного запуска сервера и клиента.
+Выполняйте команды из корня проекта в отдельных терминалах.
 
-1.  **Запустите сервер:**
-    ```bash
-    bun --cwd ./apps/server dev
-    ```
-    Сервер tRPC будет доступен по адресу `http://localhost:8080`.
+| Приложение | Команда | Адрес |
+| --- | --- | --- |
+| API | `bun run dev:server` | [Проверка API](http://localhost:8080/health) |
+| Веб-клиент | `bun run dev:client` | [localhost:1420](http://localhost:1420/) |
+| [Панель администратора](apps/admin/README.md) | `bun run dev:admin` | [localhost:1421/admin/](http://localhost:1421/admin/) |
 
-2.  **Запустите клиент (Tauri или Веб):**
+Чтобы панель работала с локальным API, задайте `ADMIN_PROXY_TARGET=http://127.0.0.1:8080`
+в `apps/admin/.env.local`. В примере `apps/admin/.env.example` указан продакшен.
+Пользователи с ролью `admin` также могут открыть панель через меню профиля веб-клиента.
 
-    *   Для **нативного приложения (Tauri)** — сам поднимет dev-сервер клиента:
-        ```bash
-        bun run dev:native
-        ```
-    *   Для **веб-версии**:
-        ```bash
-        bun run dev:client
-        ```
-    *   Для **просмотра UI-компонентов в Storybook**:
-        ```bash
-        bun --cwd ./apps/client storybook:dev
-        ```
+Для нативного приложения запустите `bun run dev:native` — Tauri сам поднимет веб-клиент.
+Для Storybook используйте `bun run --cwd apps/client storybook:dev`.
 
 ## 📜 Доступные скрипты
 

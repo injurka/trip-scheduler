@@ -1,14 +1,14 @@
-import type { MapRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
-import type { ActivitySections, Day } from '../src/renderer/shared/types/models/activity'
-import type { TripSection } from '../src/renderer/shared/types/models/trip'
+import type { MapRoute } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
+import type { ActivitySections, Day } from '../src/shared/types/models/activity'
+import type { TripSection } from '../src/shared/types/models/trip'
 import { afterEach, expect, mock, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { Window } from 'happy-dom'
 import singapore from '../../../tools/metro-import/data/singapore.json'
-import { prepareMapGroups } from '../src/renderer/components/04.features/trip-info/trip-overview/lib/map-data'
-import { buildKmz } from '../src/renderer/components/04.features/trip-info/trip-overview/lib/mapsme-export'
-import { bookingLegs } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/lib/booking-legs'
-import { setForcedOffline } from '../src/renderer/shared/lib/connectivity'
+import { prepareMapGroups } from '../src/components/04.features/trip-info/trip-overview/lib/map-data'
+import { buildKmz } from '../src/components/04.features/trip-info/trip-overview/lib/mapsme-export'
+import { bookingLegs } from '../src/components/04.features/trip-info/trip-sections/booking-section/lib/booking-legs'
+import { setForcedOffline } from '../src/shared/lib/connectivity'
 
 const trip = { id: 'sg', title: 'Сингапур & Малайзия' }
 const options = { signal: new AbortController().signal, progress: () => {} }

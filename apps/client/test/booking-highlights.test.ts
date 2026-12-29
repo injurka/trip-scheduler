@@ -1,7 +1,7 @@
-import type { Booking } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/models/types'
+import type { Booking } from '../src/components/04.features/trip-info/trip-sections/booking-section/models/types'
 import { describe, expect, it } from 'bun:test'
-import { buildRangeHighlightMap } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/lib/booking-highlights'
-import { buildTimelineConflictsMap, buildTimelineEntries, getTimelineEntryRealTimeRange } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/lib/booking-timeline'
+import { buildRangeHighlightMap } from '../src/components/04.features/trip-info/trip-sections/booking-section/lib/booking-highlights'
+import { buildTimelineConflictsMap, buildTimelineEntries, getTimelineEntryRealTimeRange } from '../src/components/04.features/trip-info/trip-sections/booking-section/lib/booking-timeline'
 
 function highlights(bookings: Booking[], now: string) {
   return buildRangeHighlightMap(

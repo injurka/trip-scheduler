@@ -10,13 +10,13 @@ afterEach(() => vi.unstubAllGlobals())
 describe('offline preference', () => {
   it('restores the preference before dispatch', async () => {
     localStorage.setItem('trip-scheduler:forced-offline', 'true')
-    const { useConnectivity, onlineFetch } = await import('../src/renderer/shared/lib/connectivity')
+    const { useConnectivity, onlineFetch } = await import('../src/shared/lib/connectivity')
     expect(useConnectivity().forcedOffline.value).toBe(true)
     await expect(onlineFetch('https://example.com')).rejects.toThrow('офлайн')
   })
 
   it('persists changes and synchronizes other tabs', async () => {
-    const { setForcedOffline, useConnectivity } = await import('../src/renderer/shared/lib/connectivity')
+    const { setForcedOffline, useConnectivity } = await import('../src/shared/lib/connectivity')
     setForcedOffline(true)
     expect(localStorage.getItem('trip-scheduler:forced-offline')).toBe('true')
     localStorage.setItem('trip-scheduler:forced-offline', 'false')
@@ -25,7 +25,7 @@ describe('offline preference', () => {
   })
 
   it('clears forced offline mode and unblocks requests on reconnect', async () => {
-    const { setForcedOffline, useConnectivity, onlineFetch } = await import('../src/renderer/shared/lib/connectivity')
+    const { setForcedOffline, useConnectivity, onlineFetch } = await import('../src/shared/lib/connectivity')
     const fetch = vi.fn().mockResolvedValue(new Response('ok'))
     vi.stubGlobal('fetch', fetch)
     setForcedOffline(true)
@@ -45,7 +45,7 @@ describe('offline preference', () => {
 
   it('recovers a missed reconnect on resume but preserves manual mode if the network never changed', async () => {
     vi.stubGlobal('navigator', { onLine: false })
-    const { setForcedOffline, useConnectivity } = await import('../src/renderer/shared/lib/connectivity')
+    const { setForcedOffline, useConnectivity } = await import('../src/shared/lib/connectivity')
     setForcedOffline(true)
     vi.stubGlobal('navigator', { onLine: true })
     window.dispatchEvent(new Event('focus'))
@@ -57,7 +57,7 @@ describe('offline preference', () => {
   })
 
   it('does not override physical network loss', async () => {
-    const { setForcedOffline, useConnectivity, isAppOnline } = await import('../src/renderer/shared/lib/connectivity')
+    const { setForcedOffline, useConnectivity, isAppOnline } = await import('../src/shared/lib/connectivity')
     setForcedOffline(true)
     vi.stubGlobal('navigator', { onLine: false })
     window.dispatchEvent(new Event('offline'))

@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/lib/env', () => ({ isMobileApp: false }))
-const { geotrack } = await import('../src/renderer/shared/services/tracking/geotrack-client')
+const { geotrack } = await import('../src/shared/services/tracking/geotrack-client')
 const key = 'tripscheduler_tracking_points:v2:11111111-1111-4111-8111-111111111111'
 const point = {
   clientPointId: 'point-000000',

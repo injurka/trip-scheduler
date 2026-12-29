@@ -196,6 +196,18 @@ export const users = pgTable('users', {
 export const telemetryEvents = pgTable('telemetry_events', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
+  clientEventId: uuid('client_event_id'),
+  linkedUserId: uuid('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
+  deviceId: uuid('device_id'),
+  release: text('release'),
+  os: text('os'),
+  browser: text('browser'),
+  stack: text('stack'),
+  queueSize: integer('queue_size'),
+  dbVersion: integer('db_version'),
+  cls: doublePrecision('cls'),
+  lastSyncAt: timestamp('last_sync_at', { withTimezone: true }),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
   guestId: uuid('guest_id'),
   sessionId: uuid('session_id'),
@@ -210,6 +222,10 @@ export const telemetryEvents = pgTable('telemetry_events', {
   bytes: bigint('bytes', { mode: 'number' }),
 }, t => [
   check('telemetry_one_actor', sql`${t.userId} IS NULL OR ${t.guestId} IS NULL`),
+  uniqueIndex('telemetry_client_event_idx').on(t.clientEventId).where(sql`${t.clientEventId} IS NOT NULL`),
+  index('telemetry_session_idx').on(t.sessionId, t.occurredAt, t.id).where(sql`${t.sessionId} IS NOT NULL`),
+  index('telemetry_linked_user_idx').on(t.linkedUserId).where(sql`${t.linkedUserId} IS NOT NULL`),
+  index('telemetry_occurred_idx').on(t.occurredAt, t.id),
   index('telemetry_time_idx').on(t.createdAt, t.id),
   index('telemetry_user_idx').on(t.userId, t.createdAt, t.id).where(sql`${t.userId} IS NOT NULL`),
   index('telemetry_guest_idx').on(t.guestId, t.createdAt, t.id).where(sql`${t.guestId} IS NOT NULL`),
@@ -236,6 +252,7 @@ export const refreshTokens = pgTable('refresh_tokens', {
 })
 
 export const trips = pgTable('trips', {
+  creationSource: text('creation_source', { enum: ['manual', 'import', 'ai'] }),
   timeZone: text('time_zone'),
   id: uuid('id').primaryKey(),
   shareSlug: text('share_slug').unique(),
@@ -388,6 +405,7 @@ export const llmTokenUsage = pgTable('llm_token_usage', {
   outputTokens: integer('output_tokens').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => ({
+  timeIndex: index('llm_usage_time_idx').on(t.createdAt),
   userIdIndex: index('llm_usage_user_id_idx').on(t.userId),
 }))
 
@@ -1097,3 +1115,14 @@ export const roadRouteCache = pgTable('road_route_cache', {
   pk: primaryKey({ columns: [t.tripId, t.key] }),
   expiry: index('road_route_cache_expiry').on(t.expiresAt),
 }))
+
+export const adminIssues = pgTable('admin_issues', {
+  key: text('key').primaryKey(),
+  state: text('state', { enum: ['new', 'investigating', 'resolved', 'ignored'] }).notNull(),
+  lastEventId: bigint('last_event_id', { mode: 'number' }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+})
+
+export * from './ai-attempts'
+export * from './monitoring'

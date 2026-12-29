@@ -126,15 +126,12 @@ async function readDatabase(since: Date, until: Date) {
   }, { accessMode: 'read only', isolationLevel: 'repeatable read' }))
 }
 
-export async function getSystemReport(days: number): Promise<SystemReport> {
+export async function getSystemReport(since: Date, until: Date): Promise<SystemReport> {
   const now = new Date()
-  const since = new Date(now)
-  since.setUTCHours(0, 0, 0, 0)
-  since.setUTCDate(since.getUTCDate() - days + 1)
 
   const [runtime, { sizeBytes, pingMs, product, storage, ai }] = await Promise.all([
     sampleProcess(),
-    readDatabase(since, now),
+    readDatabase(since, until),
   ])
 
   return {

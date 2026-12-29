@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "ru.tripscheduler.app",
   "build": {
-    "frontendDist": "../../client/dist",
+    "frontendDist": "../../client/dist-tauri",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "bun run --cwd ../.. dev:client:tauri",
     "beforeBuildCommand": "bun run --cwd ../.. build:client:tauri"

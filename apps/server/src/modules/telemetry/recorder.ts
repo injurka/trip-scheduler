@@ -1,35 +1,34 @@
 import { inArray, lt } from 'drizzle-orm'
 import { db } from '~/../db'
-import { telemetryEvents, users } from '~/../db/schema'
+import { aiAttempts, telemetryEvents, users } from '~/../db/schema'
 import { measureDbQuery } from '~/lib/db-monitoring'
 
 export type TelemetryEvent = typeof telemetryEvents.$inferInsert
 const retentionDays = 90
 
-function insertBatch(rows: TelemetryEvent[]) {
-  return measureDbQuery('telemetry_events', 'insert', () => db.insert(telemetryEvents).values(rows))
+async function insertBatch(rows: TelemetryEvent[]) {
+  const result = await measureDbQuery('telemetry_events', 'insert', () => db.insert(telemetryEvents).values(rows).onConflictDoNothing())
+  return result.rowCount ?? 0
 }
 
 async function writeBatch(rows: TelemetryEvent[]) {
   try {
-    await insertBatch(rows)
-    return rows.length
+    return await insertBatch(rows)
   }
   catch (error) {
     // Deleting an account can race the queue. Don't lose unrelated visitors' events.
     const cause = error instanceof Error ? error.cause : null
     if (!cause || typeof cause !== 'object' || !('code' in cause) || cause.code !== '23503')
       throw error
-    const ids = rows.flatMap(row => row.userId ? [row.userId] : [])
+    const ids = rows.flatMap(row => [row.userId, row.linkedUserId].filter((id): id is string => !!id))
     const active = await measureDbQuery('users', 'select', () => db
       .select({ id: users.id })
       .from(users)
       .where(inArray(users.id, ids)))
     const existing = new Set(active.map(user => user.id))
     const valid = rows.filter(row => !row.userId || existing.has(row.userId))
-    if (valid.length)
-      await insertBatch(valid)
-    return valid.length
+      .map(row => row.linkedUserId && !existing.has(row.linkedUserId) ? { ...row, linkedUserId: null } : row)
+    return valid.length ? insertBatch(valid) : 0
   }
 }
 
@@ -67,7 +66,7 @@ export class TelemetryRecorder {
 
     const createdAt = new Date()
     for (const row of rows)
-      this.queue.push({ ...row, createdAt })
+      this.queue.push({ ...row, createdAt, occurredAt: row.occurredAt ?? createdAt })
     if (!this.writing && !this.timer)
       this.timer = setTimeout(() => void this.flush(), 500).unref()
     return true
@@ -107,12 +106,14 @@ export async function pruneTelemetry() {
   const cutoff = new Date(Date.now() - retentionDays * 86400000)
   const limit = 5000
   // Bound transaction size when catching up after downtime.
-  const expired = db.select({ id: telemetryEvents.id }).from(telemetryEvents).where(lt(telemetryEvents.createdAt, cutoff)).orderBy(telemetryEvents.createdAt, telemetryEvents.id).limit(limit)
-  while (true) {
-    const deleted = await measureDbQuery('telemetry_events', 'delete', () => db
-      .delete(telemetryEvents)
-      .where(inArray(telemetryEvents.id, expired)))
-    if (deleted.rowCount !== limit)
-      break
+  for (const [name, table] of [['telemetry_events', telemetryEvents], ['ai_attempts', aiAttempts]] as const) {
+    const expired = db.select({ id: table.id }).from(table).where(lt(table.createdAt, cutoff)).orderBy(table.createdAt, table.id).limit(limit)
+    while (true) {
+      const deleted = await measureDbQuery(name, 'delete', () => db
+        .delete(table)
+        .where(inArray(table.id, expired)))
+      if (deleted.rowCount !== limit)
+        break
+    }
   }
 }

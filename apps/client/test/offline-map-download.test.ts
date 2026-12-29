@@ -1,11 +1,11 @@
-import type { OfflineMapCoverage, OfflineMapOptions } from '../src/renderer/shared/lib/offline-map-options'
-import type { TripWithDays } from '../src/renderer/shared/types/models/trip'
+import type { OfflineMapCoverage, OfflineMapOptions } from '../src/shared/lib/offline-map-options'
+import type { TripWithDays } from '../src/shared/types/models/trip'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { memoryCaches, MemoryStorage } from './helpers/offline-browser'
 
 mock.module('~/shared/lib/offline-map', () => ({ planOfflineMap: async (trip: TripWithDays) => ['https://maps.test/shared.pbf', `https://maps.test/${trip.days[0].id}.pbf`] }))
-const { downloadOfflineMapAreas } = await import('../src/renderer/shared/lib/offline-map-download')
-const { OFFLINE_CACHE_READY_URL } = await import('../src/renderer/shared/lib/offline-cache')
+const { downloadOfflineMapAreas } = await import('../src/shared/lib/offline-map-download')
+const { OFFLINE_CACHE_READY_URL } = await import('../src/shared/lib/offline-cache')
 const trip = {
   id: 'trip',
   sections: [],

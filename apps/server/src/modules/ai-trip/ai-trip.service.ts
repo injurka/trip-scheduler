@@ -374,6 +374,7 @@ async function generateConceptWithRetry(
         },
         {
           model: DEFAULT_AI_MODEL,
+          retryKind: attempt > 1 ? 'retry' : undefined,
           response_format: { type: 'json_object' },
           temperature: 0.5,
           max_tokens: 8000,
@@ -596,6 +597,7 @@ async function generateFilesChunkWithRetry(params: {
         },
         {
           model: DEFAULT_AI_MODEL,
+          retryKind: attempt > 1 ? 'retry' : undefined,
           response_format: { type: 'json_object' },
           temperature: attempt === 1 ? 0.55 : 0.35,
           max_tokens: maxTokens,

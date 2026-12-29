@@ -1,7 +1,7 @@
 import type { Plugin, UserConfig } from 'vite'
 import { resolve } from 'node:path'
 import { build, createServer } from 'vite'
-import staticPages from '../../src/renderer/static-pages/pages.json' with { type: 'json' }
+import staticPages from '../../src/static-pages/pages.json' with { type: 'json' }
 
 /** Build public pages independently from the application and its services. */
 export function buildStaticPages(createConfig: () => UserConfig): Plugin {

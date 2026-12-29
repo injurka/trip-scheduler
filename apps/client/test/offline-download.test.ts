@@ -1,5 +1,5 @@
-import type { TripDocumentResponse, TripNote } from '../src/renderer/shared/services/api/model/types'
-import type { TripMedia, TripWithDays } from '../src/renderer/shared/types/models/trip'
+import type { TripDocumentResponse, TripNote } from '../src/shared/services/api/model/types'
+import type { TripMedia, TripWithDays } from '../src/shared/types/models/trip'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { createPinia, setActivePinia } from 'pinia'
 import { memoryCaches, MemoryStorage } from './helpers/offline-browser'
@@ -28,8 +28,8 @@ mock.module('~/shared/services/trpc/trpc.service', () => ({
   },
 }))
 mock.module('~/shared/lib/offline-map', () => ({ planOfflineMap: async () => tileUrls }))
-const { useOfflineStore } = await import('../src/renderer/shared/store/offline.store')
-const { findOfflineMediaResponse } = await import('../src/renderer/shared/lib/offline-cache')
+const { useOfflineStore } = await import('../src/shared/store/offline.store')
+const { findOfflineMediaResponse } = await import('../src/shared/lib/offline-cache')
 let cache = memoryCaches()
 function trip(): TripWithDays {
   return {

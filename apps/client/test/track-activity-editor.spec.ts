@@ -1,11 +1,11 @@
-import type { DayData, DayPoint } from '../src/renderer/components/04.features/day-track-player/models/types'
+import type { DayData, DayPoint } from '../src/components/04.features/day-track-player/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { useDayTrackData } from '../src/renderer/components/04.features/day-track-player/composables/use-day-track-data'
-import ActivityEditor from '../src/renderer/components/04.features/day-track-player/ui/day-track-activity-editor.vue'
-import PointPopup from '../src/renderer/components/04.features/day-track-player/ui/day-track-point-popup.vue'
+import { useDayTrackData } from '../src/components/04.features/day-track-player/composables/use-day-track-data'
+import ActivityEditor from '../src/components/04.features/day-track-player/ui/day-track-activity-editor.vue'
+import PointPopup from '../src/components/04.features/day-track-player/ui/day-track-point-popup.vue'
 
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 

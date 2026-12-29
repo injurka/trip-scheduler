@@ -1,11 +1,11 @@
-import type { MapPoint } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
+import type { MapPoint } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
 import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { ref } from 'vue'
-import { routingService } from '../src/renderer/shared/services/geo/routing.service'
+import { routingService } from '../src/shared/services/geo/routing.service'
 
-mock.module('../src/renderer/shared/composables/use-toast', () => ({ useToast: () => ({ error: () => {} }) }))
-mock.module('../src/renderer/shared/services/geo', () => ({ routingService, nominatimService: {} }))
-const { useGeolocationRoutes } = await import('../src/renderer/components/03.domain/trip-info/geolocation-section/composables/use-geolocation-routes')
+mock.module('../src/shared/composables/use-toast', () => ({ useToast: () => ({ error: () => {} }) }))
+mock.module('../src/shared/services/geo', () => ({ routingService, nominatimService: {} }))
+const { useGeolocationRoutes } = await import('../src/components/03.domain/trip-info/geolocation-section/composables/use-geolocation-routes')
 
 const originalFetch = globalThis.fetch
 const points: MapPoint[] = [{ id: 'a', coordinates: [121.545997, 25.151367], type: 'start' }, { id: 'b', coordinates: [121.5249762, 25.0842798], type: 'end' }]

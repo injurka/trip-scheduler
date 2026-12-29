@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { createPinia } from 'pinia'
-import { personalTileId, readTilePreferences, resolveTilePresets, TILE_PRESETS, tilePreferencesKey } from '../src/renderer/shared/lib/maps/tile-presets'
-import { useAppSettingsStore } from '../src/renderer/shared/store/app-settings.store'
+import { personalTileId, readTilePreferences, resolveTilePresets, TILE_PRESETS, tilePreferencesKey } from '../src/shared/lib/maps/tile-presets'
+import { useAppSettingsStore } from '../src/shared/store/app-settings.store'
 import { MemoryStorage } from './helpers/offline-browser'
 
 const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')

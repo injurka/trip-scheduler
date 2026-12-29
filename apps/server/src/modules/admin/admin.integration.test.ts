@@ -61,8 +61,8 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       await recorder.flush()
       const op = { source: 'trpc' as const, operation: 'trip.list', userId: user.id, failed: false }
       await db.insert(events).values([
-        { ...op, createdAt: new Date(Date.now() - 86400000) },
-        { ...op, createdAt: new Date(Date.now() - 10 * 86400000) },
+        { ...op, occurredAt: new Date(Date.now() - 86400000) },
+        { ...op, occurredAt: new Date(Date.now() - 10 * 86400000) },
         ...Array.from({ length: 30 }, (_, i) => ({ ...op, durationMs: i + 1, failed: i === 0 })),
         { sessionId, source: 'http', operation: '/api/upload', failed: false, bytes: 42, durationMs: 81 },
       ])
@@ -99,7 +99,7 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
         source: 'client' as const,
         operation: 'page.view',
         failed: false,
-        createdAt: new Date(Date.now() - daysAgo * 86400000),
+        occurredAt: new Date(Date.now() - daysAgo * 86400000),
       })))
       const adoption: Adoption = await (await report({ kind: 'adoption', days: 7 })).json()
       expect(adoption.actions[0]).toMatchObject({ operation: 'trip.list', hits: 30, users: 1, errors: 1 })

@@ -28,11 +28,11 @@ const fixture = `
 `
 
 async function testDialogs() {
-  const renderer = fileURLToPath(new URL('../src/renderer', import.meta.url))
+  const srcDir = fileURLToPath(new URL('../src', import.meta.url))
   const { output } = await build({
     configFile: false,
     logLevel: 'error',
-    resolve: { alias: { '~': renderer } },
+    resolve: { alias: { '~': srcDir } },
     css: { preprocessorOptions: { scss: { additionalData: '@use \'~/assets/scss/_setup.scss\' as *;' } } },
     plugins: [vue(), {
       name: 'dialog-fixture',

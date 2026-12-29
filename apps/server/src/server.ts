@@ -8,6 +8,7 @@ import cron from 'node-cron'
 import Server from './app'
 import { updateDatabaseMetrics } from './lib/db-monitoring'
 import { Logger } from './lib/logger'
+import { startMonitoring } from './modules/admin/monitoring'
 import { pruneRoadCache } from './modules/geo/road-cache'
 import { pruneTelemetry } from './modules/telemetry/recorder'
 import { dumpService } from './services/dump.service'
@@ -74,6 +75,7 @@ try {
 
   setInterval(updateDatabaseMetrics, 30_000)
   await updateDatabaseMetrics()
+  startMonitoring(() => logger.error('Не удалось обновить данные мониторинга'))
 
   if (dumpEnabled) {
     cron.schedule(

@@ -2,7 +2,7 @@ import { describe, expect, it, mock } from 'bun:test'
 import { createPinia, setActivePinia } from 'pinia'
 
 mock.module('~/plugins/request', () => ({ useRequest: mock(() => {}), useRequestStatus: mock(() => false) }))
-const { useOfflineStore } = await import('../src/renderer/shared/store/offline.store')
+const { useOfflineStore } = await import('../src/shared/store/offline.store')
 
 describe('offline progress dialog store state', () => {
   it('manages dialog visibility and active download id when minimizing and reopening', () => {

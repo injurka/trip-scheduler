@@ -15,9 +15,8 @@
     "skipLibCheck": true
   },
   "include": [
-    "vite.config.ts",
     "package.json",
     "./build/**/*",
-    "./src/renderer/static-pages/pages.json"
+    "./src/static-pages/pages.json"
   ]
 }

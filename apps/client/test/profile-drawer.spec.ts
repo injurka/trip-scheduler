@@ -3,9 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { waitForDialogHistory } from '../src/renderer/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
-import { KitSwitch } from '../src/renderer/components/01.kit/kit-switch'
-import ProfileDrawer from '../src/renderer/components/02.shared/profile-drawer/ui/profile-drawer.vue'
+import { waitForDialogHistory } from '../src/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
+import { KitSwitch } from '../src/components/01.kit/kit-switch'
+import ProfileDrawer from '../src/components/02.shared/profile-drawer/ui/profile-drawer.vue'
 
 vi.mock('~/components/01.kit/kit-avatar', () => ({
   KitAvatar: defineComponent({

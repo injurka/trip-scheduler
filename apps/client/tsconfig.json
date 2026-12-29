@@ -15,7 +15,7 @@
     "moduleResolution": "bundler",
     "paths": {
       "~/*": [
-        "./src/renderer/*"
+        "./src/*"
       ],
       "@injurka/trip-scheduler-server/*": [
         "../server/src/*"
@@ -56,7 +56,6 @@
     "src/**/*.tsx",
     "src/**/*.vue",
     "../../packages/kit-image-viewer/src/**/*",
-    ".storybook/**/*",
-    "src/renderer/pages/post/list.vue"
+    ".storybook/**/*"
   ]
 }

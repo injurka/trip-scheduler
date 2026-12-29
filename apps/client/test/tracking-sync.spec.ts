@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { bindDiagnostics } from '../src/shared/services/telemetry/diagnostics'
 
 const mocks = vi.hoisted(() => ({
   getUnsent: vi.fn(),
@@ -17,7 +18,7 @@ vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthentic
 vi.mock('~/shared/store/tracking.store', () => ({ useTrackingStore: () => Object.assign(mocks.store, { markSynced: mocks.markSynced }) }))
 vi.mock('~/shared/services/trpc/trpc.service', () => ({ trpc: { tracking: { ingestBatch: { mutate: mocks.ingest } } } }))
 vi.mock('~/shared/services/tracking/geotrack-client', () => ({ geotrack: { getUnsent: mocks.getUnsent, markSynced: mocks.markSynced }, parseTrackPoint: (point: unknown) => point }))
-const { runSync, startSyncWorker, stopSyncWorker } = await import('../src/renderer/shared/services/tracking/track-sync')
+const { runSync, startSyncWorker, stopSyncWorker } = await import('../src/shared/services/tracking/track-sync')
 const points = ['a', 'b'].map(clientPointId => ({
   clientPointId,
   tsUtc: 1,
@@ -60,6 +61,33 @@ it('retains rejected points and ignores unrelated acknowledgements', async () =>
   expect(updated).toHaveBeenCalledOnce()
   expect(mocks.markSynced).toHaveBeenCalledWith(['a'], '11111111-1111-4111-8111-111111111111')
 })
+
+it('distinguishes an actual conflict from a partial response and reports recovery only after a successful retry', async () => {
+  const record = vi.fn()
+  const stop = bindDiagnostics(record)
+
+  try {
+    mocks.ingest.mockRejectedValueOnce({ data: { httpStatus: 409 }, message: 'private' })
+      .mockResolvedValueOnce({ accepted: ['a'] })
+      .mockResolvedValueOnce({ accepted: ['a', 'b'] })
+    await expect(runSync()).rejects.toMatchObject({ data: { httpStatus: 409 } })
+    await expect(runSync()).rejects.toThrow('часть')
+    await expect(runSync()).resolves.toBe(2)
+    const diagnostics = record.mock.calls.map(([details]) => details)
+    expect(diagnostics).toMatchObject([
+      { name: 'sync.conflict', code: 'conflict' },
+      { name: 'sync.retry' },
+      { name: 'sync.error', code: 'partial' },
+      { name: 'sync.retry' },
+      { name: 'sync.success', lastSyncAt: mocks.store.lastSyncAt },
+      { name: 'sync.recovered', lastSyncAt: mocks.store.lastSyncAt },
+    ])
+    expect(JSON.stringify(diagnostics)).not.toMatch(/private|clientPointId|lat|lng/)
+  }
+  finally {
+    stop()
+  }
+})
 it('shares one in-flight upload with concurrent callers', async () => {
   let resolve!: (result: { accepted: string[], rejectedCount: number }) => void
   mocks.ingest.mockReturnValue(new Promise((r) => {
@@ -82,7 +110,7 @@ it('retires discarded measurements without claiming a successful upload', async 
   expect(mocks.markSynced).toHaveBeenCalledWith(['a', 'b'], '11111111-1111-4111-8111-111111111111', false)
 })
 it('aborts an in-flight browser upload and retries once when forced offline is disabled', async () => {
-  const { setForcedOffline } = await import('../src/renderer/shared/lib/connectivity')
+  const { setForcedOffline } = await import('../src/shared/lib/connectivity')
   mocks.ingest.mockImplementationOnce((_, { signal }) => new Promise((_, reject) => {
     signal.addEventListener('abort', () => reject(new Error('aborted')))
   })).mockResolvedValueOnce({ accepted: ['a', 'b'] })

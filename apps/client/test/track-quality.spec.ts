@@ -1,8 +1,8 @@
-import type { QualityAnalysis } from '../src/renderer/components/04.features/day-track-player/ui/day-track-quality.vue'
+import type { QualityAnalysis } from '../src/components/04.features/day-track-player/ui/day-track-quality.vue'
 import { recordingQuality } from '@limiteddissolve/track-processing'
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
-import Quality from '../src/renderer/components/04.features/day-track-player/ui/day-track-quality.vue'
+import Quality from '../src/components/04.features/day-track-player/ui/day-track-quality.vue'
 
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 

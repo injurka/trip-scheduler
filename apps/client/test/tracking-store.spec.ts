@@ -9,7 +9,7 @@ vi.mock('~/shared/services/tracking/geotrack-client', () => ({
 }))
 vi.mock('~/shared/services/tracking/track-sync', () => ({ runSync: vi.fn() }))
 vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
-const { useTrackingStore } = await import('../src/renderer/shared/store/tracking.store')
+const { useTrackingStore } = await import('../src/shared/store/tracking.store')
 const status = {
   running: false,
   unsentCount: 3,

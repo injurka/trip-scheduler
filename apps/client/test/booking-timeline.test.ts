@@ -1,6 +1,6 @@
-import type { Booking } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/models/types'
+import type { Booking } from '../src/components/04.features/trip-info/trip-sections/booking-section/models/types'
 import { describe, expect, it } from 'bun:test'
-import { groupTimelineBookings } from '../src/renderer/components/04.features/trip-info/trip-sections/booking-section/lib/booking-timeline'
+import { groupTimelineBookings } from '../src/components/04.features/trip-info/trip-sections/booking-section/lib/booking-timeline'
 
 describe('booking timeline ordering and flight splitting', () => {
   it('splits a long layover flight around transit buses and hotel in chronological order (Moscow -> Guangzhou -> Taipei)', () => {

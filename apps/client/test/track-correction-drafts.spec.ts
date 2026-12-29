@@ -1,7 +1,7 @@
-import type { DayData, DayPoint } from '../src/renderer/components/04.features/day-track-player/models/types'
+import type { DayData, DayPoint } from '../src/components/04.features/day-track-player/models/types'
 import { describe, expect, it } from 'vitest'
-import { useTrackCorrectionDrafts } from '../src/renderer/components/04.features/day-track-player/composables/use-track-correction-drafts'
-import { createTrackPreviewTask } from '../src/renderer/components/04.features/day-track-player/lib/track-preview-task'
+import { useTrackCorrectionDrafts } from '../src/components/04.features/day-track-player/composables/use-track-correction-drafts'
+import { createTrackPreviewTask } from '../src/components/04.features/day-track-player/lib/track-preview-task'
 
 function createDrafts() {
   const task = createTrackPreviewTask()

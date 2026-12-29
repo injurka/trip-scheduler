@@ -1,7 +1,17 @@
+import { slowDbMs } from '@injurka/trip-contract/admin'
 import { gte, sql } from 'drizzle-orm'
 import { activeSessionsGauge, dbActiveQueriesGauge, dbQueryDurationHistogram, totalTripsGauge, totalUsersGauge } from '~/services/metrics.service'
 import { db } from '../../db'
 import { refreshTokens, trips, users } from '../../db/schema'
+
+// Keep operation labels only. Never store SQL, parameters or exception text.
+const slowOperations = new Map<string, { table: string, operation: string, calls: number, maxMs: number }>()
+
+export function drainSlowOperations() {
+  const rows = [...slowOperations.values()]
+  slowOperations.clear()
+  return rows
+}
 
 /**
  * Обертка для измерения длительности выполнения запроса к базе данных.
@@ -22,8 +32,19 @@ export async function measureDbQuery<T>(
     return result
   }
   finally {
-    end()
+    const durationMs = end() * 1000
     dbActiveQueriesGauge.dec()
+    if (durationMs >= slowDbMs && /^[a-z]\w{0,62}$/i.test(table)) {
+      const key = `${table}.${operation}`
+      const row = slowOperations.get(key)
+      if (row) {
+        row.calls++
+        row.maxMs = Math.max(row.maxMs, durationMs)
+      }
+      else if (slowOperations.size < 256) {
+        slowOperations.set(key, { table, operation, calls: 1, maxMs: durationMs })
+      }
+    }
   }
 }
 

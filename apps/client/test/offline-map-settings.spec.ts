@@ -1,10 +1,10 @@
-import type { OfflineMapOptions } from '../src/renderer/shared/lib/offline-map-options'
-import type { TripWithDays } from '../src/renderer/shared/types/models/trip'
+import type { OfflineMapOptions } from '../src/shared/lib/offline-map-options'
+import type { TripWithDays } from '../src/shared/types/models/trip'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import OfflineMapSettings from '../src/renderer/components/02.shared/offline-manager/ui/offline-map-settings.vue'
+import OfflineMapSettings from '../src/components/02.shared/offline-manager/ui/offline-map-settings.vue'
 
-vi.mock('../src/renderer/shared/lib/map-styles-sources', () => ({ getEffectiveMapTilerKey: () => '', getCustomTileUrl: () => '', getMapStyle: () => '' }))
+vi.mock('../src/shared/lib/map-styles-sources', () => ({ getEffectiveMapTilerKey: () => '', getCustomTileUrl: () => '', getMapStyle: () => '' }))
 const trip = {
   sections: [],
   days: ['day-1', 'day-2'].map(id => ({ id, title: id, activities: [{ sections: [{ type: 'geolocation', points: [{ coordinates: [121, 25] }] }] }] })),

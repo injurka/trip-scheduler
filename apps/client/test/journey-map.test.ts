@@ -1,11 +1,11 @@
-import type { Coordinate, MapRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
-import type { Activity, Day } from '../src/renderer/shared/types/models/activity'
+import type { Coordinate, MapRoute } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
+import type { Activity, Day } from '../src/shared/types/models/activity'
 import { expect, it } from 'bun:test'
-import { getMetroDurationMinutes } from '../src/renderer/components/03.domain/metro/lib/metro-route'
-import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, routeSummary, rowPoints, summary, timeZoneLabel } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/journey'
-import { planPhotos } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/plan-photos'
-import { ordered, segments } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/segments'
-import { clusterPins, overviewStops, todayPlan } from '../src/renderer/components/04.features/trip-info/trip-sections/map-section/lib/views'
+import { getMetroDurationMinutes } from '../src/components/03.domain/metro/lib/metro-route'
+import { buildRows, crossesView, describe, metres, pairedRoutes, playbackLayers, routeSummary, rowPoints, summary, timeZoneLabel } from '../src/components/04.features/trip-info/trip-sections/map-section/lib/journey'
+import { planPhotos } from '../src/components/04.features/trip-info/trip-sections/map-section/lib/plan-photos'
+import { ordered, segments } from '../src/components/04.features/trip-info/trip-sections/map-section/lib/segments'
+import { clusterPins, overviewStops, todayPlan } from '../src/components/04.features/trip-info/trip-sections/map-section/lib/views'
 
 function stop(id: string, coordinates: Coordinate, routes: MapRoute[] = []): Activity {
   return {

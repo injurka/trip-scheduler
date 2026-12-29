@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { getLocalDate, getTimeFromTimestamp } from '../src/renderer/shared/lib/date-time'
+import { getLocalDate, getTimeFromTimestamp } from '../src/shared/lib/date-time'
 
 describe('processing card capture time', () => {
   it.each([

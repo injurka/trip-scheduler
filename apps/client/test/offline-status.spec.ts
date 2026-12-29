@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import OfflineStatus from '../src/renderer/components/02.shared/offline-banner/ui/offline-banner.vue'
-import { useDataTimestamp } from '../src/renderer/shared/composables/use-data-timestamp'
-import { setForcedOffline } from '../src/renderer/shared/lib/connectivity'
+import OfflineStatus from '../src/components/02.shared/offline-banner/ui/offline-banner.vue'
+import { useDataTimestamp } from '../src/shared/composables/use-data-timestamp'
+import { setForcedOffline } from '../src/shared/lib/connectivity'
 
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 

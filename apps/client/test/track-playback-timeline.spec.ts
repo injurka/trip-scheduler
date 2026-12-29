@@ -1,9 +1,9 @@
-import type { Memory } from '../src/renderer/shared/types/models/memory'
+import type { Memory } from '../src/shared/types/models/memory'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import { useDayTrackPhotos } from '../src/renderer/components/04.features/day-track-player/composables/use-day-track-photos'
-import Panel from '../src/renderer/components/04.features/day-track-player/ui/day-track-playback-panel.vue'
+import { useDayTrackPhotos } from '../src/components/04.features/day-track-player/composables/use-day-track-photos'
+import Panel from '../src/components/04.features/day-track-player/ui/day-track-playback-panel.vue'
 
 vi.mock('~/shared/lib/thumbhash', () => ({ getImageThumbhash: () => null }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))

@@ -1,16 +1,15 @@
 import type { Adoption } from '@injurka/trip-contract/admin'
 import { db } from 'db'
 import { telemetryEvents as e } from 'db/schema'
-import { and, between, count, desc, eq, gte, isNotNull, lt, min, ne, or, sql } from 'drizzle-orm'
+import { and, between, count, desc, eq, isNotNull, lt, min, ne, or, sql } from 'drizzle-orm'
 import { measureDbQuery } from '~/lib/db-monitoring'
 
-export function getAdoption(days: number): Promise<Adoption> {
-  const now = new Date()
-  const today = new Date(now)
+export function getAdoption(start: Date, now: Date): Promise<Adoption> {
+  const today = new Date()
   today.setUTCHours(0, 0, 0, 0)
-  const start = new Date(today)
-  start.setUTCDate(start.getUTCDate() - days + 1)
 
+  const cutoff = new Date(Math.min(today.getTime(), now.getTime() + 1))
+  cutoff.setUTCHours(0, 0, 0, 0)
   return measureDbQuery('admin_adoption', 'transaction', () => db.transaction(async (tx) => {
     const hits = sql`count(*) filter (where not ${e.failed})`.mapWith(Number)
     const actions = await tx.select({
@@ -21,12 +20,12 @@ export function getAdoption(days: number): Promise<Adoption> {
       errors: sql`count(*) filter (where ${e.failed})`.mapWith(Number),
     })
       .from(e)
-      .where(and(ne(e.source, 'client'), between(e.createdAt, start, now)))
+      .where(and(ne(e.source, 'client'), between(e.occurredAt, start, now)))
       .groupBy(e.operation)
       .orderBy(desc(hits), e.operation)
 
     // One row per actor. The first day is relative to the selected period, not registration.
-    const day = sql`(${e.createdAt} at time zone 'UTC')::date`
+    const day = sql`(${e.occurredAt} at time zone 'UTC')::date`
     const visits = tx.select({
       userId: e.userId,
       guestId: e.guestId,
@@ -37,8 +36,8 @@ export function getAdoption(days: number): Promise<Adoption> {
       .where(and(
         eq(e.operation, 'page.view'),
         or(isNotNull(e.userId), isNotNull(e.guestId)),
-        gte(e.createdAt, start),
-        lt(e.createdAt, today),
+        between(e.occurredAt, start, now),
+        lt(e.occurredAt, cutoff),
       ))
       .groupBy(e.userId, e.guestId)
       .as('visits')
@@ -55,7 +54,7 @@ export function getAdoption(days: number): Promise<Adoption> {
       returnedGuests: sql`count(${visits.guestId}) filter (where ${returned})`.mapWith(Number),
     })
       .from(sql`(values (1), (7), (30)) as horizon(days)`)
-      .leftJoin(visits, sql`${target} < ${today.toISOString().slice(0, 10)}::date`)
+      .leftJoin(visits, sql`${target} < ${cutoff.toISOString().slice(0, 10)}::date`)
       .groupBy(offset)
       .orderBy(offset)
 

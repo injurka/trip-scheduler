@@ -274,6 +274,13 @@
       "when": 1798491025809,
       "tag": "0038_telemetry_events",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798529846527,
+      "tag": "0039_admin_observability",
+      "breakpoints": true
     }
   ]
 }

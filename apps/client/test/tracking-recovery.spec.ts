@@ -26,7 +26,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   addPluginListener: m.listen,
   invoke: m.invoke,
 }))
-let geotrack: typeof import('../src/renderer/shared/services/tracking/geotrack-client').geotrack
+let geotrack: typeof import('../src/shared/services/tracking/geotrack-client').geotrack
 const queueKey = `tripscheduler_tracking_points:v2:${ownerId}`
 const sessionKey = `tripscheduler_tracking_session:v2:${ownerId}`
 function nativePoint() {
@@ -104,7 +104,7 @@ afterEach(async () => {
 })
 async function load() {
   geotrack = (
-    await import('../src/renderer/shared/services/tracking/geotrack-client')
+    await import('../src/shared/services/tracking/geotrack-client')
   ).geotrack
 }
 function called(command: string) {

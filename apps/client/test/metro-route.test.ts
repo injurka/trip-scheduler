@@ -3,7 +3,7 @@ import kaohsiung from '../../../tools/metro-import/data/kaohsiung.json'
 import seoul from '../../../tools/metro-import/data/kr-seoul.json'
 import taichung from '../../../tools/metro-import/data/taichung.json'
 import taipei from '../../../tools/metro-import/data/taipei.json'
-import { getMetroGeometry, getMetroRidePath } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/metro-route'
+import { getMetroGeometry, getMetroRidePath } from '../src/components/04.features/trip-info/trip-plan/lib/metro-route'
 
 const red = taipei.lines.find(line => line.id === 'tw-taipei-r')!
 describe('city metro routes', () => {

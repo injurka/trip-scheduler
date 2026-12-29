@@ -8,8 +8,8 @@ mock.module('maplibre-gl', () => ({
     handler = action
   },
 }))
-const { getMaplibreTransformRequest } = await import('../src/renderer/shared/lib/map-tile-cache')
-const { getOfflineCachePrefix, OFFLINE_CACHE_READY_URL } = await import('../src/renderer/shared/lib/offline-cache')
+const { getMaplibreTransformRequest } = await import('../src/shared/lib/map-tile-cache')
+const { getOfflineCachePrefix, OFFLINE_CACHE_READY_URL } = await import('../src/shared/lib/offline-cache')
 let cache = memoryCaches()
 beforeEach(() => {
   cache = memoryCaches()

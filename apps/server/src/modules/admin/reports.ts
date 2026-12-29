@@ -3,16 +3,21 @@ import type { SQL } from 'drizzle-orm'
 import { pageSize } from '@injurka/trip-contract/admin'
 import { db } from 'db'
 import { telemetryEvents as e, users } from 'db/schema'
-import { and, between, count, countDistinct, desc, eq, ilike, isNotNull, max, min, ne, or, sql } from 'drizzle-orm'
+import { and, between, count, countDistinct, desc, eq, ilike, isNotNull, isNull, max, min, ne, or, sql } from 'drizzle-orm'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { telemetryStats } from '../telemetry/recorder'
 import { getAdoption } from './adoption'
+import { getReleasesReport, getSyncReport } from './diagnostics'
+import { getAiReport, getFunnelsReport, getOverviewInsights, getRetentionReport, getTripsReport } from './insights'
+import { firstFrame, issues, publicEvent, sessions } from './investigation'
+import { getAlertsReport, getIncidentsReport, getInfrastructureReport } from './monitoring'
+import { reportPeriod } from './period'
 import { getSystemReport } from './system'
 
 type Query<K extends ReportQuery['kind']> = Extract<ReportQuery, { kind: K }>
 type Read = Pick<typeof db, 'select'>
 
-const day = sql`(${e.createdAt} at time zone 'UTC')::date`
+const day = sql`(${e.occurredAt} at time zone 'UTC')::date`
 const server = ne(e.source, 'client')
 const view = eq(e.operation, 'page.view')
 const identified = or(isNotNull(e.userId), isNotNull(e.guestId))
@@ -52,7 +57,7 @@ async function overview(tx: Read, range: SQL, start: Date, now: Date, hourly: bo
     last: max(day).as('last_day'),
   }).from(e).where(and(range, identified)).groupBy(e.userId, e.guestId).as('by_visitor')
   // The rolling window can span midnight even when the report covers today only.
-  const recent = tx.select({ visitors }).from(e).where(between(e.createdAt, new Date(now.getTime() - 300_000), now))
+  const recent = tx.select({ visitors }).from(e).where(between(e.occurredAt, new Date(now.getTime() - 300_000), now))
   const [repeat] = await tx.select({
     returning: filtered(ne(byVisitor.first, byVisitor.last)),
     active: sql`${recent}`.mapWith(Number),
@@ -61,8 +66,8 @@ async function overview(tx: Read, range: SQL, start: Date, now: Date, hourly: bo
   // Numeric UTC buckets avoid differences between the server and database time zones.
   const interval = hourly ? 3600000 : 86400000
   const bucket = hourly
-    ? sql`floor(extract(epoch from ${e.createdAt}) / 3600)`.mapWith(Number)
-    : sql`floor(extract(epoch from ${e.createdAt}) / 86400)`.mapWith(Number)
+    ? sql`floor(extract(epoch from ${e.occurredAt}) / 3600)`.mapWith(Number)
+    : sql`floor(extract(epoch from ${e.occurredAt}) / 86400)`.mapWith(Number)
   const rows = await tx.select({ bucket, ...audience }).from(e).where(range).groupBy(bucket)
   const lookup = new Map(rows.map(({ bucket, ...values }) => [bucket, values]))
   const trend = []
@@ -90,14 +95,14 @@ function groupedVisitors(tx: Read, scope: SQL) {
     userId: e.userId,
     guestId: e.guestId,
     name: users.name,
-    firstSeen: min(e.createdAt).mapWith(iso),
-    lastSeen: max(e.createdAt).mapWith(iso),
+    firstSeen: min(e.occurredAt).mapWith(iso),
+    lastSeen: max(e.occurredAt).mapWith(iso),
     activeDays: countDistinct(day),
     ...activity,
   }).from(e).leftJoin(users, eq(users.id, e.userId)).where(scope).groupBy(e.userId, e.guestId, users.name)
 }
 
-async function listVisitors(tx: Read, range: SQL, query: Query<'visitors'>): Promise<Visitors> {
+async function listVisitors(tx: Read, range: SQL, query: Query<'visitors'>, end: Date): Promise<Visitors> {
   const scope = query.audience === 'user' ? isNotNull(e.userId) : query.audience === 'guest' ? isNotNull(e.guestId) : identified
   const pattern = `%${query.search.replaceAll(/[\\%_]/g, '\\$&')}%`
   const matching = query.search
@@ -107,10 +112,10 @@ async function listVisitors(tx: Read, range: SQL, query: Query<'visitors'>): Pro
       )
     : undefined
   const order = query.sort === 'recent' ? [] : [desc(activity[query.sort])]
-  const recent = new Date(Date.now() - 300_000)
+  const recent = new Date(end.getTime() - 300_000)
   const rows = await groupedVisitors(tx, and(range, scope, matching)!)
-    .having(query.activeOnly ? sql`max(${e.createdAt}) >= ${recent.toISOString()}::timestamptz` : undefined)
-    .orderBy(...order, desc(max(e.createdAt)), e.userId, e.guestId)
+    .having(query.activeOnly ? sql`max(${e.occurredAt}) >= ${recent.toISOString()}::timestamptz` : undefined)
+    .orderBy(...order, desc(max(e.occurredAt)), e.userId, e.guestId)
     .offset((query.page - 1) * pageSize)
     .limit(pageSize + 1)
   return { kind: 'visitors', items: rows.slice(0, pageSize), more: rows.length > pageSize }
@@ -122,31 +127,35 @@ async function events(tx: Read, range: SQL, query: Query<'events'>): Promise<Eve
   const sessions = actor
     ? await tx.select({
         id: sql<string>`${e.sessionId}`,
-        firstSeen: min(e.createdAt).mapWith(iso),
-        lastSeen: max(e.createdAt).mapWith(iso),
+        firstSeen: min(e.occurredAt).mapWith(iso),
+        lastSeen: max(e.occurredAt).mapWith(iso),
         platform: max(e.platform),
         views: activity.views,
         requests: activity.requests,
         errors: activity.errors,
-      }).from(e).where(and(range, actor, isNotNull(e.sessionId))).groupBy(e.sessionId).orderBy(desc(max(e.createdAt)), e.sessionId).limit(10)
+      }).from(e).where(and(range, actor, isNotNull(e.sessionId))).groupBy(e.sessionId).orderBy(desc(max(e.occurredAt)), e.sessionId).limit(10)
     : []
   // Writers can flush out of order. Resolve both sort keys inside the same snapshot.
-  const cursor = query.before && tx.select({ time: e.createdAt, id: e.id }).from(e).where(eq(e.id, query.before))
+  const cursor = query.before && tx.select({ time: e.occurredAt, id: e.id }).from(e).where(eq(e.id, query.before))
   const rows = await tx.select().from(e).where(and(
     range,
     actor,
     query.source && eq(e.source, query.source),
+    query.release ? eq(e.release, query.release) : undefined,
+    query.frame === undefined ? undefined : query.frame === null ? isNull(e.stack) : eq(firstFrame, query.frame),
+    query.status === undefined ? undefined : query.status === null ? isNull(e.status) : eq(e.status, query.status),
+    query.code === undefined ? undefined : query.code === null ? isNull(e.code) : eq(e.code, query.code),
     query.errors ? eq(e.failed, true) : undefined,
     query.sessionId ? eq(e.sessionId, query.sessionId) : undefined,
     query.operation ? eq(e.operation, query.operation) : undefined,
     query.screen ? eq(e.screen, query.screen) : undefined,
-    cursor ? sql`(${e.createdAt}, ${e.id}) < ${cursor}` : undefined,
-  )).orderBy(desc(e.createdAt), desc(e.id)).limit(pageSize + 1)
-  const items = rows.slice(0, pageSize).map(row => ({ ...row, createdAt: row.createdAt.toISOString() }))
+    cursor ? sql`(${e.occurredAt}, ${e.id}) < ${cursor}` : undefined,
+  )).orderBy(desc(e.occurredAt), desc(e.id)).limit(pageSize + 1)
+  const items = rows.slice(0, pageSize).map(publicEvent)
   return { kind: 'events', items, sessions, visitor: visitor ?? null, more: rows.length > pageSize }
 }
 
-async function performanceReport(tx: Read, range: SQL): Promise<PerformanceReport> {
+async function performanceReport(tx: Read, range: SQL, seconds: number): Promise<PerformanceReport> {
   const operations = await tx.select({
     source: e.source,
     operation: e.operation,
@@ -156,6 +165,7 @@ async function performanceReport(tx: Read, range: SQL): Promise<PerformanceRepor
     errors: activity.errors,
     p50: sql<number | null>`percentile_disc(0.5) within group (order by ${e.durationMs})`,
     p95,
+    p99: sql<number | null>`percentile_disc(0.99) within group (order by ${e.durationMs})`,
     max: max(e.durationMs),
     bytes: sql`sum(${e.bytes})`.mapWith(Number),
   }).from(e).where(and(range, isNotNull(e.durationMs))).groupBy(e.source, e.operation, e.screen).orderBy(desc(count()), e.operation, e.screen)
@@ -166,28 +176,60 @@ async function performanceReport(tx: Read, range: SQL): Promise<PerformanceRepor
     status: e.status,
     hits: count(),
     visitors,
-    lastSeen: max(e.createdAt).mapWith(iso),
-  }).from(e).where(and(range, eq(e.failed, true))).groupBy(e.source, e.operation, e.code, e.status).orderBy(desc(count()), desc(max(e.createdAt))).limit(100)
-  return { kind: 'performance', operations, failures }
+    lastSeen: max(e.occurredAt).mapWith(iso),
+  }).from(e).where(and(range, eq(e.failed, true))).groupBy(e.source, e.operation, e.code, e.status).orderBy(desc(count()), desc(max(e.occurredAt))).limit(100)
+  const [layoutShift] = await tx.select({
+    p75: sql<number | null>`percentile_disc(0.75) within group (order by ${e.cls})`,
+    hits: count(),
+  }).from(e).where(and(range, isNotNull(e.cls)))
+  const [network] = await tx.select({
+    requests: filtered(server),
+    failures: filtered(eq(e.operation, 'network.error')),
+    timeouts: filtered(sql`${e.status} in (408, 504) or ${e.code} in ('TIMEOUT', 'timeout')`),
+    bytes: sql`coalesce(sum(${e.bytes}), 0)`.mapWith(Number),
+  }).from(e).where(range)
+  return { kind: 'performance', operations, failures, layoutShift, network: { ...network, rps: network.requests / Math.max(1, seconds) } }
 }
 
 export function readReport(query: ReportQuery): Promise<Report> {
-  if (query.kind === 'adoption')
-    return getAdoption(query.days)
-  if (query.kind === 'system')
-    return getSystemReport(query.days).then(system => ({ ...system, kind: 'system' as const, recorder: telemetryStats() }))
+  const { start, end, compare, hourly } = reportPeriod(query)
+  switch (query.kind) {
+    case 'adoption': return getAdoption(start, end)
+    case 'system': return getSystemReport(start, end).then(system => ({ ...system, kind: 'system' as const, recorder: telemetryStats() }))
+    case 'settings': {
+      const { enabled, retentionDays } = telemetryStats()
+      return Promise.resolve({ kind: 'settings', enabled, retentionDays })
+    }
+    case 'sync': return getSyncReport(start, end)
+    case 'releases': return getReleasesReport(start, end)
+    case 'infrastructure': return getInfrastructureReport(start, end)
+    case 'alerts': return getAlertsReport(start, end)
+    case 'incidents': return getIncidentsReport(start, end)
+    case 'trips': return getTripsReport(start, end)
+    case 'funnels': return getFunnelsReport(start, end)
+    case 'retention': return getRetentionReport(start, end)
+    case 'ai': return getAiReport(start, end)
+  }
 
-  const now = new Date()
-  const start = new Date(now)
-  start.setUTCHours(0, 0, 0, 0)
-  start.setUTCDate(start.getUTCDate() - query.days + 1)
-  const range = between(e.createdAt, start, now)
-  return measureDbQuery('admin_telemetry', 'transaction', () => db.transaction(async (tx) => {
+  const range = between(e.occurredAt, start, end)
+  return measureDbQuery('admin_telemetry', 'transaction', () => db.transaction(async (tx): Promise<Report> => {
     switch (query.kind) {
-      case 'overview': return overview(tx, range, start, now, query.days === 1)
-      case 'visitors': return listVisitors(tx, range, query)
-      case 'performance': return performanceReport(tx, range)
+      case 'overview': {
+        const report = await overview(tx, range, start, end, hourly)
+        report.insights = await getOverviewInsights(start, end, compare.start, compare.end, tx)
+        return report
+      }
+      case 'visitors': return listVisitors(tx, range, query, end)
+      case 'performance': return performanceReport(tx, range, (end.getTime() - start.getTime()) / 1000)
       case 'events': return events(tx, range, query)
+      case 'issues': return issues(tx, query, range)
+      case 'sessions': {
+        const actor = query.actor
+        const [summary] = actor && !query.sessionId
+          ? await groupedVisitors(tx, and(range, eq(actor.kind === 'user' ? e.userId : e.guestId, actor.id))!)
+          : []
+        return sessions(tx, query, range, start, end, summary)
+      }
     }
   }, { accessMode: 'read only', isolationLevel: 'repeatable read' }))
 }

@@ -1,11 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import KitImage from '../src/renderer/components/01.kit/kit-image/ui/kit-image.vue'
+import KitImage from '../src/components/01.kit/kit-image/ui/kit-image.vue'
 
-vi.mock('../src/renderer/shared/lib/url', () => ({ resolveApiUrl: (url?: string) => url || '' }))
+vi.mock('../src/shared/lib/url', () => ({ resolveApiUrl: (url?: string) => url || '' }))
 
 const offlineImage = vi.hoisted(() => vi.fn())
-vi.mock('../src/renderer/shared/lib/offline-cache', () => ({ getOfflineImageUrl: offlineImage }))
+vi.mock('../src/shared/lib/offline-cache', () => ({ getOfflineImageUrl: offlineImage }))
 beforeEach(() => {
   offlineImage.mockResolvedValue(null)
 })

@@ -1,8 +1,8 @@
-import type { MapPoint, MapRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
+import type { MapPoint, MapRoute } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
 import { describe, expect, it, mock } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { Window } from 'happy-dom'
-import { exportToMapsMe } from '../src/renderer/components/04.features/trip-info/trip-overview/lib/mapsme-export'
+import { exportToMapsMe } from '../src/components/04.features/trip-info/trip-overview/lib/mapsme-export'
 
 const dummyTrip = {
   id: 'trip-123',

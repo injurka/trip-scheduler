@@ -1,28 +1,63 @@
+import type { ReleasesReport, SyncReport } from './admin-diagnostics'
+import type { AiReport, FunnelsReport, OverviewInsights, RetentionReport, TripsReport } from './admin-insights'
+import type { IssuesReport, SessionsReport } from './admin-investigation'
+import type { AlertsReport, IncidentsReport, InfrastructureReport } from './admin-monitoring'
 import type { SystemReport } from './system-report'
 import { z } from 'zod'
+import { dateWindowSchema, issueStates } from './admin-investigation'
+
+export * from './admin-diagnostics'
+export * from './admin-insights'
+export * from './admin-investigation'
+export * from './admin-monitoring'
 
 export const periods = [1, 7, 30, 90] as const
 const days = z.literal(periods)
 const source = z.enum(['client', 'http', 'trpc'])
 const actor = z.strictObject({ kind: z.enum(['user', 'guest']), id: z.uuid() })
 export const pageSize = 25
+const period = { days, range: dateWindowSchema.optional() }
+const page = z.int().min(1).max(100_000)
+const release = z.string().min(1).max(80)
+const simple = <K extends string>(kind: K) => z.strictObject({ kind: z.literal(kind), ...period })
 export const reportQuerySchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('overview'), days }),
-  z.strictObject({ kind: z.literal('adoption'), days }),
-  z.strictObject({ kind: z.literal('performance'), days }),
-  z.strictObject({ kind: z.literal('system'), days }),
+  z.strictObject({ kind: z.literal('overview'), ...period, compare: dateWindowSchema.optional() }),
+  simple('adoption'),
+  simple('performance'),
+  simple('system'),
+  simple('sync'),
+  simple('releases'),
+  simple('infrastructure'),
+  simple('incidents'),
+  simple('alerts'),
+  simple('retention'),
+  simple('funnels'),
+  simple('trips'),
+  simple('ai'),
+  simple('settings'),
+  z.strictObject({ kind: z.literal('issues'), ...period, page, state: z.enum([...issueStates, 'regressed']).optional(), search: z.string().max(80).optional() }),
+  z.strictObject({
+    kind: z.literal('sessions'),
+    ...period,
+    page,
+    actor: actor.optional(),
+    sessionId: z.uuid().optional(),
+    errors: z.boolean().optional(),
+    source: source.optional(),
+    after: z.int().positive().optional(),
+  }),
   z.strictObject({
     kind: z.literal('visitors'),
-    days,
+    ...period,
     activeOnly: z.boolean().optional(),
     audience: z.enum(['all', 'user', 'guest']),
     search: z.string().trim().max(80),
-    page: z.int().min(1).max(100_000),
+    page,
     sort: z.enum(['recent', 'views', 'errors', 'sessions']),
   }),
   z.strictObject({
     kind: z.literal('events'),
-    days,
+    ...period,
     source: source.optional(),
     errors: z.boolean(),
     operation: z.string().min(1).max(140).optional(),
@@ -30,9 +65,12 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
     actor: actor.optional(),
     sessionId: z.uuid().optional(),
     before: z.int().positive().optional(),
+    release: release.optional(),
+    frame: z.string().max(100).nullable().optional(),
+    code: z.string().max(100).nullable().optional(),
+    status: z.int().min(100).max(599).nullable().optional(),
   }),
-])
-
+]).refine(q => q.kind !== 'sessions' || ((!q.sessionId || q.actor) && (!q.after || q.sessionId)))
 export type ReportQuery = z.infer<typeof reportQuerySchema>
 export type Period = z.infer<typeof days>
 export type Actor = z.infer<typeof actor>
@@ -50,6 +88,7 @@ export interface Activity {
 
 export interface Overview {
   kind: 'overview'
+  insights?: OverviewInsights
   totals: Activity & {
     active: number
     returning: number
@@ -87,6 +126,15 @@ export interface Visitors {
 }
 
 export interface EventRow {
+  occurredAt?: string
+  release?: string | null
+  browser?: string | null
+  os?: string | null
+  queueSize?: number | null
+  dbVersion?: number | null
+  cls?: number | null
+  lastSyncAt?: string | null
+  stack?: string | null
   id: number
   createdAt: string
   userId: string | null
@@ -127,12 +175,15 @@ export interface Operation {
   errors: number
   p50: number | null
   p95: number | null
+  p99?: number | null
   max: number | null
   bytes: number | null
 }
 export interface PerformanceReport {
   kind: 'performance'
   operations: Operation[]
+  layoutShift?: { p75: number | null, hits: number }
+  network?: { requests: number, failures: number, timeouts: number, bytes: number, rps: number }
   failures: {
     source: Source
     operation: string
@@ -150,13 +201,15 @@ export interface Adoption {
   returns: { day: number, eligibleUsers: number, returnedUsers: number, eligibleGuests: number, returnedGuests: number }[]
 }
 
-export type Report = Adoption | Overview | Visitors | Events | PerformanceReport | (SystemReport & {
-  kind: 'system'
-  recorder: {
-    enabled: boolean
-    pending: number
-    dropped: number
-    stored: number
-    retentionDays: number
-  }
-})
+export type Report = SessionsReport | IssuesReport | SyncReport | ReleasesReport | InfrastructureReport | AlertsReport | IncidentsReport
+  | RetentionReport | FunnelsReport | TripsReport | AiReport | { kind: 'settings', enabled: boolean, retentionDays: number }
+  | Adoption | Overview | Visitors | Events | PerformanceReport | (SystemReport & {
+    kind: 'system'
+    recorder: {
+      enabled: boolean
+      pending: number
+      dropped: number
+      stored: number
+      retentionDays: number
+    }
+  })

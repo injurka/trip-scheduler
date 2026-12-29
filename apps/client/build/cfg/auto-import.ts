@@ -1,5 +1,7 @@
 import type { Options as AutoImportOptions } from 'unplugin-auto-import/types'
+import { resolve } from 'node:path'
 import IconsResolver from 'unplugin-icons/resolver'
+import { clientDir, srcDir } from '../paths.ts'
 
 export const autoImportOptionsCfg: AutoImportOptions = {
   imports: [
@@ -9,14 +11,15 @@ export const autoImportOptionsCfg: AutoImportOptions = {
     '@vueuse/core',
   ],
   dirs: [
-    './shared/lib/',
-    './shared/types/',
-    './shared/composables/',
-    './shared/constants/',
+    resolve(srcDir, 'shared/lib'),
+    resolve(srcDir, 'shared/types'),
+    resolve(srcDir, 'shared/composables'),
+    resolve(srcDir, 'shared/constants'),
   ],
   exclude: [
     '**/node_modules/**',
     '**/dist/**',
+    '**/dist-tauri/**',
   ],
   resolvers: [
     IconsResolver({
@@ -25,10 +28,10 @@ export const autoImportOptionsCfg: AutoImportOptions = {
       enabledCollections: ['mdi'],
     }),
   ],
-  dts: './shared/types/dts/auto-imports.d.ts',
+  dts: resolve(srcDir, 'shared/types/dts/auto-imports.d.ts'),
   vueTemplate: true,
   eslintrc: {
     enabled: true,
-    filepath: './.eslintrc-auto-import.json',
+    filepath: resolve(clientDir, '.eslintrc-auto-import.json'),
   },
 }

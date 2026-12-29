@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
-import { hasOpenModals, useDialogHistory, waitForDialogHistory } from '../src/renderer/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
+import { hasOpenModals, useDialogHistory, waitForDialogHistory } from '../src/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 
 // Memory history cannot reproduce a race with the browser's History API.
 describe.each(['web', 'hash'])('navigation from a dialog (%s history)', (mode) => {

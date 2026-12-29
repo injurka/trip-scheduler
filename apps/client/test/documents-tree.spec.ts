@@ -1,13 +1,13 @@
 import type { DefineComponent } from 'vue'
-import type { DocumentFile, DocumentFolder } from '../src/renderer/components/04.features/trip-info/trip-sections/documents-section/models/types'
+import type { DocumentFile, DocumentFolder } from '../src/components/04.features/trip-info/trip-sections/documents-section/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { KitDropdown } from '../src/renderer/components/01.kit/kit-dropdown'
-import { useDocumentFolders } from '../src/renderer/components/04.features/trip-info/trip-sections/documents-section/composables/use-document-folders'
-import Header from '../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/partials/documents-header.vue'
-import Tree from '../src/renderer/components/04.features/trip-info/trip-sections/documents-section/ui/partials/documents-tree.vue'
+import { KitDropdown } from '../src/components/01.kit/kit-dropdown'
+import { useDocumentFolders } from '../src/components/04.features/trip-info/trip-sections/documents-section/composables/use-document-folders'
+import Header from '../src/components/04.features/trip-info/trip-sections/documents-section/ui/partials/documents-header.vue'
+import Tree from '../src/components/04.features/trip-info/trip-sections/documents-section/ui/partials/documents-tree.vue'
 
 const error = vi.hoisted(() => vi.fn())
 vi.mock('~/shared/composables/use-confirm', () => ({ useConfirm: () => async () => true }))

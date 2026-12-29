@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
-import { parseTileSource, tileSourceStorageKey } from '../src/renderer/shared/lib/map-layer-preference'
-import { getOfflineMapStyle } from '../src/renderer/shared/lib/offline-map-options'
+import { parseTileSource, tileSourceStorageKey } from '../src/shared/lib/map-layer-preference'
+import { getOfflineMapStyle } from '../src/shared/lib/offline-map-options'
 import { MemoryStorage } from './helpers/offline-browser'
 
 const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')

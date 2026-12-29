@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { clipTrackLeg } from '../src/renderer/components/04.features/day-track-player/lib/track-time-window'
-import { splitTrackIntoLegs } from '../src/renderer/shared/services/tracking/track-processing'
+import { clipTrackLeg } from '../src/components/04.features/day-track-player/lib/track-time-window'
+import { splitTrackIntoLegs } from '../src/shared/services/tracking/track-processing'
 
 const points = [0, 10, 20, 30].map(tsUtc => ({ tsUtc, lat: tsUtc, lng: tsUtc * 2, sessionId: 'a' }))
 

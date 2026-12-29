@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { dayCanvasBlocks } from '../src/renderer/components/04.features/trip-info/trip-plan/lib/day-canvas'
+import { dayCanvasBlocks } from '../src/components/04.features/trip-info/trip-plan/lib/day-canvas'
 
 const metro = [
   '```transport',

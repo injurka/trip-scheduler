@@ -1,7 +1,7 @@
 import { parseDate } from '@internationalized/date'
 import { describe, expect, test } from 'bun:test'
 import { ref } from 'vue'
-import { useTripDates } from '../src/renderer/components/04.features/trip-info/trip-edit-info-dialog/model/use-trip-dates'
+import { useTripDates } from '../src/components/04.features/trip-info/trip-edit-info-dialog/model/use-trip-dates'
 
 function setup() {
   const trip = ref({ startDate: '2027-06-10', endDate: '2027-06-20' })

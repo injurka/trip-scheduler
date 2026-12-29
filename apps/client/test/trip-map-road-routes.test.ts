@@ -1,9 +1,10 @@
-import type { MapRoute } from '../src/renderer/components/03.domain/trip-info/geolocation-section/models/types'
+import type { MapRoute } from '../src/components/03.domain/trip-info/geolocation-section/models/types'
 import { until } from '@vueuse/core'
 import { afterEach, expect, it, mock } from 'bun:test'
 import { IDBFactory } from 'fake-indexeddb'
 import { effectScope, nextTick, ref, shallowRef } from 'vue'
-import { useTripMapRoadRoutes } from '../src/renderer/components/03.domain/trip-info/composables/use-trip-map-road-routes'
+import { useTripMapRoadRoutes } from '../src/components/03.domain/trip-info/composables/use-trip-map-road-routes'
+import { disablePublicRouting, routingService } from '../src/shared/services/geo/routing.service'
 
 const originalFetch = globalThis.fetch
 function routeResponse() {
@@ -211,5 +212,27 @@ it('defers cold network requests until the trip is explicitly prepared', async (
   }
   finally {
     scope.stop()
+  }
+})
+
+it('keeps coordinates local on a cache miss when public routing is disabled', async () => {
+  const request = mock(async () => routeResponse())
+  globalThis.fetch = Object.assign(request, { preconnect: originalFetch.preconnect })
+  const scope = effectScope()
+  const original = route('private', 'car', 96)
+  const previous = disablePublicRouting.value
+  disablePublicRouting.value = true
+
+  try {
+    const state = scope.run(() => useTripMapRoadRoutes(shallowRef([original]), ref(true)))!
+    await until(state.isRouting).toBe(false, { timeout: 1000, throwOnTimeout: true })
+    expect(state.displayRoutes.value[0]).toBe(original)
+    const result = await routingService.calculateRoute(original.points, 'car')
+    expect(result.isDirect).toBe(true)
+    expect(request).not.toHaveBeenCalled()
+  }
+  finally {
+    scope.stop()
+    disablePublicRouting.value = previous
   }
 })

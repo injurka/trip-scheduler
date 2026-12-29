@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { useDialogFullscreen } from '../src/renderer/components/01.kit/kit-dialog-with-close/composables/use-dialog-fullscreen'
+import { useDialogFullscreen } from '../src/components/01.kit/kit-dialog-with-close/composables/use-dialog-fullscreen'
 
 describe('useDialogFullscreen', () => {
   it('initializes with default value (false)', () => {

@@ -29,21 +29,24 @@ services:
       DUMP_ENABLED: "${DUMP_ENABLED}"
       TELEMETRY_ENABLED: "${TELEMETRY_ENABLED:-true}"
       ADMIN_URL: "${ADMIN_URL:-}"
+      ADMIN_TELEGRAM_ENABLED: "${ADMIN_TELEGRAM_ENABLED:-false}"
+      ADMIN_TELEGRAM_BOT_TOKEN: "${ADMIN_TELEGRAM_BOT_TOKEN:-}"
+      ADMIN_TELEGRAM_CHAT_ID: "${ADMIN_TELEGRAM_CHAT_ID:-}"
       BACKEND_URL: "${BACKEND_URL}"
       RESEND_API_KEY: "${RESEND_API_KEY}"
-      
+
       AI_HUBMIX_KEY: "${AI_HUBMIX_KEY}"
       AI_HUBMIX_API_URL: "${AI_HUBMIX_API_URL}"
-      
+
       VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY}"
       VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY}"
       VAPID_SUBJECT: "${VAPID_SUBJECT}"
       FCM_SERVICE_ACCOUNT_JSON_BASE64: "${FCM_SERVICE_ACCOUNT_JSON_BASE64:-}"
-      
+
       YANDEX_CLIENT_ID: "${YANDEX_CLIENT_ID}"
       YANDEX_CLIENT_SECRET: "${YANDEX_CLIENT_SECRET}"
       YANDEX_CALLBACK_URL: "${YANDEX_CALLBACK_URL}"
-      
+
       S3_ENDPOINT: "${S3_ENDPOINT}"
       S3_REGION: "${S3_REGION}"
       S3_ACCESS_KEY: "${S3_ACCESS_KEY}"
@@ -79,7 +82,7 @@ services:
       restart_policy:
         condition: any
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5

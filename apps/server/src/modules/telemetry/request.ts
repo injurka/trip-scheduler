@@ -1,7 +1,7 @@
 import type { TRPCError } from '@trpc/server'
 import type { Context } from 'hono'
 import type { TelemetryEvent } from './recorder'
-import { telemetryBatchSchema } from '@injurka/trip-contract/telemetry'
+import { browserSchema, osSchema, releaseSchema, telemetryBatchSchema } from '@injurka/trip-contract/telemetry'
 import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 import { routePath } from 'hono/route'
 import { z } from 'zod'
@@ -44,21 +44,27 @@ function requestEvent(c: Context, userId: string | undefined, result: RequestRes
     ...requestActor(headers, userId),
     ...result,
     platform: platform ? telemetryBatchSchema.shape.platform.safeParse(platform).data : null,
+    release: releaseSchema.safeParse(headers.get('x-release')).data,
+    os: osSchema.safeParse(headers.get('x-os')).data,
+    browser: browserSchema.safeParse(headers.get('x-browser')).data,
     failed: result.status >= 400,
     durationMs: Math.max(0, Math.round(result.durationMs)),
   }
 }
 
-export function observeTrpc(c: Context, userId: string | undefined, operation: string, durationMs: number, error?: TRPCError, target = recorder) {
+export function observeTrpc(c: Context, userId: string | undefined, operation: string, durationMs: number, error?: TRPCError, target = recorder, linkedUserId?: string) {
   if (!target.enabled || (operation === 'user.deleteAccount' && !error))
     return
-  target.enqueue([requestEvent(c, userId, {
+  const event = requestEvent(c, userId, {
     source: 'trpc',
     operation,
     durationMs,
     status: error ? getHTTPStatusCodeFromError(error) : 200,
     code: error?.code,
-  })])
+  })
+  if (!error && event.guestId && event.sessionId && (operation === 'user.signIn' || operation === 'user.verifyEmail'))
+    event.linkedUserId = linkedUserId
+  target.enqueue([event])
 }
 
 export function observeHttp(c: Context, durationMs: number, target = recorder) {

@@ -1,7 +1,7 @@
-import type { DayData, DayPoint } from '../src/renderer/components/04.features/day-track-player/models/types'
+import type { DayData, DayPoint } from '../src/components/04.features/day-track-player/models/types'
 import { describe, expect, it } from 'vitest'
-import { detailedRouteSegments, roundedRouteCoordinates } from '../src/renderer/components/04.features/day-track-player/lib/track-route-geometry'
-import { clipTrackLeg } from '../src/renderer/components/04.features/day-track-player/lib/track-time-window'
+import { detailedRouteSegments, roundedRouteCoordinates } from '../src/components/04.features/day-track-player/lib/track-route-geometry'
+import { clipTrackLeg } from '../src/components/04.features/day-track-player/lib/track-time-window'
 
 function point(i: number, x: number, y = 0): DayPoint {
   return {

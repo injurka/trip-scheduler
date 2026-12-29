@@ -1,10 +1,10 @@
 import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
-import type { UseDayTrackMapOptions } from '../src/renderer/components/04.features/day-track-player/composables/use-day-track-map'
-import type { DayPoint, RenderSegment, RouteVisibility } from '../src/renderer/components/04.features/day-track-player/models/types'
+import type { UseDayTrackMapOptions } from '../src/components/04.features/day-track-player/composables/use-day-track-map'
+import type { DayPoint, RenderSegment, RouteVisibility } from '../src/components/04.features/day-track-player/models/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, onMounted, ref, shallowRef } from 'vue'
-import { useDayTrackMap } from '../src/renderer/components/04.features/day-track-player/composables/use-day-track-map'
+import { useDayTrackMap } from '../src/components/04.features/day-track-player/composables/use-day-track-map'
 
 const state = vi.hoisted(() => ({ map: null as unknown, popupContents: [] as string[] }))
 vi.mock('~/components/01.kit/kit-map/composables/use-kit-map', () => ({

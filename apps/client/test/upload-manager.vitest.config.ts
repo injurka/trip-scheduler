@@ -1,7 +1,7 @@
-import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig } from 'vitest/config'
+import { clientAliases } from '../build/paths.ts'
 
 export default defineConfig({
   plugins: [
@@ -12,9 +12,7 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: {
-      '~': fileURLToPath(new URL('../src/renderer', import.meta.url)),
-    },
+    alias: clientAliases,
   },
   css: {
     preprocessorOptions: {

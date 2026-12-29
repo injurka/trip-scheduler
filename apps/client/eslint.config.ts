@@ -8,6 +8,8 @@ export default antfu({
   formatters: true,
   ignores: [
     '**/.vitestcache/**',
+    '**/dist-tauri/**',
+    '**/dist-storybook/**',
     '**/e2e-**/**',
     '**/assets/**',
     '**/public/**',

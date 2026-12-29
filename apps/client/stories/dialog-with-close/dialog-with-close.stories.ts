@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import { ref } from 'vue'import { KitDialogWithClose } from '../../src/renderer/components/01.kit/kit-dialog-with-close'
+import { ref } from 'vue'import { KitDialogWithClose } from '../../src/components/01.kit/kit-dialog-with-close'
 
 /**
  * `DialogWithClose` is a modal component based on `reka-ui`. It provides a consistent

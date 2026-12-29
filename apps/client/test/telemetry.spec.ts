@@ -3,11 +3,11 @@ import { version } from 'uuid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { setForcedOffline } from '../src/renderer/shared/lib/connectivity'
-import { readAuthValue, TOKEN_KEY } from '../src/renderer/shared/services/api/auth-keys'
-import { apiHeaders } from '../src/renderer/shared/services/telemetry/identity'
-import { createReporter } from '../src/renderer/shared/services/telemetry/reporter'
-import { installTelemetry } from '../src/renderer/shared/services/telemetry/router'
+import { setForcedOffline } from '../src/shared/lib/connectivity'
+import { readAuthValue, TOKEN_KEY } from '../src/shared/services/api/auth-keys'
+import { apiHeaders } from '../src/shared/services/telemetry/identity'
+import { createReporter } from '../src/shared/services/telemetry/reporter'
+import { installTelemetry } from '../src/shared/services/telemetry/router'
 
 const send = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 202 }))
 
@@ -45,7 +45,7 @@ describe('telemetry identity', () => {
     expect(guest.Authorization).toBeUndefined()
     expect(guest['x-platform']).toBeTruthy()
     vi.resetModules()
-    const { apiHeaders: afterReload } = await import('../src/renderer/shared/services/telemetry/identity')
+    const { apiHeaders: afterReload } = await import('../src/shared/services/telemetry/identity')
     expect(afterReload()).toEqual(guest)
     vi.advanceTimersByTime(29 * 60_000)
     expect(afterReload()).toEqual(guest)
@@ -73,22 +73,23 @@ describe('telemetry identity', () => {
 
   it('rotates on sign-in, switch and logout without sending the guest ID alongside a token', () => {
     const guest = apiHeaders()
-    const a = apiHeaders('access-a', 'account-a')
+    const userId = crypto.randomUUID()
+    const a = apiHeaders('access-a', userId)
     const b = apiHeaders('access-b', 'account-b')
     const logout = apiHeaders()
     expect(new Set([guest, a, b, logout].map(headers => headers['x-session-id'])).size).toBe(4)
     expect(logout['x-guest-id']).toBe(guest['x-guest-id'])
     expect(a['x-guest-id']).toBeUndefined()
     expect(b.Authorization).toBe('Bearer access-b')
-    expect(apiHeaders('access-a', 'account-a')['x-session-id']).toBe(apiHeaders('refreshed', 'account-a')['x-session-id'])
-    expect(apiHeaders(null, 'account-a')).toEqual({})
+    expect(apiHeaders('access-a', userId)['x-session-id']).toBe(apiHeaders('refreshed', userId)['x-session-id'])
+    expect(apiHeaders(null, userId)).toEqual({})
     expect(sessionStorage.getItem('trip-scheduler:telemetry-session')).not.toContain('refreshed')
   })
 
   it('preserves API auth without telemetry or storage when collection is disabled', async () => {
     vi.stubEnv('VITE_TELEMETRY_ENABLED', 'false')
     vi.resetModules()
-    const { apiHeaders: disabled } = await import('../src/renderer/shared/services/telemetry/identity')
+    const { apiHeaders: disabled } = await import('../src/shared/services/telemetry/identity')
     expect(disabled('access-a', 'account-a')).toEqual({ Authorization: 'Bearer access-a' })
     expect(disabled()).toEqual({})
     expect(localStorage.length + sessionStorage.length).toBe(0)
@@ -113,7 +114,7 @@ describe('telemetry delivery', () => {
     expect(send.mock.calls.every(([, request]) => !String(request.body).includes('secret'))).toBe(true)
   })
 
-  it('bounds batches, discards offline events and does not retry failures', async () => {
+  it('bounds batches and only resumes failed and offline events on a separate delivery attempt', async () => {
     const report = createReporter(apiHeaders)
     send.mockRejectedValueOnce(new Error('Network failed'))
 
@@ -127,6 +128,8 @@ describe('telemetry delivery', () => {
     setForcedOffline(false)
     report.flush()
     expect(send).toHaveBeenCalledTimes(1)
+    await report.resume()
+    expect(send.mock.calls.slice(1).flatMap((_, i) => payload(i + 1).events)).toHaveLength(22)
   })
 
   it('shares guest and account sessions across real tRPC and upload headers', async () => {
@@ -134,9 +137,9 @@ describe('telemetry delivery', () => {
     vi.resetModules()
     const auth = { user: null as { id: string } | null, tokenPair: { accessToken: '' } }
     vi.doMock('~/shared/store/auth.store', () => ({ TOKEN_KEY: 'auth_token', useAuthStore: () => auth }))
-    const { trpc } = await import('../src/renderer/shared/services/trpc/trpc.service')
-    const { uploadHeaders } = await import('../src/renderer/shared/services/trpc/auth-token.service')
-    const { apiHeaders: current } = await import('../src/renderer/shared/services/telemetry/identity')
+    const { trpc } = await import('../src/shared/services/trpc/trpc.service')
+    const { uploadHeaders } = await import('../src/shared/services/trpc/auth-token.service')
+    const { apiHeaders: current } = await import('../src/shared/services/telemetry/identity')
 
     send.mockResolvedValueOnce(Response.json([{ result: { data: {} } }]))
     await trpc.geo.catalogStatus.query()
@@ -195,10 +198,11 @@ describe('telemetry delivery', () => {
     expect(JSON.stringify(events)).not.toMatch(/secret|private-id/)
     expect(events.filter(event => event.name === 'page.view').map(event => event.screen)).toEqual(['trip-info', 'blog-list'])
     expect(events.filter(event => event.name === 'trip.section').map(event => event.screen)).toEqual(['overview', 'bookings', 'day'])
-    expect(events.filter(event => event.name === 'client.error')).toEqual([{ name: 'client.error', screen: 'blog-list', code: 'vue' }])
-    expect(events).toContainEqual({ name: 'page.ttfb', durationMs: 121, screen: 'trip-info' })
-    expect(events).toContainEqual({ name: 'page.load', durationMs: 842, screen: 'trip-info' })
-    expect(events).toContainEqual({ name: 'page.lcp', durationMs: 702, screen: 'trip-info' })
+    expect(events.every(event => event.occurredAt && event.clientEventId && version(event.clientEventId) === 4)).toBe(true)
+    expect(events.filter(event => event.name === 'client.error')).toMatchObject([{ name: 'client.error', screen: 'blog-list', code: 'vue' }])
+    expect(events).toContainEqual(expect.objectContaining({ name: 'page.ttfb', durationMs: 121, screen: 'trip-info' }))
+    expect(events).toContainEqual(expect.objectContaining({ name: 'page.load', durationMs: 842, screen: 'trip-info' }))
+    expect(events).toContainEqual(expect.objectContaining({ name: 'page.lcp', durationMs: 702, screen: 'trip-info' }))
     expect(events).toContainEqual(expect.objectContaining({ name: 'app.ready', screen: 'trip-info' }))
     expect(events).toContainEqual(expect.objectContaining({ name: 'route.change', screen: 'blog-list' }))
   })

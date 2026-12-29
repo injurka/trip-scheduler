@@ -98,6 +98,7 @@ export function createInProcessTransport(userId: string): Transport {
         description: payload.description,
         startDate: payload.startDate,
         endDate: payload.endDate,
+        creationSource: 'ai',
       }, userId)
       return { id: trip.id, title: trip.title }
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { extractPostTrack, trackRoutes } from '../src/renderer/components/05.modules/post/lib/activity-track'
+import { extractPostTrack, trackRoutes } from '../src/components/05.modules/post/lib/activity-track'
 
 function segment(minutes: number[], activity = 'walk') {
   return {

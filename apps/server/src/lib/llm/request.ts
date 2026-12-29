@@ -1,6 +1,7 @@
 import { getErrorMessage } from '@injurka/type-utils'
 import OpenAI from 'openai'
 import { externalApiCallsCounter, externalApiDurationHistogram } from '~/services/metrics.service'
+import { providerErrorCode, recordAttempt } from './attempt'
 
 // Allowed Models
 export const AI_MODELS = [
@@ -21,6 +22,7 @@ export const DEFAULT_AI_MODEL: AiModel = 'gemini-2.5-flash-lite'
 
 export interface AiRequestOptions {
   model?: AiModel
+  retryKind?: 'retry' | 'repair'
   temperature?: number
   response_format?: { type: 'text' | 'json_object' }
   max_tokens?: number
@@ -127,8 +129,10 @@ export async function createAiChatRequest(
       baseURL,
     })
 
+    const kind = i > 0 ? 'fallback' : mergedOptions.retryKind ?? 'initial'
+    const started = performance.now()
     try {
-      return await measureExternalApiCall(currentModel, 'chat_completion', () =>
+      const completion = await measureExternalApiCall(currentModel, 'chat_completion', () =>
         openai.chat.completions.create({
           messages: [
             { role: 'system', content: prompt.system },
@@ -140,8 +144,11 @@ export async function createAiChatRequest(
           max_tokens: mergedOptions.max_tokens,
           stream: false,
         }))
+      recordAttempt(currentModel, kind, started, null)
+      return completion
     }
     catch (error) {
+      recordAttempt(currentModel, kind, started, providerErrorCode(error))
       lastError = error
       const hasNext = i < candidateModels.length - 1
       if (hasNext) {

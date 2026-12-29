@@ -169,6 +169,7 @@
     "minutesToTime": true,
     "nextTick": true,
     "normalizeMapResource": true,
+    "observeNetworkFailures": true,
     "onActivated": true,
     "onBeforeMount": true,
     "onBeforeRouteLeave": true,

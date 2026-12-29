@@ -3,7 +3,7 @@ import postcss from 'postcss'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { postcssHoverMedia } from '../build/lib/postcss-hover-media'
-import KitTooltip from '../src/renderer/components/01.kit/kit-tooltip/ui/kit-tooltip.vue'
+import KitTooltip from '../src/components/01.kit/kit-tooltip/ui/kit-tooltip.vue'
 
 describe('postcssHoverMedia plugin', () => {
   it('wraps simple :hover rule in @media (hover: hover) and (pointer: fine)', async () => {

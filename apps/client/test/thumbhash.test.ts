@@ -4,7 +4,7 @@ import {
   getImageThumbhash,
   getThumbHashAverageColor,
   getThumbHashDataUrl,
-} from '../src/renderer/shared/lib/thumbhash'
+} from '../src/shared/lib/thumbhash'
 
 describe('thumbhash client utilities', () => {
   // Валидный Base64 ThumbHash тестового изображения

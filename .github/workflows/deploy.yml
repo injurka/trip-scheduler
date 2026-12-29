@@ -50,6 +50,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VITE_APP_SERVER_URL=__VITE_APP_SERVER_URL__
+            VITE_APP_VERSION=${{ github.ref_name }}
             VITE_MAPTILER_KEY=${{ secrets.VITE_MAPTILER_KEY }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

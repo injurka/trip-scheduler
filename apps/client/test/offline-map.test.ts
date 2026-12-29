@@ -1,4 +1,4 @@
-import type { TripWithDays } from '../src/renderer/shared/types/models/trip'
+import type { TripWithDays } from '../src/shared/types/models/trip'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { memoryCaches, MemoryStorage } from './helpers/offline-browser'
 
@@ -7,8 +7,8 @@ mock.module('~/shared/lib/map-styles-sources', () => ({
   getCustomTileUrl: () => '',
   getMapStyle: () => 'https://maps.example.test/style.json',
 }))
-const { estimateOfflineMap, getOfflineRouteTiles, planOfflineMap } = await import('../src/renderer/shared/lib/offline-map')
-const { getTilesForBBox, lngLatToTile } = await import('../src/renderer/shared/lib/tile-calc')
+const { estimateOfflineMap, getOfflineRouteTiles, planOfflineMap } = await import('../src/shared/lib/offline-map')
+const { getTilesForBBox, lngLatToTile } = await import('../src/shared/lib/tile-calc')
 let cache = memoryCaches()
 function trip(geometry = [[121.5, 25.0], [120.3, 22.6]]): TripWithDays {
   return { sections: [{ type: 'geolocation', content: { routes: [{ geometry }] } }], days: [] } as unknown as TripWithDays

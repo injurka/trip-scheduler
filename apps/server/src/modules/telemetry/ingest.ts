@@ -1,5 +1,5 @@
 import type { TelemetryEvent } from './recorder'
-import { telemetryBatchSchema } from '@injurka/trip-contract/telemetry'
+import { bufferTtlMs, telemetryBatchSchema } from '@injurka/trip-contract/telemetry'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { authUtils } from '~/lib/auth.utils'
@@ -59,7 +59,11 @@ export function createTelemetryController(target = recorder) {
     if (!actor.sessionId || (!actor.userId && !actor.guestId))
       return c.body(null, 400)
 
-    const { platform, events } = result.data
+    const { platform, release, os, browser, events } = result.data
+    const now = Date.now()
+    const skew = 300_000
+    if (events.some(({ occurredAt }) => occurredAt !== undefined && (occurredAt < now - bufferTtlMs - skew || occurredAt > now + skew)))
+      return c.body(null, 400)
     const key = actor.userId ? `u:${actor.userId}` : `g:${actor.guestId}`
     if (!limit.allowEvents(key, events.length))
       return c.body(null, 429)
@@ -69,9 +73,22 @@ export function createTelemetryController(target = recorder) {
       source: 'client',
       operation: event.name,
       platform,
+      release,
+      os,
+      browser,
+      clientEventId: event.clientEventId,
+      occurredAt: new Date(Math.min(event.occurredAt ?? now, now)),
+      stack: 'stack' in event ? event.stack : null,
+      deviceId: 'deviceId' in event ? event.deviceId : null,
+      queueSize: 'queueSize' in event ? event.queueSize : null,
+      dbVersion: 'dbVersion' in event ? event.dbVersion : null,
+      lastSyncAt: 'lastSyncAt' in event && event.lastSyncAt && event.lastSyncAt <= (event.occurredAt ?? now)
+        ? new Date(Math.min(event.lastSyncAt, now))
+        : null,
+      cls: 'cls' in event ? event.cls : null,
       screen: event.screen,
       durationMs: 'durationMs' in event ? event.durationMs : null,
-      failed: event.name === 'client.error',
+      failed: event.name.endsWith('.error') || event.name === 'sync.conflict',
       code: 'code' in event ? event.code : null,
     }))
     return target.enqueue(rows) ? c.body(null, 202) : c.body(null, 503)

@@ -92,3 +92,26 @@ it('records successful tRPC procedures and authorization failures without respon
   })
   expect(JSON.stringify(events)).not.toContain('sensitive')
 })
+
+it('links a guest only to the account confirmed by a successful login in the same visit', async () => {
+  const { events, recorder } = captureRequests()
+  const account = crypto.randomUUID()
+  const headers = { 'x-guest-id': crypto.randomUUID(), 'x-session-id': crypto.randomUUID(), 'x-user-id': crypto.randomUUID() }
+  const app = new Hono().get('/', (c) => {
+    const error = new TRPCError({ code: 'UNAUTHORIZED' })
+    observeTrpc(c, undefined, 'user.signIn', 3, undefined, recorder, account)
+    observeTrpc(c, undefined, 'user.verifyEmail', 3, undefined, recorder, account)
+    observeTrpc(c, undefined, 'user.signIn', 3, error, recorder, account)
+    observeTrpc(c, undefined, 'user.signUp', 3, undefined, recorder, account)
+    observeTrpc(c, undefined, 'user.signIn', 3, undefined, recorder)
+    return c.body(null, 200)
+  })
+  await app.request('/', { headers })
+  await app.request('/', { headers: { ...headers, 'x-session-id': '' } })
+  await app.request('/', { headers: { ...headers, authorization: 'Bearer invalid' } })
+  await recorder.flush()
+  expect(events).toHaveLength(15)
+  expect(events.filter(event => event.linkedUserId).map(event => event.operation)).toEqual(['user.signIn', 'user.verifyEmail'])
+  expect(events[0]).toMatchObject({ guestId: headers['x-guest-id'], userId: null, linkedUserId: account })
+  expect(JSON.stringify(events)).not.toContain(headers['x-user-id'])
+})

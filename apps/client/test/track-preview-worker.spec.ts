@@ -1,12 +1,12 @@
 import type {
   PreviewRequest,
   PreviewResponse,
-} from '../src/renderer/components/04.features/day-track-player/lib/track-preview.worker'
-import type { DayData } from '../src/renderer/components/04.features/day-track-player/models/types'
+} from '../src/components/04.features/day-track-player/lib/track-preview.worker'
+import type { DayData } from '../src/components/04.features/day-track-player/models/types'
 import { describe, expect, it, vi } from 'vitest'
 import { computed, reactive } from 'vue'
-import { useTrackCorrectionDrafts } from '../src/renderer/components/04.features/day-track-player/composables/use-track-correction-drafts'
-import { createTrackPreviewProcessor } from '../src/renderer/components/04.features/day-track-player/lib/track-preview-client'
+import { useTrackCorrectionDrafts } from '../src/components/04.features/day-track-player/composables/use-track-correction-drafts'
+import { createTrackPreviewProcessor } from '../src/components/04.features/day-track-player/lib/track-preview-client'
 
 class FakeWorker {
   onmessage: ((event: MessageEvent<PreviewResponse>) => void) | null = null

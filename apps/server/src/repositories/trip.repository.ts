@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import type { users } from '../../db/schema'
 import type { GeoPlaceRef, TripCityRef } from '~/modules/geo/geo.schemas'
-import type { CreateTripInputSchema, ListTripsInputSchema, UpdateTripInputSchema } from '~/modules/trip/trip.schemas'
+import type { ListTripsInputSchema, TripCreation, UpdateTripInputSchema } from '~/modules/trip/trip.schemas'
 import { randomBytes } from 'node:crypto'
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
@@ -507,7 +507,7 @@ export const tripRepository = {
    * Создает новое путешествие.
    * @returns Созданный объект путешествия.
    */
-  async create(data: z.infer<typeof CreateTripInputSchema>, userId: string, selectedPlaces: GeoPlaceRef[] = []) {
+  async create(data: TripCreation, userId: string, selectedPlaces: GeoPlaceRef[] = []) {
     return measureDbQuery('trips', 'insert', async () => {
       const { startDate, endDate, cityIds: _cityIds, ...restData } = data
 

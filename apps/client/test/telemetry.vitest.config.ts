@@ -1,9 +1,9 @@
-import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { clientAliases } from '../build/paths.ts'
 
 export default defineConfig({
   resolve: {
-    alias: { '~': fileURLToPath(new URL('../src/renderer', import.meta.url)) },
+    alias: clientAliases,
   },
-  test: { environment: 'happy-dom', include: ['test/telemetry.spec.ts'] },
+  test: { environment: 'happy-dom', include: ['test/telemetry*.spec.ts'] },
 })

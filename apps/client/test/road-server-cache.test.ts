@@ -1,12 +1,12 @@
-import type { RoadRecord } from '../src/renderer/shared/services/geo/road-geometry-cache'
-import type { RouterInput } from '../src/renderer/shared/types/trpc'
+import type { RoadRecord } from '../src/shared/services/geo/road-geometry-cache'
+import type { RouterInput } from '../src/shared/types/trpc'
 import { expect, it, mock } from 'bun:test'
-import { createRoadCache } from '../src/renderer/shared/services/geo/road-server-cache'
+import { createRoadCache } from '../src/shared/services/geo/road-server-cache'
 
 const tripId = crypto.randomUUID()
 const record: RoadRecord = { geometry: [[101.69, 3.14], [101.71, 3.15]], distance: 900, duration: 600, savedAt: Date.now() }
 
-it('shares geometry and metrics across devices while keeping profiles and providers separate', async () => {
+it('shares geometry and metrics across devices while keeping transport modes separate', async () => {
   const rows: RouterInput['geo']['writeRoadCache']['routes'] = []
   const api = {
     write: mock(async (input: RouterInput['geo']['writeRoadCache']) => {
@@ -23,7 +23,7 @@ it('shares geometry and metrics across devices while keeping profiles and provid
   expect(rows).toHaveLength(1)
   expect(rows[0]?.key).toMatch(/^[a-f0-9]{64}$/)
   const second = createRoadCache(tripId, api)
-  const hits = await second.read(['foot', 'private:foot', 'bike'], new AbortController().signal)
+  const hits = await second.read(['foot', 'bike'], new AbortController().signal)
   expect(hits.size).toBe(1)
   expect(hits.get('foot')).toEqual({ ...record, syncedTripId: tripId })
   second.enqueue('foot', hits.get('foot')!)

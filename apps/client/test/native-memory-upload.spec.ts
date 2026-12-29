@@ -1,7 +1,7 @@
-import type { IProcessingMemory } from '../src/renderer/components/04.features/trip-info/trip-memories/types'
+import type { IProcessingMemory } from '../src/components/04.features/trip-info/trip-memories/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { runNativeMemoryUploads } from '../src/renderer/components/04.features/trip-info/trip-memories/lib/native-memory-upload'
+import { runNativeMemoryUploads } from '../src/components/04.features/trip-info/trip-memories/lib/native-memory-upload'
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), load: vi.fn(), save: vi.fn() }))
 const forced = ref(false)
