@@ -45,6 +45,8 @@ export function useReportSelection(page: () => Page, days: () => Period, navigat
 
   const query = computed<ReportQuery>(() => {
     const kind = page()
+    if (kind === 'settings')
+      return { kind, days: 7 }
     const period = { days: days(), ...(range.value && { range: range.value }) }
     switch (kind) {
       case 'events': return { ...journal.query.value, ...period }
@@ -78,6 +80,11 @@ export function useReportSelection(page: () => Page, days: () => Period, navigat
     navigate('visitors')
   }
 
+  function openDirectory(search = '') {
+    directory.change({ search, activeOnly: false, audience: 'all', sort: 'recent', page: 1 })
+    navigate('visitors')
+  }
+
   function selectPage(name: Page) {
     if (name === 'events')
       journal.select({})
@@ -96,9 +103,7 @@ export function useReportSelection(page: () => Page, days: () => Period, navigat
     compare.value = input.kind === 'overview' ? input.compare : undefined
     if (input.kind === 'events') {
       const { kind, days, range, before, ...filter } = input
-      journal.select(filter)
-      if (before)
-        journal.next(before)
+      journal.select(filter, before)
     }
     if (input.kind === 'visitors') {
       const { kind, days, range, ...filter } = input
@@ -115,5 +120,5 @@ export function useReportSelection(page: () => Page, days: () => Period, navigat
     }
     navigate(input.kind)
   }
-  return { query, directory, journal, selectPage, openActiveVisitors, openJournal, openSessions, range, compare, restore, issuePage, issueSearch, issueState }
+  return { query, directory, journal, selectPage, openDirectory, openActiveVisitors, openJournal, openSessions, range, compare, restore, issuePage, issueSearch, issueState }
 }

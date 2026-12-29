@@ -1,5 +1,5 @@
 import type { TelemetryBatch } from '@injurka/trip-contract/telemetry'
-import { releaseSchema } from '@injurka/trip-contract/telemetry'
+import { languageSchema, releaseSchema, timeZoneSchema } from '@injurka/trip-contract/telemetry'
 import { isTauri } from '~/shared/lib/env'
 
 function family<T extends string>(ua: string, rules: [RegExp, T][]): T | 'other' {
@@ -33,6 +33,30 @@ export function clientEnvironment(ua: string, version?: string): Environment {
 }
 
 export const environment = clientEnvironment(typeof navigator === 'undefined' ? '' : navigator.userAgent, typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : undefined)
+
+type BatchEnvironment = Omit<TelemetryBatch, 'events'>
+
+// Travellers can change their device settings while the app stays open.
+export function batchEnvironment(platform: TelemetryBatch['platform']): BatchEnvironment {
+  const current: BatchEnvironment = { ...environment, platform }
+
+  try {
+    current.timeZone = timeZoneSchema.safeParse(new Intl.DateTimeFormat().resolvedOptions().timeZone).data
+  }
+  catch { /* Older webviews may lack time zone data. */ }
+
+  try {
+    current.language = languageSchema.safeParse(new Intl.Locale(navigator.language).language).data
+  }
+  catch { /* Language information may be unavailable. */ }
+
+  return current
+}
+
+export function sameEnvironment(a: BatchEnvironment, b: BatchEnvironment) {
+  return a.platform === b.platform && a.release === b.release && a.os === b.os
+    && a.browser === b.browser && a.timeZone === b.timeZone && a.language === b.language
+}
 
 export function safeStack(error: unknown): string | undefined {
   try {

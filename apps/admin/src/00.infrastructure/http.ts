@@ -3,8 +3,15 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
+const api = import.meta.env.DEV ? '' : (import.meta.env.VITE_APP_SERVER_URL || '')
+
+export function avatarImage(value?: string | null) {
+  if (value?.startsWith('avatars/'))
+    return `${api}/image/${value}?w=112&h=112&fmt=webp`
+  return value?.startsWith('https://') ? value : undefined
+}
+
 export function postAdmin(path: 'login' | 'report' | 'monitoring' | 'issue', body: unknown, options: RequestOptions = {}) {
-  const api = import.meta.env.DEV ? '' : (import.meta.env.VITE_APP_SERVER_URL || '')
   const timeout = AbortSignal.timeout(30000)
   return fetch(`${api}/api/admin/${path}`, {
     method: 'POST',

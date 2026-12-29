@@ -46,8 +46,16 @@ function measureLoad(record: Measure) {
     record('page.ttfb', entry.responseStart)
 
   function measure() {
-    if (entry && entry.loadEventEnd > 0)
-      record('page.load', entry.loadEventEnd)
+    if (entry && entry.loadEventEnd > 0) {
+      let bytes: number | undefined
+
+      try {
+        bytes = entry.decodedBodySize
+      }
+      catch { /* The browser may restrict access to the document size. */ }
+
+      record('page.load', entry.loadEventEnd, bytes)
+    }
   }
 
   // loadEventEnd becomes available only once all load handlers have returned.

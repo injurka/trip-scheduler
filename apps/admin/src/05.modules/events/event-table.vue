@@ -1,16 +1,24 @@
 <script setup lang="ts">
 import type { EventRow, Events } from '@injurka/trip-contract/admin'
 import type { EventFilter } from '~/03.domain/telemetry'
+import { computed } from 'vue'
 import { date, ms, size } from '~/01.shared/lib/format'
 import { KitEmptyState, Pagination, vTooltip } from '~/02.kit'
 import { actor, label, sources } from '~/03.domain/telemetry'
 
-defineProps<{ report: Events, page: number }>()
-const emit = defineEmits<{ focus: [EventFilter], change: [EventFilter], previous: [], next: [number] }>()
+const props = defineProps<{ report: Events, page: number, fromLink: boolean }>()
+const emit = defineEmits<{ focus: [EventFilter], change: [EventFilter], previous: [], next: [number], first: [] }>()
+const hasBytes = computed(() => props.report.items.some(row => row.bytes != null))
 
 function onlySession(row: EventRow) {
   if (row.sessionId && actor(row))
     emit('focus', { actor: actor(row), sessionId: row.sessionId })
+}
+function visitorName(row: EventRow) {
+  if (!row.userId)
+    return 'Гость'
+  const visitor = props.report.visitor
+  return visitor?.userId === row.userId && visitor.name ? visitor.name : 'Аккаунт'
 }
 </script>
 
@@ -18,7 +26,14 @@ function onlySession(row: EventRow) {
   <section class="card sheet">
     <div class="table-wrap">
       <table class="records">
-        <thead><tr><th>Время, UTC</th><th>Событие</th><th>Источник</th><th>Посетитель</th><th>Сессия</th><th>Результат</th><th>Длительность</th><th>Объём</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Время, UTC</th><th>Событие</th><th>Источник</th><th>Посетитель</th><th>Сессия</th><th>Результат</th><th>Длительность</th>
+            <th v-tooltip="'Размер результата tRPC в JSON или HTML-страницы до сжатия. Для загрузок — размер файла или его части. Прочерк означает, что замера нет.'" :hidden="!hasBytes">
+              Объём
+            </th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="row in report.items" :key="row.id">
             <td>{{ date(row.occurredAt ?? row.createdAt) }}<small>№ {{ row.id }}</small></td>
@@ -31,7 +46,7 @@ function onlySession(row: EventRow) {
             <td><span class="badge" :class="row.source">{{ sources[row.source] }}</span><small v-if="row.platform">{{ label(row.platform) }} {{ row.release }}</small></td>
             <td data-label="Посетитель">
               <button v-if="row.userId || row.guestId" v-tooltip="row.userId || row.guestId || ''" class="link" @click="emit('focus', { actor: actor(row) })">
-                {{ row.userId ? 'Аккаунт' : 'Гость' }} · {{ (row.userId || row.guestId)?.slice(0, 8) }}
+                <span class="visitor-name">{{ visitorName(row) }}</span> · {{ (row.userId || row.guestId)?.slice(0, 8) }}
               </button>
               <span v-else>Без ID</span>
             </td>
@@ -47,7 +62,7 @@ function onlySession(row: EventRow) {
             <td data-label="Длительность">
               {{ ms(row.durationMs) }}
             </td>
-            <td data-label="Объём">
+            <td v-if="hasBytes" data-label="Объём">
               {{ size(row.bytes) }}
             </td>
           </tr>
@@ -57,11 +72,15 @@ function onlySession(row: EventRow) {
     <KitEmptyState v-if="!report.items.length">
       Событий с такими параметрами нет
     </KitEmptyState>
-    <Pagination :page="page" :more="report.more" @next="emit('next', report.items[report.items.length - 1].id)" @previous="emit('previous')" />
+    <Pagination
+      :page="page" :from-link="fromLink" :more="report.more"
+      @first="emit('first')" @next="emit('next', report.items[report.items.length - 1].id)" @previous="emit('previous')"
+    />
   </section>
 </template>
 
 <style scoped>
+.visitor-name { min-width: 0; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badge { display: inline-block; background: var(--accent-soft); color: var(--link); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
 .badge.trpc { background: var(--bg-info-color); color: color-mix(in srgb, var(--blue) 55%, var(--ink)); }
 .badge.http { background: var(--bg-warning-color); color: color-mix(in srgb, var(--sand) 42%, var(--ink)); }

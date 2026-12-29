@@ -10,9 +10,8 @@ import { palettes, themeNames } from '~/01.shared/theme'
 import { KitButton, KitSelect, KitSwitch } from '~/02.kit'
 import { intervals } from '~/03.domain/preferences'
 
-defineProps<{ report: Extract<Report, { kind: 'settings' }> }>()
+defineProps<{ report?: Extract<Report, { kind: 'settings' }>, loading: boolean }>()
 const prefs = defineModel<Preferences>('prefs', { required: true })
-const live = defineModel<boolean>('live', { required: true })
 const themes = [
   { value: 'light', label: 'Светлая', icon: sun, name: themeNames.light, colors: Object.values(palettes.light) },
   { value: 'dark', label: 'Тёмная', icon: moon, name: themeNames.dark, colors: Object.values(palettes.dark) },
@@ -68,9 +67,9 @@ function moveTheme(event: KeyboardEvent) {
     </section>
     <section class="card">
       <h2>Обновление данных</h2>
-      <p>В скрытой вкладке таймер пропускает обновления.</p>
+      <p>Настройки сохраняются для вашего аккаунта в этом браузере. В скрытой вкладке обновления приостанавливаются.</p>
       <div class="filters">
-        <KitSwitch v-model="live" label="Автоматически" />
+        <KitSwitch v-model="prefs.autoRefresh" label="Автоматически" />
         <KitSelect :model-value="String(prefs.seconds)" :options="frequency" label="Интервал" @update:model-value="interval" />
       </div>
     </section>
@@ -83,8 +82,13 @@ function moveTheme(event: KeyboardEvent) {
     </section>
     <section class="card">
       <h2>Сбор данных</h2>
-      <strong>{{ report.enabled ? 'Включён' : 'Отключён' }}</strong>
-      <p>Сервер хранит события {{ report.retentionDays }} дней. За пределами этого окна статистика может быть неполной.</p>
+      <template v-if="report">
+        <strong>{{ report.enabled ? 'Включён' : 'Отключён' }}</strong>
+        <p>Сервер хранит события {{ report.retentionDays }} дней. За пределами этого окна статистика может быть неполной.</p>
+      </template>
+      <p v-else>
+        {{ loading ? 'Уточняем состояние сбора…' : 'Статус сервера недоступен. Личные настройки можно менять.' }}
+      </p>
     </section>
   </div>
 </template>

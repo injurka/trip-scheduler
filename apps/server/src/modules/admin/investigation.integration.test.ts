@@ -20,6 +20,7 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin investigation', () 
     })
     const guestId = crypto.randomUUID()
     const sessionId = crypto.randomUUID()
+    const latestSession = crypto.randomUUID()
     const operation = `test.${crypto.randomUUID()}`
     const now = new Date(Date.now() - 300_000)
     const earlier = new Date(now.getTime() - 5_000)
@@ -67,6 +68,36 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin investigation', () 
       const journal: Events = await (await post({ kind: 'events', days: 7, errors: true, actor, release: '2.62.0', code: 'vue', status: null })).json()
       expect(journal.items).toHaveLength(1)
       expect(journal.items[0].release).toBe('2.62.0')
+
+      // The tie goes to the higher ID. A later offline delivery must advance
+      // the status cursor without replacing the most recent crash or its stack.
+      const occurredAt = new Date(now.getTime() + 2000)
+      const stack = `${sample.stack}\njs:55:2`
+      const [lastCrash] = await db.insert(events).values({
+        ...sample,
+        userId: null,
+        guestId,
+        sessionId: latestSession,
+        stack,
+        occurredAt,
+      }).returning({ id: events.id })
+      const resolved = { state: 'resolved', eventId: lastCrash.id, revision: regression.revision }
+      expect((await post(resolved, 'issue')).status).toBe(200)
+      const [offline] = await db.insert(events).values({ ...sample, occurredAt: earlier }).returning({ id: events.id })
+      const replayed = (await readIssues()).groups[0]
+      expect(replayed).toMatchObject({
+        eventId: offline.id,
+        lastSeen: occurredAt.toISOString(),
+        lastActor: { kind: 'guest', id: guestId },
+        sessionId: latestSession,
+        stack,
+        state: 'new',
+        regressed: true,
+        hits: 4,
+      })
+      expect((await post({ ...resolved, eventId: replayed.eventId, revision: replayed.revision }, 'issue')).status).toBe(200)
+      expect((await readIssues()).groups[0]).toMatchObject({ eventId: offline.id, state: 'resolved', regressed: false, sessionId: latestSession })
+      expect((await (await post({ ...issues, state: 'regressed' })).json()).groups).toHaveLength(0)
       expect((await post({ kind: 'overview', days: 7, range: { from: '2024-01-01', to: '2025-01-01' } })).status).toBe(400)
       expect((await post({ kind: 'overview', days: 7, range: { from: '2024-01-01', to: '2024-01-02' }, compare: { from: '2023-12-01', to: '2023-12-02' } })).status).toBe(200)
       await db.update(users).set({ role: 'user' }).where(eq(users.id, user.id))
@@ -74,7 +105,7 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin investigation', () 
     }
     finally {
       await db.delete(adminIssues).where(eq(adminIssues.updatedBy, user.id))
-      await db.delete(events).where(inArray(events.sessionId, [sessionId]))
+      await db.delete(events).where(inArray(events.sessionId, [sessionId, latestSession]))
       await db.delete(users).where(eq(users.id, user.id))
       await db.delete(plans).where(eq(plans.id, plan.id))
       await pool.end()

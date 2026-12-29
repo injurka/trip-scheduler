@@ -21,11 +21,16 @@ export function useRouter() {
     sync()
   }
 
+  function replace(name: Page) {
+    history.replaceState(null, '', `#${name}`)
+    sync()
+  }
+
   onMounted(() => {
     sync()
     window.addEventListener('hashchange', sync)
   })
   onUnmounted(() => window.removeEventListener('hashchange', sync))
 
-  return { page, navigate }
+  return { page, navigate, replace }
 }

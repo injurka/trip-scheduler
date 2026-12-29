@@ -39,6 +39,7 @@ function loginFailure(status: number) {
 
 export function createAuth(post = postAdmin) {
   const session = shallowRef(parseSession(readTabSession()))
+  const expired = ref(false)
   const loginError = ref('')
   const request = shallowRef<AbortController>()
 
@@ -48,7 +49,8 @@ export function createAuth(post = postAdmin) {
   }
   onScopeDispose(cancelLogin, true)
 
-  function setSession(value?: Session) {
+  function setSession(value?: Session, didExpire = false) {
+    expired.value = didExpire
     session.value = value
     writeTabSession(value)
   }
@@ -60,7 +62,8 @@ export function createAuth(post = postAdmin) {
   }
 
   function expire() {
-    logout()
+    cancelLogin()
+    setSession(undefined, true)
     loginError.value = 'Сеанс завершён или доступ отозван. Войдите заново.'
   }
 
@@ -98,6 +101,7 @@ export function createAuth(post = postAdmin) {
 
   return {
     session: shallowReadonly(session),
+    expired: shallowReadonly(expired),
     loginError: shallowReadonly(loginError),
     pending: computed(() => Boolean(request.value)),
     login,

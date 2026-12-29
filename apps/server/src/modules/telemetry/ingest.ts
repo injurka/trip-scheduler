@@ -59,7 +59,7 @@ export function createTelemetryController(target = recorder) {
     if (!actor.sessionId || (!actor.userId && !actor.guestId))
       return c.body(null, 400)
 
-    const { platform, release, os, browser, events } = result.data
+    const { platform, release, os, browser, timeZone, language, events } = result.data
     const now = Date.now()
     const skew = 300_000
     if (events.some(({ occurredAt }) => occurredAt !== undefined && (occurredAt < now - bufferTtlMs - skew || occurredAt > now + skew)))
@@ -68,14 +68,18 @@ export function createTelemetryController(target = recorder) {
     if (!limit.allowEvents(key, events.length))
       return c.body(null, 429)
 
+    const geo = c.get('visitorGeo')?.()
     const rows = events.map((event): TelemetryEvent => ({
       ...actor,
+      ...geo,
       source: 'client',
       operation: event.name,
       platform,
       release,
       os,
       browser,
+      timeZone,
+      language,
       clientEventId: event.clientEventId,
       occurredAt: new Date(Math.min(event.occurredAt ?? now, now)),
       stack: 'stack' in event ? event.stack : null,
@@ -88,6 +92,7 @@ export function createTelemetryController(target = recorder) {
       cls: 'cls' in event ? event.cls : null,
       screen: event.screen,
       durationMs: 'durationMs' in event ? event.durationMs : null,
+      bytes: event.name === 'page.load' ? event.bytes ?? null : null,
       failed: event.name.endsWith('.error') || event.name === 'sync.conflict',
       code: 'code' in event ? event.code : null,
     }))

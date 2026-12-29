@@ -2,45 +2,52 @@
 import type { SessionsReport, Source } from '@injurka/trip-contract/admin'
 import type { EventFilter } from '~/03.domain/telemetry'
 import type { SessionFilter, SessionsQuery } from '~/03.domain/telemetry/queries'
-import { ref, watch } from 'vue'
+import { watch } from 'vue'
 import { date, ms, num } from '~/01.shared/lib/format'
 import { KitButton, KitCopy, KitEmptyState, KitSelect, KitSwitch, Pagination } from '~/02.kit'
+import { useCursorPages } from '~/03.domain/reports/use-cursor-pages'
 import { label } from '~/03.domain/telemetry'
 import Profile from '~/05.modules/sessions/profile.vue'
 import Timeline from '~/05.modules/sessions/timeline.vue'
 
 const props = defineProps<{ report?: SessionsReport, query: SessionsQuery }>()
 const emit = defineEmits<{ sessions: [filter: SessionFilter], journal: [filter: EventFilter], visitors: [] }>()
-const cursors = ref<number[]>([])
+const { cursor, fromLink, page: timelinePage, reset, next, previous } = useCursorPages()
 const options = [
   { value: '', label: 'Все источники' },
   { value: 'client', label: 'Клиент' },
   { value: 'trpc', label: 'tRPC' },
   { value: 'http', label: 'HTTP' },
 ] as const
-watch(() => props.query.after, (after) => {
-  if (!after)
-    cursors.value = []
-})
+watch(() => props.query, (query, prior) => {
+  if (query.after !== cursor.value || query.sessionId !== prior?.sessionId || query.source !== prior?.source
+    || query.errors !== prior?.errors || query.actor?.id !== prior?.actor?.id || query.range !== prior?.range || query.days !== prior?.days) {
+    reset(query.after)
+  }
+}, { immediate: true })
 function filter(errors: boolean, source?: Source) {
   const { actor, sessionId } = props.query
   emit('sessions', { actor, sessionId, errors, source })
 }
-function paginate(delta: number) {
+function paginate(delta: -1 | 0 | 1) {
   const { actor, sessionId, errors, page, source } = props.query
   if (!sessionId) {
     emit('sessions', { actor, errors, page: page + delta })
     return
   }
-  if (delta > 0) {
+  if (delta === 0) {
+    reset()
+  }
+  else if (delta > 0) {
     const row = props.report?.timeline.at(-1)
-    if (row)
-      cursors.value.push(row.id)
+    if (!row)
+      return
+    next(row.id)
   }
   else {
-    cursors.value.pop()
+    previous()
   }
-  emit('sessions', { actor, sessionId, errors, source, after: cursors.value.at(-1) })
+  emit('sessions', { actor, sessionId, errors, source, after: cursor.value })
 }
 </script>
 
@@ -70,7 +77,10 @@ function paginate(delta: number) {
       </p>
     </section>
     <Timeline :rows="report.timeline" @journal="emit('journal', { ...$event, actor: query.actor, sessionId: query.sessionId })" />
-    <Pagination :page="cursors.length + 1" :more="report.moreEvents" @previous="paginate(-1)" @next="paginate(1)" />
+    <Pagination
+      :page="timelinePage" :from-link="fromLink" :more="report.moreEvents"
+      @first="paginate(0)" @previous="paginate(-1)" @next="paginate(1)"
+    />
   </template>
   <template v-else>
     <Profile v-if="query.actor && report.profile" :actor="query.actor" :profile="report.profile" @sessions="emit('sessions', $event)" @journal="emit('journal', $event)" />

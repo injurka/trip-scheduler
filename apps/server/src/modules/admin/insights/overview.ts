@@ -1,5 +1,6 @@
 import type { OverviewInsights } from '@injurka/trip-contract/admin'
 import type { Read } from './shared'
+import { calendarStart } from '@injurka/trip-contract/admin'
 import { telemetryEvents as e, trips, users } from 'db/schema'
 import { and, between, count, desc, eq, isNotNull, max, ne, sql } from 'drizzle-orm'
 import { telemetryStats } from '../../telemetry/recorder'
@@ -9,13 +10,11 @@ const readyP95 = sql<number | null>`percentile_disc(0.95) within group (order by
   filter (where ${e.operation} = 'app.ready')`
 
 async function audience(tx: Read, end: Date) {
-  const today = midnight(end).getTime()
-  const since = (days: number) => new Date(today - (days - 1) * dayMs)
-  const active = (days: number) => sql`count(distinct (${e.userId}, ${e.guestId}))
-    filter (where ${e.occurredAt} >= ${since(days).toISOString()}::timestamptz)`.mapWith(Number)
+  const active = (days: 1 | 7 | 30) => sql`count(distinct (${e.userId}, ${e.guestId}))
+    filter (where ${e.occurredAt} >= ${calendarStart(end, days).toISOString()}::timestamptz)`.mapWith(Number)
   const [row] = await tx.select({ dau: active(1), wau: active(7), mau: active(30) })
     .from(e)
-    .where(and(between(e.occurredAt, since(30), end), identified, eq(e.operation, 'page.view')))
+    .where(and(between(e.occurredAt, calendarStart(end, 30), end), identified, eq(e.operation, 'page.view')))
   return row
 }
 

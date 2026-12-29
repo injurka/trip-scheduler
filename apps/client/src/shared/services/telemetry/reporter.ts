@@ -4,7 +4,7 @@ import { v4 } from 'uuid'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { SERVER_URL } from '~/shared/lib/env'
 import { createBuffer } from './buffer'
-import { environment, safeStack } from './environment'
+import { batchEnvironment, safeStack, sameEnvironment } from './environment'
 import { currentSessionId, diagnosticDevice, telemetryEnabled, telemetryOwner, telemetryPlatform } from './identity'
 
 type Headers = Record<string, string>
@@ -27,7 +27,7 @@ function matchesSession(headers: Headers, session?: string) {
   return !!id && (!session || id === session)
 }
 
-async function send(headers: Headers, body: TelemetryBatch) {
+async function send(headers: Headers, body: TelemetryBatch): Promise<boolean> {
   if (!isAppOnline())
     return false
 
@@ -43,6 +43,21 @@ async function send(headers: Headers, body: TelemetryBatch) {
       body: JSON.stringify(body),
     })
 
+    // Older APIs or different ICU versions can reject optional fields. Retry once with the same event IDs.
+    if (response.status === 400 && (body.timeZone || body.language || body.events.some(event => 'bytes' in event))) {
+      const { timeZone: _zone, language: _language, ...base } = body
+      base.events = body.events.map((event) => {
+        if (!('bytes' in event))
+          return event
+
+        const { bytes: _bytes, ...timing } = event
+
+        return timing
+      })
+
+      return send(headers, base)
+    }
+
     // Discard permanently invalid payloads. Leave credentials and retries to the normal app lifecycle.
     return response.ok || [400, 413, 415].includes(response.status)
   }
@@ -53,7 +68,7 @@ async function send(headers: Headers, body: TelemetryBatch) {
 
 export function createReporter(getHeaders: () => Headers) {
   const buffer = createBuffer()
-  let batch: { headers: Headers, owner?: string, events: ClientEvent[] } | undefined
+  let batch: { headers: Headers, owner?: string, body: TelemetryBatch } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let draining = false
   const lastError = new Map<ErrorCode | 'network', number>()
@@ -93,7 +108,7 @@ export function createReporter(getHeaders: () => Headers) {
     if (!pending)
       return
 
-    const body: TelemetryBatch = { ...environment, platform: telemetryPlatform(), events: pending.events }
+    const { body } = pending
 
     function defer() {
       if (pending?.owner)
@@ -128,17 +143,19 @@ export function createReporter(getHeaders: () => Headers) {
     if (!safe)
       return
 
-    if (batch && !sameIdentity(batch.headers, headers))
+    const current = batchEnvironment(telemetryPlatform())
+
+    if (batch && (!sameIdentity(batch.headers, headers) || !sameEnvironment(batch.body, current)))
       flush()
 
     if (!batch) {
-      batch = { headers, owner: telemetryOwner(headers), events: [] }
+      batch = { headers, owner: telemetryOwner(headers), body: { ...current, events: [] } }
       timer = setTimeout(flush, 1500)
     }
 
-    batch.events.push(safe)
+    batch.body.events.push(safe)
 
-    if (!isAppOnline() || batch.events.length >= 20)
+    if (!isAppOnline() || batch.body.events.length >= 20)
       flush()
   }
 
@@ -147,16 +164,24 @@ export function createReporter(getHeaders: () => Headers) {
     screen: Screen,
     ms: number,
     session?: string,
+    bytes?: number,
   ) {
-    if (Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
-      record({ name, screen, durationMs: Math.round(ms) }, session)
+    if (!Number.isFinite(ms) || ms < 0 || ms > 600_000)
+      return
+
+    const event: TimedEvent = { name, screen, durationMs: Math.round(ms) }
+
+    if (event.name === 'page.load' && bytes !== undefined && Number.isSafeInteger(bytes) && bytes > 0)
+      event.bytes = bytes
+
+    record(event, session)
   }
 
   // A deferred load or paint callback must not attribute an old page to the next user.
   function pageTiming(screen: Screen) {
     const session = getHeaders()['x-session-id']
 
-    return (name: TimedEvent['name'] | 'page.cls', value: number) => {
+    return (name: TimedEvent['name'] | 'page.cls', value: number, bytes?: number) => {
       if (!session)
         return
 
@@ -169,6 +194,7 @@ export function createReporter(getHeaders: () => Headers) {
           screen,
           value,
           session,
+          bytes,
         )
       }
     }

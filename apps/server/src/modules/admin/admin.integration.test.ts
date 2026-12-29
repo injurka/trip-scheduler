@@ -1,5 +1,6 @@
-import type { Adoption, Events, Overview, PerformanceReport, Visitors } from '@injurka/trip-contract/admin'
+import type { Adoption, Events, Overview, PerformanceReport, SessionsReport, Visitors } from '@injurka/trip-contract/admin'
 import type { SystemReport } from '@injurka/trip-contract/system-report'
+import { trpcServer } from '@hono/trpc-server'
 import { describe, expect, it } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
@@ -12,14 +13,19 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
     const { plans, users, telemetryEvents: events } = await import('db/schema')
     const { authUtils } = await import('~/lib/auth.utils')
     const { adminController } = await import('./controller')
+    const { geoIpMiddleware } = await import('../telemetry/geoip')
     const { createTelemetryController } = await import('../telemetry/ingest')
     const { recorder } = await import('../telemetry/recorder')
-    const app = new Hono().route('/admin', adminController).route('/ingest', createTelemetryController())
+    const geoIp = geoIpMiddleware(address => address === '8.8.8.8'
+      ? { country: { iso_code: 'RU' }, city: { names: { ru: 'Казань' } } }
+      : { country: { iso_code: 'NP' } })
+    const app = new Hono().use('*', geoIp).route('/admin', adminController).route('/ingest', createTelemetryController())
     const [plan] = await db.insert(plans).values({ name: crypto.randomUUID() }).returning()
     const email = `${crypto.randomUUID()}@example.test`
     const password = crypto.randomUUID()
     const [user] = await db.insert(users).values({
       name: 'Test%Admin',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/123?v=4',
       email,
       password: await Bun.password.hash(password),
       planId: plan.id,
@@ -28,7 +34,7 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
     }).returning()
     const guestId = user.id
     const sessionId = crypto.randomUUID()
-    function post(path: string, value: unknown, token = '') {
+    function post(path: string, value: unknown, token = '', address = '127.0.0.1') {
       return app.request(path, {
         method: 'POST',
         headers: {
@@ -38,7 +44,7 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(value),
-      })
+      }, { requestIP: () => ({ address }) })
     }
 
     try {
@@ -51,15 +57,19 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       expect(Object.keys(admin).sort()).toEqual(['id', 'name'])
       const report = (input: unknown) => post('/admin/report', input, accessToken)
       expect((await report({ kind: 'overview', days: 91 })).status).toBe(400)
+      const empty = await (await report({ kind: 'settings', days: 7 })).json()
+      expect(empty.freshness).toMatchObject({ enabled: true, lastReceivedAt: null })
 
       const batch = { platform: 'web', events: [{ name: 'page.view', screen: 'trip-info' }, { name: 'app.ready', screen: 'trip-info', durationMs: 1200 }] }
-      expect((await post('/ingest', batch)).status).toBe(202)
+      const guestEnvironment = { timeZone: 'Asia/Kathmandu', language: 'ne', browser: 'Safari', os: 'iOS' }
+      const userEnvironment = { timeZone: 'Europe/Moscow', language: 'ru', browser: 'Firefox', os: 'Linux' }
+      expect((await post('/ingest', { ...batch, ...guestEnvironment }, '', '2606:4700:4700::1111')).status).toBe(202)
       const userToken = await authUtils.generateAccessToken(user)
       expect((await post('/ingest', batch, accessToken)).status).toBe(401)
       expect((await post('/admin/report', overview, userToken)).status).toBe(401)
-      expect((await post('/ingest', batch, userToken)).status).toBe(202)
+      expect((await post('/ingest', { ...batch, ...userEnvironment }, userToken, '8.8.8.8')).status).toBe(202)
       await recorder.flush()
-      const op = { source: 'trpc' as const, operation: 'trip.list', userId: user.id, failed: false }
+      const op = { source: 'trpc' as const, operation: 'trip.list', userId: user.id, failed: false, platform: 'tauri' }
       await db.insert(events).values([
         { ...op, occurredAt: new Date(Date.now() - 86400000) },
         { ...op, occurredAt: new Date(Date.now() - 10 * 86400000) },
@@ -68,6 +78,10 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       ])
       const response = await report(overview)
       expect(response.status).toBe(200)
+      const past = await (await report({ kind: 'overview', days: 1, range: { from: '2021-01-01', to: '2021-01-01' } })).json()
+      expect(past.totals.views).toBe(0)
+      expect(Date.parse(past.freshness.lastReceivedAt)).toBeGreaterThanOrEqual(Date.parse(empty.freshness.generatedAt))
+      expect(Date.parse(past.freshness.generatedAt)).toBeGreaterThanOrEqual(Date.parse(past.freshness.lastReceivedAt))
       const data: Overview = await response.json()
       expect(data.totals).toMatchObject({ users: 1, guests: 1, returning: 1, sessions: 2, views: 2, requests: 32, errors: 1, readyP95: 1200 })
       expect(data.trend).toHaveLength(7)
@@ -77,8 +91,22 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       const directory: Visitors = await (await report({ days: 7, kind: 'visitors', audience: 'all', search: '%', page: 1, sort: 'errors' })).json()
       expect(directory.items).toHaveLength(1)
       expect(directory.items[0]).toMatchObject({ userId: user.id, activeDays: 2, requests: 31 })
+      expect(directory.items[0].avatarUrl).toBe('https://avatars.githubusercontent.com/u/123')
+      expect(directory.items[0].environment).toMatchObject({ ...userEnvironment, platform: 'web', screen: 'trip-info' })
+      expect(directory.items[0].environment?.geo).toEqual({ countryCode: 'RU', city: 'Казань' })
+      const all: Visitors = await (await report({ days: 7, kind: 'visitors', audience: 'all', search: '', page: 1, sort: 'recent' })).json()
+      // The guest and account deliberately share the same UUID and session.
+      const guest = all.items.find(item => item.guestId === guestId)
+      expect(guest).toMatchObject({ avatarUrl: null, name: null, environment: guestEnvironment })
+      expect(guest?.environment?.geo).toEqual({ countryCode: 'NP', city: null })
+      const sessionQuery = { days: 7, kind: 'sessions', actor: { kind: 'user', id: user.id }, page: 1 }
+      const sessions: SessionsReport = await (await report(sessionQuery)).json()
+      expect(sessions.profile?.summary).toEqual(directory.items[0])
+      const session: SessionsReport = await (await report({ ...sessionQuery, sessionId })).json()
+      expect(session.timeline).toHaveLength(2)
       const query = { days: 7, kind: 'events', actor: { kind: 'user', id: user.id }, errors: false }
       const page: Events = await (await report(query)).json()
+      expect(page.visitor).toEqual(directory.items[0])
       expect(page.sessions).toHaveLength(1)
       expect(page.sessions[0]).toMatchObject({ id: sessionId, views: 1, platform: 'web' })
       expect(page.more).toBeTrue()
@@ -87,6 +115,13 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       expect(second.items).toHaveLength(8)
       expect(second.more).toBeFalse()
       expect(second.items.every(item => item.userId === user.id)).toBeTrue()
+      for (const item of [...second.items, ...session.timeline]) {
+        expect(item).not.toHaveProperty('timeZone')
+        expect(item).not.toHaveProperty('language')
+        expect(item).not.toHaveProperty('geoCountryCode')
+        expect(item).not.toHaveProperty('geoCity')
+        expect(item).not.toHaveProperty('geo')
+      }
       expect(JSON.stringify(second)).not.toContain(email)
       const slow: PerformanceReport = await (await report({ kind: 'performance', days: 7 })).json()
       expect(slow.operations[0]).toMatchObject({ hits: 30, p50: 15, p95: 29, max: 30, errors: 1, bytes: null })
@@ -105,6 +140,58 @@ describe.skipIf(!process.env.ADMIN_TEST_DATABASE_URL)('Admin reports', () => {
       expect(adoption.actions[0]).toMatchObject({ operation: 'trip.list', hits: 30, users: 1, errors: 1 })
       expect(adoption.returns[0]).toMatchObject({ day: 1, eligibleUsers: 1, returnedUsers: 1, eligibleGuests: 0 })
       expect(adoption.returns[1].eligibleUsers).toBe(0)
+
+      const { createContext, publicProcedure, router } = await import('~/lib/trpc')
+      const trips = [{ name: 'Тест 🗺️' }]
+      const api = new Hono().use('/trpc/*', trpcServer({
+        createContext,
+        router: router({
+          trip: router({ list: publicProcedure.query(() => trips) }),
+          user: router({ me: publicProcedure.query(() => null) }),
+        }),
+      }))
+      const responses = await api.request('/trpc/trip.list,user.me?batch=1', {
+        headers: { 'x-guest-id': guestId, 'x-session-id': sessionId },
+      })
+      expect(await responses.json()).toEqual([{ result: { data: trips } }, { result: { data: null } }])
+      expect((await post('/ingest', { platform: 'web', events: [
+        { name: 'page.load', screen: 'trip-list', durationMs: 120, bytes: 2048 },
+      ] })).status).toBe(202)
+      await recorder.flush()
+      const journal: Events = await (await report({ ...query, actor: { kind: 'guest', id: guestId } })).json()
+      expect(journal.visitor?.environment?.geo).toEqual(guest?.environment?.geo)
+      const tripBytes = new TextEncoder().encode(JSON.stringify(trips)).length
+      expect(journal.items.find(item => item.operation === 'trip.list')?.bytes).toBe(tripBytes)
+      expect(journal.items.find(item => item.operation === 'user.me')?.bytes).toBe(4)
+      expect(journal.items.find(item => item.operation === 'page.load')?.bytes).toBe(2048)
+      expect(JSON.stringify(journal)).not.toContain(trips[0].name)
+      const measured: PerformanceReport = await (await report({ kind: 'performance', days: 7 })).json()
+      expect(measured.operations.find(item => item.operation === 'trip.list')?.bytes).toBe(tripBytes)
+      expect(measured.network?.bytes).toBe(42)
+
+      const observedAt = Date.now()
+      expect((await post('/ingest', {
+        platform: 'mobile-web',
+        timeZone: 'Asia/Singapore',
+        events: [
+          { name: 'trip.section', screen: 'map', occurredAt: observedAt },
+          { name: 'page.cls', screen: 'trip-list', cls: 0.1, occurredAt: observedAt },
+          { name: 'page.view', screen: 'about', occurredAt: observedAt - 60_000 },
+        ],
+      }, userToken)).status).toBe(202)
+      await recorder.flush()
+      const updated: Events = await (await report({ ...query, errors: true })).json()
+      expect(updated.visitor?.environment).toEqual({
+        platform: 'mobile-web',
+        timeZone: 'Asia/Singapore',
+        screen: 'map',
+        observedAt: new Date(observedAt).toISOString(),
+        os: null,
+        browser: null,
+        release: null,
+        language: null,
+        geo: null,
+      })
 
       await db.update(users).set({ role: 'user' }).where(eq(users.id, user.id))
       expect((await report(overview)).status).toBe(403)

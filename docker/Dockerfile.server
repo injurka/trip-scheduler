@@ -1,4 +1,4 @@
-FROM oven/bun:1-slim
+FROM oven/bun:1-slim AS dependencies
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libvips unzip ffmpeg \
@@ -19,6 +19,14 @@ COPY packages ./packages
 COPY tools/obsidian-importer/package.json ./tools/obsidian-importer/
 RUN bun install --frozen-lockfile --production --ignore-scripts --filter './apps/server'
 
+FROM dependencies AS geoip
+COPY apps/server/scripts/update-geoip.ts ./apps/server/scripts/
+COPY apps/server/src/modules/telemetry/geoip-db.ts ./apps/server/src/modules/telemetry/
+# Invalidate the cached download on the first release of each month.
+ARG GEOIP_MONTH
+RUN bun run --cwd apps/server geoip:update
+
+FROM dependencies AS server
 COPY tools/obsidian-importer/src ./tools/obsidian-importer/src
 COPY apps/server ./apps/server
 COPY tools/skills-installer/source/skills ./tools/skills-installer/source/skills
@@ -26,7 +34,11 @@ COPY tools/skills-installer/source/skills ./tools/skills-installer/source/skills
 COPY apps/server/drizzle ./drizzle
 
 RUN chown -R bun:bun /usr/src/app
+COPY --from=geoip /usr/src/app/apps/server/.cache/dbip-city-lite.mmdb ./apps/server/.cache/
+LABEL geoip.attribution="IP Geolocation by DB-IP, https://db-ip.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)"
 USER bun
+ARG TRIP_SCHEDULER_RELEASE=dev
+ENV TRIP_SCHEDULER_RELEASE=${TRIP_SCHEDULER_RELEASE}
 
 EXPOSE 8080
 

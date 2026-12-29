@@ -87,16 +87,24 @@ export function getInfrastructureReport(start: Date, end: Date): Promise<Infrast
 
 export function getAlertsReport(start: Date, end: Date): Promise<AlertsReport> {
   return readMonitoring<AlertsReport>(async (tx) => {
-    const [latest] = await tx.select().from(samples).where(between(samples.sampledAt, start, end)).orderBy(desc(samples.sampledAt)).limit(1)
+    // Rules are live even when the operator inspects an earlier reporting window.
+    const [latest] = await tx.select().from(samples).orderBy(desc(samples.sampledAt)).limit(1)
+    const outside = latest && (latest.sampledAt > end || latest.sampledAt < start)
+    const [historical] = outside && latest.sampledAt > end
+      ? await tx.select().from(samples).where(between(samples.sampledAt, start, end)).orderBy(desc(samples.sampledAt)).limit(1)
+      : []
     const configured = configuredRules(await tx.select().from(rules))
+    const opened = between(incidents.openedAt, start, end)
+    const active = isNull(incidents.closedAt)
     const counts = await tx.select({
       metric: incidents.metric,
-      opened: sql`count(*) filter (where ${gte(incidents.openedAt, start)})`.mapWith(Number),
-      active: sql`count(*) filter (where ${incidents.closedAt} is null)`.mapWith(Number),
-    }).from(incidents).where(lte(incidents.openedAt, end)).groupBy(incidents.metric)
+      opened: sql`count(*) filter (where ${opened})`.mapWith(Number),
+      active: sql`count(*) filter (where ${active})`.mapWith(Number),
+    }).from(incidents).where(or(opened, active)).groupBy(incidents.metric)
     return {
       kind: 'alerts',
       sampledAt: latest?.sampledAt.toISOString() ?? null,
+      historicalAt: outside ? historical?.sampledAt.toISOString() ?? null : undefined,
       telegramReady: Boolean(telegramConfig()),
       rules: configured.map(({ metric, threshold, enabled, telegram, revision, updatedAt }) => {
         const totals = counts.find(row => row.metric === metric)
@@ -107,6 +115,7 @@ export function getAlertsReport(start: Date, end: Date): Promise<AlertsReport> {
           telegram,
           revision,
           value: latest ? ruleValue(metric, latest) : null,
+          historicalValue: historical ? ruleValue(metric, historical) : undefined,
           incidents: totals?.opened ?? 0,
           active: totals?.active ?? 0,
           updatedAt: updatedAt?.toISOString() ?? null,

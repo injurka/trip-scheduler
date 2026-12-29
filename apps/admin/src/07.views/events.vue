@@ -6,8 +6,8 @@ import EventFilters from '~/04.features/journal/event-filters.vue'
 import EventTable from '~/05.modules/events/event-table.vue'
 import VisitorSummary from '~/05.modules/events/visitor-summary.vue'
 
-const props = defineProps<{ report?: Events, query: EventQuery, page: number }>()
-const emit = defineEmits<{ sessions: [SessionFilter], filter: [EventFilter], previous: [], next: [number] }>()
+const props = defineProps<{ report?: Events, query: EventQuery, page: number, fromLink: boolean }>()
+const emit = defineEmits<{ sessions: [SessionFilter], filter: [EventFilter], previous: [], next: [number], first: [] }>()
 
 function filter(changes: EventFilter) {
   const { actor, sessionId, source, errors, operation, screen, release, code, status, frame } = props.query
@@ -31,7 +31,7 @@ function filter(changes: EventFilter) {
   </div>
   <EventFilters :query="query" @change="filter" @reset="emit('filter', {})" />
   <EventTable
-    v-if="report" :report="report" :page="page"
+    v-if="report" :report="report" :page="page" :from-link="fromLink" @first="emit('first')"
     @change="filter" @focus="emit('filter', $event)" @previous="emit('previous')" @next="emit('next', $event)"
   />
   <slot v-else />

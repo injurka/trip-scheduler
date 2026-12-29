@@ -1,12 +1,14 @@
+import type { ReportFreshness } from '@injurka/trip-contract/admin'
 import { issueCommandSchema, monitoringCommandSchema, reportQuerySchema } from '@injurka/trip-contract/admin'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
-import { users } from 'db/schema'
-import { eq } from 'drizzle-orm'
+import { telemetryEvents, users } from 'db/schema'
+import { desc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { authUtils } from '~/lib/auth.utils'
 import { measureDbQuery } from '~/lib/db-monitoring'
+import { telemetryStats } from '../telemetry/recorder'
 import { verifyCredentials } from '../user/credentials'
 import { SignInInputSchema } from '../user/user.schemas'
 import { setIssue } from './investigation'
@@ -94,7 +96,21 @@ adminController.post('/report', async (c) => {
   const query = result.data
   if ((query.range && query.range.to > today) || (query.kind === 'overview' && query.compare && query.compare.to > today))
     return c.body(null, 400)
-  return c.json(await readReport(query))
+  const [report, [last]] = await Promise.all([
+    readReport(query),
+    // Use the time index across replicas. Offline events may have occurred days before receipt.
+    measureDbQuery('telemetry_events', 'select', () => db
+      .select({ received: telemetryEvents.createdAt })
+      .from(telemetryEvents)
+      .orderBy(desc(telemetryEvents.createdAt))
+      .limit(1)),
+  ])
+  const freshness: ReportFreshness = {
+    generatedAt: new Date().toISOString(),
+    lastReceivedAt: last?.received.toISOString() ?? null,
+    enabled: telemetryStats().enabled,
+  }
+  return c.json({ ...report, freshness })
 })
 
 adminController.onError((_error, c) => {

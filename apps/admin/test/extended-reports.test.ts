@@ -16,8 +16,10 @@ it('round trips a share link and rejects malformed or cross-report state', () =>
 })
 
 it('rejects invalid local settings and guards CSV formula prefixes', () => {
+  expect(parsePreferences({ autoRefresh: 'true', hiddenOverview: ['trend', 1, 'trend', ' ', null, 'apiP95'] }))
+    .toMatchObject({ autoRefresh: false, hiddenOverview: ['trend', 'apiP95'] })
   expect(reportCsv({ groups: [{ operation: '=x', hits: 0 }] })).toContain('"groups[0].operation";"\'=x"\r\n"groups[0].hits";"0"')
   expect(parsePreferences({ theme: 'broken', seconds: -4, saved: [null, 8], hidden: { 'events-0': [0, 1, -3] } }))
-    .toEqual({ theme: 'light', seconds: 60, saved: [], hidden: { 'events-0': [1] } })
+    .toEqual({ theme: 'light', autoRefresh: false, seconds: 60, saved: [], hidden: { 'events-0': [1] }, hiddenOverview: [] })
   expect(asCsv([['=danger()', '  +run', 'abc;"xyz"']])).toBe('\uFEFF"\'=danger()";"\'  +run";"abc;""xyz"""')
 })

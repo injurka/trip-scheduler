@@ -281,6 +281,20 @@
       "when": 1798529846527,
       "tag": "0039_admin_observability",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798533099185,
+      "tag": "0040_visitor_environment",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798534353756,
+      "tag": "0041_visitor_geoip",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
 } from './api/upload.controller'
 import { createContext } from './lib/trpc'
 import { adminController } from './modules/admin/controller'
+import { loadGeoIp } from './modules/telemetry/geoip'
 import { createTelemetryController } from './modules/telemetry/ingest'
 import { observeHttp } from './modules/telemetry/request'
 import { appRouter } from './router'
@@ -56,6 +57,10 @@ class Server {
   }
 
   private initializeMiddlewares() {
+    const geoIp = loadGeoIp(logger)
+    if (geoIp)
+      this.app.use('*', geoIp)
+
     // Middleware для метрик Prometheus
     this.app.use('*', async (c, next) => {
       const start = performance.now()
@@ -101,7 +106,11 @@ class Server {
 
   private initializeRoutes() {
     // Эндпоинты для Docker Healthcheck
-    this.app.get('/health', c => c.text('OK'))
+    this.app.get('/health', (c) => {
+      c.header('X-Trip-Scheduler-Release', process.env.TRIP_SCHEDULER_RELEASE || 'dev')
+      c.header('Cache-Control', 'no-store')
+      return c.text('OK')
+    })
     this.app.get('/ping', c => c.text('pong'))
 
     // Определение API маршрутов

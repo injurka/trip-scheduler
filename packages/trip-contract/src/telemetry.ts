@@ -66,13 +66,34 @@ const sync = {
 export const releaseSchema = z.string().max(40).regex(/^\d{1,6}\.\d{1,6}\.\d{1,6}(?:-(?:alpha|beta|rc|dev)(?:\.?\d{1,6})?)?$/)
 export const osSchema = z.enum(['Windows', 'macOS', 'Linux', 'Android', 'iOS', 'ChromeOS', 'other'])
 export const browserSchema = z.enum(['Chrome', 'Firefox', 'Edge', 'Opera', 'Safari', 'Samsung', 'WebView', 'other'])
+// Keep only known zone names and the primary language, without locale extensions or regions.
+export const timeZoneSchema = z.string().max(64, { abort: true }).regex(/^(?:UTC|[A-Za-z]+(?:\/[\w+-]+){1,2})$/, { abort: true }).refine((timeZone) => {
+  try {
+    return !!new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone
+  }
+  catch {
+    return false
+  }
+})
+// A browser can know a language name without having date formatting data for it.
+let languageNames: Intl.DisplayNames | undefined
+export const languageSchema = z.string().regex(/^[a-z]{2,3}$/, { abort: true }).refine((language) => {
+  try {
+    languageNames ??= new Intl.DisplayNames('en', { type: 'language', fallback: 'none' })
+    return !!languageNames.of(language)
+  }
+  catch {
+    return false
+  }
+})
 // Only extension and numeric source positions survive. Never accept names, paths, URLs or messages.
 const stack = z.string().max(120).regex(/^(?:js|ts|vue|wasm):\d{1,8}:\d{1,8}(?:\n(?:js|ts|vue|wasm):\d{1,8}:\d{1,8}){0,4}$/)
 export const bufferTtlMs = 7 * 86400000
 export const clientEventSchema = z.discriminatedUnion('name', [
   z.strictObject({ ...envelope, name: z.literal('page.view'), screen }),
   z.strictObject({ ...envelope, name: z.literal('trip.section'), screen: z.enum(sections) }),
-  z.strictObject({ ...envelope, name: z.enum(['app.ready', 'page.load', 'page.lcp', 'page.ttfb', 'page.inp', 'page.fcp', 'route.change']), screen, durationMs }),
+  z.strictObject({ ...envelope, name: z.literal('page.load'), screen, durationMs, bytes: z.int().positive().optional() }),
+  z.strictObject({ ...envelope, name: z.enum(['app.ready', 'page.lcp', 'page.ttfb', 'page.inp', 'page.fcp', 'route.change']), screen, durationMs }),
   z.strictObject({ ...envelope, name: z.literal('page.cls'), screen, cls: z.number().min(0).max(1000) }),
   z.strictObject({ ...envelope, name: z.literal('client.error'), screen, code: z.enum(['runtime', 'promise', 'resource', 'vue', 'router', 'startup']), stack: stack.optional() }),
   z.strictObject({ ...envelope, name: z.literal('network.error'), screen, code: z.enum(['timeout', 'fetch']) }),
@@ -87,6 +108,8 @@ export const telemetryBatchSchema = z.strictObject({
   release: releaseSchema.optional(),
   os: osSchema.optional(),
   browser: browserSchema.optional(),
+  timeZone: timeZoneSchema.optional(),
+  language: languageSchema.optional(),
   events: z.array(clientEventSchema).min(1).max(20),
 })
 export type ClientEvent = z.infer<typeof clientEventSchema>

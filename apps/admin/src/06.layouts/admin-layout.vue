@@ -8,7 +8,7 @@ import { nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vu
 import { Brand, vTooltip } from '~/02.kit'
 import { headings, pages } from './navigation'
 
-const props = defineProps<{ page: Page, name?: string | null }>()
+const props = defineProps<{ page: Page, title: string, name?: string | null }>()
 const emit = defineEmits<{ navigate: [page: Page], logout: [] }>()
 const mobile = window.matchMedia('(max-width: 1020px)')
 const compact = ref(mobile.matches)
@@ -92,6 +92,9 @@ onUnmounted(() => mobile.removeEventListener('change', syncLayout))
   <div class="shell">
     <div class="mobile" :inert="mobileMenu">
       <Brand />
+      <h1 :key="title" class="report-enter">
+        {{ title }}
+      </h1>
       <button
         ref="trigger" class="nav-button" type="button" aria-label="Меню" aria-controls="admin-navigation"
         aria-haspopup="dialog" :aria-expanded="mobileMenu" @click="mobileMenu = true"
@@ -146,7 +149,7 @@ onUnmounted(() => mobile.removeEventListener('change', syncLayout))
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100dvh;
 }
-.mobile, .shade, .nav-button.dismiss { display: none; }
+.mobile h1, .mobile, .shade, .nav-button.dismiss { display: none; }
 aside {
   background: var(--sidebar);
   color: var(--nav-ink);
@@ -288,10 +291,13 @@ nav a[aria-current] svg { color: var(--nav-accent); }
   aside.open { transform: none; }
   .shade.open { opacity: 1; }
 }
-@media (max-width: 520px) {
-  .content { padding: 20px 12px; }
+@media (max-width: 600px) {
+  .mobile { padding: 5px 12px; gap: 8px; }
+  .mobile h1 { display: block; font-size: 21px; flex: 1; }
+  .mobile .brand { display: none; }
+  .content { padding: 4px 12px 20px; gap: 10px; }
 }
-@media (min-width: 521px) and (max-width: 1020px) {
+@media (min-width: 601px) and (max-width: 1020px) {
   .content { padding-top: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {

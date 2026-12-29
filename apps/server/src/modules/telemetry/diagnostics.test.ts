@@ -86,7 +86,7 @@ it('allows a verified link only on a successful guest sign-in with a session', a
   }, true)
   const app = new Hono().get('/', (c) => {
     for (const operation of ['user.signIn', 'user.verifyEmail', 'trip.list'])
-      observeTrpc(c, undefined, operation, 3, undefined, recorder, linkedUserId)
+      observeTrpc(c, undefined, operation, 3, { ok: true, data: { user: { id: linkedUserId } } }, recorder)
     return c.body(null)
   })
   await app.request('/', { headers: { ...headers, 'x-os': 'private', 'x-release': '3.2.1', 'x-browser': 'Firefox' } })

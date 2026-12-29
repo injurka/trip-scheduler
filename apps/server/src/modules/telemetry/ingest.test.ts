@@ -33,6 +33,19 @@ function harness(enabled = true, capacity?: number) {
 }
 
 describe('client telemetry', () => {
+  it('keeps the validated device settings from each batch, including UTC and legacy clients', async () => {
+    const { send, events, recorder } = harness()
+    expect((await send({ ...batch, timeZone: 'America/Argentina/Buenos_Aires', language: 'es' })).status).toBe(202)
+    expect((await send({ ...batch, timeZone: 'UTC', language: 'fil' })).status).toBe(202)
+    expect((await send()).status).toBe(202)
+    await recorder.flush()
+    expect(events.map(({ timeZone, language }) => [timeZone, language])).toEqual([
+      ['America/Argentina/Buenos_Aires', 'es'],
+      ['UTC', 'fil'],
+      [undefined, undefined],
+    ])
+  })
+
   it('keeps guest event order, durations and safe client error codes', async () => {
     const { send, events, recorder } = harness()
     expect((await send({ platform: 'android', events: [
@@ -48,6 +61,21 @@ describe('client telemetry', () => {
     expect(events[2].durationMs).toBe(2000)
     expect(events[3]).toMatchObject({ failed: true, code: 'promise' })
     expect(recorder.stats()).toMatchObject({ pending: 0, stored: 4, dropped: 0 })
+  })
+
+  it('accepts a positive document size only on page.load and keeps legacy timings', async () => {
+    const { send, events, recorder } = harness()
+    const load = { ...page, name: 'page.load', durationMs: 43 }
+    expect((await send({ ...batch, events: [{ ...load, bytes: 4096 }, load, page] })).status).toBe(202)
+    for (const bytes of [0, -1, 0.5, Number.MAX_SAFE_INTEGER + 1, '12', null])
+      expect((await send({ ...batch, events: [{ ...load, bytes }] })).status).toBe(400)
+    expect((await send({ ...batch, events: [{ ...load, name: 'page.fcp', bytes: 4096 }] })).status).toBe(400)
+    await recorder.flush()
+    expect(events.map(e => [e.operation, e.durationMs, e.bytes])).toEqual([
+      ['page.load', 43, 4096],
+      ['page.load', 43, null],
+      ['page.view', null, null],
+    ])
   })
 
   it('uses the verified account instead of a supplied guest ID, rejecting invalid or OAuth credentials', async () => {
@@ -69,6 +97,14 @@ describe('client telemetry', () => {
     const { send, events, recorder } = harness()
     for (const invalid of [
       { ...batch, userId: crypto.randomUUID() },
+      { ...batch, geoCountryCode: 'FR', geoCity: 'Paris' },
+      { ...batch, events: [{ ...page, geo: { countryCode: 'US', city: 'Denver' } }] },
+      { ...batch, language: 'ru-RU' },
+      { ...batch, language: 'zz' },
+      { ...batch, language: 'secret' },
+      { ...batch, timeZone: 'Europe/Private' },
+      { ...batch, timeZone: '+04:00' },
+      { ...batch, timeZone: 'Europe/Moscow?secret' },
       { ...batch, events: [{ ...page, url: 'https://example.test?token=secret' }] },
       { ...batch, events: [{ ...page, screen: '/trip/secret' }] },
       { ...batch, events: [{ name: 'trip.create', screen: 'trip-info' }] },

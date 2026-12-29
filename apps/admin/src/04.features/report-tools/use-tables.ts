@@ -25,10 +25,12 @@ export function useTables(root: Ref<HTMLElement | null>, kind: () => string, pre
 
   function discover() {
     tables.value = Array.from(root.value?.querySelectorAll('table') ?? []).map((element, index) => {
-      const headers = Array.from(element.tHead?.rows[0]?.cells ?? []).map(cell => cell.textContent.trim())
-      const heading = element.closest('.card')?.querySelector('h2')?.textContent?.trim() || headers[0]
-      // Different tabs can render unrelated tables at the same position.
-      const signature = Array.from(headers.join('|')).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0)
+      const cells = Array.from(element.tHead?.rows[0]?.cells ?? [])
+      const labels = cells.map(cell => cell.textContent.trim())
+      const heading = element.closest('.card')?.querySelector('h2')?.textContent?.trim() || labels[0]
+      // Keep preferences across pages even when an empty column is omitted from controls and CSV.
+      const signature = Array.from(labels.join('|')).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0)
+      const headers = labels.map((label, i) => cells[i].hidden ? '' : label)
       return { id: `${kind()}-${index}-${signature}`, label: heading || `Таблица ${index + 1}`, headers, element }
     })
     apply()
@@ -48,7 +50,7 @@ export function useTables(root: Ref<HTMLElement | null>, kind: () => string, pre
           apply()
         }
       })
-      observer.observe(value, { childList: true, subtree: true })
+      observer.observe(value, { childList: true, subtree: true, attributeFilter: ['hidden'] })
     }
   }, { flush: 'post', immediate: true })
   watch(() => prefs.hidden, apply, { deep: true })

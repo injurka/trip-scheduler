@@ -73,6 +73,18 @@ export const reportQuerySchema = z.discriminatedUnion('kind', [
 ]).refine(q => q.kind !== 'sessions' || ((!q.sessionId || q.actor) && (!q.after || q.sessionId)))
 export type ReportQuery = z.infer<typeof reportQuerySchema>
 export type Period = z.infer<typeof days>
+
+// The API and the dashboard use the same boundaries for inclusion and retention checks.
+export function activeSince(end: Date) {
+  return new Date(end.getTime() - 5 * 60_000)
+}
+
+export function calendarStart(end: Date, days: Period) {
+  const day = 86_400_000
+  const midnight = Math.floor(end.getTime() / day) * day
+  return new Date(midnight - (days - 1) * day)
+}
+
 export type Actor = z.infer<typeof actor>
 export type Source = z.infer<typeof source>
 export interface AdminIdentity { id: string, name: string | null }
@@ -107,10 +119,24 @@ export interface Overview {
   platforms: { platform: string, views: number, visitors: number }[]
 }
 
+export interface VisitorEnvironment {
+  observedAt: string
+  geo?: { countryCode: string, city: string | null } | null
+  platform: string
+  os: string | null
+  browser: string | null
+  release: string | null
+  timeZone: string | null
+  language: string | null
+  screen: string | null
+}
+
 export interface Visitor {
   userId: string | null
   guestId: string | null
   name: string | null
+  avatarUrl?: string | null
+  environment?: VisitorEnvironment
   firstSeen: string
   lastSeen: string
   sessions: number
@@ -200,6 +226,15 @@ export interface Adoption {
   actions: { operation: string, hits: number, users: number, guests: number, errors: number }[]
   returns: { day: number, eligibleUsers: number, returnedUsers: number, eligibleGuests: number, returnedGuests: number }[]
 }
+
+/** Global ingestion state at response time, independent of the selected report window. */
+export interface ReportFreshness {
+  generatedAt: string
+  lastReceivedAt: string | null
+  enabled: boolean
+}
+
+export type ReportResponse = Report & { freshness?: ReportFreshness }
 
 export type Report = SessionsReport | IssuesReport | SyncReport | ReleasesReport | InfrastructureReport | AlertsReport | IncidentsReport
   | RetentionReport | FunnelsReport | TripsReport | AiReport | { kind: 'settings', enabled: boolean, retentionDays: number }

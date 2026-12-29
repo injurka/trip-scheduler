@@ -5,8 +5,9 @@ import { computed, ref, watch } from 'vue'
 import { date, num } from '~/01.shared/lib/format'
 import { KitButton, KitNotice, KitSwitch, KitTextField } from '~/02.kit'
 import { alertInfo, alertValue, parseThreshold } from '~/03.domain/monitoring'
+import ThresholdPreview from './threshold-preview.vue'
 
-const props = defineProps<{ rule: AlertsReport['rules'][number], ready: boolean, pending: boolean }>()
+const props = defineProps<{ rule: AlertsReport['rules'][number], ready: boolean, pending: boolean, stale: boolean, historicalAt?: string | null }>()
 const emit = defineEmits<{ command: [MonitoringCommand] }>()
 const info = computed(() => alertInfo[props.rule.metric])
 const limits = computed(() => alertLimits[props.rule.metric])
@@ -93,19 +94,10 @@ function save() {
         </KitButton>
       </template>
     </KitNotice>
-    <p v-if="checked && threshold !== null" role="status" class="preview">
-      <template v-if="!enabled">
-        Правило отключено.
-      </template>
-      <template v-else-if="rule.value === null">
-        Пока недостаточно данных для проверки.
-      </template>
-      <template v-else>
-        {{ alertValue(rule.metric, rule.value) }} {{ rule.value >= threshold ? '≥' : '<' }} {{ alertValue(rule.metric, threshold) }}.
-        {{ rule.value >= threshold ? 'Порог достигнут.' : 'Порог не достигнут.' }}
-      </template>
-      Проверка без отправки и записи в журнал.
-    </p>
+    <ThresholdPreview
+      v-if="checked && threshold !== null" :rule="rule" :enabled="enabled" :threshold="threshold"
+      :stale="stale" :historical-at="historicalAt"
+    />
     <footer>
       <KitButton :disabled="pending || !!error" @click="checked = !checked">
         {{ checked ? 'Скрыть проверку' : 'Проверить' }}
@@ -125,7 +117,6 @@ header strong { color: var(--link); font-size: 16px; }
 header .danger { color: var(--danger-text); }
 .fields { margin-top: auto; align-items: end; gap: 6px 16px; }
 .fields > :first-child { flex: 1 1 120px; }
-.preview { background: var(--accent-soft); color: var(--link); border-radius: 10px; padding: 10px 12px; }
 footer { border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-width: 470px) {
   .fields > :first-child { flex-basis: 100%; }

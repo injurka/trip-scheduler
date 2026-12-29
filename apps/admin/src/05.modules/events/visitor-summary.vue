@@ -5,8 +5,9 @@ import history from '@iconify-icons/mdi/history'
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 import { date, num } from '~/01.shared/lib/format'
-import { KitButton, KitCopy, KitDisclosure, vTooltip } from '~/02.kit'
+import { KitButton, KitDisclosure, vTooltip } from '~/02.kit'
 import { label } from '~/03.domain/telemetry'
+import VisitorHeading from '~/04.features/visitors/visitor-heading.vue'
 
 const props = defineProps<{ actor: Actor, report?: Events }>()
 const emit = defineEmits<{ clear: [], session: [id: string] }>()
@@ -15,15 +16,11 @@ const visitor = computed(() => props.report?.visitor)
 
 <template>
   <section class="card visitor-summary">
-    <div class="heading">
-      <div>
-        <h2>{{ actor.kind === 'guest' ? 'Гость' : visitor?.name || 'Аккаунт' }}</h2>
-        <code>{{ actor.kind === 'guest' ? 'Guest ID' : 'User ID' }} · {{ actor.id }} <KitCopy :value="actor.id" /></code>
-      </div>
+    <VisitorHeading :actor="actor" :visitor="visitor">
       <KitButton @click="emit('clear')">
         Все посетители<Icon :icon="close" />
       </KitButton>
-    </div>
+    </VisitorHeading>
     <div v-if="visitor" class="summary">
       <span>Первое событие <b>{{ date(visitor.firstSeen) }}</b></span>
       <span>Последнее <b>{{ date(visitor.lastSeen) }}</b></span>
@@ -33,7 +30,7 @@ const visitor = computed(() => props.report?.visitor)
       <span>API <b>{{ num(visitor.requests) }}</b></span>
       <span>Ошибки <b>{{ num(visitor.errors) }}</b></span>
     </div>
-    <small>Показатели за весь выбранный период, время в UTC</small>
+    <small>Показатели за весь выбранный период. Время первого и последнего события в UTC.</small>
     <KitDisclosure v-if="report?.sessions.length" class="sessions" :icon="history" :label="`Последние сессии · ${report.sessions.length}`">
       <div class="table-wrap">
         <table class="records stats">
@@ -72,12 +69,12 @@ const visitor = computed(() => props.report?.visitor)
 </template>
 
 <style scoped>
+.visitor-summary { container-type: inline-size; }
 .summary { margin: 16px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; color: var(--muted); font-size: 13px; }
 .summary b { color: var(--ink); font-size: 14px; margin-left: 4px; }
 .sessions { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sessions .table-wrap { margin-top: 10px; max-height: 290px; }
 .sessions th { position: sticky; top: 0; z-index: 1; }
-.visitor-summary .heading > div { min-width: 0; }
 @media (max-width: 520px) {
   .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .summary b { display: block; margin: 0; }

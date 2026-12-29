@@ -25,7 +25,16 @@ function identity(row: Pick<Row, 'userId' | 'guestId'>): Actor | undefined {
 }
 
 export function publicEvent(row: Row): EventRow {
-  const { linkedUserId: _linked, deviceId: _device, clientEventId: _client, ...item } = row
+  const {
+    linkedUserId: _linked,
+    deviceId: _device,
+    clientEventId: _client,
+    timeZone: _zone,
+    language: _language,
+    geoCountryCode: _country,
+    geoCity: _city,
+    ...item
+  } = row
   return { ...item, occurredAt: iso(row.occurredAt), createdAt: iso(row.createdAt), lastSyncAt: row.lastSyncAt?.toISOString() ?? null }
 }
 
@@ -120,7 +129,7 @@ export async function issues(tx: Read, query: Query<'issues'>, range: SQL): Prom
     key: groupKey,
     firstSeen: first,
     lastSeen: last,
-    eventId: max(e.id),
+    eventId: sql`max(${e.id})`.mapWith(Number),
     hits: count(),
     visitors: sql`count(distinct ${e.userId}) + count(distinct ${e.guestId})`.mapWith(Number),
   }).from(e).leftJoin(adminIssues, eq(adminIssues.key, groupKey)).where(scope).groupBy(groupKey).having(matchState(query.state)).orderBy(desc(count()), desc(max(e.id))).limit(pageSize + 1).offset((query.page - 1) * pageSize)
@@ -128,21 +137,32 @@ export async function issues(tx: Read, query: Query<'issues'>, range: SQL): Prom
   if (!chosen.length)
     return { kind: 'issues', groups: [], more: false }
   const keys = chosen.map(row => row.key)
-  const samples = await tx.select().from(e).where(inArray(e.id, chosen.map(row => row.eventId!)))
   const states = await tx.select().from(adminIssues).where(inArray(adminIssues.key, keys))
   const details = and(scope, inArray(groupKey, keys))
+  // An offline event can reach us later than a newer crash. The highest ID tracks
+  // status changes, while the latest occurrence determines the session to open.
+  const samples = await tx.selectDistinctOn([groupKey], {
+    key: groupKey,
+    source: e.source,
+    operation: e.operation,
+    status: e.status,
+    code: e.code,
+    stack: e.stack,
+    sessionId: e.sessionId,
+    userId: e.userId,
+    guestId: e.guestId,
+  }).from(e).where(details).orderBy(groupKey, desc(e.occurredAt), desc(e.id))
   const daily = await tx.select({ key: groupKey, date: day, hits: count() }).from(e).where(details).groupBy(groupKey, day).orderBy(day)
   const releases = await tx.select({ key: groupKey, release: e.release, hits: count() }).from(e).where(details).groupBy(groupKey, e.release).orderBy(desc(count())).limit(500)
   return {
     kind: 'issues',
     more: rows.length > pageSize,
     groups: chosen.map(({ key, ...group }) => {
-      const row = samples.find(item => item.id === group.eventId)!
+      const row = samples.find(item => item.key === key)!
       const state = states.find(item => item.key === key)
-      const regressed = state?.state === 'resolved' && row.id > state.lastEventId
+      const regressed = state?.state === 'resolved' && group.eventId > state.lastEventId
       return {
         ...group,
-        eventId: row.id,
         operation: row.operation,
         source: row.source,
         code: row.code,

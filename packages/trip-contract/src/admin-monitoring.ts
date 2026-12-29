@@ -41,9 +41,12 @@ export type AlertRule = Omit<Extract<MonitoringCommand, { kind: 'saveRule' }>, '
 export interface AlertsReport {
   kind: 'alerts'
   sampledAt: string | null
+  /** Omitted when the current snapshot belongs to the selected period. Null means no sample in the period. */
+  historicalAt?: string | null
   telegramReady: boolean
   rules: (AlertRule & {
     value: number | null
+    historicalValue?: number | null
     incidents: number
     active: number
     updatedAt: string | null

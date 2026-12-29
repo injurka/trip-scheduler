@@ -26,6 +26,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  varchar,
 } from 'drizzle-orm/pg-core'
 import { ONE_GIGABYTE_IN_BYTES } from './defaults'
 
@@ -203,6 +204,10 @@ export const telemetryEvents = pgTable('telemetry_events', {
   release: text('release'),
   os: text('os'),
   browser: text('browser'),
+  timeZone: text('time_zone'),
+  language: text('language'),
+  geoCountryCode: varchar('geo_country_code', { length: 2 }),
+  geoCity: varchar('geo_city', { length: 100 }),
   stack: text('stack'),
   queueSize: integer('queue_size'),
   dbVersion: integer('db_version'),

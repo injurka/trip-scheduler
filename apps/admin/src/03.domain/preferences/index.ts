@@ -17,16 +17,23 @@ export interface SavedReport {
 }
 export interface Preferences {
   theme: Theme
+  autoRefresh: boolean
+  hiddenOverview: string[]
   seconds: Interval
   saved: SavedReport[]
   hidden: Record<string, number[]>
 }
 
 export function parsePreferences(value: unknown): Preferences {
-  const defaults: Preferences = { theme: 'light', seconds: 60, saved: [], hidden: {} }
+  const defaults: Preferences = { theme: 'light', autoRefresh: false, seconds: 60, saved: [], hidden: {}, hiddenOverview: [] }
   if (!value || typeof value !== 'object')
     return defaults
   const stored = value as Partial<Preferences>
+  defaults.autoRefresh = stored.autoRefresh === true
+  if (Array.isArray(stored.hiddenOverview)) {
+    const keys = stored.hiddenOverview.filter(key => typeof key === 'string' && /^[a-z][a-z0-9]{0,39}$/i.test(key))
+    defaults.hiddenOverview = [...new Set(keys)].slice(0, 50)
+  }
   if (stored.theme === 'system' || stored.theme === 'dark')
     defaults.theme = stored.theme
   if (stored.seconds && intervals.includes(stored.seconds))

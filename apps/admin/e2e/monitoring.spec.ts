@@ -35,7 +35,7 @@ test('checks a decimal threshold locally, then saves exactly one revised rule', 
   await page.setViewportSize({ width: 360, height: 760 })
   const commands = await openReport(page, {
     kind: 'alerts',
-    sampledAt: time,
+    sampledAt: new Date().toISOString(),
     telegramReady: false,
     rules: [{
       metric: 'errorPercent',

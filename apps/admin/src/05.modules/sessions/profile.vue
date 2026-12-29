@@ -4,8 +4,9 @@ import type { EventFilter } from '~/03.domain/telemetry'
 import type { SessionFilter } from '~/03.domain/telemetry/queries'
 import { computed } from 'vue'
 import { date, num, size } from '~/01.shared/lib/format'
-import { KitButton, KitCopy, KitDisclosure, KitSparkline, Tiles } from '~/02.kit'
+import { KitButton, KitDisclosure, KitSparkline, Tiles } from '~/02.kit'
 import { label } from '~/03.domain/telemetry'
+import VisitorHeading from '~/04.features/visitors/visitor-heading.vue'
 
 const props = defineProps<{ actor: Actor, profile: VisitorProfile }>()
 const emit = defineEmits<{ journal: [filter: EventFilter], sessions: [filter: SessionFilter] }>()
@@ -23,18 +24,12 @@ const dates = computed(() => props.profile.activity.slice().reverse())
 </script>
 
 <template>
-  <section class="card">
-    <div class="heading">
-      <div>
-        <h2>{{ actor.kind === 'guest' ? 'Гость' : summary.name || 'Аккаунт' }}</h2>
-        <div class="identifier">
-          <code>{{ actor.kind === 'guest' ? 'Guest ID' : 'User ID' }} · {{ actor.id }}</code><KitCopy :value="actor.id" />
-        </div>
-      </div>
+  <section class="card visitor-profile">
+    <VisitorHeading :actor="actor" :visitor="summary">
       <KitButton @click="emit('journal', { actor })">
         Журнал посетителя
       </KitButton>
-    </div>
+    </VisitorHeading>
     <p>Первое событие в хранилище {{ date(profile.first) }} UTC · Последнее {{ date(profile.last) }} UTC</p>
     <p v-if="profile.registeredAt">
       Регистрация {{ profile.registeredAt.slice(0, 10) }}
@@ -66,8 +61,14 @@ const dates = computed(() => props.profile.activity.slice().reverse())
       <div class="heading">
         <h2>Активность по дням</h2><small>UTC · дни с событиями</small>
       </div>
-      <KitSparkline class="trend" :values="dates.map(row => row.events)" label="События по дням" />
-      <KitDisclosure label="Показатели по дням">
+      <div v-if="dates.length === 1" class="single-day">
+        <b>{{ dates[0].day }}</b>
+        <span>События <b>{{ num(dates[0].events) }}</b></span>
+        <span>Просмотры <b>{{ num(dates[0].views) }}</b></span>
+        <span>Ошибки <b :class="{ danger: dates[0].errors }">{{ num(dates[0].errors) }}</b></span>
+      </div>
+      <KitSparkline v-else class="trend" :values="dates.map(row => row.events)" label="События по дням" />
+      <KitDisclosure v-if="dates.length > 1" label="Показатели по дням">
         <div class="table-wrap">
           <table>
             <thead><tr><th>Дата</th><th>События</th><th>Просмотры</th><th>Ошибки</th></tr></thead>
@@ -97,11 +98,22 @@ const dates = computed(() => props.profile.activity.slice().reverse())
 </template>
 
 <style scoped>
-.identifier, .facts, .entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.facts { margin-block: 18px 4px; gap: 14px 28px; color: var(--muted); font-size: 13px; }
+.visitor-profile { container-type: inline-size; }
+.single-day { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.single-day > b { color: var(--link); grid-column: 1 / -1; }
+.facts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-block: 18px 4px; gap: 14px; color: var(--muted); font-size: 13px; }
+.facts span { display: flex; flex-direction: column; justify-content: space-between; overflow-wrap: anywhere; }
 .facts b { display: block; color: var(--ink); font-size: 18px; }
-.entry { justify-content: space-between; width: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; justify-content: space-between; width: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
 .trend { color: var(--accent); height: 58px; margin-block: 10px; }
 .table-wrap { max-height: 260px; }
 h2 { margin-bottom: 6px; }
+@container (max-width: 850px) {
+  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .single-day { font-size: 12px; }
+  .single-day span b { display: block; }
+}
 </style>

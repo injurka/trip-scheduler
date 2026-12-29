@@ -40,8 +40,10 @@ interface RequestResult {
 function requestEvent(c: Context, userId: string | undefined, result: RequestResult): TelemetryEvent {
   const headers = c.req.raw.headers
   const platform = headers.get('x-platform')
+  const actor = requestActor(headers, userId)
   return {
-    ...requestActor(headers, userId),
+    ...actor,
+    ...(actor.userId || actor.guestId ? c.get('visitorGeo')?.() : null),
     ...result,
     platform: platform ? telemetryBatchSchema.shape.platform.safeParse(platform).data : null,
     release: releaseSchema.safeParse(headers.get('x-release')).data,
@@ -52,18 +54,39 @@ function requestEvent(c: Context, userId: string | undefined, result: RequestRes
   }
 }
 
-export function observeTrpc(c: Context, userId: string | undefined, operation: string, durationMs: number, error?: TRPCError, target = recorder, linkedUserId?: string) {
-  if (!target.enabled || (operation === 'user.deleteAccount' && !error))
+type ProcedureResult = { ok: true, data: unknown } | { ok: false, error: TRPCError }
+
+// A batch shares one HTTP response. Count just this procedure's JSON payload before compression.
+function jsonBytes(data: unknown) {
+  try {
+    const json = JSON.stringify(data)
+    return json === undefined ? undefined : Buffer.byteLength(json, 'utf8')
+  }
+  catch {
+    // Let the transport handle non-JSON values without telemetry changing the outcome.
+    return undefined
+  }
+}
+
+export function observeTrpc(c: Context, userId: string | undefined, operation: string, durationMs: number, result: ProcedureResult, target = recorder) {
+  if (!target.enabled || (operation === 'user.deleteAccount' && result.ok))
     return
   const event = requestEvent(c, userId, {
     source: 'trpc',
     operation,
     durationMs,
-    status: error ? getHTTPStatusCodeFromError(error) : 200,
-    code: error?.code,
+    status: result.ok ? 200 : getHTTPStatusCodeFromError(result.error),
+    code: result.ok ? undefined : result.error.code,
+    bytes: result.ok ? jsonBytes(result.data) : undefined,
   })
-  if (!error && event.guestId && event.sessionId && (operation === 'user.signIn' || operation === 'user.verifyEmail'))
-    event.linkedUserId = linkedUserId
+  // Only a successful server response can link a guest to an account.
+  if (result.ok && event.guestId && event.sessionId && (operation === 'user.signIn' || operation === 'user.verifyEmail')) {
+    const login = result.data
+    if (login && typeof login === 'object' && 'user' in login
+      && login.user && typeof login.user === 'object' && 'id' in login.user && typeof login.user.id === 'string') {
+      event.linkedUserId = login.user.id
+    }
+  }
   target.enqueue([event])
 }
 

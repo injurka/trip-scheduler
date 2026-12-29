@@ -27,7 +27,7 @@ export const pages = {
   adoption: { title: 'Использование', icon: adoption },
   funnels: { title: 'Воронки', icon: funnel },
   trips: { title: 'Поездки', icon: trip },
-  ai: { title: 'Искусственный интеллект', icon: robot },
+  ai: { title: 'ИИ', icon: robot },
   performance: { title: 'Производительность', icon: speed },
   issues: { title: 'Ошибки', icon: alarm },
   sync: { title: 'Синхронизация', icon: sync },

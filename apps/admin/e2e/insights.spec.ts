@@ -8,6 +8,8 @@ const usage = { requests: 1, users: 1, inputTokens: 10, outputTokens: 5, estimat
 const attempts = { attempts: 2, errors: 1, fallback: 1, repair: 0, retry: 0, averageMs: 250, p95: 400 }
 const metrics = { registrations: 3, trips: 2, sessionMs: 120000, dau: 4, wau: 6, mau: 21 }
 const reports = {
+  visitors: { kind: 'visitors', items: [], more: false },
+  performance: { kind: 'performance', operations: [], failures: [] },
   overview: {
     kind: 'overview',
     totals: { ...audience, active: 3, returning: 2, readyP95: 380, apiP95: 200, readySamples: 4, apiErrors: 1 },
@@ -153,6 +155,55 @@ test('narrow overview keeps the heatmap scroll inside the card and discloses inc
   await expect(page.getByText(/90 дней хранения событий/)).toBeVisible()
   await expect(page.getByText('+100%', { exact: true })).toHaveCount(0)
   await expect(page.getByText('+2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Неполная история', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('Нет сравнения', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Тепловая карта просмотров' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+test('overview shortcuts navigate with a fresh audience, error filter or performance report', async ({ page }) => {
+  await login(page, 'overview')
+  const cards = page.getByRole('group', { name: 'Главные показатели' })
+  await expect(cards.getByRole('button')).toHaveCount(4)
+  await expect(cards.getByRole('button', { name: /^Ошибки/ })).toContainText('1 из 42')
+  for (const [name, expected] of [
+    [/^Онлайн/, { kind: 'visitors', activeOnly: true }],
+    [/^Посетители/, { kind: 'visitors', audience: 'all', activeOnly: false }],
+    [/^Ошибки/, { kind: 'events', errors: true }],
+    [/^Запуск p95/, { kind: 'performance' }],
+  ] as const) {
+    const request = page.waitForRequest('**/api/admin/report')
+    await cards.getByRole('button', { name }).click()
+    expect((await request).postDataJSON()).toMatchObject(expected)
+    if (expected.kind === 'performance')
+      await expect(page.getByLabel('Поиск по таблице')).toHaveValue('app.ready')
+    await page.goto('#overview')
+    await expect(cards).toBeVisible()
+  }
+})
+
+test('custom overview visibility survives reload and can be restored on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await login(page, 'overview')
+  const configure = page.getByRole('button', { name: 'Настроить обзор' })
+  const dialog = page.getByRole('dialog', { name: 'Настроить обзор' })
+  const cards = page.getByRole('group', { name: 'Главные показатели' }).getByRole('button')
+  const chart = page.getByRole('heading', { name: 'Динамика', exact: true })
+  await configure.click()
+  for (const name of ['Онлайн · 5 мин', 'DAU · день', 'Динамика'])
+    await dialog.getByRole('switch', { name, exact: true }).click()
+  await dialog.getByRole('button', { name: 'Применить' }).click()
+  await expect(cards).toHaveCount(3)
+  await page.reload()
+  await expect(cards).toHaveCount(3)
+  await expect(page.getByText('DAU · день', { exact: true })).toBeHidden()
+  await expect(chart).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Частые проблемы' })).toBeVisible()
+  await configure.click()
+  await dialog.getByRole('button', { name: 'Показать всё' }).click()
+  await dialog.getByRole('button', { name: 'Применить' }).click()
+  await expect(cards).toHaveCount(4)
+  await expect(page.getByText('DAU · день', { exact: true })).toBeVisible()
+  await expect(chart).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })

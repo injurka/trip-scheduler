@@ -1,4 +1,4 @@
-import type { Report, ReportQuery } from '@injurka/trip-contract/admin'
+import type { ReportQuery, ReportResponse } from '@injurka/trip-contract/admin'
 import type { Ref } from 'vue'
 import { ref, shallowRef, watch } from 'vue'
 import { postAdmin } from '../../00.infrastructure'
@@ -9,7 +9,7 @@ interface ReportAccess {
 }
 
 export function useReport(query: () => ReportQuery, auth: ReportAccess, post = postAdmin) {
-  const data = shallowRef<Report>()
+  const data = shallowRef<ReportResponse>()
   const error = ref('')
   const loading = ref(false)
   const updated = ref('')
@@ -49,12 +49,12 @@ export function useReport(query: () => ReportQuery, auth: ReportAccess, post = p
       }
       if (!result.ok)
         throw new Error('Invalid admin API response')
-      const report: Report = await result.json()
+      const report: ReportResponse = await result.json()
       if (report.kind !== request.kind)
         throw new Error('Invalid admin API response')
       if (current()) {
         data.value = report
-        updated.value = new Date().toISOString().slice(11, 19)
+        updated.value = (report.freshness?.generatedAt ?? new Date().toISOString()).slice(11, 19)
       }
     }
     catch {

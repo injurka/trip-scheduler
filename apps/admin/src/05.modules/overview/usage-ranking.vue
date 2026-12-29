@@ -8,16 +8,16 @@ import { num } from '~/01.shared/lib/format'
 import { KitButton, KitEmptyState, KitMeter } from '~/02.kit'
 import { label } from '~/03.domain/telemetry'
 
-const props = defineProps<{ usage: Overview['usage'] }>()
+const props = defineProps<{ usage: Overview['usage'], screens: boolean, sections: boolean }>()
 defineEmits<{ journal: [EventFilter] }>()
 const groups = computed(() => [
-  { title: 'Экраны', key: 'page.view' },
-  { title: 'Разделы поездки', key: 'trip.section' },
-].map(group => ({ ...group, items: props.usage.filter(row => row.operation === group.key) })))
+  { title: 'Экраны', key: 'page.view', visible: props.screens },
+  { title: 'Разделы поездки', key: 'trip.section', visible: props.sections },
+].filter(group => group.visible).map(group => ({ ...group, items: props.usage.filter(row => row.operation === group.key) })))
 </script>
 
 <template>
-  <div class="split">
+  <div :class="{ split: groups.length > 1 }">
     <section v-for="group in groups" :key="group.key" class="card ranks">
       <div class="heading">
         <h2>{{ group.title }}</h2><small>Посетители / открытия</small>

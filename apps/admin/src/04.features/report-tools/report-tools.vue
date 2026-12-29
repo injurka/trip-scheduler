@@ -10,7 +10,7 @@ import compareIcon from '@iconify-icons/mdi/compare-horizontal'
 import more from '@iconify-icons/mdi/dots-horizontal'
 import magnify from '@iconify-icons/mdi/magnify'
 import { Icon } from '@iconify/vue'
-import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, toRef, useTemplateRef, watch } from 'vue'
 import { KitButton, KitCalendar, KitCopy, KitDialog, KitSelect, KitSwitch, KitTextField } from '~/02.kit'
 import { asCsv, reportCsv, saveFile } from './export'
 import Search from './search.vue'
@@ -31,6 +31,7 @@ const range = defineModel<DateWindow>('range')
 const compare = defineModel<DateWindow>('compare')
 const dialog = ref<'saved' | 'range' | 'compare' | 'search' | 'tools'>()
 const name = ref('')
+const filterName = useTemplateRef('filterName')
 const id = ref('')
 const tables = useTables(toRef(props, 'root'), () => props.query.kind, prefs.value)
 const table = computed(() => tables.value.find(item => item.id === id.value) ?? tables.value[0])
@@ -56,6 +57,8 @@ function save() {
   if (query.kind === 'events')
     delete query.before
   prefs.value.saved = [{ title, query, view: { ...props.view } }, ...saved].slice(0, 30)
+  // Clearing the field disables the submit button. Keep keyboard focus in the dialog.
+  filterName.value?.focus()
   name.value = ''
 }
 
@@ -94,7 +97,7 @@ watch(() => props.query.kind, () => {
     <button class="search" @click="dialog = 'search'">
       <Icon :icon="magnify" />Поиск <kbd>Ctrl K</kbd>
     </button>
-    <template v-if="!['settings', 'alerts'].includes(query.kind)">
+    <template v-if="query.kind !== 'settings'">
       <button :class="{ active: range }" @click="dialog = 'range'">
         <Icon :icon="calendar" />{{ range ? dateLabel(range) : 'Даты' }}
       </button>
@@ -122,7 +125,7 @@ watch(() => props.query.kind, () => {
   </KitDialog>
   <KitDialog v-if="dialog === 'saved'" title="Сохранённые фильтры" @close="dialog = undefined">
     <form class="save" @submit.prevent="save">
-      <KitTextField v-model="name" type="text" label="Название набора" maxlength="60" placeholder="Например, ошибки API за неделю" />
+      <KitTextField ref="filterName" v-model="name" type="text" label="Название набора" maxlength="60" placeholder="Например, ошибки API за неделю" />
       <KitButton type="submit" variant="primary" :disabled="!name.trim()">
         Сохранить
       </KitButton>
@@ -181,7 +184,7 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--field-line); paddi
 .columns { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 @media (max-width: 590px) {
   kbd { display: none; }
-  .report-tools { gap: 2px; margin-top: -9px; }
+  .report-tools { gap: 2px; margin-block: -6px; }
   .report-tools button { padding: 6px 4px; font-size: 12px; gap: 4px; min-height: 36px; }
   .report-tools svg { font-size: 16px; }
 }

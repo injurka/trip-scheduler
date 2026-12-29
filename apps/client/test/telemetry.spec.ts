@@ -97,6 +97,133 @@ describe('telemetry identity', () => {
 })
 
 describe('telemetry delivery', () => {
+  it('retries a rejected batch only once without locale fields and keeps identity and event IDs', async () => {
+    vi.useRealTimers()
+    setForcedOffline(true)
+    const report = createReporter(apiHeaders)
+    report.record({ name: 'page.view', screen: 'trip-list' })
+    setForcedOffline(false)
+    send.mockResolvedValueOnce(new Response(null, { status: 400 }))
+    send.mockResolvedValueOnce(new Response(null, { status: 400 }))
+    await report.resume()
+    await report.resume()
+
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(payload(0).timeZone).toBeTruthy()
+    expect(payload(1)).not.toHaveProperty('timeZone')
+    expect(payload(1)).not.toHaveProperty('language')
+    expect(payload(1).events).toEqual(payload(0).events)
+    expect(send.mock.calls[1][1].headers).toEqual(send.mock.calls[0][1].headers)
+  })
+
+  it('snapshots the device zone and only the primary language when recording each batch', () => {
+    vi.useRealTimers()
+    const report = createReporter(apiHeaders)
+    const defaults = new Intl.DateTimeFormat().resolvedOptions()
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    zone.mockReturnValue({ ...defaults, timeZone: 'Europe/Moscow' })
+    const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue('ru-RU')
+    report.record({ name: 'page.view', screen: 'trip-list' })
+    zone.mockReturnValue({ ...defaults, timeZone: 'Asia/Singapore' })
+    report.record({ name: 'page.view', screen: 'trip-info' })
+    language.mockReturnValue('zh-Hant-TW')
+    report.record({ name: 'page.view', screen: 'about' })
+    report.flush()
+
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(payload(0)).toMatchObject({ timeZone: 'Europe/Moscow', language: 'ru', events: [{ screen: 'trip-list' }] })
+    expect(payload(1)).toMatchObject({ timeZone: 'Asia/Singapore', language: 'ru', events: [{ screen: 'trip-info' }] })
+    expect(payload(2)).toMatchObject({ timeZone: 'Asia/Singapore', language: 'zh', events: [{ screen: 'about' }] })
+  })
+
+  it('keeps a known primary language even when browser date formatting does not support it', () => {
+    vi.useRealTimers()
+    vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([])
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('ne-NP')
+    const report = createReporter(apiHeaders)
+    report.record({ name: 'page.view', screen: 'about' })
+    report.flush()
+
+    expect(payload(0).language).toBe('ne')
+  })
+
+  it('keeps offline batches separate across changes of zone and language, including after reload', async () => {
+    vi.useRealTimers()
+    setForcedOffline(true)
+    const report = createReporter(apiHeaders)
+    const defaults = new Intl.DateTimeFormat().resolvedOptions()
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    zone.mockReturnValue({ ...defaults, timeZone: 'UTC' })
+    const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+    report.record({ name: 'page.view', screen: 'about' })
+    language.mockReturnValue('fil-PH')
+    report.record({ name: 'page.view', screen: 'onboarding' })
+    zone.mockReturnValue({ ...defaults, timeZone: 'Asia/Manila' })
+    report.record({ name: 'page.view', screen: 'sign-in' })
+    zone.mockReturnValue({ ...defaults, timeZone: 'Asia/Tokyo' })
+    setForcedOffline(false)
+    await createReporter(apiHeaders).resume()
+
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(payload(0)).toMatchObject({ timeZone: 'UTC', language: 'en' })
+    expect(payload(1)).toMatchObject({ timeZone: 'UTC', language: 'fil' })
+    expect(payload(2)).toMatchObject({ timeZone: 'Asia/Manila', language: 'fil' })
+  })
+
+  it('sends the event without regional settings when the browser does not expose them', () => {
+    vi.useRealTimers()
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(() => {
+      throw new Error('Blocked')
+    })
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('private value')
+    const report = createReporter(apiHeaders)
+    report.record({ name: 'page.view', screen: 'about' })
+    report.flush()
+
+    expect(payload(0)).not.toHaveProperty('timeZone')
+    expect(payload(0)).not.toHaveProperty('language')
+    expect(payload(0).events).toMatchObject([{ screen: 'about' }])
+  })
+
+  it('preserves the load timing and event ID if an older API rejects document bytes alone', async () => {
+    vi.useRealTimers()
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(() => {
+      throw new Error('Blocked')
+    })
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('')
+    setForcedOffline(true)
+    const report = createReporter(apiHeaders)
+    report.pageTiming('about')('page.load', 45, 4096)
+    setForcedOffline(false)
+    send.mockResolvedValueOnce(new Response(null, { status: 400 }))
+    await report.resume()
+
+    expect(send).toHaveBeenCalledTimes(2)
+    const original = payload(0)
+    expect(original.events[0]).toMatchObject({ name: 'page.load', durationMs: 45, bytes: 4096 })
+    expect(payload(1).events[0]).toEqual({
+      name: 'page.load',
+      screen: 'about',
+      durationMs: 45,
+      occurredAt: original.events[0].occurredAt,
+      clientEventId: original.events[0].clientEventId,
+    })
+  })
+
+  it('keeps page load timings even if the document size is unavailable or invalid', () => {
+    const report = createReporter(apiHeaders)
+    const measure = report.pageTiming('about')
+    const sizes = [undefined, 0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]
+
+    for (const size of sizes)
+      measure('page.load', 45, size)
+
+    report.flush()
+    const { events } = payload(0)
+    expect(events).toHaveLength(sizes.length)
+    expect(events.every(event => event.name === 'page.load' && event.durationMs === 45 && !('bytes' in event))).toBe(true)
+  })
+
   it('never sends pending events under a different token', () => {
     let token: string | undefined
     const report = createReporter(() => apiHeaders(token, token))
@@ -104,6 +231,7 @@ describe('telemetry delivery', () => {
     report.record({ name: 'page.view', screen: 'sign-in' })
     token = 'secret'
     measureGuest('page.lcp', 900)
+    measureGuest('page.load', 900, 4096)
     report.record({ name: 'page.view', screen: 'trip-list' })
     token = 'other-secret'
     report.record({ name: 'page.view', screen: 'blog-list' })
@@ -161,7 +289,7 @@ describe('telemetry delivery', () => {
   })
 
   it('records only known screens, sections, timing values and safe error codes across navigation', async () => {
-    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ responseStart: 121.3, loadEventEnd: 842.4 } as PerformanceNavigationTiming])
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ responseStart: 121.3, loadEventEnd: 842.4, decodedBodySize: 4096, encodedBodySize: 1024 } as PerformanceNavigationTiming])
     vi.stubGlobal('PerformanceObserver', class {
       static supportedEntryTypes = ['largest-contentful-paint']
       observe() {}
@@ -201,7 +329,7 @@ describe('telemetry delivery', () => {
     expect(events.every(event => event.occurredAt && event.clientEventId && version(event.clientEventId) === 4)).toBe(true)
     expect(events.filter(event => event.name === 'client.error')).toMatchObject([{ name: 'client.error', screen: 'blog-list', code: 'vue' }])
     expect(events).toContainEqual(expect.objectContaining({ name: 'page.ttfb', durationMs: 121, screen: 'trip-info' }))
-    expect(events).toContainEqual(expect.objectContaining({ name: 'page.load', durationMs: 842, screen: 'trip-info' }))
+    expect(events.filter(event => 'bytes' in event)).toMatchObject([{ name: 'page.load', durationMs: 842, screen: 'trip-info', bytes: 4096 }])
     expect(events).toContainEqual(expect.objectContaining({ name: 'page.lcp', durationMs: 702, screen: 'trip-info' }))
     expect(events).toContainEqual(expect.objectContaining({ name: 'app.ready', screen: 'trip-info' }))
     expect(events).toContainEqual(expect.objectContaining({ name: 'route.change', screen: 'blog-list' }))

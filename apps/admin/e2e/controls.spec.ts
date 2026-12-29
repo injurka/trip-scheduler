@@ -100,6 +100,46 @@ test('keyboard controls can cancel and commit a sort and switch filters', async 
   await expect(page.getByRole('button', { name: '30 дней', pressed: true })).toBeFocused()
 })
 
+test('journal shows measured sizes, including zero, and hides an entirely empty size column', async ({ page }) => {
+  const items = [
+    { source: 'trpc', operation: 'trip.list', bytes: 1536 },
+    { source: 'client', operation: 'page.load', bytes: 2048 },
+    { source: 'client', operation: 'page.fcp', bytes: null },
+    { source: 'http', operation: '/api/upload', bytes: 0 },
+  ].map((row, id) => ({ ...row, id: id + 1, durationMs: 42, createdAt: visitors.items[0].lastSeen }))
+  await page.route('**/api/admin/report', (route) => {
+    const { operation } = route.request().postDataJSON()
+    return route.fulfill({ json: {
+      kind: 'events',
+      visitor: null,
+      sessions: [],
+      more: false,
+      items: items.filter(item => !operation || item.operation === operation),
+    } })
+  })
+  await login(page, 'events')
+  const header = page.getByRole('columnheader', { name: 'Объём' })
+  const sizes = page.locator('td[data-label="Объём"]')
+  await expect(sizes).toHaveText(['1,5 КиБ', '2 КиБ', '—', '0 Б'])
+  await expect(header).toHaveAttribute('aria-description', /tRPC.*HTML/)
+  const tools = page.getByRole('button', { name: 'Действия с отчётом' })
+  await tools.click()
+  await page.getByRole('switch', { name: 'Сессия' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Первый контент (FCP)' }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(header).toHaveCount(0)
+  await expect(sizes).toHaveCount(0)
+  await expect(page.getByRole('columnheader', { name: 'Сессия' })).toHaveCount(0)
+  await tools.click()
+  await expect(page.getByRole('switch', { name: 'Объём' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Сбросить всё' }).click()
+  await page.getByRole('button', { name: '/api/upload' }).click()
+  await expect(sizes).toHaveText(['0 Б'])
+  await expect(header).toBeVisible()
+})
+
 test('performance options adapt to the selected tab and search can be cleared', async ({ page }) => {
   await login(page, 'performance')
   const sort = page.getByRole('combobox', { name: 'Сортировка' })

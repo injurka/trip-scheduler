@@ -1,5 +1,6 @@
 import type { TelemetryBatch } from '@injurka/trip-contract/telemetry'
 import { bufferTtlMs, telemetryBatchSchema } from '@injurka/trip-contract/telemetry'
+import { sameEnvironment } from './environment'
 import { isId, isOwner } from './identity'
 
 const key = 'trip-scheduler:telemetry-buffer'
@@ -93,8 +94,7 @@ export function createBuffer() {
 
       if (last && last.owner === next.owner && last.sessionId === next.sessionId
         && last.body.events.length + next.body.events.length <= 20
-        && last.body.platform === next.body.platform && last.body.release === next.body.release
-        && last.body.os === next.body.os && last.body.browser === next.body.browser) {
+        && sameEnvironment(last.body, next.body)) {
         last.body.events.push(...next.body.events)
       }
       else {

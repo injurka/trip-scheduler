@@ -11,16 +11,13 @@ const cards = computed(() => ['issues', 'alerts', 'settings'].includes(props.kin
 <template>
   <div class="placeholder" aria-hidden="true">
     <div v-if="metrics" class="metrics">
-      <div v-for="i in (kind === 'overview' ? 8 : 4)" :key="i" class="card metric">
+      <div v-for="i in 4" :key="i" class="card metric">
         <div><i class="skeleton" /><i class="skeleton" /></div>
         <i class="skeleton" />
         <i class="skeleton" />
       </div>
     </div>
     <template v-if="kind === 'overview'">
-      <div class="quick">
-        <i v-for="i in 3" :key="i" class="skeleton" />
-      </div>
       <div class="split wide">
         <div class="card">
           <div class="heading">
@@ -84,8 +81,7 @@ i { display: block; height: 12px; }
 .metric div i + i { width: 50%; }
 .metric > i { width: 47%; height: 30px; margin: 16px 0 10px; }
 .metric > i:last-child { width: 72%; height: 12px; margin: 0; }
-.quick, .tools { display: flex; gap: 4%; align-items: center; min-height: 32px; }
-.quick i { width: min(28%, 180px); }
+.tools { display: flex; gap: 4%; align-items: center; min-height: 32px; }
 .tools i { width: 33%; height: var(--control-height); }
 .heading i, .title i { width: min(46%, 190px); height: 17px; }
 .chart { height: 280px; border-radius: 10px; }
@@ -104,9 +100,6 @@ i { display: block; height: 12px; }
 @media (max-width: 520px) {
   .metric > i { margin-block: 10px; height: 24px; }
   .metric div i:first-child { width: 26px; height: 26px; }
-  .quick { align-items: start; flex-direction: column; padding: 12px 6px; gap: 20px; }
-  .quick i { width: 52%; }
-  .quick i:nth-child(2) { width: 60%; }
   .chart { height: 236px; }
   .tools { display: grid; gap: 10px; }
   .tools i { width: 100%; }

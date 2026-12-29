@@ -62,9 +62,9 @@ it('records successful tRPC procedures and authorization failures without respon
   const { events, recorder } = captureRequests()
   const app = new Hono().get('/', (c) => {
     const error = new TRPCError({ code: 'UNAUTHORIZED', message: 'sensitive' })
-    observeTrpc(c, undefined, 'publicData', 1, undefined, recorder)
-    observeTrpc(c, undefined, 'privateData', 3, error, recorder)
-    observeTrpc(c, crypto.randomUUID(), 'user.deleteAccount', 12, undefined, recorder)
+    observeTrpc(c, undefined, 'publicData', 1, { ok: true, data: 'тайна' }, recorder)
+    observeTrpc(c, undefined, 'privateData', 3, { ok: false, error }, recorder)
+    observeTrpc(c, crypto.randomUUID(), 'user.deleteAccount', 12, { ok: true, data: null }, recorder)
     return c.body(null, 200)
   })
   const guestId = crypto.randomUUID()
@@ -82,6 +82,7 @@ it('records successful tRPC procedures and authorization failures without respon
     operation: 'publicData',
     failed: false,
     status: 200,
+    bytes: 12,
   })
   expect(events[1]).toMatchObject({
     source: 'trpc',
@@ -90,7 +91,26 @@ it('records successful tRPC procedures and authorization failures without respon
     status: 401,
     code: 'UNAUTHORIZED',
   })
+  expect(events[1].bytes).toBeUndefined()
+  expect(JSON.stringify(events)).not.toContain('тайна')
   expect(JSON.stringify(events)).not.toContain('sensitive')
+})
+
+it('keeps timing when a result has no JSON size and skips measuring disabled telemetry', async () => {
+  const { events, recorder } = captureRequests()
+  const disabled = new TelemetryRecorder(async () => 0, false)
+  let serialized = 0
+  const app = new Hono().get('/', (c) => {
+    const data = { toJSON: () => ++serialized }
+    observeTrpc(c, undefined, 'disabled', 1, { ok: true, data }, disabled)
+    observeTrpc(c, undefined, 'empty', 2, { ok: true, data: undefined }, recorder)
+    observeTrpc(c, undefined, 'unsupported', 3, { ok: true, data: 1n }, recorder)
+    return c.body(null)
+  })
+  expect((await app.request('/')).status).toBe(200)
+  await recorder.flush()
+  expect(serialized).toBe(0)
+  expect(events.map(e => [e.durationMs, e.bytes])).toEqual([[2, undefined], [3, undefined]])
 })
 
 it('links a guest only to the account confirmed by a successful login in the same visit', async () => {
@@ -99,11 +119,12 @@ it('links a guest only to the account confirmed by a successful login in the sam
   const headers = { 'x-guest-id': crypto.randomUUID(), 'x-session-id': crypto.randomUUID(), 'x-user-id': crypto.randomUUID() }
   const app = new Hono().get('/', (c) => {
     const error = new TRPCError({ code: 'UNAUTHORIZED' })
-    observeTrpc(c, undefined, 'user.signIn', 3, undefined, recorder, account)
-    observeTrpc(c, undefined, 'user.verifyEmail', 3, undefined, recorder, account)
-    observeTrpc(c, undefined, 'user.signIn', 3, error, recorder, account)
-    observeTrpc(c, undefined, 'user.signUp', 3, undefined, recorder, account)
-    observeTrpc(c, undefined, 'user.signIn', 3, undefined, recorder)
+    const login = { ok: true, data: { user: { id: account } } } as const
+    observeTrpc(c, undefined, 'user.signIn', 3, login, recorder)
+    observeTrpc(c, undefined, 'user.verifyEmail', 3, login, recorder)
+    observeTrpc(c, undefined, 'user.signIn', 3, { ok: false, error }, recorder)
+    observeTrpc(c, undefined, 'user.signUp', 3, login, recorder)
+    observeTrpc(c, undefined, 'user.signIn', 3, { ok: true, data: {} }, recorder)
     return c.body(null, 200)
   })
   await app.request('/', { headers })
