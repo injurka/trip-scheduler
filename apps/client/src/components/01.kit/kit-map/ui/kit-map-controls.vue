@@ -219,8 +219,9 @@ onUnmounted(clearLocation)
   }
 
   &.is-fullscreen {
-    --controls-top: calc(12px + var(--safe-area-inset-top, 0px));
-    right: calc(12px + var(--safe-area-inset-right, 0px));
+    // A fullscreen parent may already keep the map inside the safe area.
+    --controls-top: calc(12px + var(--map-safe-top, var(--safe-area-inset-top, 0px)));
+    right: calc(12px + var(--map-safe-right, var(--safe-area-inset-right, 0px)));
   }
 
   .kit-btn,

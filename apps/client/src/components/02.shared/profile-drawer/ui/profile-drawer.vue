@@ -277,7 +277,6 @@ async function handleLogout() {
 .profile-drawer-footer {
   flex-shrink: 0;
   padding: 10px 12px;
-  padding-bottom: max(10px, calc(10px + var(--safe-area-inset-bottom, 0px)));
   border-top: 1px solid var(--border-secondary-color);
   background-color: var(--bg-primary-color);
   box-sizing: border-box;

@@ -191,8 +191,8 @@ onMounted(() => {
 .app-footer {
   position: absolute;
   bottom: 0;
-  left: 0;
-  right: 0;
+  left: var(--safe-area-inset-left, 0px);
+  right: var(--safe-area-inset-right, 0px);
   padding: 0 1rem calc(0.75rem + var(--safe-area-inset-bottom));
   z-index: 9;
   display: flex;

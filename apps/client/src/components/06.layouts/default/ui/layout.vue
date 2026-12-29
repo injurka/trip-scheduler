@@ -61,6 +61,7 @@ import { ThemeManager } from '~/components/02.shared/theme-manager'
   height: 100%;
   display: flex;
   flex-grow: 1;
+  padding-inline: var(--safe-area-inset-left) var(--safe-area-inset-right);
 
   // Хедер и футер absolute/fixed (вне потока) — отступы от них лежат на корне страницы
   // (.content-wrapper): фон страницы тянется до краев под хедером и футером,

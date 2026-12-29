@@ -6,15 +6,17 @@ import { AppRouteNames, AppRoutePaths } from '~/shared/constants/routes'
 import { isMobileApp } from '~/shared/lib/env'
 
 const route = useRoute()
+const isWelcome = computed(() => route.name === AppRouteNames.Root || route.path === AppRoutePaths.Root)
+const pageHandlesInsets = computed(() => isWelcome.value || route.name === AppRouteNames.Onboarding || route.name === AppRouteNames.About)
 </script>
 
 <template>
   <main
     class="main empty-layout"
-    :class="{ 'main--welcome-edge-to-edge': isMobileApp && (route.name === AppRouteNames.Root || route.path === AppRoutePaths.Root) }"
+    :class="{ 'main--edge-to-edge': pageHandlesInsets }"
   >
     <div
-      v-if="isMobileApp && !(route.name === AppRouteNames.Root || route.path === AppRoutePaths.Root)"
+      v-if="isMobileApp && !isWelcome"
       class="system-bar-top-scrim"
       aria-hidden="true"
     />
@@ -37,8 +39,8 @@ const route = useRoute()
   overflow-x: clip;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding-top: 0;
-  padding-bottom: var(--safe-area-inset-bottom);
+  padding: var(--safe-area-inset-top) var(--safe-area-inset-right) var(--safe-area-inset-bottom)
+    var(--safe-area-inset-left);
 
   @media (max-width: 768px) {
     background-color: var(--bg-primary-color);
@@ -50,10 +52,9 @@ const route = useRoute()
   background-color: var(--bg-primary-color);
 }
 
-.main--welcome-edge-to-edge {
-  padding-top: 0;
-  // Welcome сам заливает фоном зону навбара и отступает от неё внутри
-  padding-bottom: 0;
+.main--edge-to-edge {
+  // Полноэкранные страницы сами отступают от системных панелей внутри фона.
+  padding: 0;
 }
 
 .system-bar-top-scrim {

@@ -145,7 +145,8 @@ function goToUsefulLinks() {
   flex: 1;
   height: 100%;
   min-height: 100%;
-  padding: 16px 16px calc(16px + var(--safe-area-inset-bottom));
+  padding: calc(16px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right))
+    calc(16px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left));
   // Только opacity: transform на предке делает его containing block для position: fixed
   // (.corner-actions), и кнопки уезжали вместе с контентом за нижний край экрана
   animation: fadeInOpacity 0.8s ease-out forwards;
@@ -188,7 +189,7 @@ function goToUsefulLinks() {
 .corner-actions {
   position: fixed;
   bottom: calc(24px + var(--safe-area-inset-bottom));
-  right: 24px;
+  right: calc(24px + var(--safe-area-inset-right));
   z-index: 10;
   display: flex;
   align-items: center;

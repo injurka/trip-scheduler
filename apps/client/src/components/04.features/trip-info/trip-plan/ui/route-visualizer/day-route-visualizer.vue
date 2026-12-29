@@ -277,10 +277,12 @@ onKeyStroke('Escape', (e) => {
 
   &.is-fullscreen {
     position: fixed;
-    top: var(--safe-area-inset-top);
-    left: 0;
+    inset: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
+    padding: calc(16px + var(--safe-area-inset-top, 0px)) calc(20px + var(--safe-area-inset-right, 0px))
+      calc(20px + var(--safe-area-inset-bottom, 0px)) calc(20px + var(--safe-area-inset-left, 0px));
     z-index: 1000;
     border-radius: 0;
     border: none;
@@ -288,7 +290,7 @@ onKeyStroke('Escape', (e) => {
 
     .visualizer-canvas-wrapper {
       flex: 1;
-      height: calc(100vh - 80px);
+      min-height: 0;
 
       :deep(.transit-canvas-viewport) {
         height: 100%;
@@ -462,23 +464,16 @@ onKeyStroke('Escape', (e) => {
 
 @include media-down(sm) {
   .day-route-visualizer-container.is-fullscreen {
-    top: 0;
-    height: 100vh;
-    height: 100dvh;
-    padding: 0;
+    padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px)
+      var(--safe-area-inset-left, 0px);
     gap: 0;
 
     .visualizer-header {
       flex: 0 0 auto;
-      padding: calc(8px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
-        calc(10px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px))) 8px
-        calc(10px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+      padding: 8px 10px;
     }
 
     .visualizer-canvas-wrapper {
-      flex: 1 1 auto;
-      min-height: 0;
-      height: auto;
       border-radius: 0;
 
       :deep(.transit-canvas-viewport) {

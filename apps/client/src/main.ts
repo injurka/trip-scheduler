@@ -8,6 +8,7 @@ import { useRequestStore } from '~/plugins/request/store/request.store'
 import { initializeDeepLinks } from '~/shared/lib/deep-link'
 import { isMobileApp, isTauri } from '~/shared/lib/env'
 import router from '~/shared/lib/router'
+import { bindNativeSafeArea } from '~/shared/services/native-safe-area'
 import { initializePwaUpdater } from '~/shared/services/pwa/pwa.service'
 import { apiHeaders } from '~/shared/services/telemetry/identity'
 import { installTelemetry } from '~/shared/services/telemetry/router'
@@ -83,6 +84,7 @@ async function initializeApp() {
   const trackingStore = useTrackingStore(pinia)
 
   if (isMobileApp) {
+    app.onUnmount(bindNativeSafeArea())
     bindNativeOfflineMode(resumeSync, (message) => {
       trackingStore.networkPolicyError = message
     })

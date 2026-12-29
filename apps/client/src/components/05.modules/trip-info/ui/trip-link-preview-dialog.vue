@@ -77,8 +77,10 @@ watch([visible, () => props.url, isOnline], () => {
   --dialog-scroll-inset: 0px;
 
   height: 94dvh;
-  max-height: calc(var(--visible-height, 100dvh) - 24px);
-  width: calc(100% - 32px);
+  max-height: calc(
+    var(--visible-height, 100dvh) - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px) - 24px
+  );
+  width: calc(100% - var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px) - 32px);
   padding: 0;
   gap: 0;
   overflow: hidden;
@@ -155,6 +157,7 @@ iframe {
 @include media-down(sm) {
   :global(.dialog-content-wrapper.trip-link-preview-dialog) {
     width: 100%;
+    padding-inline: var(--safe-area-inset-left, 0px) var(--safe-area-inset-right, 0px);
     padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     max-height: calc(var(--visible-height, 100dvh) - max(8px, var(--safe-area-inset-top, 0px)));
   }

@@ -9,8 +9,10 @@ import { build } from 'vite'
 const fixture = `
   import { createApp, h, ref } from 'vue'
   import '~/assets/scss/global.scss'
+  import '~/assets/scss/atomic.scss'
   import '~/assets/scss/normalize.scss'
   import { KitDialogMount, KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+  import Sheet from '~/components/01.kit/kit-bottom-sheet/ui/kit-bottom-sheet.vue'
   import Confirm from '~/components/01.kit/kit-confirm-dialog/ui/kit-confirm-dialog.vue'
   import Drawer from '~/components/01.kit/kit-drawer/ui/kit-drawer.vue'
   const mode = ref('')
@@ -23,9 +25,56 @@ const fixture = `
     }, ratings)),
     h(Confirm, { open: mode.value === 'confirm', title: 'Test', description: 'Confirm', confirmText: 'OK',
       onConfirm: dismiss, onCancel: dismiss }),
-    h(Drawer, { open: mode.value === 'drawer', 'onUpdate:open': dismiss }, () => 'Drawer'),
+    h(Drawer, { open: mode.value.startsWith('drawer'), side: mode.value.split('-')[1], 'onUpdate:open': dismiss }, ratings),
+    h(Sheet, { modelValue: mode.value === 'sheet', title: 'Test', 'onUpdate:modelValue': dismiss }, ratings),
   ]).mount('#app')
 `
+
+async function testSafeArea({ page, panel, show, close }) {
+  // Asymmetric system bars on a tablet. Center within the usable rectangle.
+  await page.setViewportSize({ width: 600, height: 480 })
+  await page.evaluate(() => document.documentElement.classList.add('is-tauri'))
+  await page.addStyleTag({
+    content: `
+      :root { --native-safe-area-inset-top: 48px; --native-safe-area-inset-bottom: 24px; --native-safe-area-inset-left: 64px; }
+    `,
+  })
+
+  for (const mode of ['dialog', 'confirm']) {
+    await show(mode)
+    const { x, y, width, height } = await panel.boundingBox()
+    assert.equal(y + height / 2, (48 + 480 - 24) / 2, mode)
+    assert.equal(x + width / 2, (64 + 600) / 2, mode)
+    assert(y >= 48 && y + height <= 480 - 24 && x >= 64 && x + width <= 600, mode)
+    await close()
+  }
+
+  for (const mode of ['drawer', 'drawer-top']) {
+    await show(mode)
+    assert((await panel.locator('.close-button').boundingBox()).y >= 48, mode)
+    const { x, y } = await panel.locator('.ratings').boundingBox()
+    assert(y >= 48 && x >= 64, mode)
+    await close()
+  }
+
+  // A tall sheet must fit between the system bar and the keyboard.
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.evaluate(() => document.documentElement.classList.add('is-keyboard-open'))
+  await page.addStyleTag({
+    content: `
+      :root { --native-safe-area-inset-left: 0px; --visible-height: 360px; --keyboard-inset-height: 240px; }
+    `,
+  })
+
+  for (const mode of ['dialog', 'drawer-bottom', 'sheet']) {
+    await show(mode)
+    const { y, height } = await panel.boundingBox()
+    assert(y >= 48, mode)
+    assert.equal(y + height, 360, mode)
+    assert.equal(await panel.evaluate(el => getComputedStyle(el).paddingBottom), mode === 'dialog' ? '12px' : '0px')
+    await close()
+  }
+}
 
 async function testDialogs() {
   const srcDir = fileURLToPath(new URL('../src', import.meta.url))
@@ -50,14 +99,22 @@ async function testDialogs() {
     page.on('pageerror', error => errors.push(error.message))
     await page.route('**/*', route => route.fulfill({ contentType: 'text/html', body: '<div id="app"></div>' }))
     await page.goto('https://localhost/')
-    await page.addStyleTag({ content: `:root { --safe-area-inset-top: 0px }${output.find(file => file.fileName.endsWith('.css')).source}` })
+    await page.addStyleTag({ content: output.find(file => file.fileName.endsWith('.css')).source })
     await page.addScriptTag({ type: 'module', content: output.find(file => file.type === 'chunk').code })
     await page.waitForFunction(() => typeof window.show === 'function')
-    const panel = page.locator('.dialog-content-wrapper, .drawer-content-wrapper')
+    const panel = page.locator('.dialog-content-wrapper, .drawer-content-wrapper, .kit-bottom-sheet')
     const show = async (mode) => {
       await page.evaluate(name => window.show(name), mode)
       await panel.waitFor()
+
+      if (mode === 'sheet')
+        await page.locator('.kit-sheet-slide-enter-active').waitFor({ state: 'detached' })
+
       await panel.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+    }
+    const close = async () => {
+      await page.evaluate(() => window.show(''))
+      await panel.waitFor({ state: 'detached' })
     }
 
     for (const [mode, action, animation] of [
@@ -124,8 +181,9 @@ async function testDialogs() {
     assert.equal(await panel.getAttribute('data-state'), 'open')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal(await panel.evaluate(el => getComputedStyle(el).animationName), 'none')
-    await page.evaluate(() => window.show(''))
-    await panel.waitFor({ state: 'detached' })
+    await close()
+
+    await testSafeArea({ page, panel, show, close })
     assert.deepEqual(errors, [])
   }
   finally {

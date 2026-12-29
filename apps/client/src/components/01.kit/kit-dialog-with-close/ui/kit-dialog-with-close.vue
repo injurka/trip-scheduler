@@ -202,22 +202,27 @@ useDialogHistory(dialogId, visible, {
   --dialog-scroll-inset: 12px;
 
   position: fixed;
-  // Keyboard-Aware: центрируемся в реально видимой области (над клавиатурой).
-  // Без клавиатуры --visible-height = высота окна, поведение идентично `top: 50%`.
-  top: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2 + var(--safe-area-inset-top));
-  left: 50%;
+  // Центр видимой области между системными панелями и клавиатурой.
+  top: calc(
+    var(--visible-top, 0px) +
+      (var(--visible-height, 100dvh) + var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px)) / 2
+  );
+  left: calc((100% + var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px)) / 2);
   transform: translate(-50%, -50%);
   background-color: var(--bg-primary-color);
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-m);
   box-shadow: var(--s-m);
   z-index: 1001;
-  width: 90vw;
+  width: min(90vw, calc(100% - var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px)));
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: min(90vh, calc(var(--visible-height, 100dvh) - 32px));
+  max-height: min(
+    90vh,
+    calc(var(--visible-height, 100dvh) - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px) - 32px)
+  );
   transition:
     max-width 0.2s ease,
     width 0.2s ease,
@@ -279,6 +284,8 @@ useDialogHistory(dialogId, visible, {
 
   @include media-down(sm) {
     padding: 12px;
+    padding-left: max(12px, var(--safe-area-inset-left, 0px));
+    padding-right: max(12px, var(--safe-area-inset-right, 0px));
     padding-bottom: calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
     top: auto;
     // Keyboard-Aware: шторка стоит на верхней границе клавиатуры и не выше видимой области
@@ -292,7 +299,7 @@ useDialogHistory(dialogId, visible, {
     border-bottom-right-radius: 0;
     max-height: min(
       calc(92dvh - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))),
-      calc(var(--visible-height, 100dvh) - 8px)
+      calc(var(--visible-height, 100dvh) - max(8px, var(--safe-area-inset-top, 0px)))
     );
 
     &[data-state='open'] {

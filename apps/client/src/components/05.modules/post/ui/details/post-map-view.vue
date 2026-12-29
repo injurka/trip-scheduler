@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
         :class="{
           'is-pinned': pinned,
           'is-fullscreen': isMapFullscreen,
-          'is-mobile-drawer': isMobileScreen && !pinned,
+          'is-mobile-drawer': isMobileScreen && !pinned && !isMapFullscreen,
         }"
         :style="(pinned || isMapFullscreen) ? {} : { left: `${position.x}px`, top: `${position.y}px` }"
       >
@@ -595,11 +595,18 @@ onBeforeUnmount(() => {
     left: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
+    height: 100dvh !important;
+    padding-bottom: var(--safe-area-inset-bottom, 0px);
     z-index: 99999 !important;
     border-radius: 0 !important;
     resize: none !important;
     box-shadow: none !important;
     border: none !important;
+
+    .map-overlay-actions {
+      top: calc(12px + var(--safe-area-inset-top, 0px));
+      left: calc(12px + var(--safe-area-inset-left, 0px));
+    }
   }
 
   &.is-mobile-drawer {

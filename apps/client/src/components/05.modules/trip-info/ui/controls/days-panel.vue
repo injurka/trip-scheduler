@@ -201,6 +201,8 @@ function getDayActivitiesCount(day: Day): number {
   left: 0;
   width: var(--trip-days-panel-width);
   height: 100%;
+  padding-left: var(--safe-area-inset-left, 0px);
+  padding-bottom: var(--safe-area-inset-bottom, 0px);
   background-color: var(--bg-primary-color);
   z-index: 11;
   transform: translateX(-100%);
@@ -257,6 +259,7 @@ function getDayActivitiesCount(day: Day): number {
 
   @include media-down(sm) {
     width: 100%;
+    padding-right: var(--safe-area-inset-right, 0px);
   }
 }
 
@@ -314,7 +317,7 @@ function getDayActivitiesCount(day: Day): number {
 .panel-content {
   flex-grow: 1;
   overflow-y: auto;
-  padding: 12px 0 calc(12px + var(--safe-area-inset-bottom, 0px));
+  padding: 12px 0;
   display: flex;
   flex-direction: column;
   gap: 16px;

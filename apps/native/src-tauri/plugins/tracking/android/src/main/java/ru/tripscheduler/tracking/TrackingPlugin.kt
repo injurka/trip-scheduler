@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.location.Location
 import android.net.Uri
 import android.os.Build
@@ -15,6 +16,8 @@ import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
+import android.webkit.WebView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -41,6 +44,34 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
 
     private val ioExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val syncExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var safeArea: WebViewSafeArea? = null
+
+    override fun load(webView: WebView) {
+        safeArea?.dispose()
+        safeArea = WebViewSafeArea(webView) { area ->
+            triggerObject(SAFE_AREA_EVENT, area)
+        }
+    }
+
+    @Command
+    override fun registerListener(invoke: Invoke) {
+        val needsSafeArea = invoke.getArgs().getString("event") == SAFE_AREA_EVENT
+        super.registerListener(invoke)
+        if (needsSafeArea) activity.runOnUiThread { safeArea?.refresh() }
+    }
+
+    override fun onResume() {
+        safeArea?.refresh()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        safeArea?.refresh()
+    }
+
+    override fun onDestroy(activity: AppCompatActivity) {
+        safeArea?.dispose()
+        safeArea = null
+    }
 
     init {
         onPushTokenChanged = { token ->
@@ -807,6 +838,7 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     companion object {
+        private const val SAFE_AREA_EVENT = "safeAreaChanged"
         private const val PUSH_PREFERENCES = "push_tokens"
         private const val PUSH_TOKEN_KEY = "token"
 

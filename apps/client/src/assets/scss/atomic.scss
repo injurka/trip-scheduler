@@ -6,10 +6,11 @@
   --content-gradient-width: 100px;
   --header-base-height: 56px;
   --footer-base-height: 52px;
-  --safe-area-inset-top: env(safe-area-inset-top, 0px);
-  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-area-inset-left: env(safe-area-inset-left, 0px);
-  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  // WebView и Android могут передать одно и то же перекрытие. Учитываем его один раз.
+  --safe-area-inset-top: max(env(safe-area-inset-top, 0px), var(--native-safe-area-inset-top, 0px));
+  --safe-area-inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-safe-area-inset-bottom, 0px));
+  --safe-area-inset-left: max(env(safe-area-inset-left, 0px), var(--native-safe-area-inset-left, 0px));
+  --safe-area-inset-right: max(env(safe-area-inset-right, 0px), var(--native-safe-area-inset-right, 0px));
   --header-height: var(--header-base-height);
   --footer-height: var(--footer-base-height);
   --trip-days-panel-width: 440px;

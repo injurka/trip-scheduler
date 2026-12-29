@@ -662,6 +662,7 @@ function scrollToTop() {
     flex-direction: column;
     flex: 1;
     min-height: 0;
+    padding-inline: var(--safe-area-inset-left) var(--safe-area-inset-right);
 
     // Хедер и футер absolute (вне потока) — отступы от них лежат на .content-wrapper:
     // фон тянется под хедером и футером, контент начинается и заканчивается с безопасными отступами

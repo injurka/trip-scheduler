@@ -35,7 +35,8 @@ const visible = computed({
 })
 
 // Keyboard-Aware: шторка не выше реально видимой области над клавиатурой
-const sheetMaxHeight = computed(() => `min(${props.maxHeight}, calc(var(--visible-height, 100dvh) - 12px))`)
+const sheetMaxHeight = computed(() =>
+  `min(${props.maxHeight}, calc(var(--visible-height, 100dvh) - max(12px, var(--safe-area-inset-top, 0px))))`)
 
 function close() {
   emit('update:modelValue', false)
@@ -147,6 +148,8 @@ useDialogHistory(dialogId, visible)
   flex-direction: column;
   overflow: hidden;
   transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  padding-left: var(--safe-area-inset-left, 0px);
+  padding-right: var(--safe-area-inset-right, 0px);
   padding-bottom: var(--safe-area-inset-bottom);
 
   &-handle-wrap {

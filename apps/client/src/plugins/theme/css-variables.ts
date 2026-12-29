@@ -78,7 +78,7 @@ function updateSystemBarTheme(isDark: boolean, themeColor: string) {
 export function setupCssVariablesUpdater() {
   const themeStore = useThemeStore()
 
-  watchEffect(() => {
+  watchEffect((onCleanup) => {
     const htmlElement = document.documentElement
 
     if (themeStore.backgroundSettings.enableContentDimming) {
@@ -102,22 +102,24 @@ export function setupCssVariablesUpdater() {
       applyGenericPalette(htmlElement, themeStore.customThemeRadius)
       applyGenericPalette(htmlElement, themeStore.customThemeShadows)
 
+      // Удаляем только переменные палитры. На html также лежат размеры окна и отступы Android.
+      const colors = Object.keys(themeStore.customThemePalette)
+      const keys = [
+        ...colors,
+        ...colors.map(key => `${key}-rgb`),
+        ...Object.keys(themeStore.customThemeRadius),
+        ...Object.keys(themeStore.customThemeShadows),
+      ]
+      onCleanup(() => {
+        for (const key of keys)
+          htmlElement.style.removeProperty(`--${key}`)
+      })
+
       primaryBgColor = themeStore.customThemePalette['bg-primary-color'] || '#faf4f2'
       isDark = isDarkColor(primaryBgColor)
     }
     else {
       htmlElement.setAttribute('data-theme', themeStore.activeThemeName)
-
-      const currentOpacity = htmlElement.style.getPropertyValue('--content-bg-opacity')
-      const currentWidth = htmlElement.style.getPropertyValue('--content-gradient-width')
-
-      htmlElement.style.cssText = ''
-
-      if (currentOpacity)
-        htmlElement.style.setProperty('--content-bg-opacity', currentOpacity)
-
-      if (currentWidth)
-        htmlElement.style.setProperty('--content-gradient-width', currentWidth)
 
       isDark = themeStore.activeThemeName === 'dark'
       primaryBgColor = isDark ? '#1e1f20' : '#faf4f2'

@@ -245,12 +245,16 @@ function pluralize(
   }
 
   &.is-fullscreen {
+    --map-safe-top: 0px;
+    --map-safe-right: 0px;
     position: fixed;
     inset: 0;
     z-index: 2000;
     height: 100vh;
+    height: 100dvh;
     margin: 0;
-    padding: 0;
+    padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px)
+      var(--safe-area-inset-left, 0px);
     border: none;
     border-radius: 0;
     background-color: var(--bg-primary-color);

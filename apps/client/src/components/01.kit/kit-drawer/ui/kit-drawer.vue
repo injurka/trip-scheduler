@@ -88,8 +88,12 @@ useDialogHistory(dialogId, visible)
 }
 
 .drawer-content-wrapper {
+  --drawer-right-inset: var(--safe-area-inset-right, 0px);
+
   position: fixed;
   background-color: var(--bg-primary-color);
+  padding-left: var(--safe-area-inset-left, 0px);
+  padding-right: var(--drawer-right-inset);
   z-index: 1001;
   box-shadow: var(--s-xl);
   display: flex;
@@ -100,16 +104,24 @@ useDialogHistory(dialogId, visible)
     outline: none;
   }
 
-  &.drawer--left {
-    top: 0;
+  &.drawer--left,
+  &.drawer--right {
+    top: var(--visible-top, 0px);
     // Keyboard-Aware: нижний край — граница видимой области над клавиатурой
     bottom: var(--keyboard-inset-height, 0px);
-    left: 0;
     max-height: var(--visible-height, 100dvh);
     max-width: 80vw;
-    border-right: 1px solid var(--border-secondary-color);
     padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
+
+  &.drawer--left {
+    left: 0;
+    border-right: 1px solid var(--border-secondary-color);
+    @include media-up(sm) {
+      --drawer-right-inset: 0px;
+    }
+
     &[data-state='open'] {
       animation: slide-in-from-left 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
@@ -119,15 +131,12 @@ useDialogHistory(dialogId, visible)
   }
 
   &.drawer--right {
-    top: 0;
-    // Keyboard-Aware: нижний край — граница видимой области над клавиатурой
-    bottom: var(--keyboard-inset-height, 0px);
     right: 0;
-    max-height: var(--visible-height, 100dvh);
-    max-width: 80vw;
     border-left: 1px solid var(--border-secondary-color);
-    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-    padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    @include media-up(sm) {
+      padding-left: 0;
+    }
+
     &[data-state='open'] {
       animation: slide-in-from-right 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
@@ -136,12 +145,17 @@ useDialogHistory(dialogId, visible)
     }
   }
 
-  &.drawer--top {
-    top: 0;
+  &.drawer--top,
+  &.drawer--bottom {
     left: 0;
     right: 0;
     height: auto;
-    max-height: 80vh;
+  }
+
+  &.drawer--top {
+    top: var(--visible-top, 0px);
+    max-height: min(80vh, calc(var(--visible-height, 100dvh) - var(--safe-area-inset-bottom, 0px)));
+    padding-top: var(--safe-area-inset-top, 0px);
     border-bottom: 1px solid var(--border-secondary-color);
     &[data-state='open'] {
       animation: slide-in-from-top 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -154,10 +168,10 @@ useDialogHistory(dialogId, visible)
   &.drawer--bottom {
     // Keyboard-Aware: шторка стоит на клавиатуре и не выше видимой области
     bottom: var(--keyboard-inset-height, 0px);
-    left: 0;
-    right: 0;
-    height: auto;
-    max-height: min(calc(80vh - var(--safe-area-inset-bottom, 0px)), calc(var(--visible-height, 100dvh) - 8px));
+    max-height: min(
+      calc(80vh - var(--safe-area-inset-bottom, 0px)),
+      calc(var(--visible-height, 100dvh) - max(8px, var(--safe-area-inset-top, 0px)))
+    );
     border-top: 1px solid var(--border-secondary-color);
     padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     &[data-state='open'] {
@@ -172,7 +186,7 @@ useDialogHistory(dialogId, visible)
 .close-button {
   position: absolute;
   top: 16px;
-  right: 16px;
+  right: calc(16px + var(--drawer-right-inset));
   background: transparent;
   border: none;
   padding: 4px;
@@ -192,7 +206,8 @@ useDialogHistory(dialogId, visible)
 }
 
 .drawer--left .close-button,
-.drawer--right .close-button {
+.drawer--right .close-button,
+.drawer--top .close-button {
   top: calc(16px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
 }
 

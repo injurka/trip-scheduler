@@ -111,16 +111,19 @@ useDialogHistory(dialogId, isHistoryOpen)
 
 .dialog-content-wrapper {
   position: fixed;
-  // Keyboard-Aware: центр видимой области (над клавиатурой), без клавиатуры = 50%
-  top: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2);
-  left: 50%;
+  // Центр видимой области между системными панелями и клавиатурой.
+  top: calc(
+    var(--visible-top, 0px) +
+      (var(--visible-height, 100dvh) + var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px)) / 2
+  );
+  left: calc((100% + var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px)) / 2);
   transform: translate(-50%, -50%);
   background-color: var(--bg-primary-color);
   border: 1px solid var(--border-secondary-color);
   border-radius: var(--r-l);
   box-shadow: var(--s-xl);
   z-index: 2001;
-  width: 90vw;
+  width: min(90vw, calc(100% - var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px)));
   max-width: 450px;
   padding: 24px;
   display: flex;

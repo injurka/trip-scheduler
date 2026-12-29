@@ -1550,18 +1550,21 @@ function startDetailsResize(e: MouseEvent) {
   &:not(.is-fullscreen) {
     --map-panel-top: var(--trip-map-overlay-top, 12px);
   }
-}
 
-.is-fullscreen,
-&:fullscreen {
-  position: fixed;
-  top: var(--safe-area-inset-top) !important;
-  left: 0;
-  width: 100vw;
-  height: calc(100vh - var(--safe-area-inset-top)) !important;
-  z-index: 100;
-  padding: 0;
-  background-color: var(--bg-primary-color);
+  &.is-fullscreen,
+  &:fullscreen {
+    --map-safe-top: 0px;
+    --map-safe-right: 0px;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 100;
+    padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px)
+      var(--safe-area-inset-left, 0px);
+    background-color: var(--bg-primary-color);
+  }
 }
 
 .trip-map-section {
@@ -2040,9 +2043,6 @@ function startDetailsResize(e: MouseEvent) {
 }
 
 @media (max-width: 768px) {
-  .trip-map-section-wrapper {
-    padding: 0;
-  }
   .map-view {
     --map-button-size: 40px;
     --map-inset: 12px;
@@ -2053,11 +2053,6 @@ function startDetailsResize(e: MouseEvent) {
   .sidebar-open-btn {
     top: var(--map-inset);
     left: var(--map-inset);
-  }
-
-  .trip-map-canvas :deep(.kit-map-controls) {
-    // The fullscreen wrapper already accounts for the top safe area.
-    --controls-top: var(--map-inset);
   }
 
   .sidebar-open-btn.kit-btn,

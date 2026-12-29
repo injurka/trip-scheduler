@@ -411,7 +411,7 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
   closeBtn.dataset.kitTooltip = 'Закрыть (Esc)'
   closeBtn.setAttribute('aria-label', 'Закрыть')
   closeBtn.style.cssText = `
-    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 16px); right: calc(env(safe-area-inset-right, 0px) + 16px); z-index: 10001;
+    position: fixed; top: calc(var(--safe-area-inset-top, 0px) + 16px); right: calc(var(--safe-area-inset-right, 0px) + 16px); z-index: 10001;
     width: 40px; height: 40px; border-radius: 50%;
     border: 1px solid var(--border-secondary-color);
     background: var(--bg-secondary-color);
@@ -470,7 +470,7 @@ function setupFullscreenOverlay(svgClone: SVGSVGElement) {
 
   const controlsContainer = document.createElement('div')
   controlsContainer.style.cssText = `
-    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: calc(var(--safe-area-inset-bottom, 0px) + 24px); left: 50%; transform: translateX(-50%);
     z-index: 10001; display: flex; gap: 6px;
     background: var(--bg-secondary-color);
     border: 1px solid var(--border-secondary-color);
