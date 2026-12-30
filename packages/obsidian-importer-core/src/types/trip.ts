@@ -47,7 +47,12 @@ export interface ParsedDay {
   frontmatter?: DayFrontmatter
 }
 
-export interface ParsedTripData {
+export interface TripSettings {
+  status: 'planned' | 'draft' | 'completed'
+  visibility: 'private' | 'public'
+}
+
+export interface ParsedTripData extends Partial<TripSettings> {
   title: string
   shareSlug?: string
   description: string

@@ -95,12 +95,11 @@ onMounted(loadSystems)
     <div class="toolbar">
       <h2 id="metro-title">
         Города
-        <span v-if="!loading" aria-live="polite">{{ maps.length }}</span>
+        <span v-if="!loading && (!error || systems.length)" aria-live="polite">{{ maps.length }}</span>
       </h2>
       <div class="search">
         <KitInput
           v-model="query"
-          size="sm"
           icon="mdi:magnify"
           placeholder="Найти город"
           aria-label="Найти город"
@@ -192,15 +191,14 @@ h2,
 }
 h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.035em;
   color: var(--fg-primary-color);
 
   span {
-    padding: 0.15rem 0.55rem;
-    border-radius: 1rem;
-    font-size: 0.875rem;
+    font-size: 1rem;
+    font-weight: 500;
     color: var(--fg-secondary-color);
-    background: var(--bg-secondary-color);
   }
 }
 .search {
@@ -212,6 +210,14 @@ h2 {
   }
   :deep(input) {
     padding-right: 3rem;
+    background: var(--surface);
+    font-size: 1rem;
+    border-radius: var(--r-m);
+
+    &::placeholder {
+      color: var(--fg-secondary-color);
+      font-size: 0.9375rem;
+    }
   }
   > :last-child:not(:first-child) {
     position: absolute;
@@ -224,7 +230,7 @@ h2 {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 0.625rem;
+  gap: 0.875rem;
 }
 .cities button {
   width: 100%;
@@ -232,7 +238,7 @@ h2 {
   padding: 0.75rem 1rem;
   border-radius: var(--r-m);
   border: 1px solid var(--border-secondary-color);
-  background: var(--bg-secondary-color);
+  background: var(--surface);
   color: var(--fg-primary-color);
   font: inherit;
   font-weight: 600;

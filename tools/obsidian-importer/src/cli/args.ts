@@ -31,8 +31,8 @@ ${colors.bright}ОПЦИИ:${colors.reset}
   --clear-cache [kind]      Очистить кеш: geocode | llm | images | all (по умолч.: all)
   --report <path>           Сохранить JSON-отчёт импорта (создано/обновлено/ошибки/статистика)
   -v, --validate            Режим валидации хранилища (диагностика структуры, предупреждения, упущенные данные)
-  --status <status>         Статус поездки: planned | draft | completed (по умолч.: draft)
-  --visibility <vis>        Видимость: private | public (по умолч.: private)
+  --status <status>         Переопределить статус из заметки или плана: planned | draft | completed
+  --visibility <vis>        Переопределить видимость из заметки или плана: private | public
   --trip-id <id>            UUID существующего путешествия для синхронизации/дополнения
   --city-mapping <path>     JSON manifest проверенных соответствий подписей городов и place IDs
   --overwrite-days          Полностью удалить старые дни и активности существующей поездки перед импортом
@@ -52,8 +52,6 @@ export function parseCliArgs(args = process.argv.slice(2)): CliOptions {
     useLlm: true,
     llmModel: undefined,
     dryRun: false,
-    visibility: 'private',
-    status: 'draft',
     uploadImages: true,
     geocode: true,
   }

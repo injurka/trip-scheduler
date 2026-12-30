@@ -166,20 +166,22 @@ bun tools/metro-import/import.ts --city chengdu
 
 ## Сингапур
 
-Каталог `data/singapore.json` отражает действующую сеть на 14 декабря 2026 года.
+Каталог `data/singapore.json` отражает сеть на 30 декабря 2026 года.
 В него входят шесть линий MRT, аэропортовая ветка CG и три сети LRT. Всего
-184 станционных комплекса в 14 маршрутных записях. У пересадочных станций
+187 станционных комплексов в 14 маршрутных записях. У пересадочных станций
 общий ID и пассажирские коды обслуживающих линий. Названия указаны по-английски.
 
 Circle Line замкнута через HarbourFront, Keppel, Cantonment и Prince Edward Road
 к Marina Bay. Участок Dhoby Ghaut — Promenade выделен отдельно. У Bukit Panjang
 LRT отдельно представлены участок до Bukit Panjang и кольцо. У Sengkang и
-Punggol LRT по два кольца. Xilin, Bedok South и Sungei Bedok откроются 26 декабря.
+Punggol LRT по два кольца. С 26 декабря 2026 года линии DT и TE заканчиваются на общей станции
+Sungei Bedok (DT37 / TE31) через Xilin (DT36) и Bedok South (TE30) соответственно.
 
 ### Источники
 
 - Станции, порядок, цвета и коды: [схема LTA SM-26-01-EN](https://www.lta.gov.sg/content/dam/ltagov/getting_around/public_transport/rail_network/pdf/SM_EN_%28Ver210726%29_CCL6.pdf), [сообщение LTA о замыкании Circle Line](https://www.lta.gov.sg/content/ltagov/en/who_we_are/statistics_and_publications/Connect/circle-line-completed.html) и [дата открытия продлений TE и DT](https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/11/news-releases/tel5-dtl3e-passenger-service-26-dec-2026.html).
-- Координаты: [Train Station, LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/static-data.html), снимок `TrainStation_Sep2026`, получен 14 декабря 2026 года по [Singapore Open Data Licence 1.0](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). Использован центр крупнейшего полигона станционного комплекса, преобразованный из SVY21 (EPSG:3414) в WGS84.
+- Для Xilin, Bedok South и Sungei Bedok взяты центроиды станционных полигонов (WGS84) из [Master Plan 2025 Rail Station Layer, Urban Redevelopment Authority](https://data.gov.sg/datasets/d_2c06c9fe8ae724b5d33efa1f203e2c38/view), OBJECTID 110, 215 и 44 соответственно. [Singapore Open Data Licence](https://data.gov.sg/open-data-licence).
+- Остальные координаты: [Train Station, LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/static-data.html), снимок `TrainStation_Sep2026`, получен 14 декабря 2026 года по [Singapore Open Data Licence 1.0](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). Использован центр крупнейшего полигона станционного комплекса, преобразованный из SVY21 (EPSG:3414) в WGS84.
 
 ### Загрузка
 

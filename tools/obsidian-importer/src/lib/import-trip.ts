@@ -1,4 +1,4 @@
-import type { FinancesSectionContent } from '../types'
+import type { FinancesSectionContent, TripSettings } from '../types'
 import type { UploadedDocumentLink } from './document-links'
 import type { GeoCache } from './geocode'
 import type { ImportSectionContent } from './section-content'
@@ -28,6 +28,7 @@ import { seedGeocodeCacheFromEmbedded } from './geocode-seed'
 import { buildGpxIndex } from './gpx-indexer'
 import { buildImageIndex } from './image-indexer'
 import { batchUploadTripImages, collectTripImagePaths } from './image-uploader'
+import { resolveTripSettings } from './import-plan'
 import { generateActivitiesViaDirectLlm, mergeLlmActivitiesWithRawMarkdown } from './llm'
 import { createMetroActivityResolver } from './metro-resolver'
 import { writeImportReport } from './report'
@@ -43,12 +44,10 @@ import { getErrorMessage, isRecord } from './value-guards'
  * @module
  */
 
-export interface ImportCoreOptions {
+export interface ImportCoreOptions extends Partial<TripSettings> {
   startDate?: string
   useLlm?: boolean
   llmModel?: string
-  status?: 'planned' | 'draft' | 'completed'
-  visibility?: 'private' | 'public'
   uploadImages?: boolean
   geocode?: boolean
   importTripMeta?: boolean
@@ -227,8 +226,7 @@ export async function importTripFolderCore(
           imageUrl: coverImageUrl,
           cityIds,
           tags: tripData.tags,
-          status: options.status,
-          visibility: options.visibility,
+          ...resolveTripSettings(tripData, options),
           startDate: tripData.startDate,
           endDate: tripData.endDate,
           budget: tripData.budget ?? tripData.financesContent?.settings?.totalBudget ?? null,

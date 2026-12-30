@@ -3,10 +3,10 @@ import type { CountryInfo } from '../models/types'
 export const COUNTRIES_DATA: CountryInfo[] = [
   {
     id: 'global',
-    name: 'Весь мир',
+    name: 'Все страны',
     flag: '🌍',
     popular: true,
-    description: 'Глобальные международные сервисы для путешествий по любым направлениям.',
+    description: 'Общие советы для путешествий.',
     tips: [
       {
         title: 'Универсальные приложения',

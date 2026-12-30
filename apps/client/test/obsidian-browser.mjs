@@ -14,6 +14,7 @@ async function testImport() {
   try {
     const page = await browser.newPage()
     const requests = []
+    const tripUpdates = []
     let createdSlug
     async function tripResponse(route, path) {
       const request = route.request()
@@ -70,11 +71,16 @@ async function testImport() {
 
       return route.abort('internetdisconnected')
     })
-    await page.route('**/trips/trip', route => route.fulfill({ json: { id: 'trip', title: 'Trip' } }))
+    await page.route('**/trips/trip', (route) => {
+      if (route.request().method() === 'PATCH')
+        tripUpdates.push(route.request().postDataJSON().details)
+
+      return route.fulfill({ json: { id: 'trip', title: 'Trip' } })
+    })
     await page.goto('https://localhost/')
     const result = await page.evaluate(async () => {
       const entries = [
-        ['Trip.md', '# Trip\n\n## Краткое описание\n\nTest.'],
+        ['Trip.md', '---\nstatus: planned\nvisibility: public\n---\n# Trip\n\n## Краткое описание\n\nTest.'],
         ['02 - Маршрутный план/01 Walk.md', '# День 01\n\n* **09:00 - 10:00** — Прогулка:\n    * Идём по тропе.\n\n```gallery\ntitle: Фото прогулки\nimages:\n  - park.jpg\n```\n'],
         ['park.jpg', 'image'],
         ['00 - Файлы и документы/PrivateDocument/passport.pdf', 'fixture'],
@@ -102,7 +108,7 @@ async function testImport() {
             else if (!data.pendingTrip && !data.resuming)
               resolve(data)
           }
-          worker.postMessage(data)
+          worker.postMessage({ telemetry: {}, ...data })
           setTimeout(() => reject(new Error('Worker timeout')), 10000)
         })
       }
@@ -141,6 +147,8 @@ async function testImport() {
         events: completed,
         restored,
         created,
+        status: preview.plan.trip.status,
+        visibility: preview.plan.trip.visibility,
         docs: preview.plan.documents.length,
         activities: preview.plan.stats.activities,
       }
@@ -154,10 +162,14 @@ async function testImport() {
       cancelled: true,
       restored: true,
       created: 'trip',
+      status: 'planned',
+      visibility: 'public',
       docs: 1,
       activities: 1,
     })
     assert.equal(createdSlug, 'singapore-malaysia')
+    assert(tripUpdates.length > 0)
+    assert(tripUpdates.every(update => update.status === 'planned' && update.visibility === 'public'))
     assert.equal(requests[0], '/geo/places/resolve')
 
     assert.equal(requests.filter(path => path === '/api/upload').length, 2)

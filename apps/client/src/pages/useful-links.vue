@@ -13,10 +13,7 @@ import { UsefulLinks } from '~/components/05.modules/useful-links'
 
 <style scoped lang="scss">
 .content-wrapper {
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  max-width: 1200px;
+  padding-inline: clamp(1rem, 3vw, 2rem);
 }
 </style>

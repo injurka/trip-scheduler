@@ -177,7 +177,7 @@ async function restore(options: Options, root: string) {
     return false
 
   const manifest = entries.map(({ path, file }) => [path, file.size, file.lastModified]).sort()
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([1, manifest, startDate, useLlm, geocode])))
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([2, manifest, startDate, useLlm, geocode])))
   signature = String(new Uint8Array(digest))
 
   if (options.remember) {

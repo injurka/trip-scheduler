@@ -1,4 +1,4 @@
-import type { DayFrontmatter, ParsedDay, ParsedNoteFile, ParsedNoteFolder, ParsedTripData } from '../types'
+import type { DayFrontmatter, ParsedDay, ParsedNoteFile, ParsedNoteFolder, ParsedTripData, TripSettings } from '../types'
 import { existsSync, readdirSync, readFileSync, statSync } from '#platform'
 import { basename, isAbsolute, join, relative, resolve } from '#platform'
 import { isTripMediaRootDirName } from '../config/paths'
@@ -56,7 +56,7 @@ export function cleanMarkdownFormatting(text: string): string {
     .trim()
 }
 
-export interface TripFrontmatter {
+export interface TripFrontmatter extends Partial<TripSettings> {
   slug?: string
   cover?: string
   descriptionShort?: string
@@ -112,6 +112,20 @@ export function parseTripFrontmatter(markdown: string): TripFrontmatter {
 
     const key = keyMatch[1]
     const rawValue = keyMatch[2]
+    if (key === 'status') {
+      const value = unquoteYamlScalar(rawValue)
+      if (value === 'planned' || value === 'draft' || value === 'completed')
+        result.status = value
+      continue
+    }
+
+    if (key === 'visibility') {
+      const value = unquoteYamlScalar(rawValue)
+      if (value === 'private' || value === 'public')
+        result.visibility = value
+      continue
+    }
+
     if (key === 'slug') {
       const value = unquoteYamlScalar(rawValue)
       if (value)
@@ -647,6 +661,8 @@ export function parseObsidianTripFolder(tripPath: string, startDateStr?: string)
   return {
     title: extractedTitle,
     shareSlug: frontmatter.slug,
+    status: frontmatter.status,
+    visibility: frontmatter.visibility,
     description,
     descriptionShort,
     ...coverData,

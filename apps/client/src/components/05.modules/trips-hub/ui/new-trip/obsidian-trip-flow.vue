@@ -63,6 +63,7 @@ const options = [
   { id: 'draft', label: 'Сохранять черновик в браузере', hint: 'Чтобы продолжить позже, выберите ту же папку с теми же настройками.', enabled: remember },
 ]
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const statusLabels = { draft: 'Черновик', planned: 'Запланировано', completed: 'Завершено' }
 
 const uploading = computed(() => !!preview.value && !!progress.value)
 const rollingBack = computed(() => progress.value?.stage === 'rollback')
@@ -461,6 +462,7 @@ onBeforeUnmount(() => worker?.terminate())
         <div class="copy">
           <span>{{ restored ? 'План восстановлен' : 'План готов' }} · {{ displayDate(plan.trip.startDate) }} — {{ displayDate(plan.trip.endDate) }}</span>
           <KitInput v-model="title" label="Название путешествия" />
+          <strong>{{ statusLabels[plan.trip.status] }} · {{ plan.trip.visibility === 'public' ? 'Публичное' : 'Приватное' }}</strong>
           <span v-if="plan.trip.cities.length">{{ plan.trip.cities.join(' · ') }}</span>
         </div>
         <div class="copy">

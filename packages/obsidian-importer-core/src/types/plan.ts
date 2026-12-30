@@ -4,6 +4,7 @@ import type { BookingSectionContent } from './booking'
 import type { ChecklistSectionContent } from './checklist'
 import type { DocumentFolderInfo, ParsedDocumentFile } from './documents'
 import type { FinancesSectionContent } from './finances'
+import type { TripSettings } from './trip'
 
 export interface ImportPlanModules {
   tripMeta: boolean
@@ -22,7 +23,7 @@ export interface ImportPlanOptions {
   uploadImages: boolean
 }
 
-export interface ImportPlanTrip {
+export interface ImportPlanTrip extends TripSettings {
   title: string
   shareSlug?: string
   description: string
@@ -35,8 +36,6 @@ export interface ImportPlanTrip {
   coverImagePath?: string
   coverUrl?: string
   cityIds?: string[]
-  status: 'planned' | 'draft' | 'completed'
-  visibility: 'private' | 'public'
 }
 
 export interface ImportPlanDay {

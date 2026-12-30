@@ -43,7 +43,9 @@ export interface ServiceLinkBlocked {
 export interface ServiceLink {
   id: string
   name: string
+  shortName?: string
   url: string
+  summary: string
   description: string
   categories: CategoryId[]
   countries: string[] // countryIds or ['global']
@@ -55,11 +57,4 @@ export interface ServiceLink {
   appStoreUrl?: string
   googlePlayUrl?: string
   isGlobal?: boolean
-}
-
-export interface LinkCategoryDisplay {
-  id: CategoryId
-  title: string
-  icon: string
-  links: ServiceLink[]
 }

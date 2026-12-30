@@ -1,4 +1,6 @@
-export interface CliOptions {
+import type { TripSettings } from './trip'
+
+export interface CliOptions extends Partial<TripSettings> {
   dir?: string
   apiUrl: string
   email?: string
@@ -11,8 +13,6 @@ export interface CliOptions {
   apply?: boolean
   planPath?: string
   checkMetro?: boolean
-  visibility: 'private' | 'public'
-  status: 'planned' | 'draft' | 'completed'
   importTripMeta?: boolean
   importDays?: boolean
   importActivities?: boolean

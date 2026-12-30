@@ -9,6 +9,7 @@ import type {
   ImportPlanModules,
   ImportPlanTrip,
   ParsedTripData,
+  TripSettings,
 } from '../types'
 import type { ImageCacheEntry } from './cache'
 import type { UploadedDocumentLink } from './document-links'
@@ -69,7 +70,14 @@ export interface DayProgress {
   llm: ImportPlanLlmStats
 }
 
-export interface BuildImportPlanOptions {
+export function resolveTripSettings(source: Partial<TripSettings>, overrides: Partial<TripSettings>): TripSettings {
+  return {
+    status: overrides.status ?? source.status ?? 'draft',
+    visibility: overrides.visibility ?? source.visibility ?? 'private',
+  }
+}
+
+export interface BuildImportPlanOptions extends Partial<TripSettings> {
   /** Уже распарсенное путешествие (CLI парсит его до подготовки). */
   tripData?: ParsedTripData
   startDate?: string
@@ -81,8 +89,6 @@ export interface BuildImportPlanOptions {
   llmModel?: string
   geocode?: boolean
   uploadImages?: boolean
-  status?: 'planned' | 'draft' | 'completed'
-  visibility?: 'private' | 'public'
   cityAliases?: Record<string, string>
   cityIds?: string[]
   resolveMetro?: MetroActivityResolver
@@ -367,8 +373,7 @@ export async function buildImportPlan(targetDir: string, options: BuildImportPla
     coverImagePath: tripData.coverImagePath,
     coverUrl: tripData.cover && /^https?:\/\//i.test(tripData.cover) ? tripData.cover : undefined,
     cityIds: options.cityIds,
-    status: options.status ?? 'draft',
-    visibility: options.visibility ?? 'private',
+    ...resolveTripSettings(tripData, options),
   }
 
   return {

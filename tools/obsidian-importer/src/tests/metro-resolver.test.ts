@@ -11,6 +11,7 @@ import gwangju from '../../../metro-import/data/kr-gwangju.json'
 import incheon from '../../../metro-import/data/kr-incheon.json'
 import seoul from '../../../metro-import/data/kr-seoul.json'
 import kualaLumpur from '../../../metro-import/data/kuala-lumpur.json'
+import moscow from '../../../metro-import/data/moscow.json'
 import singapore from '../../../metro-import/data/singapore.json'
 import taichung from '../../../metro-import/data/taichung.json'
 import taipei from '../../../metro-import/data/taipei.json'
@@ -145,6 +146,37 @@ describe('metro catalog resolution', () => {
     const parsed = parseActivitiesFromMarkdown(markdown)[0]!
     const result = await enrichActivityWithMediaAndLocation(parsed, new Map(), null, null, new Map(), new Map(), { uploadImages: false, geocode: false, metroCityContext: 'Тайбэй', resolveMetro: createMetroActivityResolver(catalog) })
     expect(metro(result).rides[0]).toMatchObject({ id: metro(parsed).rides[0]!.id, lineId: 'tw-taipei-g', stops: 1 })
+  })
+})
+
+describe('Moscow Circle Line', () => {
+  const resolve = createMetroActivityResolver({
+    listMetroSystems: async () => [moscow],
+    getMetroSystemDetails: async () => moscow,
+  })
+  const ring = { lineNumber: '5', startStation: 'Комсомольская', endStation: 'Павелецкая', direction: 'Курская', stops: 3 }
+
+  test('links the entire transfer when the direction names the next station', async () => {
+    const original = activity(ring)
+    metro(original).rides.push({ ...metro(original).rides[0]!, id: 'green', lineNumber: '2', startStation: 'Павелецкая', endStation: 'Домодедовская', direction: 'Алма-Атинская', stops: 8 })
+    const result = metro(await resolve(original, 'Москва'))
+    expect(result).toMatchObject({ mode: 'city', systemId: moscow.id })
+    expect(result.rides).toMatchObject([
+      { lineId: 'ru-moscow-5', lineColor: '#915133', direction: 'по кольцу через ст. «Курская»', stops: 3 },
+      { lineId: 'ru-moscow-2', lineColor: '#4FB04F', stops: 8 },
+    ])
+  })
+
+  test('checks the next station in reverse order too', async () => {
+    for (const [startStation, direction] of [['Павелецкая', 'Таганская'], ['Белорусская', 'Новослободская']] as const) {
+      const result = metro(await resolve(activity({ ...ring, startStation, endStation: 'Комсомольская', direction }), 'Москва'))
+      expect(result.rides[0]).toMatchObject({ lineId: 'ru-moscow-5', direction: `по кольцу через ст. «${direction}»`, stops: 3 })
+    }
+  })
+
+  test('rejects the opposite direction, a later station, an unknown station or a wrong stop count', async () => {
+    for (const overrides of [{ direction: 'Проспект Мира' }, { direction: 'Таганская' }, { direction: 'Неизвестная' }, { stops: 4 }])
+      expect(metro(await resolve(activity({ ...ring, ...overrides }), 'Москва')).mode).toBe('free')
   })
 })
 
@@ -319,6 +351,18 @@ describe('Singapore catalog', () => {
       { lineId: 'sg-singapore-line-cg', endStationId: 'sg-singapore-expo', stops: 1 },
       { lineId: 'sg-singapore-line-dt', startStationId: 'sg-singapore-expo', stops: 13 },
     ])
+  })
+
+  test('uses the shared Sungei Bedok terminus on both extended lines', async () => {
+    const resolve = createMetroActivityResolver(catalog)
+    for (const [lineNumber, startStation, endStation] of [['DT', 'DT35', 'DT37'], ['TE', 'TE29', 'TE31']] as const) {
+      const ride = { lineNumber, startStation, endStation, direction: 'Sungei Bedok', stops: 2 }
+      expect(metro(await resolve(activity(ride), 'Singapore')).rides[0]).toMatchObject({
+        endStationId: 'sg-singapore-sungei-bedok',
+        direction: 'в сторону ст. «Sungei Bedok (DT37 / TE31)»',
+        stops: 2,
+      })
+    }
   })
 
   test('resolves a planned Singapore loop only when direction and stops agree', async () => {

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { expect, test } from 'bun:test'
+import { parseCliArgs } from '../cli/args'
 import { applyImportPlan, buildImportPlan, collectPlanImagePaths, getDefaultPlanPath, loadImportPlan, saveImportPlan } from '../lib/import-plan'
 
 function createVaultFixture(withGallery: boolean): { directory: string, imagePath: string } {
@@ -23,6 +24,34 @@ function createVaultFixture(withGallery: boolean): { directory: string, imagePat
   )
   return { directory, imagePath }
 }
+
+test('статус и видимость берутся из корневой заметки, явные параметры имеют приоритет', async () => {
+  const { directory } = createVaultFixture(false)
+  const previousCacheDir = process.env.OBSIDIAN_IMPORTER_CACHE_DIR
+  process.env.OBSIDIAN_IMPORTER_CACHE_DIR = join(directory, '.cache')
+  try {
+    const options = { useLlm: false, geocode: false, uploadImages: false }
+    const note = join(directory, 'Trip.md')
+    const defaults = { status: 'draft', visibility: 'private' }
+    expect((await buildImportPlan(directory, options)).trip).toMatchObject(defaults)
+
+    writeFileSync(note, '---\nstatus: unknown\nvisibility: yes\n---\n# Trip')
+    expect((await buildImportPlan(directory, options)).trip).toMatchObject(defaults)
+
+    writeFileSync(note, '---\nstatus: "completed"\nvisibility: public\n---\n# Trip')
+    const plan = await buildImportPlan(directory, options)
+    expect(plan.trip).toMatchObject({ status: 'completed', visibility: 'public' })
+    const overrides = parseCliArgs(['--status', 'draft', '--visibility', 'private'])
+    expect((await buildImportPlan(directory, { ...overrides, ...options })).trip).toMatchObject(defaults)
+  }
+  finally {
+    if (previousCacheDir === undefined)
+      delete process.env.OBSIDIAN_IMPORTER_CACHE_DIR
+    else
+      process.env.OBSIDIAN_IMPORTER_CACHE_DIR = previousCacheDir
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 test('buildImportPlan собирает план без записи, applyImportPlan загружает его с медиа', async () => {
   const previousCacheDir = process.env.OBSIDIAN_IMPORTER_CACHE_DIR
@@ -145,6 +174,7 @@ test('buildImportPlan собирает план без записи, applyImport
 test('CLI: --prepare сохраняет план без записи, --apply загружает его без LLM и геокода', async () => {
   const { directory } = createVaultFixture(false)
   const planPath = join(directory, 'prepared.plan.json')
+  writeFileSync(join(directory, 'Trip.md'), '---\nstatus: planned\nvisibility: public\n---\n# Trip')
   const requests: string[] = []
   const activities: Array<ActivityPayload & { dayId: string }> = []
   const tripUpdates: Array<{ details: Record<string, unknown> }> = []
@@ -209,6 +239,7 @@ test('CLI: --prepare сохраняет план без записи, --apply з
     expect(prepareOut).toContain('ПОСУТОЧНОЕ РАСПИСАНИЕ')
 
     const plan = loadImportPlan(planPath)
+    expect(plan.trip).toMatchObject({ status: 'planned', visibility: 'public' })
     expect(plan.days).toHaveLength(1)
     expect(plan.days[0]!.activities).toHaveLength(1)
     expect(plan.trip.cityIds).toEqual(['00000000-0000-4000-8000-000000000002'])
@@ -245,6 +276,7 @@ test('CLI: --prepare сохраняет план без записи, --apply з
     // Города уже в плане — повторная сверка при загрузке не нужна
     expect(applyRequests).not.toContain('POST /geo/places/resolve')
     expect(tripUpdates[0]!.details.cityIds).toEqual(['00000000-0000-4000-8000-000000000002'])
+    expect(tripUpdates[0]!.details).toMatchObject({ status: 'planned', visibility: 'public' })
     expect(readFileSync(planPath, 'utf-8')).toContain('"version": 1')
   }
   finally {

@@ -951,6 +951,18 @@
           "name": "Expo (CG1 / DT35)",
           "latitude": 1.335252,
           "longitude": 103.962379
+        },
+        {
+          "id": "sg-singapore-xilin",
+          "name": "Xilin (DT36)",
+          "latitude": 1.328735,
+          "longitude": 103.964868
+        },
+        {
+          "id": "sg-singapore-sungei-bedok",
+          "name": "Sungei Bedok (DT37 / TE31)",
+          "latitude": 1.320396,
+          "longitude": 103.957208
         }
       ]
     },
@@ -1121,6 +1133,18 @@
           "name": "Bayshore (TE29)",
           "latitude": 1.312841,
           "longitude": 103.941597
+        },
+        {
+          "id": "sg-singapore-bedok-south",
+          "name": "Bedok South (TE30)",
+          "latitude": 1.316646,
+          "longitude": 103.94923
+        },
+        {
+          "id": "sg-singapore-sungei-bedok",
+          "name": "Sungei Bedok (DT37 / TE31)",
+          "latitude": 1.320396,
+          "longitude": 103.957208
         }
       ]
     },

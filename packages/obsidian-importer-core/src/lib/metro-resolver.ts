@@ -74,6 +74,10 @@ function endpointIndices(input: string, line: MetroCatalogLine): number[] {
     return []
   return matches
 }
+function matchesNextStation(direction: string, line: MetroCatalogLine, next: MetroCatalogStation): boolean {
+  const matches = endpointIndices(direction, line)
+  return matches.length === 1 && line.stations[matches[0]!]!.id === next.id
+}
 function normalizeLine(name: string): string {
   return normalize(name).replace(/\bline\b|линия/gu, '').replace(/\s+/g, ' ').trim()
 }
@@ -134,12 +138,14 @@ function matchRide(ride: MetroRide, system: MetroCatalogDetails): MetroRide | nu
       pathStations.reverse()
     if (line.isCircular) {
       const { stations, step } = getCircularMetroPath(line, start, end)
-      // Only accept an explicit loop when the catalog order and stop count
-      // agree with the planned direction. Other rings may use a different order.
+      // The map draws this same arc. A single station must be the next stop,
+      // not a later stop or the neighbour on the opposite arc.
       if (ride.direction.trim()) {
         const matchesDirection = line.id === 'sg-singapore-line-cc'
           ? normalize(ride.direction) === (step === 1 ? 'anticlockwise loop' : 'clockwise loop')
-          : via && followsDirection(waypoints, stations.slice(1))
+          : waypoints.length === 1
+            ? matchesNextStation(ride.direction, line, stations[1]!)
+            : via && followsDirection(waypoints, stations.slice(1))
         if (!matchesDirection || ride.stops !== stations.length - 1)
           return []
       }

@@ -18,6 +18,7 @@ import {
   getDefaultPlanPath,
   listImportPlans,
   loadImportPlan,
+  resolveTripSettings,
   saveImportPlan,
 } from '../lib/import-plan'
 import { resolveCityIds } from '../lib/import-trip'
@@ -309,6 +310,11 @@ export async function runImport(): Promise<void> {
     force,
   } = await promptForInteractiveOptions(cliOptions, tripData, { prepareOnly: mode === 'prepare' })
 
+  if (importTripMeta) {
+    const { status, visibility } = resolveTripSettings(tripData, cliOptions)
+    console.log(`  • Статус и видимость: ${status} · ${visibility}`)
+  }
+
   const hasDirectLlmKey = !!(process.env.AI_HUBMIX_KEY || process.env.OPENAI_API_KEY)
   const checklistItemsCount = tripData.checklistContent.items?.length || 0
   const documentsCount = tripData.documents?.length || 0
@@ -520,6 +526,7 @@ async function runApplyFromPlan(cliOptions: CliOptions, startedAt: string): Prom
   let plan: ImportPlan
   try {
     plan = loadImportPlan(planPath)
+    Object.assign(plan.trip, resolveTripSettings(plan.trip, cliOptions))
   }
   catch (error) {
     console.error(`${colors.red}❌ ${getErrorMessage(error)}${colors.reset}`)
@@ -528,6 +535,8 @@ async function runApplyFromPlan(cliOptions: CliOptions, startedAt: string): Prom
 
   console.log(`\n${colors.dim}📦 Загружен подготовленный план:${colors.reset} ${colors.bright}${plan.trip.title}${colors.reset} ${colors.dim}• ${plan.days.length} дн. • ${plan.stats.activities} акт. • создан ${plan.createdAt}${colors.reset}`)
   console.log(`  ${colors.dim}Файл: ${planPath}${colors.reset}`)
+  if (plan.modules.tripMeta)
+    console.log(`  • Статус и видимость: ${plan.trip.status} · ${plan.trip.visibility}`)
 
   const { email, password } = await promptForCredentials(cliOptions)
   const api = new ApiClient(cliOptions.apiUrl, {
