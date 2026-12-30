@@ -146,6 +146,9 @@ function handleMenuAction(action: string) {
 <template>
   <div class="travel-card-wrapper" :class="{ 'more-menu-open': isMoreMenuOpen, 'is-highlighted': isHighlight }">
     <div class="travel-card" @click="goTo">
+      <div v-if="isHighlight" class="trip-glow" aria-hidden="true">
+        <div class="trip-glow-trace" />
+      </div>
       <div class="card-image-container">
         <KitImage
           v-if="imageUrl"
@@ -345,15 +348,73 @@ function handleMenuAction(action: string) {
   }
 }
 
-@keyframes pulse-badge {
-  0% {
-    box-shadow: 0 0 0 0 rgba(var(--fg-accent-color-rgb), 0.4);
+// Два блика за один оборот по очереди проходят над плашкой.
+$glow-interval: 8s;
+
+@keyframes trip-orbit {
+  from {
+    offset-distance: 0%;
   }
-  70% {
-    box-shadow: 0 0 0 6px rgba(var(--fg-accent-color-rgb), 0);
+  to {
+    offset-distance: 100%;
   }
-  100% {
-    box-shadow: 0 0 0 0 rgba(var(--fg-accent-color-rgb), 0);
+}
+
+@keyframes badge-glint {
+  from {
+    transform: translateX(-80%);
+  }
+  18%,
+  to {
+    transform: translateX(80%);
+  }
+}
+
+.trip-glow {
+  position: absolute;
+  inset: -3px;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px var(--fg-accent-color)) drop-shadow(0 0 9px rgba(var(--fg-accent-color-rgb), 0.7));
+}
+
+@supports (mask-composite: exclude) and (offset-path: inset(0 round 1px)) {
+  .trip-glow-trace {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: calc(var(--r-l) + 2px);
+    padding: 2px;
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      width: min(440px, 85%);
+      aspect-ratio: 1;
+      offset-path: inset(1px round var(--r-l));
+      offset-rotate: 0deg;
+      background: radial-gradient(
+        closest-side,
+        #fff8df,
+        var(--fg-highlight-color) 16%,
+        var(--fg-accent-color) 40%,
+        transparent
+      );
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: trip-orbit ($glow-interval * 2) linear infinite;
+      }
+    }
+
+    &::after {
+      animation-delay: -$glow-interval;
+      offset-distance: 50%;
+    }
   }
 }
 
@@ -375,6 +436,14 @@ function handleMenuAction(action: string) {
       box-shadow: var(--s-m);
       border-color: var(--border-primary-color);
     }
+  }
+
+  .travel-card-wrapper.is-highlighted & {
+    position: relative;
+    border-color: rgba(var(--fg-accent-color-rgb), 0.45);
+    box-shadow:
+      var(--s-s),
+      0 3px 16px rgba(var(--fg-accent-color-rgb), 0.13);
   }
 }
 
@@ -467,6 +536,8 @@ function handleMenuAction(action: string) {
 }
 
 .active-trip-badge {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   min-width: 0;
   max-width: 100%;
@@ -481,7 +552,6 @@ function handleMenuAction(action: string) {
   font-size: 0.8rem;
   font-weight: 600;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  animation: pulse-badge 2s infinite;
 
   span {
     min-width: 0;
@@ -489,8 +559,15 @@ function handleMenuAction(action: string) {
     text-overflow: ellipsis;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 30%, #ffffff38, transparent 70%);
+      animation: badge-glint $glow-interval linear infinite;
+    }
   }
 
   .badge-icon {
