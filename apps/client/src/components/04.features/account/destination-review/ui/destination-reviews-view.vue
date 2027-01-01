@@ -3,7 +3,7 @@ import type { DestinationMetricKey } from '../composables/use-destination-review
 import type { Country, DestinationReview } from '~/shared/types/models/destination-review'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import { Icon } from '@iconify/vue'
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeMount, ref, shallowRef, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
@@ -150,7 +150,7 @@ function clearFilters() {
   applyPreset('all') // Сбрасываем выбранные атрибуты до стандартных
 }
 
-onMounted(() => {
+onBeforeMount(() => {
   fetchCountries()
   fetchReviews()
 })
