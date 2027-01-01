@@ -265,14 +265,16 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
                 <Icon icon="mdi:clock-outline" class="meta-icon" />
                 План · {{ formatDate(new Date(item.planSyncedAt ?? item.savedAt).toISOString(), { dateStyle: 'short', timeStyle: 'short' }) }}
               </span>
-              <span class="files">
-                <Icon icon="mdi:image-multiple-outline" class="meta-icon" />
-                Файлов · {{ item.imageCount }}
-              </span>
-              <span v-if="typeof item.sizeBytes === 'number'" class="size">
-                <Icon icon="mdi:database-outline" class="meta-icon" />
-                {{ formatBytes(item.sizeBytes) }}
-              </span>
+              <div class="file-details">
+                <span class="files">
+                  <Icon icon="mdi:image-multiple-outline" class="meta-icon" />
+                  Файлов · {{ item.imageCount }}
+                </span>
+                <span v-if="typeof item.sizeBytes === 'number'" class="size">
+                  <Icon icon="mdi:database-outline" class="meta-icon" />
+                  {{ formatBytes(item.sizeBytes) }}
+                </span>
+              </div>
             </div>
             <p
               v-for="row in details[item.id]"
@@ -491,8 +493,9 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
 
 .item-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-width: 0;
 }
 
@@ -529,6 +532,8 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
 
   &-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     justify-content: space-between;
     align-items: center;
     font-size: 0.8rem;
@@ -561,16 +566,21 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
 .item-meta {
   font-size: 0.8rem;
   color: var(--fg-secondary-color);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: center;
   margin: 0;
+
+  &,
+  .file-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
 
   span {
     display: flex;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
   }
   .meta-icon {
     font-size: 14px;
