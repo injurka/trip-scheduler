@@ -6,14 +6,13 @@ import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
 import ActivityBreakdownList from './activity-breakdown-list.vue'
 import ActivityProgressBar from './activity-progress-bar.vue'
-import { formatReviewCount, movingTime } from './format'
+import { movingTime } from './format'
 
 interface Props {
   summary: DaySummary
   loading?: boolean
   isToday?: boolean
   isLiveRecording?: boolean
-  canReview?: boolean
   formatDay: (dayUtc: string) => string
   formatDistance: (m: number) => string
   formatDuration: (ms: number) => string
@@ -27,10 +26,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'openMap', dayUtc: string): void
-  (e: 'review', dayUtc: string): void
 }>()
 
-const review = computed(() => props.canReview && !props.loading ? props.summary.review : undefined)
 const formattedDateSubtitle = computed(() => {
   if (!props.isToday)
     return null
@@ -126,32 +123,26 @@ function handleClick() {
       :format-distance="props.formatDistance"
     />
 
-    <div v-if="!props.loading" class="day-actions">
-      <KitBtn
-        v-if="review && (review.count || review.pauses)"
-        icon="mdi:map-check-outline"
-        variant="tonal"
-        size="sm"
-        :aria-label="`Проверить маршрут за ${props.formatDay(props.summary.dayUtc)} · ${review.count ? formatReviewCount(review.count) : 'паузы'}`"
-        @click.stop="emit('review', props.summary.dayUtc)"
-      >
-        {{ review.count ? `Проверить ${formatReviewCount(review.count)}` : `Паузы · ${review.pauses}` }}
-      </KitBtn>
-      <KitDisclosure v-slot="{ open }" compact label="Подробности">
-        <div v-if="open" class="day-details">
-          <div class="day-coverage">
-            <span>Учтено {{ props.formatDuration(props.summary.totalDurationMs) }}</span>
-            <span v-if="props.summary.gapDurationMs">Паузы {{ props.formatDuration(props.summary.gapDurationMs) }}</span>
-          </div>
-
-          <ActivityBreakdownList
-            :activities="props.summary.byActivity"
-            :format-distance="props.formatDistance"
-            :format-duration="props.formatDuration"
-          />
+    <KitDisclosure
+      v-if="!props.loading"
+      v-slot="{ open }"
+      class="day-disclosure"
+      compact
+      label="Подробности"
+    >
+      <div v-if="open" class="day-details">
+        <div class="day-coverage">
+          <span>Учтено {{ props.formatDuration(props.summary.totalDurationMs) }}</span>
+          <span v-if="props.summary.gapDurationMs">Паузы {{ props.formatDuration(props.summary.gapDurationMs) }}</span>
         </div>
-      </KitDisclosure>
-    </div>
+
+        <ActivityBreakdownList
+          :activities="props.summary.byActivity"
+          :format-distance="props.formatDistance"
+          :format-duration="props.formatDuration"
+        />
+      </div>
+    </KitDisclosure>
   </article>
 </template>
 
@@ -385,37 +376,16 @@ function handleClick() {
   }
 }
 
-.day-actions {
-  display: grid;
-  container-type: inline-size;
+.activity-day-card .day-disclosure {
+  // Keep the disclosure above the map button's card-wide hit area.
   position: relative;
   z-index: 2;
-  align-items: start;
-
-  > button,
-  > details {
-    grid-area: 1 / 1;
-  }
-
-  > button {
-    justify-self: start;
-    z-index: 1;
-    min-height: 40px;
-  }
+  cursor: auto;
 
   :deep(summary) {
+    width: 100%;
     min-height: 40px;
     font-size: 0.875rem;
-  }
-
-  > button + details :deep(summary) {
-    margin-inline-start: auto;
-  }
-
-  @container (max-width: 21rem) {
-    > button + details {
-      grid-row: 2;
-    }
   }
 }
 .day-details {

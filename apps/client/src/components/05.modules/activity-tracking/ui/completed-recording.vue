@@ -37,7 +37,7 @@ const hasIssues = computed(() => Boolean(review.value?.count || review.value?.pa
         <span>Проверим весь день после синхронизации.</span>
       </template>
       <template v-else-if="review">
-        <span v-if="review.count">{{ formatReviewCount(review.count, true) }}</span>
+        <span v-if="review.count">{{ formatReviewCount(review.count) }}</span>
         <span v-if="review.metroTrips">Возможно, метро · {{ formatActivityDuration(review.metroDurationMs) }} без GPS</span>
         <span v-if="review.pauses">Паузы между замерами · {{ review.pauses }}</span>
         <span v-if="!hasIssues">Спорных участков не найдено.</span>

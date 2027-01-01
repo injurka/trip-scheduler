@@ -4,6 +4,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
+import { formatActivityDistance, formatActivityDuration, formatActivityTime } from '../src/components/03.domain/activity-day-summary/format'
+import ActivityTrackingDays from '../src/components/05.modules/activity-tracking/ui/activity-tracking-days.vue'
 import CompletedRecording from '../src/components/05.modules/activity-tracking/ui/completed-recording.vue'
 import { useTrackingStore } from '../src/shared/store/tracking.store'
 
@@ -17,6 +19,7 @@ const api = vi.hoisted(() => ({
   sync: vi.fn(),
 }))
 const online = ref(true)
+vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 vi.mock('~/shared/lib/connectivity', () => ({ useConnectivity: () => ({ isOnline: online }) }))
 vi.mock('~/shared/services/database/tracking.service', () => ({ trackingService: api }))
 vi.mock('~/shared/services/tracking/geotrack-client', () => ({ geotrack: { ...api, isAvailable: async () => true } }))
@@ -75,6 +78,7 @@ it('checks the date of the last fix once on actual stop and exposes the focused 
     expect(api.sync).toHaveBeenCalledOnce()
     expect(api.getDaySummary).toHaveBeenCalledWith('2026-11-17', 'Asia/Taipei', expect.any(AbortSignal))
     expect(wrapper.text()).toContain('1.2 км')
+    expect(wrapper.text()).toContain('1 спорный участок')
     expect(wrapper.text()).toContain('8 мин без GPS')
     await wrapper.findAll('button').at(-1)!.trigger('click')
     expect(wrapper.emitted('review')).toEqual([['2026-11-17']])
@@ -196,6 +200,38 @@ it('does not mark a stale response as complete when it omits the last recorded f
     window.dispatchEvent(new Event('tracking-summaries-changed'))
     await flushPromises()
     expect(wrapper.text()).toContain('Проверить маршрут')
+  }
+  finally { wrapper.unmount() }
+})
+
+it('keeps history limited to map and details even when the day has unresolved sections or pauses', async () => {
+  const days = [
+    { ...summary, review: { count: 43, pauses: 0, metroTrips: 1, metroDurationMs: 480_000 } },
+    { ...summary, dayUtc: '2026-11-16', gapDurationMs: 120_000, review: { count: 0, pauses: 2, metroTrips: 0, metroDurationMs: 0 } },
+  ]
+  const wrapper = mount(ActivityTrackingDays, {
+    props: {
+      days,
+      isToday: () => false,
+      formatDay: (day: string) => day,
+      formatDistance: formatActivityDistance,
+      formatDuration: formatActivityDuration,
+      formatTime: formatActivityTime,
+    },
+    global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } },
+  })
+
+  try {
+    expect(wrapper.text()).not.toContain('Проверить')
+    expect(wrapper.findAll('button')).toHaveLength(days.length)
+    expect(wrapper.findAll('summary').map(item => item.text())).toEqual(['Подробности', 'Подробности'])
+    const details = wrapper.findAll('details')[1]!
+    details.element.open = true
+    await details.trigger('toggle')
+    expect(details.text()).toContain('Паузы 2 мин')
+    expect(wrapper.emitted('openMap')).toBeUndefined()
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.emitted('openMap')).toEqual([[summary.dayUtc]])
   }
   finally { wrapper.unmount() }
 })

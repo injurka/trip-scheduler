@@ -104,13 +104,11 @@ const live = computed(() => trackingStore.isRunning && trackingStore.hasFreshGps
             :days="data"
             :is-today="isToday"
             :is-tracking-running="live"
-            :recording-in-progress="trackingStore.isRunning"
             :format-day="formatDay"
             :format-distance="formatDistance"
             :format-duration="formatDuration"
             :format-time="formatTime"
             @open-map="openDayOnMap"
-            @review="openDayReview"
           />
         </div>
       </template>

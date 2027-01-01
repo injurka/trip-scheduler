@@ -34,11 +34,8 @@ export function movingTime(day: import('./types').DaySummary): number {
 
 const ru = new Intl.PluralRules('ru-RU')
 
-export function formatReviewCount(count: number, includeAdjective = false) {
+export function formatReviewCount(count: number) {
   const plural = ru.select(count)
 
-  if (includeAdjective)
-    return `${count} ${plural === 'one' ? 'спорный участок' : plural === 'few' ? 'спорных участка' : 'спорных участков'}`
-
-  return `${count} ${plural === 'one' ? 'участок' : plural === 'few' ? 'участка' : 'участков'}`
+  return `${count} ${plural === 'one' ? 'спорный участок' : plural === 'few' ? 'спорных участка' : 'спорных участков'}`
 }

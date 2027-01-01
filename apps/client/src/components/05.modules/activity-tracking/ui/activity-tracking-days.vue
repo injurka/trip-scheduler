@@ -6,7 +6,6 @@ interface Props {
   days: DaySummary[]
   isToday: (dayUtc: string) => boolean
   isTrackingRunning?: boolean
-  recordingInProgress?: boolean
   formatDay: (dayUtc: string) => string
   formatDistance: (m: number) => string
   formatDuration: (ms: number) => string
@@ -19,7 +18,6 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'openMap', dayUtc: string): void
-  (e: 'review', dayUtc: string): void
 }>()
 </script>
 
@@ -37,12 +35,10 @@ const emit = defineEmits<{
         :summary="day"
         :is-today="props.isToday(day.dayUtc)"
         :is-live-recording="props.isTrackingRunning"
-        :can-review="!props.recordingInProgress || !props.isToday(day.dayUtc)"
         :format-day="props.formatDay"
         :format-distance="props.formatDistance"
         :format-duration="props.formatDuration"
         :format-time="props.formatTime"
-        @review="emit('review', $event)"
         @open-map="emit('openMap', $event)"
       />
     </div>
