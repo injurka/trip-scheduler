@@ -24,7 +24,7 @@ describe('offline preference', () => {
     expect(useConnectivity().isOnline.value).toBe(true)
   })
 
-  it('clears forced offline mode and unblocks requests on reconnect', async () => {
+  it('keeps manual offline mode through network flaps until the user resumes', async () => {
     const { setForcedOffline, useConnectivity, onlineFetch } = await import('../src/shared/lib/connectivity')
     const fetch = vi.fn().mockResolvedValue(new Response('ok'))
     vi.stubGlobal('fetch', fetch)
@@ -36,17 +36,18 @@ describe('offline preference', () => {
 
     vi.stubGlobal('navigator', { onLine: true })
     window.dispatchEvent(new Event('online'))
-    expect(useConnectivity().forcedOffline.value).toBe(false)
-    expect(useConnectivity().isOnline.value).toBe(true)
-    expect(localStorage.getItem('trip-scheduler:forced-offline')).toBe('false')
+    expect(useConnectivity().forcedOffline.value).toBe(true)
+    expect(useConnectivity().isOnline.value).toBe(false)
+    expect(localStorage.getItem('trip-scheduler:forced-offline')).toBe('true')
+    await expect(onlineFetch('/trpc')).rejects.toThrow('офлайн')
+    setForcedOffline(false)
     await onlineFetch('/trpc')
     expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('recovers a missed reconnect on resume but preserves manual mode if the network never changed', async () => {
+  it('recovers a missed reconnect on resume without lifting a manual block', async () => {
     vi.stubGlobal('navigator', { onLine: false })
     const { setForcedOffline, useConnectivity } = await import('../src/shared/lib/connectivity')
-    setForcedOffline(true)
     vi.stubGlobal('navigator', { onLine: true })
     window.dispatchEvent(new Event('focus'))
     expect(useConnectivity().isOnline.value).toBe(true)

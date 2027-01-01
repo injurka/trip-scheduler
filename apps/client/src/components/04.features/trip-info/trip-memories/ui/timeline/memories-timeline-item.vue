@@ -8,6 +8,7 @@ import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-edit
 import { KitTimeField } from '~/components/01.kit/kit-time-field'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { useModuleStore } from '~/components/04.features/trip-info/composables'
+import { useConnectivity } from '~/shared/lib/connectivity'
 import { useMemoryItemActions, useMorph } from '../../composables'
 import { SHARED_VIEWER_KEY } from '../../lib'
 import { resolveMemoryImageSource } from '../../lib/resolve-memory-image'
@@ -45,6 +46,7 @@ const {
   memory: props.memory,
   isViewMode: () => props.isViewMode,
 })
+const { isOnline } = useConnectivity()
 
 const sharedViewer = inject(SHARED_VIEWER_KEY)
 const { getSelectedDay } = storeToRefs(tripData)
@@ -114,12 +116,10 @@ watch(isRatingMenuOpen, (open) => {
   if (open || document.activeElement === document.body)
     ratingMenuRef.value?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
 }, { flush: 'post' })
-
 watch([() => props.isFullScreen, isDesktop], ([isFullScreen, desktop]) => {
   if (isMorphed.value && (isFullScreen || !desktop))
     leaveMorph()
 }, { flush: 'post' })
-
 watch(isMorphed, (morphed) => {
   if (!restoreMorphFocus)
     return
@@ -165,7 +165,6 @@ function closeRatingMenu() {
   hoveredRating.value = 0
   isRatingMenuOpen.value = false
 }
-
 function handleRate(star: number) {
   saveRating(star)
   closeRatingMenu()
@@ -218,7 +217,7 @@ onClickOutside(ratingMenuRef, closeRatingMenu)
         <KitImage
           v-else
           class="timeline-photo"
-          :src="imageSrcForRender"
+          :src="isOnline ? imageSrcForRender : imageSource.url"
           :variants="imageSource.variants"
           :responsive="!isMorphed && !isFullScreen"
           show-loading-indicator

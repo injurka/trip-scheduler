@@ -152,6 +152,7 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
 
         notes.value = data ?? []
         hasFreshNotes.value = true
+        void useOfflineStore().syncSavedMetadata(id, { notes: data })
       },
       onError: ({ error }) => {
         if (tripId.value === id && isAppOnline() && !notes.value.length)

@@ -190,7 +190,7 @@ function handleToggleAllMemories() {
   ui.toggleAllMemoryGroups(allMemoryGroupKeys.value)
 }
 function handleCacheAll(quality: string | number | object | symbol) {
-  imageCacher.startCaching(galleryImages.value, quality as ImageQuality)
+  void imageCacher.startCaching(galleryImages.value, memories.memories, quality as ImageQuality)
 }
 function toggleFullScreen() {
   isFullScreen.value = !isFullScreen.value
@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
 
           <KitTooltip
             v-if="memoriesForSelectedDay.length > 0"
-            :text="imageCacher.isCaching.value ? `Кеширование (${cachingPercent}%). Нажмите для остановки` : 'Кешировать изображения на странице'"
+            :text="imageCacher.isCaching.value ? `Кеширование (${cachingPercent}%). Нажмите для остановки` : 'Сохранить фото страницы для просмотра офлайн'"
           >
             <button
               v-if="imageCacher.isCaching.value"
@@ -353,7 +353,7 @@ onBeforeUnmount(() => {
               @update:model-value="handleCacheAll"
             >
               <template #trigger>
-                <button class="control-btn cache-btn" aria-label="Скачать изображения страницы в кеш">
+                <button class="control-btn cache-btn" aria-label="Сохранить фото страницы офлайн">
                   <Icon icon="mdi:download-box-outline" />
                 </button>
               </template>
@@ -408,7 +408,7 @@ onBeforeUnmount(() => {
       <div class="memories-content-scroll">
         <AsyncStateWrapper
           class="async-wrapper"
-          :loading="isLoadingMemories && !isProcessing"
+          :loading="isLoadingMemories && !isProcessing && !memoriesData"
           :error="fetchError"
           :data="memoriesData"
           :retry-handler="() => memories.fetchMemories(tripData.currentTripId!)"

@@ -1,84 +1,97 @@
-import { ref } from 'vue'
+import type { Memory } from '~/shared/types/models/memory'
+import type { TripWithDays } from '~/shared/types/models/trip'
+import { computed, inject, ref } from 'vue'
+import { useToast } from '~/shared/composables/use-toast'
+import { isAppOnline } from '~/shared/lib/connectivity'
+import { stripAuthTokenFromUrl } from '~/shared/lib/url'
+import { useOfflineStore } from '~/shared/store/offline.store'
 
 export interface CachableImage {
   url: string
+  mediaType?: string
   variants?: {
     small?: string
     medium?: string
     large?: string
-    [key: string]: string | undefined
   } | null
 }
 
 export type ImageQuality = 'small' | 'medium' | 'large' | 'original'
 
-const isCaching = ref(false)
-const cachedCount = ref(0)
-const totalToCache = ref(0)
-const cacheQueue = ref<string[]>([])
-const selectedQuality = ref<ImageQuality>('large')
+export function galleryFileUrls(images: CachableImage[], quality: ImageQuality) {
+  const urls = new Set<string>()
 
-export function useImageCacher() {
-  function preloadImage(url: string): Promise<void> {
-    if (/\.(?:mp4|webm|mov|mkv|avi|ogg|quicktime)$/i.test(url))
-      return Promise.resolve()
+  for (const image of images) {
+    if (image.mediaType === 'video' || /\.(?:mp4|webm|mov|mkv|avi|ogg|quicktime)(?:[?#]|$)/i.test(image.url))
+      continue
 
-    return new Promise((resolve) => {
-      const img = new Image()
-      img.onload = () => resolve()
-      img.onerror = () => resolve() // resolve anyway to continue queue
-      img.src = url
-    })
+    // A vault URL already points to a native file and must not go to the API.
+    const url = quality === 'original' ? image.url : image.variants?.[quality] || image.url
+
+    if (url && !/^(?:trip-scheduler-vault|blob|data|file):/i.test(url))
+      urls.add(stripAuthTokenFromUrl(url))
   }
 
-  async function processQueue() {
-    if (cacheQueue.value.length === 0) {
-      isCaching.value = false
+  return [...urls]
+}
+
+export function useImageCacher() {
+  const store = useOfflineStore()
+  const toast = useToast()
+  const activeTrip = inject<() => TripWithDays | null>('activeOfflineTrip', () => null)
+  const target = ref<string>()
+  const isCaching = computed(() => !!target.value && store.isTripDownloading(target.value))
+  const status = computed(() => target.value ? store.getDownloadStatus(target.value) : undefined)
+
+  async function startCaching(images: CachableImage[], memories: Memory[], quality: ImageQuality = 'large') {
+    const trip = activeTrip()
+
+    if (!trip)
+      return
+
+    if (!isAppOnline()) {
+      toast.info('Для загрузки фотографий нужен интернет.')
 
       return
     }
 
-    isCaching.value = true
-    const url = cacheQueue.value.shift()
+    const urls = galleryFileUrls(images, quality)
 
-    if (url) {
-      await preloadImage(url)
-      cachedCount.value++
+    if (!urls.length) {
+      toast.info('На странице нет фотографий для загрузки.')
+
+      return
     }
 
-    if (isCaching.value) { // if not stopped
-      processQueue()
+    if (store.isTripDownloading(trip.id)) {
+      store.openProgressDialog(trip.id)
+
+      return
     }
-  }
 
-  function startCaching(images: CachableImage[], quality: ImageQuality = 'large') {
-    selectedQuality.value = quality
+    target.value = trip.id
 
-    const urlsToCache = images.map((img) => {
-      if (quality === 'original')
-        return img.url
-
-      return img.variants?.[quality] || img.url
-    })
-
-    cacheQueue.value = urlsToCache
-    totalToCache.value = urlsToCache.length
-    cachedCount.value = 0
-    isCaching.value = true
-
-    processQueue()
+    try {
+      await store.saveTripForOffline(store.getSavedTripByRoute(trip.id)?.data ?? trip, {
+        includeMedia: false,
+        includeNotes: false,
+        includeDocuments: false,
+      }, { gallery: { urls, memories } })
+    }
+    finally {
+      target.value = undefined
+    }
   }
 
   function stopCaching() {
-    isCaching.value = false
-    cacheQueue.value = []
+    if (target.value)
+      store.cancelOfflineDownload(target.value)
   }
 
   return {
     isCaching,
-    cachedCount,
-    totalToCache,
-    selectedQuality,
+    cachedCount: computed(() => status.value?.loaded ?? 0),
+    totalToCache: computed(() => status.value?.total ?? 0),
     startCaching,
     stopCaching,
   }

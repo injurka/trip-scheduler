@@ -12,6 +12,7 @@ import { useRequest, useRequestError, useRequestStatus, useRequestStatusByPrefix
 import { createApiErrorHandler } from '~/plugins/request/lib/error-handler'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { getOfflineAccountId } from '~/shared/lib/offline-cache'
+import { withTripSessionRetry } from '~/shared/services/trpc/trip-session'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useActivityDiff } from '../composables/use-activity-diff'
 import { useDayNotesStore } from './day-notes.store'
@@ -403,9 +404,11 @@ export const useTripPlanStore = defineStore('tripPlan', {
       await useRequest({
         key,
         abortOnUnmount: true,
-        fn: (db, signal) => db.trips.getByIdWithDays(tripId, entry
-          ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
-          : signal),
+        fn: (db, signal) => {
+          const request = entry ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : signal
+
+          return withTripSessionRetry(() => db.trips.getByIdWithDays(tripId, request), request)
+        },
         onSuccess: (result) => {
           if (!isCurrent() || (entry && !isAppOnline()))
             return
@@ -428,7 +431,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
             void offline.refreshSavedPlan(entry, result)
         },
         onError: ({ error }) => {
-          if (!isCurrent())
+          if (!isCurrent() || (entry && !isAppOnline()))
             return
 
           const status = getErrorStatus(error)

@@ -177,7 +177,7 @@ export function initializeDeepLinks(pinia: Pinia, router: Router, sessionReady: 
     return
 
   const handledOAuthCallbacks = new Set<string>()
-  let processing = sessionReady
+  let processing = Promise.resolve()
 
   const handleUrls = async (urls: string[]) => {
     for (const url of urls) {
@@ -186,6 +186,11 @@ export function initializeDeepLinks(pinia: Pinia, router: Router, sessionReady: 
         const isOAuthCallback = parsed.pathname === '/auth/callback'
           || parsed.searchParams.has('oauth_success')
           || parsed.searchParams.has('oauth_error')
+
+        // Trip navigation goes through the router's account-scoped guard. Keep
+        // callbacks and all other links serialized behind authentication.
+        if (isOAuthCallback || !/^\/(?:trips|trip\/[^/]+)\/?$/.test(parsed.pathname))
+          await sessionReady
 
         if (isOAuthCallback && handledOAuthCallbacks.has(url))
           return

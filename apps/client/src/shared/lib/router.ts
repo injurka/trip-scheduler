@@ -1,10 +1,11 @@
 import type { RouteLocationNormalized, Router, RouteRecordRaw, RouterScrollBehavior } from 'vue-router'
 import { watch } from 'vue'
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, createWebHistory, START_LOCATION } from 'vue-router'
 import { canOpenSavedTrip } from '~/plugins/session-restore'
 import { AppRouteNames, AppRoutePaths } from '~/shared/constants/routes'
-import { isTauri } from '~/shared/lib/env'
+import { isMobileApp, isTauri } from '~/shared/lib/env'
 import { useAuthStore } from '~/shared/store/auth.store'
+import { useOfflineStore } from '~/shared/store/offline.store'
 import { findStaticPage } from '~/static-pages/registry'
 
 // --- Компоненты страниц ---
@@ -297,7 +298,29 @@ const router: Router = createRouter({
   scrollBehavior,
 })
 
-router.beforeEach(async (to) => {
+async function waitForRouteSession(to: RouteLocationNormalized, launch: boolean) {
+  const auth = useAuthStore()
+  const offline = useOfflineStore()
+  const ready = () => (auth.isInitialized && (!launch || offline.isInitialized)) || canOpenSavedTrip(to)
+
+  if (ready())
+    return
+
+  await new Promise<void>((resolve) => {
+    const unsubscribe = watch(ready, () => {
+      unsubscribe()
+      resolve()
+    })
+  })
+}
+
+function isMobileLaunch(to: RouteLocationNormalized, from: RouteLocationNormalized) {
+  return isMobileApp && from === START_LOCATION && to.name === AppRouteNames.Root
+}
+
+const guestOnlyRoutes: RouteLocationNormalized['name'][] = [AppRouteNames.SignIn, AppRouteNames.SignUp]
+
+router.beforeEach(async (to, from) => {
   if (import.meta.env.PROD && !isTauri && findStaticPage(to.path)) {
     window.location.assign(to.fullPath)
 
@@ -306,16 +329,11 @@ router.beforeEach(async (to) => {
 
   const authStore = useAuthStore()
 
-  const ready = () => authStore.isInitialized || canOpenSavedTrip(to)
+  const launch = isMobileLaunch(to, from)
+  await waitForRouteSession(to, launch)
 
-  if (!ready()) {
-    await new Promise<void>((resolve) => {
-      const unsubscribe = watch(ready, () => {
-        unsubscribe()
-        resolve()
-      })
-    })
-  }
+  if (launch && canOpenSavedTrip(to))
+    return { name: AppRouteNames.TripList, replace: true }
 
   const requiresAuth = to.meta.requiresAuth
 
@@ -326,7 +344,7 @@ router.beforeEach(async (to) => {
     }
   }
 
-  if (authStore.isAuthenticated && (to.name === AppRouteNames.SignIn || to.name === AppRouteNames.SignUp)) {
+  if (authStore.isAuthenticated && guestOnlyRoutes.includes(to.name)) {
     return { name: AppRouteNames.TripList }
   }
 

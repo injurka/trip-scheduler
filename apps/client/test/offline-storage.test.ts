@@ -1,6 +1,6 @@
 import type { OfflineTripEntry } from '../src/shared/store/offline.store'
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { reactive } from 'vue'
 import { OfflineStorageService } from '../src/shared/services/offline/offline-storage.service'
 import { MemoryStorage } from './helpers/offline-browser'
@@ -30,6 +30,23 @@ describe('offline IndexedDB snapshots', () => {
     const saved = (await new OfflineStorageService().loadAllTrips('alice'))['same-trip']
     expect(saved.mapOptions?.areaIds).toEqual(['day-1'])
     expect(saved.notes).toEqual([])
+  })
+  it('reads only the current account and unscoped legacy payloads at startup', async () => {
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: new IDBFactory() })
+    const service = new OfflineStorageService()
+    await service.saveTrip(entry('alice'))
+    await service.saveTrip(entry('bob'))
+    await service.saveTrip({ ...entry('alice'), downloadedByUserId: undefined, data: { ...entry('alice').data, userId: 'alice', id: 'legacy' } })
+    const read = spyOn(IDBObjectStore.prototype, 'get')
+
+    try {
+      const saved = await service.loadAllTrips('alice')
+      expect(Object.keys(saved).sort()).toEqual(['legacy', 'same-trip'])
+      expect(read.mock.calls.map(([id]) => id).sort()).toEqual(['alice:same-trip', 'legacy'])
+    }
+    finally {
+      read.mockRestore()
+    }
   })
   it('migrates scoped fallback copies without breaking deletion or account isolation', async () => {
     const fallback = new OfflineStorageService()

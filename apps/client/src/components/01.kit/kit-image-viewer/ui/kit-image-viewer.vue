@@ -2,7 +2,9 @@
 import type { IImageViewerImageMeta, ImageQuality, ImageViewerImage } from '@limiteddissolve/kit-image-viewer'
 import type { Component } from 'vue'
 import { KitImageViewer as BaseKitImageViewer } from '@limiteddissolve/kit-image-viewer'
+import { computed, shallowRef, watch } from 'vue'
 import { KitMap } from '~/components/01.kit/kit-map'
+import { useConnectivity } from '~/shared/lib/connectivity'
 import { resolveApiUrl } from '~/shared/lib/url'
 import { trpc } from '~/shared/services/trpc/trpc.service'
 import { useViewerOfflineUrls } from '../composables/use-viewer-offline-urls'
@@ -62,9 +64,45 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 const { blobs, update } = useViewerOfflineUrls()
+const { isOnline } = useConnectivity()
+const visibleUrls = shallowRef<string[]>([])
+
+// A user can save just one quality per photo. Let both the preview and
+// full-screen view use it without issuing a network request while offline.
+const variants = computed(() => {
+  const byUrl = new Map<string, string[]>()
+
+  if (isOnline.value || !props.visible)
+    return byUrl
+
+  for (const image of props.images) {
+    if (image.mediaType === 'video')
+      continue
+
+    const sources = [image.variants?.large, image.variants?.medium, image.variants?.small, image.url]
+      .filter((source): source is string => !!source)
+
+    for (const source of sources)
+      byUrl.set(source, sources)
+  }
+
+  return byUrl
+})
+
+watch([visibleUrls, variants], ([urls, byUrl]) => {
+  update(urls.flatMap(url => byUrl.get(url) ?? [url]))
+}, { flush: 'sync' })
 
 function resolveViewerUrl(url: string) {
-  return blobs.get(url) || props.resolveUrl(url)
+  if (isOnline.value)
+    return blobs.get(url) || props.resolveUrl(url)
+
+  if (/^(?:blob|data|file|asset|trip-scheduler-vault):/i.test(url))
+    return url
+
+  const alternatives = variants.value.get(url) ?? []
+
+  return blobs.get(url) || alternatives.map(source => blobs.get(source)).find(Boolean) || ''
 }
 
 async function handleFetchMetadata(image: ImageViewerImage): Promise<IImageViewerImageMeta | null | void> {
@@ -113,7 +151,7 @@ async function handleFetchMetadata(image: ImageViewerImage): Promise<IImageViewe
     :fetch-metadata="handleFetchMetadata"
     :map-component="mapComponent"
     :quality-labels="qualityLabels"
-    @visible-urls-change="update"
+    @visible-urls-change="visibleUrls = $event"
     @update:visible="emit('update:visible', $event)"
     @update:current-index="emit('update:currentIndex', $event)"
     @update:quality="emit('update:quality', $event)"

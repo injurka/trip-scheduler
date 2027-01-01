@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import OfflineDownloadDialog from '../src/components/02.shared/offline-manager/ui/offline-download-dialog.vue'
 import OfflineMapSettings from '../src/components/02.shared/offline-manager/ui/offline-map-settings.vue'
+import { getOfflineMapAreas, mapAreaRevision } from '../src/shared/lib/offline-map-options'
 
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<i />' } }))
 vi.mock('../src/shared/lib/map-styles-sources', () => ({ getEffectiveMapTilerKey: () => '', getCustomTileUrl: () => '', getMapStyle: () => '' }))
@@ -21,6 +22,7 @@ function render() {
       'modelValue': { maxZoom: 15, style: 'osm' },
       'coverage': [{
         areaId: 'day-1',
+        revision: mapAreaRevision(getOfflineMapAreas(trip)[0], 'osm'),
         title: 'day-1',
         style: 'osm',
         maxZoom: 15,
@@ -57,6 +59,17 @@ describe('offline map selection', () => {
     await flushPromises()
     expect(wrapper.props('modelValue').areaIds).toEqual(['day-2'])
     expect(wrapper.text()).toContain('Области: 1 из 2')
+  })
+  it('drops the saved badge after a point moves but not after a rename', async () => {
+    const wrapper = render()
+    const copy = JSON.parse(JSON.stringify(trip))
+    copy.days[0].title = 'Renamed'
+    await wrapper.setProps({ trip: copy })
+    expect(wrapper.text()).toContain('Сохранено')
+    const moved = JSON.parse(JSON.stringify(copy))
+    moved.days[0].activities[0].sections[0].points[0].coordinates = [2.35, 48.85]
+    await wrapper.setProps({ trip: moved })
+    expect(wrapper.text()).not.toContain('Сохранено')
   })
   it('updates the estimate when detail changes and allows selecting no areas without losing the trip', async () => {
     const wrapper = render()

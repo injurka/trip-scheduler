@@ -2,10 +2,13 @@ import type { TripWithDays } from '../src/shared/types/models/trip'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { memoryCaches, MemoryStorage } from './helpers/offline-browser'
 
+let osm = false
 mock.module('~/shared/lib/map-styles-sources', () => ({
   getEffectiveMapTilerKey: () => '',
   getCustomTileUrl: () => '',
-  getMapStyle: () => 'https://maps.example.test/style.json',
+  getMapStyle: () => osm
+    ? { sources: { raster: { tiles: ['a', 'b', 'c'].map(host => `https://${host}.tile.openstreetmap.org/{z}/{x}/{y}.png`) } } }
+    : 'https://maps.example.test/style.json',
 }))
 const { estimateOfflineMap, getOfflineRouteTiles, planOfflineMap } = await import('../src/shared/lib/offline-map')
 const { getTilesForBBox, lngLatToTile } = await import('../src/shared/lib/tile-calc')
@@ -14,6 +17,7 @@ function trip(geometry = [[121.5, 25.0], [120.3, 22.6]]): TripWithDays {
   return { sections: [{ type: 'geolocation', content: { routes: [{ geometry }] } }], days: [] } as unknown as TripWithDays
 }
 beforeEach(() => {
+  osm = false
   cache = memoryCaches()
   Object.defineProperty(globalThis, 'caches', { configurable: true, value: cache.api })
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: new MemoryStorage() })
@@ -27,6 +31,12 @@ beforeEach(() => {
 })
 
 describe('offline map coverage and dependencies', () => {
+  it('downloads exactly one canonical OSM URL per tile', async () => {
+    osm = true
+    const urls = await planOfflineMap(trip(), 'osm', { style: 'osm', maxZoom: 10 })
+    expect(urls).toHaveLength(getOfflineRouteTiles(trip(), 10).length)
+    expect(urls.every(url => url.startsWith('https://a.tile.openstreetmap.org/'))).toBe(true)
+  })
   it('covers all zooms including detailed route tiles in Taiwan without stopping at zoom 12', () => {
     const tiles = getOfflineRouteTiles(trip())
     expect(new Set(tiles.map(tile => tile.z)).size).toBe(16)

@@ -30,6 +30,7 @@ declare global {
   const base64ToUint8Array: typeof import('../../lib/thumbhash').base64ToUint8Array
   const breakpoints: typeof import('../../composables/use-display').breakpoints
   const calculateTripBoundingBox: typeof import('../../lib/tile-calc').calculateTripBoundingBox
+  const canonicalMapUrl: typeof import('../../lib/map-resource').canonicalMapUrl
   const checkMapTilerAvailability: typeof import('../../lib/map-styles-sources').checkMapTilerAvailability
   const computeKeyboardGeometry: typeof import('../../lib/keyboard-aware').computeKeyboardGeometry
   const computeRevealDelta: typeof import('../../lib/keyboard-aware').computeRevealDelta
@@ -40,6 +41,7 @@ declare global {
   const computedWithControl: typeof import('@vueuse/core').computedWithControl
   const controlledComputed: typeof import('@vueuse/core').controlledComputed
   const controlledRef: typeof import('@vueuse/core').controlledRef
+  const coversMapArea: typeof import('../../lib/offline-map-options').coversMapArea
   const createApp: typeof import('vue').createApp
   const createCustomRasterStyle: typeof import('../../lib/map-styles-sources').createCustomRasterStyle
   const createDisposableDirective: typeof import('@vueuse/core').createDisposableDirective
@@ -128,6 +130,7 @@ declare global {
   const lngLatToTile: typeof import('../../lib/tile-calc').lngLatToTile
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const mapActions: typeof import('pinia').mapActions
+  const mapAreaRevision: typeof import('../../lib/offline-map-options').mapAreaRevision
   const mapGetters: typeof import('pinia').mapGetters
   const mapProviders: typeof import('../../lib/map-providers').mapProviders
   const mapState: typeof import('pinia').mapState
@@ -195,6 +198,7 @@ declare global {
   const shallowRef: typeof import('vue').shallowRef
   const sharedIconList: typeof import('../../constants/icon-list').sharedIconList
   const slugify: typeof import('../../lib/slug').slugify
+  const storeMapResource: typeof import('../../lib/offline-map').storeMapResource
   const storeToRefs: typeof import('pinia').storeToRefs
   const stripAuthTokenFromUrl: typeof import('../../lib/url').stripAuthTokenFromUrl
   const syncRef: typeof import('@vueuse/core').syncRef
@@ -409,6 +413,7 @@ declare global {
   const useWindowScroll: typeof import('@vueuse/core').useWindowScroll
   const useWindowSize: typeof import('@vueuse/core').useWindowSize
   const verifyOAuthClientState: typeof import('../../lib/oauth-state').verifyOAuthClientState
+  const walkOfflineCoordinates: typeof import('../../lib/offline-map-options').walkOfflineCoordinates
   const watch: typeof import('vue').watch
   const watchArray: typeof import('@vueuse/core').watchArray
   const watchAtMost: typeof import('@vueuse/core').watchAtMost
@@ -449,6 +454,9 @@ declare global {
   // @ts-ignore
   export type { OfflineMapOptions, OfflineMapArea, OfflineMapCoverage } from '../../lib/offline-map-options'
   import('../../lib/offline-map-options')
+  // @ts-ignore
+  export type { MapTransfer } from '../../lib/offline-map'
+  import('../../lib/offline-map')
   // @ts-ignore
   export type { BoundingBox } from '../../lib/tile-calc'
   import('../../lib/tile-calc')
@@ -496,6 +504,7 @@ declare module 'vue' {
     readonly base64ToUint8Array: UnwrapRef<typeof import('../../lib/thumbhash')['base64ToUint8Array']>
     readonly breakpoints: UnwrapRef<typeof import('../../composables/use-display')['breakpoints']>
     readonly calculateTripBoundingBox: UnwrapRef<typeof import('../../lib/tile-calc')['calculateTripBoundingBox']>
+    readonly canonicalMapUrl: UnwrapRef<typeof import('../../lib/map-resource')['canonicalMapUrl']>
     readonly checkMapTilerAvailability: UnwrapRef<typeof import('../../lib/map-styles-sources')['checkMapTilerAvailability']>
     readonly computeKeyboardGeometry: UnwrapRef<typeof import('../../lib/keyboard-aware')['computeKeyboardGeometry']>
     readonly computeRevealDelta: UnwrapRef<typeof import('../../lib/keyboard-aware')['computeRevealDelta']>
@@ -506,6 +515,7 @@ declare module 'vue' {
     readonly computedWithControl: UnwrapRef<typeof import('@vueuse/core')['computedWithControl']>
     readonly controlledComputed: UnwrapRef<typeof import('@vueuse/core')['controlledComputed']>
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
+    readonly coversMapArea: UnwrapRef<typeof import('../../lib/offline-map-options')['coversMapArea']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createCustomRasterStyle: UnwrapRef<typeof import('../../lib/map-styles-sources')['createCustomRasterStyle']>
     readonly createDisposableDirective: UnwrapRef<typeof import('@vueuse/core')['createDisposableDirective']>
@@ -594,6 +604,7 @@ declare module 'vue' {
     readonly lngLatToTile: UnwrapRef<typeof import('../../lib/tile-calc')['lngLatToTile']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly mapActions: UnwrapRef<typeof import('pinia')['mapActions']>
+    readonly mapAreaRevision: UnwrapRef<typeof import('../../lib/offline-map-options')['mapAreaRevision']>
     readonly mapGetters: UnwrapRef<typeof import('pinia')['mapGetters']>
     readonly mapProviders: UnwrapRef<typeof import('../../lib/map-providers')['mapProviders']>
     readonly mapState: UnwrapRef<typeof import('pinia')['mapState']>
@@ -661,6 +672,7 @@ declare module 'vue' {
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
     readonly sharedIconList: UnwrapRef<typeof import('../../constants/icon-list')['sharedIconList']>
     readonly slugify: UnwrapRef<typeof import('../../lib/slug')['slugify']>
+    readonly storeMapResource: UnwrapRef<typeof import('../../lib/offline-map')['storeMapResource']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly stripAuthTokenFromUrl: UnwrapRef<typeof import('../../lib/url')['stripAuthTokenFromUrl']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
@@ -875,6 +887,7 @@ declare module 'vue' {
     readonly useWindowScroll: UnwrapRef<typeof import('@vueuse/core')['useWindowScroll']>
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
     readonly verifyOAuthClientState: UnwrapRef<typeof import('../../lib/oauth-state')['verifyOAuthClientState']>
+    readonly walkOfflineCoordinates: UnwrapRef<typeof import('../../lib/offline-map-options')['walkOfflineCoordinates']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchArray: UnwrapRef<typeof import('@vueuse/core')['watchArray']>
     readonly watchAtMost: UnwrapRef<typeof import('@vueuse/core')['watchAtMost']>

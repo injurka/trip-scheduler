@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { TileSourceId } from '~/shared/lib/map-styles-sources'
-import type { OfflineMapCoverage, OfflineMapOptions } from '~/shared/lib/offline-map-options'
+import type { OfflineMapArea, OfflineMapCoverage, OfflineMapOptions } from '~/shared/lib/offline-map-options'
 import type { TripWithDays } from '~/shared/types/models/trip'
 import { computed, onMounted, ref } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
@@ -9,7 +9,7 @@ import { KitCheckbox } from '~/components/01.kit/kit-checkbox'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { getCustomTileUrl, getEffectiveMapTilerKey } from '~/shared/lib/map-styles-sources'
 import { estimateOfflineMap } from '~/shared/lib/offline-map'
-import { getOfflineMapAreas, getOfflineMapStyle } from '~/shared/lib/offline-map-options'
+import { coversMapArea, getOfflineMapAreas, getOfflineMapStyle } from '~/shared/lib/offline-map-options'
 
 interface Props {
   trip: TripWithDays
@@ -72,8 +72,8 @@ function setTerrain(terrain: boolean | undefined) {
 function setRefresh(refresh: boolean | undefined) {
   options.value = { ...options.value, refresh }
 }
-function isSaved(id: string) {
-  return props.coverage?.some(part => part.areaId === id && part.style === style.value && part.maxZoom >= zoom.value && part.terrain === Boolean(options.value.terrain))
+function isSaved(area: OfflineMapArea) {
+  return props.coverage?.some(part => part.style === style.value && part.maxZoom >= zoom.value && part.terrain === Boolean(options.value.terrain) && coversMapArea(part, area))
 }
 
 onMounted(async () => {
@@ -121,7 +121,7 @@ onMounted(async () => {
       <div v-for="area in areas" :key="area.id" class="map-area">
         <KitCheckbox :model-value="selected.includes(area.id)" @update:model-value="toggleArea(area.id, $event)">
           {{ area.title }}
-          <span v-if="isSaved(area.id)" class="map-saved">Сохранено</span>
+          <span v-if="isSaved(area)" class="map-saved">Сохранено</span>
         </KitCheckbox>
       </div>
     </div>

@@ -17,6 +17,7 @@ interface Props {
   initialExtras?: OfflineDownloadOptions
   initialMapOptions?: OfflineMapOptions
   savedMapCoverage?: OfflineMapCoverage[]
+  incomplete?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -26,6 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void
   (e: 'confirm', options: OfflineDownloadOptions): void
+  (e: 'resume'): void
 }>()
 
 const mapOptions = ref<OfflineMapOptions>({})
@@ -95,6 +97,10 @@ function handleConfirm() {
   })
   emit('update:visible', false)
 }
+function handleResume() {
+  emit('update:visible', false)
+  emit('resume')
+}
 function handleCancel() {
   emit('update:visible', false)
 }
@@ -117,7 +123,20 @@ function handleCancel() {
           </div>
           <span class="trip-name">{{ tripTitle }}</span>
         </div>
-        <p class="dialog-lead">
+        <template v-if="incomplete">
+          <p class="dialog-lead">
+            План сохранён. Часть данных ещё нужно загрузить.
+          </p>
+          <KitBtn
+            size="sm"
+            variant="outlined"
+            icon="mdi:download"
+            @click="handleResume"
+          >
+            Докачать
+          </KitBtn>
+        </template>
+        <p v-else class="dialog-lead">
           Описание, дни и план поездки сохраняются всегда. Выберите, что ещё скачать для доступа без интернета.
         </p>
       </div>

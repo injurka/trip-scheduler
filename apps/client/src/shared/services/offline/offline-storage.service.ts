@@ -91,15 +91,33 @@ export class OfflineStorageService {
     return this.dbPromise
   }
 
-  private async readEntries(db: IDBDatabase | null): Promise<Record<string, OfflineTripEntry>> {
+  private async readEntries(db: IDBDatabase | null, accountId?: string | null): Promise<Record<string, OfflineTripEntry>> {
     if (!db)
       return {}
 
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly')
-      const request = tx.objectStore(STORE_NAME).getAll()
-      request.onsuccess = () => resolve(Object.fromEntries((request.result as OfflineTripEntry[]).map(entry => [entry.id, entry])))
-      request.onerror = () => reject(request.error)
+      const store = tx.objectStore(STORE_NAME)
+      const entries: Record<string, OfflineTripEntry> = {}
+      tx.oncomplete = () => resolve(entries)
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB read transaction aborted'))
+
+      // Inspect keys first so opening one account never deserializes the full
+      // itineraries, photos and notes of every other downloader on this device.
+      // Records written before account scoping have plain trip IDs.
+      const keys = store.getAllKeys()
+      keys.onsuccess = () => {
+        for (const key of keys.result) {
+          if (typeof key !== 'string' || (accountId && key.includes(':') && !key.startsWith(`${accountId}:`)))
+            continue
+
+          const request = store.get(key)
+          request.onsuccess = () => {
+            if (request.result)
+              entries[key] = request.result
+          }
+        }
+      }
     })
   }
 
@@ -130,8 +148,12 @@ export class OfflineStorageService {
   }
 
   public async loadAllTrips(accountId?: string | null): Promise<Record<string, OfflineTripEntry>> {
+    if (accountId === null)
+      return {}
+
     const db = await this.getDB()
-    const entries = await this.readEntries(db)
+    const migrating = typeof localStorage !== 'undefined' && localStorage.getItem(LEGACY_STORAGE_KEY) !== null
+    const entries = await this.readEntries(db, migrating ? undefined : accountId)
     await this.mergeLegacy(db, entries)
     const result: Record<string, OfflineTripEntry> = {}
 

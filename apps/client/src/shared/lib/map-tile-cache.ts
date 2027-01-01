@@ -1,7 +1,7 @@
 import type { RequestParameters, ResourceType } from 'maplibre-gl'
 import { addProtocol } from 'maplibre-gl'
 import { onlineFetch } from '~/shared/lib/connectivity'
-import { normalizeMapResource } from './map-resource'
+import { canonicalMapUrl, normalizeMapResource } from './map-resource'
 import { findOfflineMediaResponse } from './offline-cache'
 
 /**
@@ -272,7 +272,16 @@ class MapTileCacheManager {
       return onlineFetch(url, { signal })
 
     const cache = await caches.open(CACHE_NAME)
-    const response = await cache.match(url) ?? await onlineFetch(url, { signal })
+    const hit = await cache.match(url)
+
+    if (hit) {
+      void this.recordAccess(url)
+      this.scheduleCleanup()
+
+      return hit
+    }
+
+    const response = await onlineFetch(url, { signal })
 
     if (response.ok) {
       try {
@@ -379,8 +388,7 @@ export function getMaplibreTransformRequest(): (url: string, resourceType?: Reso
   }
 
   return (url: string) => {
-    // OSM subdomains serve identical tiles; save and request one canonical URL.
-    const normalized = url.replace(/^https:\/\/[abc]\.tile\.openstreetmap\.org\//, 'https://a.tile.openstreetmap.org/')
+    const normalized = canonicalMapUrl(url)
 
     return { url: /^https?:\/\//.test(normalized) ? `trip-cache://${normalized}` : normalized }
   }

@@ -10,6 +10,7 @@ import { useRequestStore } from '../src/plugins/request'
 import { setDatabaseService } from '../src/plugins/request/lib/service'
 import { setForcedOffline } from '../src/shared/lib/connectivity'
 import { offlineStorageService } from '../src/shared/services/offline/offline-storage.service'
+import { EAuthRequestKeys, useAuthStore } from '../src/shared/store/auth.store'
 import { useOfflineStore } from '../src/shared/store/offline.store'
 
 function trip(title = 'Сохранено'): TripWithDays {
@@ -160,6 +161,66 @@ describe('opening a saved trip', () => {
     await slow
     expect(plan.trip?.id).toBe('other')
     expect(write).not.toHaveBeenCalled()
+  })
+
+  it('retains a private copy through a guest 403 and retries once after the same session refreshes', async () => {
+    const auth = useAuthStore()
+    auth.tokenPair = { accessToken: 'expired', refreshToken: 'refresh' }
+    const plan = useTripPlanStore()
+    getTrip.mockRejectedValueOnce({ data: { httpStatus: 403 } }).mockResolvedValueOnce(trip('renewed'))
+    const reading = plan.fetchTripDetails('trip', 'a', sections)
+    await flushPromises()
+    expect(plan.isShowingSavedTrip).toBe(true)
+    expect(getTrip).toHaveBeenCalledOnce()
+    auth.tokenPair.accessToken = 'renewed'
+    auth.isInitialized = true
+    await reading
+    expect(getTrip).toHaveBeenCalledTimes(2)
+    expect(plan.trip?.title).toBe('renewed')
+    expect(plan.currentDayId).toBe('a')
+  })
+
+  it('retains a private copy when the session check failed in transit after a guest 403', async () => {
+    const auth = useAuthStore()
+    auth.tokenPair = { accessToken: 'old', refreshToken: 'refresh' }
+    const plan = useTripPlanStore()
+    getTrip.mockRejectedValueOnce({ data: { httpStatus: 403 } })
+    const reading = plan.fetchTripDetails('trip', undefined, sections)
+    await flushPromises()
+    useRequestStore().setStatus(EAuthRequestKeys.ME, 'error')
+    auth.isInitialized = true
+    await reading
+    expect(getTrip).toHaveBeenCalledOnce()
+    expect(plan.isShowingSavedTrip).toBe(true)
+    expect(plan.trip?.title).toBe('Сохранено')
+  })
+
+  it('honors a confirmed forbidden response without replaying unchanged credentials', async () => {
+    const auth = useAuthStore()
+    auth.tokenPair = { accessToken: 'valid' }
+    const plan = useTripPlanStore()
+    getTrip.mockRejectedValueOnce({ data: { httpStatus: 403 } })
+    const reading = plan.fetchTripDetails('trip', undefined, sections)
+    await flushPromises()
+    auth.isInitialized = true
+    await reading
+    expect(getTrip).toHaveBeenCalledOnce()
+    expect(plan.trip).toBeNull()
+  })
+
+  it('stops a pending session retry when the user cancels the refresh', async () => {
+    const auth = useAuthStore()
+    auth.tokenPair = { accessToken: 'old' }
+    const plan = useTripPlanStore()
+    getTrip.mockRejectedValueOnce({ data: { httpStatus: 403 } })
+    const reading = plan.fetchTripDetails('trip', undefined, sections)
+    await flushPromises()
+    useRequestStore().abort(ETripPlanKeys.FETCH_TRIP_DETAILS)
+    await reading
+    auth.tokenPair.accessToken = 'new'
+    auth.isInitialized = true
+    expect(plan.isShowingSavedTrip).toBe(true)
+    expect(getTrip).toHaveBeenCalledOnce()
   })
 
   it('never uses another account’s saved copy', async () => {

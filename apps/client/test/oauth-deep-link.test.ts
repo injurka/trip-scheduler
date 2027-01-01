@@ -75,6 +75,14 @@ describe('native OAuth callbacks', () => {
     expect(push).toHaveBeenCalledWith('/trips')
   })
 
+  test('delegates a trip link to the route guard while the profile request is pending', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    initializeDeepLinks(pinia, router, promise)
+    await incoming(['trip-scheduler://trip/berlin?day=friday'])
+    expect(push).toHaveBeenCalledWith({ path: '/trip/berlin', query: { day: 'friday' } })
+    resolve()
+  })
+
   test('does not suppress repeated ordinary navigation links', async () => {
     initializeDeepLinks(pinia, router)
     await incoming(['trip-scheduler://trip/example'])

@@ -54,6 +54,17 @@ function appendImageOptions(base: string, options: ImageOptions): string {
   return `${base}${separator}${query}`
 }
 
+function resolveRelativeApiUrl(path: string) {
+  // Gallery and document views may pass an already resolved same-origin URL.
+  if (!serverUrl && path.startsWith(`/${IMAGE_ROUTE}/`))
+    return path
+
+  const cleanedServer = serverUrl.endsWith('/') ? serverUrl.slice(0, -1) : serverUrl
+  const cleanedPath = path.startsWith('/') ? path.slice(1) : path
+
+  return `${cleanedServer}/${IMAGE_ROUTE}/${cleanedPath}`
+}
+
 /**
  * Преобразует относительный путь API в полный, абсолютный URL для статического ресурса.
  * @param path - Относительный путь к файлу (например, /avatars/user1.jpg).
@@ -68,13 +79,7 @@ export function resolveApiUrl(path: string | null | undefined): string {
   const isBlobUrl = path.startsWith('blob:')
   const isRelativeApiPath = !isHttpUrl && !isBlobUrl
 
-  let base = path
-
-  if (isRelativeApiPath) {
-    const cleanedServer = serverUrl.endsWith('/') ? serverUrl.slice(0, -1) : serverUrl
-    const cleanedPath = path.startsWith('/') ? path.slice(1) : path
-    base = `${cleanedServer}/${IMAGE_ROUTE}/${cleanedPath}`
-  }
+  const base = isRelativeApiPath ? resolveRelativeApiUrl(path) : path
 
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('auth_token')

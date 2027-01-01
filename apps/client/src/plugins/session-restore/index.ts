@@ -2,12 +2,19 @@ import type { Pinia } from 'pinia'
 import type { RouteLocationResolved } from 'vue-router'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { isAppOnline } from '~/shared/lib/connectivity'
+import { isMobileApp } from '~/shared/lib/env'
 import { isNetworkOrServerError } from '~/shared/lib/error'
 import { useAuthStore } from '~/shared/store/auth.store'
 import { useOfflineStore } from '~/shared/store/offline.store'
 
+function isSavedTripList(name: RouteLocationResolved['name']) {
+  return name === AppRouteNames.TripList || (isMobileApp && name === AppRouteNames.Root)
+}
+
 export function canOpenSavedTrip(route: Pick<RouteLocationResolved, 'name' | 'params'>, pinia?: Pinia): boolean {
-  if (route.name !== AppRouteNames.TripInfo && route.name !== AppRouteNames.TripList)
+  const list = isSavedTripList(route.name)
+
+  if (route.name !== AppRouteNames.TripInfo && !list)
     return false
 
   const auth = useAuthStore(pinia)
@@ -16,7 +23,7 @@ export function canOpenSavedTrip(route: Pick<RouteLocationResolved, 'name' | 'pa
   if (!auth.user?.id || !auth.tokenPair.accessToken || !offline.isInitialized || offline.accountId !== auth.user.id)
     return false
 
-  if (route.name === AppRouteNames.TripList)
+  if (list)
     return Object.keys(offline.savedTrips).some(id => !!offline.getSavedTripByRoute(id))
 
   return typeof route.params.id === 'string' && !!offline.getSavedTripByRoute(route.params.id)

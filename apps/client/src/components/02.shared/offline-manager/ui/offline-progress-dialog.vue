@@ -29,6 +29,8 @@ const progress = computed(() => {
   return offlineStore.getDownloadProgress(activeDownloadId.value)
 })
 const isCompleted = computed(() => progress.value >= 100 && downloadStatus.value?.stage === 'completed')
+const isPartial = computed(() => !!downloadStatus.value?.incomplete)
+const isFinished = computed(() => isCompleted.value || downloadStatus.value?.stage === 'error')
 const tripTitle = computed(() => {
   if (!activeDownloadId.value)
     return 'Путешествие'
@@ -72,8 +74,8 @@ function handleCancelDownload() {
 <template>
   <KitDialogWithClose
     :visible="isVisible"
-    title="Сохранение оффлайн"
-    :icon="isCompleted ? 'mdi:check-circle-outline' : 'mdi:cloud-download-outline'"
+    title="Сохранение офлайн"
+    :icon="isPartial ? 'mdi:alert-circle-outline' : isCompleted ? 'mdi:check-circle-outline' : 'mdi:cloud-download-outline'"
     :max-width="450"
     :close-on-overlay-click="false"
     @update:visible="val => { if (!val) handleRunInBackground() }"
@@ -92,7 +94,7 @@ function handleCancelDownload() {
         <div class="progress-track">
           <div
             class="progress-fill"
-            :class="{ 'is-complete': isCompleted }"
+            :class="{ 'is-complete': isCompleted && !isPartial }"
             :style="{ width: `${progress}%` }"
           />
         </div>
@@ -104,19 +106,24 @@ function handleCancelDownload() {
         <span>{{ downloadStatus.loaded }} из {{ downloadStatus.total }} файлов сохранено</span>
       </div>
 
-      <div v-if="!isCompleted" class="warning-box">
+      <div v-if="isPartial" class="warning-box">
+        <Icon icon="mdi:alert-circle-outline" />
+        <p>Откройте «На устройстве» и нажмите «Докачать», когда появится связь.</p>
+      </div>
+
+      <div v-else-if="!isFinished" class="warning-box">
         <Icon icon="mdi:information-outline" />
         <p>Пожалуйста, не закрывайте приложение до завершения загрузки.</p>
       </div>
 
-      <div v-else class="success-box">
+      <div v-else-if="isCompleted" class="success-box">
         <Icon icon="mdi:check-circle-outline" />
         <p>Путешествие готово к использованию без интернета!</p>
       </div>
 
       <div class="actions">
         <KitBtn
-          v-if="!isCompleted"
+          v-if="!isFinished"
           variant="outlined"
           size="sm"
           @click="handleCancelDownload"
@@ -124,7 +131,7 @@ function handleCancelDownload() {
           Отменить
         </KitBtn>
         <KitBtn variant="text" size="sm" @click="handleRunInBackground">
-          {{ isCompleted ? 'Закрыть' : 'Свернуть в фон' }}
+          {{ isFinished ? 'Закрыть' : 'Свернуть в фон' }}
         </KitBtn>
       </div>
     </div>

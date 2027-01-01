@@ -354,6 +354,7 @@ const moreMenuItems = computed((): KitDropdownItem<string>[] => {
 })
 const offlineDialogTrip = computed(() => props.trip ? { ...props.trip, days: props.days, sections: props.sections } : undefined)
 const savedOfflineEntry = computed(() => props.trip ? offlineStore.savedTrips[props.trip.id] : undefined)
+const offlineIncomplete = computed(() => !!(savedOfflineEntry.value?.mapPending || savedOfflineEntry.value?.unavailableCount))
 
 watch(() => props.trip?.id, () => {
   mapExport.value?.abort()
@@ -729,8 +730,8 @@ onBeforeUnmount(() => mapExport.value?.abort())
                   :aria-label="isOnline ? 'Обновить копию на устройстве' : 'План сохранён на устройстве'"
                   @click="showOfflineDownloadDialog"
                 >
-                  <Icon :icon="isOnline ? 'mdi:sync' : 'mdi:cloud-check'" />
-                  <span>На устройстве</span>
+                  <Icon :icon="offlineIncomplete ? 'mdi:cloud-alert-outline' : isOnline ? 'mdi:sync' : 'mdi:cloud-check'" />
+                  <span>{{ offlineIncomplete ? 'Сохранено частично' : 'На устройстве' }}</span>
                 </button>
               </KitTooltip>
 
@@ -996,6 +997,8 @@ onBeforeUnmount(() => mapExport.value?.abort())
       :initial-extras="savedOfflineEntry?.selectedExtras"
       :initial-map-options="savedOfflineEntry?.mapOptions"
       :saved-map-coverage="savedOfflineEntry?.mapCoverage"
+      :incomplete="offlineIncomplete"
+      @resume="trip && offlineStore.resumeOfflineDownload(trip.id)"
       @confirm="handleConfirmOfflineDownload"
     />
   </div>

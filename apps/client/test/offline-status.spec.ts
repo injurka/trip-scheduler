@@ -68,13 +68,16 @@ describe('offline status', () => {
     expect(wrapper.find('.offline-status').exists()).toBe(false)
   })
 
-  it('closes the menu and hides the badge on reconnect even with forced mode enabled', async () => {
+  it('keeps manual offline mode visible on reconnect until explicitly disabled', async () => {
     window.dispatchEvent(new Event('offline'))
     setForcedOffline(true)
     wrapper = mount(OfflineStatus, { attachTo: document.body })
     await openDetails()
     expect(document.querySelector('[role="menu"]')).not.toBeNull()
     window.dispatchEvent(new Event('online'))
+    await flushPromises()
+    expect(wrapper.get('button').attributes('aria-label')).toContain('Офлайн-режим включён')
+    document.querySelector<HTMLElement>('[role="menuitem"]')!.click()
     await flushPromises()
     expect(wrapper.find('.offline-status').exists()).toBe(false)
     expect(document.querySelector('[role="menu"]')).toBeNull()

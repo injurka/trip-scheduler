@@ -2,6 +2,7 @@
 import type { OfflineDownloadOptions, OfflineTripEntry } from '~/shared/store/offline.store'
 import type { TripWithDays } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
+import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
 import { waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
@@ -9,6 +10,7 @@ import { AppRoutePaths } from '~/shared/constants/routes'
 import { useConnectivity } from '~/shared/lib/connectivity'
 import { formatDate } from '~/shared/lib/date-time'
 import { calculateTripBoundingBox } from '~/shared/lib/tile-calc'
+import { categoryStatus, fileCategories } from '~/shared/services/offline/offline-files'
 import { trpc } from '~/shared/services/trpc/trpc.service'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import OfflineDownloadDialog from './offline-download-dialog.vue'
@@ -33,6 +35,13 @@ const isDownloadDialogOpen = ref(false)
 const storageEstimate = ref<{ usage: number, quota: number } | null>(null)
 const remoteUpdatedAtMap = ref<Record<string, number>>({})
 
+const categoryLabels = {
+  media: 'Фотографии маршрута',
+  gallery: 'Фото воспоминаний',
+  documents: 'Документы и билеты',
+  notes: 'Заметки',
+}
+
 const selectedSavedEntry = computed(() => selectedTripForUpdate.value ? offlineStore.savedTrips[selectedTripForUpdate.value.id] : undefined)
 const storageUsagePercent = computed(() => {
   if (!storageEstimate.value || !storageEstimate.value.quota)
@@ -41,9 +50,28 @@ const storageUsagePercent = computed(() => {
   return Math.min(100, Math.round((storageEstimate.value.usage / storageEstimate.value.quota) * 100))
 })
 
+const details = computed(() => Object.fromEntries(offlineStore.sortedSavedTrips.map((entry) => {
+  const rows = fileCategories.flatMap((category) => {
+    const status = categoryStatus(entry, category)
+    const updated = entry.extrasSyncedAt?.[category]
+
+    if (!status.total && !status.pending && !updated)
+      return []
+
+    const count = status.total ? ` · ${status.saved} из ${status.total}` : ''
+    const date = updated ? ` · ${formatDate(new Date(updated).toISOString(), { dateStyle: 'short', timeStyle: 'short' })}` : ''
+    const warning = status.pending ? ' · список не обновлён' : status.stale ? ' · есть старые версии' : ''
+
+    return [{ category, incomplete: status.incomplete, text: categoryLabels[category] + count + date + warning }]
+  })
+
+  return [entry.id, rows]
+})))
+
 watch(() => props.visible, (visible) => {
   if (visible) {
     void refreshStorageEstimate()
+    void offlineStore.verifyOfflineFiles()
     void checkRemoteTripUpdates()
   }
 }, { immediate: true })
@@ -235,26 +263,48 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
             <div class="item-meta">
               <span class="date">
                 <Icon icon="mdi:clock-outline" class="meta-icon" />
-                {{ formatDate(new Date(item.planSyncedAt ?? item.savedAt).toISOString(), { dateStyle: 'short', timeStyle: 'short' }) }}
+                План · {{ formatDate(new Date(item.planSyncedAt ?? item.savedAt).toISOString(), { dateStyle: 'short', timeStyle: 'short' }) }}
               </span>
               <span class="files">
                 <Icon icon="mdi:image-multiple-outline" class="meta-icon" />
-                {{ item.imageCount }} файлов
+                Файлов · {{ item.imageCount }}
               </span>
               <span v-if="typeof item.sizeBytes === 'number'" class="size">
                 <Icon icon="mdi:database-outline" class="meta-icon" />
                 {{ formatBytes(item.sizeBytes) }}
               </span>
             </div>
+            <p
+              v-for="row in details[item.id]"
+              :key="row.category"
+              class="item-meta"
+              :class="{ 'item-warning': row.incomplete }"
+            >
+              {{ row.text }}
+            </p>
             <p v-if="item.mapCoverage?.length" class="item-meta">
               Сохранено участков карты: {{ item.mapCoverage.length }}. Можно докачать другие области.
             </p>
             <p v-if="item.mapPending && !offlineStore.isDownloading[item.id]" class="item-warning">
-              Карта сохранена частично. Откройте обновление копии, чтобы докачать выбранные области.
+              Для текущего маршрута нужно докачать карту.
             </p>
-            <p v-if="(!item.cacheName && item.imageCount > 0) || item.unavailableCount" class="item-warning">
-              {{ (!item.cacheName && item.imageCount > 0) ? 'Обновите копию для восстановления офлайн-файлов.' : `Сохранено не полностью: недоступно ${item.unavailableCount} элементов. Повторите загрузку.` }}
+            <p v-if="!item.cacheName && item.imageCount > 0" class="item-warning">
+              Обновите копию для восстановления файлов.
             </p>
+            <template v-if="!offlineStore.isDownloading[item.id] && (item.unavailableCount || item.mapPending)">
+              <p v-if="item.unavailableCount" class="item-warning">
+                План сохранён. Не всё удалось загрузить.
+              </p>
+              <KitBtn
+                class="resume-download"
+                variant="outlined"
+                size="sm"
+                :disabled="!isOnline"
+                @click.stop="offlineStore.resumeOfflineDownload(item.id)"
+              >
+                Докачать
+              </KitBtn>
+            </template>
             <div
               v-if="offlineStore.isDownloading[item.id]"
               class="download-progress"
@@ -313,13 +363,21 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
       :initial-extras="selectedSavedEntry?.selectedExtras"
       :initial-map-options="selectedSavedEntry?.mapOptions"
       :saved-map-coverage="selectedSavedEntry?.mapCoverage"
+      :incomplete="!!(selectedSavedEntry?.mapPending || selectedSavedEntry?.unavailableCount)"
+      @resume="selectedSavedEntry && offlineStore.resumeOfflineDownload(selectedSavedEntry.id)"
       @confirm="handleConfirmDownload"
     />
   </KitDialogWithClose>
 </template>
 
 <style scoped lang="scss">
-.item-warning {
+.resume-download {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.item-warning,
+.item-meta.item-warning {
   color: var(--color-warning, #b36b00);
   font-size: 0.8rem;
 }
@@ -504,8 +562,10 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
   font-size: 0.8rem;
   color: var(--fg-secondary-color);
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   align-items: center;
+  margin: 0;
 
   span {
     display: flex;
@@ -521,6 +581,21 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
+}
+
+@media (max-width: 540px) {
+  .offline-item {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .item-icon-wrapper {
+    display: none;
+  }
+
+  .item-actions {
+    flex-direction: column;
+  }
 }
 
 .action-btn {

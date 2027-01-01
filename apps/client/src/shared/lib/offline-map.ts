@@ -2,9 +2,9 @@ import type { OfflineMapOptions } from './offline-map-options'
 import type { TripWithDays } from '~/shared/types/models/trip'
 import { isRecord } from '@injurka/type-utils'
 import { onlineFetch } from '~/shared/lib/connectivity'
-import { normalizeMapResource } from './map-resource'
+import { canonicalMapUrl, normalizeMapResource } from './map-resource'
 import { getEffectiveMapTilerKey, getMapStyle } from './map-styles-sources'
-import { getOfflineMapStyle, getSelectedMapAreas } from './offline-map-options'
+import { getOfflineMapStyle, getSelectedMapAreas, walkOfflineCoordinates } from './offline-map-options'
 import { calculateTripBoundingBox, lngLatToTile } from './tile-calc'
 
 /** A deduplicated corridor at every selected zoom; no bounding rectangle across distant regions. */
@@ -25,10 +25,6 @@ export function getOfflineRouteTiles(trip: TripWithDays, maxZoom = 15) {
     tiles.set(`${z}/${wrappedX}/${y}`, { z, x: wrappedX, y })
   }
 
-  const coordinate = (value: unknown): value is [number, number] => Array.isArray(value)
-    && typeof value[0] === 'number' && typeof value[1] === 'number'
-    && Number.isFinite(value[0]) && Number.isFinite(value[1])
-    && Math.abs(value[0]) <= 180 && Math.abs(value[1]) <= 85
   const point = (value: [number, number], previous?: [number, number]) => {
     for (let z = 0; z <= maxZoom; z++) {
       const end = lngLatToTile(value[0], value[1], z)
@@ -51,48 +47,13 @@ export function getOfflineRouteTiles(trip: TripWithDays, maxZoom = 15) {
       }
     }
   }
-  const walkArray = (values: unknown[], connected: boolean) => {
-    let previous: [number, number] | undefined
-
-    for (const item of values) {
-      if (connected && coordinate(item)) {
-        point(item, previous)
-        previous = item
-      }
-      else {
-        walk(item, connected)
-      }
-    }
-  }
-  function walk(value: unknown, connected = false) {
-    if (coordinate(value)) {
-      point(value)
-
-      return
-    }
-
-    if (Array.isArray(value)) {
-      walkArray(value, connected)
-    }
-    else if (isRecord(value)) {
-      const location = [value.lon, value.lat]
-
-      if (coordinate(location))
-        point(location)
-
-      for (const [key, item] of Object.entries(value)) {
-        if (['coordinates', 'geometry', 'points', 'routes', 'center', 'location', 'content', 'sections', 'days', 'activities', 'bookings', 'data'].includes(key))
-          walk(item, key === 'geometry' || key === 'coordinates')
-      }
-    }
-  }
-  walk(trip)
+  walkOfflineCoordinates(trip, point)
 
   return [...tiles.values()]
 }
 
 function resourceUrl(url: string, base: string): string {
-  return new URL(url, base).toString()
+  return canonicalMapUrl(new URL(url, base).toString())
 }
 
 type JsonLoader = (url: string) => Promise<Record<string, unknown>>
@@ -220,30 +181,67 @@ async function addStyle(
   addGlyphs(data, base, urls)
 }
 
+export interface MapTransfer {
+  downloadedBytes: number
+  storedBytesDelta: number
+}
+
+export async function storeMapResource(
+  cache: Cache,
+  url: string,
+  response: Response,
+  previous: Response | undefined,
+  transfer: MapTransfer,
+  signal?: AbortSignal,
+) {
+  const bytes = (await response.clone().blob()).size
+  const replacedBytes = previous ? (await previous.blob()).size : 0
+  signal?.throwIfAborted()
+  await cache.put(url, response)
+  transfer.downloadedBytes += bytes
+  transfer.storedBytesDelta += bytes - replacedBytes
+}
+
 /** Resolve real style/TileJSON dependencies rather than inventing vector tile endpoints. */
 export async function planOfflineMap(
   trip: TripWithDays,
   cacheName: string,
   options: OfflineMapOptions = {},
   refreshedMetadata = new Set<string>(),
+  signal?: AbortSignal,
+  transfer: MapTransfer = { downloadedBytes: 0, storedBytesDelta: 0 },
 ): Promise<string[]> {
   const tiles = getOfflineRouteTiles(trip, options.maxZoom ?? 15)
   const cache = await caches.open(cacheName)
   const urls = new Set<string>()
   const json: JsonLoader = async (url) => {
-    const cached = options.refresh && !refreshedMetadata.has(url) ? undefined : await cache.match(url)
-    const response = cached ?? await onlineFetch(url, { cache: 'reload', signal: AbortSignal.timeout(30000) })
+    signal?.throwIfAborted()
+    const cached = await cache.match(url)
+    const reuse = cached && (!options.refresh || refreshedMetadata.has(url))
+    const timeout = AbortSignal.timeout(30000)
+    const response = reuse ? cached : await onlineFetch(url, { cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
 
     if (!response.ok)
       throw new Error(`Не удалось загрузить описание карты (${response.status}).`)
 
-    const data = normalizeMapResource(await response.clone().json(), url)
-    urls.add(url)
-    await cache.put(url, Response.json(data))
-    refreshedMetadata.add(url)
+    const data = normalizeMapResource(await response.json(), url)
 
     if (!isRecord(data))
       throw new Error('Некорректное описание карты.')
+
+    if (!reuse) {
+      await storeMapResource(
+        cache,
+        url,
+        Response.json(data),
+        cached,
+        transfer,
+        signal,
+      )
+    }
+
+    urls.add(url)
+    refreshedMetadata.add(url)
 
     return data
   }

@@ -1,9 +1,15 @@
 import type { OfflineMapCoverage, OfflineMapOptions } from '../src/shared/lib/offline-map-options'
 import type { TripWithDays } from '../src/shared/types/models/trip'
-import { beforeEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { memoryCaches, MemoryStorage } from './helpers/offline-browser'
 
-mock.module('~/shared/lib/offline-map', () => ({ planOfflineMap: async (trip: TripWithDays) => ['https://maps.test/shared.pbf', `https://maps.test/${trip.days[0].id}.pbf`] }))
+mock.module('~/shared/lib/map-styles-sources', () => ({
+  getEffectiveMapTilerKey: () => '',
+  getMapStyle: () => '',
+}))
+const planner = await import('../src/shared/lib/offline-map')
+let restorePlan: () => void
+afterEach(() => restorePlan())
 const { downloadOfflineMapAreas } = await import('../src/shared/lib/offline-map-download')
 const { OFFLINE_CACHE_READY_URL } = await import('../src/shared/lib/offline-cache')
 const trip = {
@@ -13,11 +19,15 @@ const trip = {
 } as unknown as TripWithDays
 let cache = memoryCaches()
 let failedUrl = ''
+let plannedUrls: string[] | undefined
 let fetched: string[] = []
 let checkpoints: OfflineMapCoverage[] = []
 const options: OfflineMapOptions = { maxZoom: 12, style: 'osm' }
 
 beforeEach(() => {
+  plannedUrls = undefined
+  const plan = spyOn(planner, 'planOfflineMap').mockImplementation(async (trip: TripWithDays) => plannedUrls ?? ['https://maps.test/shared.pbf', `https://maps.test/${trip.days[0].id}.pbf`])
+  restorePlan = () => plan.mockRestore()
   cache = memoryCaches()
   failedUrl = ''
   fetched = []
@@ -31,7 +41,7 @@ beforeEach(() => {
     return new Response('tile', { status: String(url) === failedUrl ? 503 : 200 })
   }) as unknown as typeof fetch
 })
-async function download(settings = options) {
+async function download(settings = options, signal?: AbortSignal) {
   return downloadOfflineMapAreas(
     trip,
     'test-map',
@@ -39,6 +49,7 @@ async function download(settings = options) {
     settings,
     () => {},
     async (coverage) => { checkpoints.push(coverage) },
+    signal,
   )
 }
 
@@ -69,10 +80,51 @@ describe('incremental map downloads within one trip', () => {
   it('allows explicitly refreshing already saved resources', async () => {
     await download()
     fetched = []
-    await download({ ...options, refresh: true })
+    const result = await download({ ...options, refresh: true })
+    expect(result.downloadedBytes).toBe(12)
+    expect(result.storedBytesDelta).toBe(0)
     expect(fetched).toContain('https://maps.test/day-1.pbf')
     expect(fetched).toContain('https://maps.test/day-2.pbf')
     expect(fetched.filter(url => url.endsWith('shared.pbf'))).toHaveLength(1)
+  })
+  it('cleans up an old three-host OSM cache without touching a unique tile or reloading the canonical one', async () => {
+    const saved = await cache.api.open('test-map')
+    const url = 'https://a.tile.openstreetmap.org/0/0/0.png'
+    plannedUrls = [url]
+
+    for (const part of ['a', 'b', 'c'])
+      await saved.put(url.replace('a.tile', `${part}.tile`), new Response('tile'))
+
+    const unique = 'https://b.tile.openstreetmap.org/1/1/1.png'
+    await saved.put(unique, new Response('old'))
+    const result = await download()
+    expect(fetched).toEqual([])
+    expect(result.storedBytesDelta).toBe(-8)
+    expect((await saved.keys()).map(item => item.url).sort()).toEqual([url, unique, OFFLINE_CACHE_READY_URL].sort())
+  })
+  it('aborts requests in flight without scheduling the rest of the map', async () => {
+    const controller = new AbortController()
+    const signals: AbortSignal[] = []
+    const started = Promise.withResolvers<void>()
+    globalThis.fetch = mock((_url: RequestInfo | URL, options: RequestInit) => {
+      const signal = options.signal!
+      signals.push(signal)
+      started.resolve()
+
+      return new Promise<Response>((_, reject) => {
+        if (signal.aborted)
+          reject(signal.reason)
+        else
+          signal.addEventListener('abort', () => reject(signal.reason))
+      })
+    }) as unknown as typeof fetch
+    const saving = download(options, controller.signal)
+    await started.promise
+    controller.abort()
+    await expect(saving).rejects.toThrow()
+    expect(signals.every(signal => signal.aborted)).toBe(true)
+    expect(checkpoints).toEqual([])
+    expect(cache.data.get('test-map')?.size).toBe(0)
   })
   it('preserves checkpoints on storage exhaustion and does not suggest splitting the trip', async () => {
     const open = cache.api.open.bind(cache.api)

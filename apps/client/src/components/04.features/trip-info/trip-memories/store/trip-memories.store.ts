@@ -7,6 +7,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { useTripPlanStore } from '~/components/04.features/trip-info/trip-plan/store'
 import { useAbortRequest, useRequest, useRequestStatus, useRequestStore } from '~/plugins/request'
 import { getDatabaseService } from '~/plugins/request/lib/service'
+import { isAppOnline } from '~/shared/lib/connectivity'
 import { getLocalDate } from '~/shared/lib/date-time'
 import { isMobileApp } from '~/shared/lib/env'
 import { useOfflineStore } from '~/shared/store/offline.store'
@@ -102,21 +103,37 @@ export const useTripMemoriesStore = defineStore('tripMemories', {
 
       this.currentTripId = tripId
       const offlineStore = useOfflineStore()
+      const saved = offlineStore.getSavedTripByRoute(tripId)?.memories
+
+      if (saved) {
+        this.memories = JSON.parse(JSON.stringify(saved))
+
+        if (!isAppOnline()) {
+          const requests = useRequestStore()
+          requests.setError(ETripMemoriesKeys.FETCH, null)
+          requests.setStatus(ETripMemoriesKeys.FETCH, 'success')
+
+          return
+        }
+      }
 
       // The gallery, overview and day timeline share this request until the trip is reset.
       return useRequest<Memory[]>({
         key: ETripMemoriesKeys.FETCH,
         fn: db => db.memories.getByTripId(tripId),
         onSuccess: (result) => {
-          if (this.currentTripId !== tripId)
+          if (this.currentTripId !== tripId || !isAppOnline())
             return
 
           this.memories = result
           this.loadedTripId = tripId
+          void offlineStore.syncSavedMetadata(tripId, { memories: result })
         },
         onError: () => {
-          if (this.currentTripId === tripId && offlineStore.isTripCached(tripId)) {
-            this.memories = offlineStore.getSavedTripMemories(tripId)
+          const cached = offlineStore.getSavedTripByRoute(tripId)?.memories
+
+          if (this.currentTripId === tripId && cached) {
+            this.memories = JSON.parse(JSON.stringify(cached))
             const requestStore = useRequestStore()
             requestStore.setError(ETripMemoriesKeys.FETCH, null)
             requestStore.setStatus(ETripMemoriesKeys.FETCH, 'success')

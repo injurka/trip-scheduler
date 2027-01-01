@@ -101,26 +101,12 @@ async function initializeApp() {
   window.addEventListener('tracking-status-changed', () => {
     void trackingStore.refreshStatus()
   })
-  const sessionReady = restoreSession(pinia)
-  initializeDeepLinks(pinia, router, sessionReady)
-
   const offlineStore = useOfflineStore(pinia)
-  const initialRoute = router.resolve(router.options.history.location)
-
-  // Hydrate in parallel with the session check. Keep OAuth and protected routes
-  // waiting for validation, but let a saved itinerary open on a slow connection.
-  await offlineStore.initStorage()
-
-  if (!canOpenSavedTrip(initialRoute, pinia)) {
-    await sessionReady
-    await offlineStore.initStorage()
-  }
-
   const notificationStore = useNotificationStore(pinia)
   watch(() => authStore.user?.id, (userId, previousUserId) => {
     if (userId !== previousUserId) {
       notificationStore.subscribedTripIds.clear()
-      offlineStore.$reset()
+      offlineStore.resetForAccountChange()
       void offlineStore.initStorage()
 
       if (previousUserId) {
@@ -138,6 +124,20 @@ async function initializeApp() {
     if (userId)
       void notificationStore.syncNativePushToken()
   }, { flush: 'sync' })
+
+  const sessionReady = restoreSession(pinia)
+  initializeDeepLinks(pinia, router, sessionReady)
+
+  const initialRoute = router.resolve(router.options.history.location)
+
+  // Hydrate in parallel with the session check. Keep OAuth and protected routes
+  // waiting for validation, but let a saved itinerary open on a slow connection.
+  await offlineStore.initStorage()
+
+  if (!canOpenSavedTrip(initialRoute, pinia)) {
+    await sessionReady
+    await offlineStore.initStorage()
+  }
 
   if (authStore.user?.id)
     void notificationStore.syncNativePushToken()
@@ -167,6 +167,7 @@ async function initializeApp() {
       window.location.reload()
   })
   app.mount('#app')
+  void offlineStore.verifyOfflineFiles(true)
   reportReady()
 }
 

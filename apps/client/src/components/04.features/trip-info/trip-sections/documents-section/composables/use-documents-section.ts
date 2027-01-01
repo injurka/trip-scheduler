@@ -70,6 +70,7 @@ export function useDocumentsSection(source: UseDocumentsSectionProps, emit: (eve
 
         documents.value = res.map(mapResponseToDoc)
         hasFreshDocuments.value = true
+        void offlineStore.syncSavedMetadata(tripId, { documents: res })
       },
       onError: () => {
         if (sequence === loadSequence && isAppOnline() && !documents.value.length)

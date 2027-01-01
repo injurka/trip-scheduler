@@ -1,7 +1,11 @@
 import { describe, expect, it, mock } from 'bun:test'
 import { createPinia, setActivePinia } from 'pinia'
 
-mock.module('~/plugins/request', () => ({ useRequest: mock(() => {}), useRequestStatus: mock(() => false) }))
+mock.module('~/plugins/request', () => ({
+  useRequest: mock(() => {}),
+  useRequestStatus: mock(() => false),
+  useRequestStore: () => ({ statuses: new Map() }),
+}))
 const { useOfflineStore } = await import('../src/shared/store/offline.store')
 
 describe('offline progress dialog store state', () => {

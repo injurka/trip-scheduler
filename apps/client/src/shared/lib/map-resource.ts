@@ -1,5 +1,11 @@
 import { isRecord } from '@injurka/type-utils'
 
+// Subdomains are interchangeable mirrors. Use the same key when planning,
+// fetching and displaying tiles, including custom styles with OSM sources.
+export function canonicalMapUrl(url: string) {
+  return url.replace(/^https:\/\/[abc]\.tile\.openstreetmap\.org\//, 'https://a.tile.openstreetmap.org/')
+}
+
 function absolute(url: string, base: string) {
   // URL serialisation escapes template braces; MapLibre substitutes them later.
   return new URL(url, base).toString().replaceAll('%7B', '{').replaceAll('%7D', '}')

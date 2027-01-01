@@ -20,14 +20,12 @@ const networkOnline = ref(isNetworkOnline())
 const isOnline = computed(() => networkOnline.value && !forcedOffline.value)
 
 function updateNetworkStatus(online: boolean) {
+  // Only the user can lift a manual network block, including for native GPS.
   networkOnline.value = online
-
-  if (online && forcedOffline.value)
-    setForcedOffline(false)
 }
 
 function syncNetworkStatus() {
-  // Background tabs can miss network events. Focus alone must not undo a manual switch.
+  // A suspended WebView can miss the network events.
   const online = isNetworkOnline()
 
   if (online !== networkOnline.value)

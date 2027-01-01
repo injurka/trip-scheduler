@@ -14,6 +14,7 @@ import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
 import { OfflineManagerDialog } from '~/components/02.shared/offline-manager'
 import { GeoPlacePicker } from '~/components/03.domain/geo-place-picker'
 import { AppRoutePaths } from '~/shared/constants/routes'
+import { isMobileApp } from '~/shared/lib/env'
 import { useAuthStore } from '~/shared/store/auth.store'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { TripsHubKey, useTripsHub } from '../composables/use-trips-hub'
@@ -249,6 +250,23 @@ onMounted(() => {
 
     <div class="hub-content" :class="`display-mode--${tripsHub.displayMode.value}`">
       <UnauthorizedPlaceholder v-if="currentTab === 'my' && !isAuthenticated" />
+      <section
+        v-else-if="isMobileApp && isAuthenticated && !tripsHub.hasLoadedOnce.value && offline.sortedSavedTrips.length"
+        class="hub-controls-wrapper saved-shortcuts"
+        aria-label="Сохранённые поездки"
+      >
+        <strong>На устройстве</strong>
+        <KitBtn
+          v-for="entry in offline.sortedSavedTrips"
+          :key="entry.id"
+          variant="tonal"
+          icon="mdi:cloud-check-outline"
+          @click="router.push(AppRoutePaths.Trip.Info(entry.id))"
+        >
+          {{ entry.title }}
+        </KitBtn>
+        <small>Обновляем список поездок…</small>
+      </section>
       <TripList
         v-else
         :is-loading="tripsHub.isLoading.value"
