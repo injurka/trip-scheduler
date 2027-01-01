@@ -1,8 +1,10 @@
 import type { IDatabaseClient } from '../src/shared/services/api/model/types'
 import type { OfflineTripEntry } from '../src/shared/store/offline.store'
-import { flushPromises } from '@vue/test-utils'
+import type { Trip } from '../src/shared/types/models/trip'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, getActivePinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { TripsHub } from '../src/components/05.modules/trips-hub'
 import { setDatabaseService } from '../src/plugins/request/lib/service'
 import { canOpenSavedTrip, restoreSession } from '../src/plugins/session-restore'
 import { getOfflineCachePrefix, OFFLINE_CACHE_READY_URL } from '../src/shared/lib/offline-cache'
@@ -18,6 +20,7 @@ vi.mock('~/shared/lib/env', async importOriginal => ({
   isTauri: true,
 }))
 vi.mock('~/pages/trip/list.vue', () => ({ default: { render: () => null } }))
+vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 
 const prefix = getOfflineCachePrefix('alice')
 const entry = {
@@ -56,6 +59,33 @@ it('opens the device list from the Android launcher before a stalled session res
   expect(canOpenSavedTrip(router.resolve('/user/alice/settings'))).toBe(false)
   profile.resolve(auth.user)
   await session
+})
+
+it.each(['my', 'public'])('shows skeletons on the %s tab while keeping saved trips accessible from the header', async (tab) => {
+  localStorage.setItem('trips-hub-active-tab', tab)
+  vi.stubGlobal('useAppStore', () => useAuthStore())
+  vi.stubGlobal('useDisplay', () => ({ mdAndUp: false, smAndDown: true }))
+  await useOfflineStore().initStorage()
+  const list = Promise.withResolvers<Trip[]>()
+  setDatabaseService({ trips: { getAll: () => list.promise } } as unknown as IDatabaseClient)
+  const wrapper = mount(TripsHub, {
+    global: {
+      plugins: [getActivePinia()!, router],
+      stubs: { CreateTripFlow: true, CreateAiTripFlow: true },
+    },
+  })
+
+  expect(wrapper.find('.hub-header [aria-label="Путешествия на устройстве"]').exists()).toBe(true)
+  expect(wrapper.find('.trip-list-wrapper[aria-busy="true"] .kit-skeleton').exists()).toBe(true)
+  await flushPromises()
+  expect(wrapper.find('.hub-content .kit-skeleton').exists()).toBe(true)
+  expect(wrapper.text()).not.toContain('Обновляем список поездок')
+
+  list.resolve([])
+  await flushPromises()
+  expect(wrapper.find('.hub-content .kit-skeleton').exists()).toBe(false)
+  expect(wrapper.text()).toContain('Путешествий пока нет')
+  wrapper.unmount()
 })
 
 it('removes abandoned native downloads without touching referenced, ready, map or other-account caches', async () => {
