@@ -7,6 +7,7 @@ import { ConfirmDialogManager } from '~/components/02.shared/confirm-dialog-mana
 import { CustomTileSettingsDialog } from '~/components/02.shared/custom-tile-settings-dialog'
 import { ReloadPrompt } from '~/components/02.shared/reload-prompt'
 import { ToastManager } from '~/components/02.shared/toast-manager'
+import { loadDefaultLayout } from '~/components/06.layouts/default/loader'
 import { useKeyboardAwareLayout } from '~/shared/composables/use-keyboard-aware-layout'
 import { useOnboarding } from '~/shared/composables/use-onboarding'
 import { AppRouteNames, AppRoutePaths } from '~/shared/constants/routes'
@@ -28,7 +29,7 @@ const authStore = useAuthStore()
 const onboarding = useOnboarding()
 
 const OfflineProgressDialog = lazyComponent(() => import('~/components/02.shared/offline-manager/ui/offline-progress-dialog.vue'))
-const DefaultLayout = lazyComponent(() => import('~/components/06.layouts/default/ui/layout.vue'))
+const DefaultLayout = lazyComponent(loadDefaultLayout)
 const EmptyLayout = lazyComponent(() => import('~/components/06.layouts/empty/ui/layout.vue'))
 const TripInfoLayout = lazyComponent(() => import('~/components/06.layouts/trip-info/ui/layout.vue'))
 const layouts = {

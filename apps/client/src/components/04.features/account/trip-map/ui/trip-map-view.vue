@@ -361,6 +361,9 @@ onMounted(async () => {
   await Promise.all([fetchCities(), loadGeoJson()])
   await nextTick()
 
+  if (!scrollRef.value)
+    return
+
   observe()
   window.addEventListener('resize', handleWindowResize)
 

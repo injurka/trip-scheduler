@@ -62,9 +62,7 @@ function clearFilters() {
   filters.value.status = []
 }
 
-onMounted(() => {
-  fetchTrips()
-})
+onBeforeMount(fetchTrips)
 </script>
 
 <template>
