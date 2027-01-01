@@ -101,9 +101,9 @@ const mocks = {
     }
   `,
   '~/shared/services/trpc/trpc.service': 'export const trpc = { image: { getMetadata: { query: async () => null } } }',
-  '~/shared/lib/env': 'export const SERVER_URL = \'https://localhost\', isMobileApp = false, isTauri = false',
+  '~/shared/lib/env': 'export const SERVER_URL = \'https://localhost\', isMobileApp = false, isMobile = false, isTauri = false',
   '~/shared/lib/url': 'export const resolveApiUrl = url => url, getImageUrl = url => url, stripAuthTokenFromUrl = url => url',
-  '~/shared/store/auth.store': 'export const useAuthStore = () => ({})',
+  '~/shared/store/auth.store': 'export const useAuthStore = () => ({ tokenPair: {}, isInitialized: true })',
   '~/shared/store/offline.store': 'export const useOfflineStore = () => ({ isInitialized: true, accountId: "simulated", getSavedTripByRoute: () => undefined, isTripCached: id => id === "cached", getSavedTripMemories: () => window.makeMemories([2]) })',
   '~/shared/lib/connectivity': 'export const onlineFetch = fetch, useConnectivity = () => ({ isOnline: { value: true } }), isAppOnline = () => true, requireAppOnline = () => {}',
 }
@@ -995,6 +995,33 @@ async function checkFrameDetails(browser, output, mobile) {
   await page.close()
 }
 
+async function checkLinkedDay(browser, output) {
+  const { page, errors } = await setup(browser, output, true)
+  const groups = page.locator('.gallery-group')
+  await page.getByRole('button', { name: 'Только 5' }).click()
+  await page.evaluate(() => window.router.push('/trip/A?section=gallery&galleryDay=2026-11-19'))
+  await page.getByLabel('Фото 1 из 30, 19 ноября').waitFor()
+  assert.equal(await groups.count(), 1)
+  assert.equal(await page.locator('.rating-range').inputValue(), '0')
+  await page.getByLabel('Следующий день', { exact: true }).click()
+  await page.waitForURL('**/trip/A?section=gallery&galleryDay=2026-11-20')
+  await page.getByLabel('Перейти к плану дня').click()
+  await page.waitForURL('**/trip/A?day=2')
+  await page.goBack()
+  await page.getByLabel('Фото 1 из 57, 20 ноября').waitFor()
+  assert.equal(await groups.count(), 1)
+
+  await page.evaluate(() => window.router.push('/trip/A?section=gallery&galleryDay=2026-11-23'))
+  await page.getByText('За 23 ноября пока нет фото и видео').waitFor()
+  await page.locator('.gallery-status button').click()
+  await page.waitForURL('**/trip/A?section=gallery')
+  assert.equal(await groups.count(), 6)
+  await page.evaluate(() => window.router.push('/trip/A?section=gallery&galleryDay=2026-02-31'))
+  assert.equal(await groups.count(), 6)
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
 async function testGallery() {
   const { output } = await build({
     configFile: false,
@@ -1018,6 +1045,7 @@ async function testGallery() {
       return
     }
 
+    await checkLinkedDay(browser, output)
     await checkFilterLayout(browser, output)
     await checkLongMenu(browser, output)
     await checkTripOverview(browser, output)

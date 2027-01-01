@@ -6,6 +6,7 @@ interface Props {
   loading: boolean
   error?: boolean
   hasMedia?: boolean
+  emptyDay?: string
   readonly?: boolean
 }
 
@@ -27,6 +28,9 @@ defineEmits<{ retry: [], reset: [] }>()
       <p v-else-if="error">
         Не удалось загрузить галерею
       </p>
+      <p v-else-if="emptyDay">
+        За {{ emptyDay }} пока нет фото и видео
+      </p>
       <p v-else-if="hasMedia">
         По этим фильтрам нет фото и видео
       </p>
@@ -44,12 +48,12 @@ defineEmits<{ retry: [], reset: [] }>()
       Повторить
     </KitBtn>
     <KitBtn
-      v-else-if="!loading && hasMedia"
+      v-else-if="!loading && (hasMedia || emptyDay)"
       size="sm"
       variant="tonal"
       @click="$emit('reset')"
     >
-      Сбросить фильтры
+      {{ emptyDay ? 'Все дни' : 'Сбросить фильтры' }}
     </KitBtn>
   </div>
 </template>

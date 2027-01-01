@@ -24,6 +24,7 @@ interface Props {
   readonly?: boolean
 }
 
+defineOptions({ inheritAttrs: false })
 defineProps<Props>()
 
 const store = useModuleStore(['memories', 'plan', 'ui'])
@@ -49,6 +50,7 @@ const {
   filterDay,
   sortType,
   availableDays,
+  selectedDay,
   sortOptions,
   groupedMemories,
   filterRating,
@@ -106,6 +108,31 @@ watch(currentTripId, () => {
 
   loadGallery()
 }, { immediate: true })
+// Gallery days are calendar dates. The separate "day" query selects a plan UUID.
+watch([currentTripId, () => route.query.galleryDay], ([, date], previous) => {
+  if (date === undefined && previous?.[1] && route.query.section === 'gallery') {
+    filterDay.value = 'all'
+
+    return
+  }
+
+  if (typeof date !== 'string' || date === filterDay.value)
+    return
+
+  if (date !== 'no-date' && !isGalleryDate(date))
+    return
+
+  resetFilters()
+  session.collapsedDays.delete(date)
+  filterDay.value = date
+}, { immediate: true })
+// Keep a shared date link accurate without adding history entries for filter changes.
+watch(filterDay, (day) => {
+  if (route.query.section !== 'gallery' || !route.query.galleryDay || day === route.query.galleryDay)
+    return
+
+  void router.replace({ query: { ...route.query, galleryDay: day === 'all' ? undefined : day } })
+})
 watch(isOnline, (online) => {
   if (online && store.memories.loadedTripId !== currentTripId.value)
     loadGallery()
@@ -131,6 +158,14 @@ watch(viewerOpen, async (open) => {
     await revealLastFrame(true)
 })
 
+function isGalleryDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false
+
+  const date = new Date(value)
+
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
+}
 function loadGallery() {
   if (currentTripId.value)
     void store.memories.fetchMemories(currentTripId.value)
@@ -145,6 +180,7 @@ async function handleGoToDayPlan(dayId: string) {
   await waitForDialogHistory()
   const query = { ...route.query }
   delete query.section
+  delete query.galleryDay
 
   if (store.ui.activeView !== 'plan' || query.view)
     query.view = 'plan'
@@ -254,6 +290,7 @@ onBeforeUnmount(() => {
             :loading="isLoadingGallery"
             :error="hasMemoriesError"
             :has-media="hasMedia"
+            :empty-day="selectedDay?.total === 0 ? selectedDay.dateLabel : undefined"
             :readonly="readonly"
             @retry="loadGallery"
             @reset="resetFilters"

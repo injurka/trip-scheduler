@@ -13,8 +13,29 @@ const MetricsRecordSchema = z.record(
   z.union([z.number(), z.string(), z.null()]),
 )
 
+const TripSummarySchema = z.object({
+  tripId: z.string().uuid(),
+  title: z.string(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  visibility: z.enum(['public', 'private']),
+  hasGallery: z.boolean(),
+})
+
+export const ReviewTripOptionSchema = TripSummarySchema.extend({ matchesCity: z.boolean() })
+export const ReviewTripDaySchema = z.object({
+  date: z.iso.date(),
+  title: z.string().nullable(),
+  mediaCount: z.number().int().nonnegative(),
+})
+
+const TripLinkSchema = TripSummarySchema.pick({ tripId: true }).extend({
+  dates: z.array(z.iso.date()).max(366).refine(dates => new Set(dates).size === dates.length, 'Даты повторяются.'),
+})
+
 export const DestinationReviewSchema = BaseDestinationReviewSchema.extend({
   country: CountrySchema.optional().nullable(),
+  trips: z.array(TripSummarySchema.extend({ dates: z.array(z.iso.date()) })),
   geoPlace: createSelectSchema(geoPlaces).optional().nullable(),
 
   metrics: z.preprocess(
@@ -84,6 +105,7 @@ export const CreateReviewInputSchema = z.object({
   longitude: z.number(),
   content: z.string().nullable(),
   metrics: MetricsRecordSchema,
+  trips: z.array(TripLinkSchema).max(100).refine(links => new Set(links.map(link => link.tripId)).size === links.length, 'Поездки повторяются.').optional(),
 })
 
 export const UpdateReviewInputSchema = CreateReviewInputSchema.partial().extend({

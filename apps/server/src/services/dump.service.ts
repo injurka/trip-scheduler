@@ -120,7 +120,10 @@ export const dumpService = {
           with: { country: true }, // <-- Добавлено подтягивание страны
           orderBy: (h, { desc }) => [desc(h.createdAt)],
         }),
-        db.query.destinationReviews.findMany({ orderBy: (r, { desc }) => [desc(r.createdAt)] }),
+        db.query.destinationReviews.findMany({
+          with: { tripLinks: { columns: { tripId: true, dates: true } } },
+          orderBy: (r, { desc }) => [desc(r.createdAt)],
+        }),
         db.query.countries.findMany({ orderBy: (c, { asc }) => [asc(c.name)] }),
         db.query.tripGeoPlaces.findMany(),
         db.query.geoResolutionAudit.findMany(),

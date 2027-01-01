@@ -33,6 +33,7 @@ const city: GeoPlaceRef = {
 }
 const review: DestinationReview = {
   id: 'review',
+  trips: [],
   userId: 'owner',
   countryId: 'TW',
   type: 'city',
@@ -47,6 +48,15 @@ const review: DestinationReview = {
   createdAt: '2025-03-02',
   updatedAt: '2025-03-02',
 }
+const trip: DestinationReview['trips'][number] = {
+  tripId: 'spring',
+  title: 'Тайвань весной',
+  visibility: 'private',
+  startDate: '2026-03-12',
+  endDate: '2026-03-14',
+  dates: ['2026-03-13'],
+  hasGallery: true,
+}
 const original = new File(['original'], 'original.png', { type: 'image/png' })
 const cover = new File(['small'], 'cover.jpg', { type: 'image/jpeg' })
 
@@ -59,6 +69,33 @@ beforeEach(() => {
 })
 
 describe('destination review editor', () => {
+  it('sends only trip ids and dates, and keeps separate selections for each city', async () => {
+    const editor = useReviewEditor(null)
+    editor.selectCity(city)
+    editor.trips.value = [trip, { ...trip, tripId: 'winter', dates: [] }]
+    editor.selectCity({ ...city, id: 'another' })
+    expect(editor.trips.value).toEqual([])
+    editor.selectCity(city)
+    await editor.save()
+    expect(db.destinationReviews.create.mock.calls[0][0].trips).toEqual([
+      { tripId: 'spring', dates: ['2026-03-13'] },
+      { tripId: 'winter', dates: [] },
+    ])
+  })
+
+  it('omits unchanged links and explicitly clears the last trip', async () => {
+    const editor = useReviewEditor({ ...review, trips: [trip] })
+    expect(editor.hasChanges.value).toBe(false)
+    editor.form.content = 'Обновлено'
+    await editor.save()
+    expect(db.destinationReviews.update.mock.calls[0][0].trips).toBeUndefined()
+    editor.form.content = review.content!
+    editor.trips.value = []
+    expect(editor.hasChanges.value).toBe(true)
+    await editor.save()
+    expect(db.destinationReviews.update.mock.calls[1][0].trips).toEqual([])
+  })
+
   it('prefills the country and pin, preserves manual corrections and clears stale coordinates', () => {
     const editor = useReviewEditor(null)
     expect(editor.canSave.value).toBe(false)
@@ -180,6 +217,7 @@ describe('destination review editor', () => {
     )
     expect(db.destinationReviews.create).toHaveBeenCalledTimes(1)
     expect(db.destinationReviews.create).toHaveBeenCalledWith(expect.objectContaining({ coverUrl: 'new.jpg' }))
+    expect(db.destinationReviews.create.mock.calls[0][0].trips).toBeUndefined()
   })
 
   it('retries an update without uploading the same processed photo again', async () => {

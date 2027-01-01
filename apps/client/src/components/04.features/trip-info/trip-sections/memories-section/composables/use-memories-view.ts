@@ -60,6 +60,17 @@ function galleryDay(timestamp: string | null) {
   return day && Number.isFinite(Date.parse(day)) ? day : 'no-date'
 }
 
+function dateLabels(date: string, day?: Day) {
+  if (date === 'no-date')
+    return { label: 'Без даты' }
+
+  return {
+    label: day?.title?.trim() || '',
+    weekday: formatDate(date, { weekday: 'short', timeZone: 'UTC' }),
+    dateLabel: formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+  }
+}
+
 function countLabel(total: number, videos: number) {
   const photos = total - videos
 
@@ -145,17 +156,21 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>, state
     let total = 0
     let count = 0
     let videos = 0
-    const options = [...byDay.value.keys()].sort().map((date) => {
-      const group = byDay.value.get(date)!
+    const dates = new Set(byDay.value.keys())
+
+    // A linked plan day can still be empty. Always show its date in the selector.
+    if (filterDay.value !== 'all' && filterDay.value !== 'no-date')
+      dates.add(filterDay.value)
+
+    const options = [...dates].sort().map((date) => {
+      const group = byDay.value.get(date) ?? { total: 0, items: [], videos: 0 }
       total += group.total
       count += group.items.length
       videos += group.videos
 
       return {
         value: date,
-        label: date === 'no-date' ? 'Без даты' : planByDate.value.get(date)?.title?.trim() || '',
-        weekday: date === 'no-date' ? undefined : formatDate(date, { weekday: 'short', timeZone: 'UTC' }),
-        dateLabel: date === 'no-date' ? undefined : formatDate(date, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+        ...dateLabels(date, planByDate.value.get(date)),
         count: group.items.length,
         total: group.total,
         countLabel: countLabel(group.items.length, group.videos),
@@ -230,6 +245,7 @@ export function useMemoriesView(memories: Ref<Memory[]>, days: Ref<Day[]>, state
     total,
     planByDate,
     availableDays,
+    selectedDay,
     orderedDays,
     previousDay: computed(() => orderedDays.value[selectedIndex.value - 1]),
     nextDay: computed(() => selectedIndex.value < 0 ? undefined : orderedDays.value[selectedIndex.value + 1]),

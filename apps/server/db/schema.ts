@@ -663,6 +663,16 @@ export const destinationReviews = pgTable('destination_reviews', {
   cityGeoPlaceCheck: check('dest_reviews_city_geo_place_check', sql`(${t.type} = 'country' AND ${t.geoPlaceId} IS NULL) OR (${t.type} = 'city' AND ${t.geoPlaceId} IS NOT NULL)`),
 }))
 
+// Gallery keys are local calendar dates. A photo day need not have a plan entry.
+export const destinationReviewTrips = pgTable('destination_review_trips', {
+  reviewId: uuid('review_id').notNull().references(() => destinationReviews.id, { onDelete: 'cascade' }),
+  tripId: uuid('trip_id').notNull().references(() => trips.id, { onDelete: 'cascade' }),
+  dates: date('dates').array().notNull().default([]),
+}, t => ({
+  pk: primaryKey({ columns: [t.reviewId, t.tripId] }),
+  tripIdx: index('destination_review_trips_trip_idx').on(t.tripId),
+}))
+
 export const highlights = pgTable('highlights', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -719,7 +729,15 @@ export const highlightsRelations = relations(highlights, ({ one }) => ({
   }),
 }))
 
-export const destinationReviewsRelations = relations(destinationReviews, ({ one }) => ({
+export const destinationReviewTripsRelations = relations(destinationReviewTrips, ({ one }) => ({
+  review: one(destinationReviews, {
+    fields: [destinationReviewTrips.reviewId],
+    references: [destinationReviews.id],
+  }),
+}))
+
+export const destinationReviewsRelations = relations(destinationReviews, ({ one, many }) => ({
+  tripLinks: many(destinationReviewTrips),
   user: one(users, {
     fields: [destinationReviews.userId],
     references: [users.id],

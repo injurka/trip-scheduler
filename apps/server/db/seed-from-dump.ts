@@ -16,6 +16,7 @@ import {
   countries,
   days,
   destinationReviews,
+  destinationReviewTrips,
   emailVerificationTokens,
   geoCatalogCountries,
   geoCatalogVersions,
@@ -50,6 +51,10 @@ import {
 // Типы
 // ─────────────────────────────────────────────────────────────
 
+type DumpReview = DumpRow<typeof destinationReviews> & {
+  tripLinks?: Pick<typeof destinationReviewTrips.$inferSelect, 'tripId' | 'dates'>[]
+}
+
 interface DumpData {
   users: DumpRow<typeof users>[]
   trips: DumpTrip[]
@@ -58,7 +63,7 @@ interface DumpData {
   metro: DumpMetro[]
   marks?: DumpRow<typeof marks>[]
   highlights?: Array<DumpRow<typeof highlights> & { country?: string }>
-  destinationReviews?: DumpRow<typeof destinationReviews>[]
+  destinationReviews?: DumpReview[]
   countries?: DumpRow<typeof countries>[]
   geoCatalog?: GeoCatalogDump
 }
@@ -371,7 +376,7 @@ async function readDumpFromS3(prefix: string): Promise<DumpData> {
     readJsonFilesFromS3Dir<DumpRow<typeof import('./schema').blogs>>(`${basePath}blogs/`),
     readJsonFilesFromS3Dir<DumpMetro>(`${basePath}metro/`),
     readJsonFilesFromS3Dir<DumpRow<typeof highlights>>(`${basePath}highlights/`),
-    readJsonFilesFromS3Dir<DumpRow<typeof destinationReviews>>(`${basePath}destination-reviews/`),
+    readJsonFilesFromS3Dir<DumpReview>(`${basePath}destination-reviews/`),
     readOptionalJsonFileFromS3<GeoCatalogDump>(`${basePath}geo/catalog.json`),
   ])
 
@@ -433,7 +438,7 @@ async function readDumpFromFolder(folderPath: string): Promise<DumpData> {
     readJsonFilesFromDir<DumpRow<typeof import('./schema').blogs>>(path.join(folderPath, 'blogs')),
     readJsonFilesFromDir<DumpMetro>(path.join(folderPath, 'metro')),
     readJsonFilesFromDir<DumpRow<typeof highlights>>(path.join(folderPath, 'highlights')),
-    readJsonFilesFromDir<DumpRow<typeof destinationReviews>>(path.join(folderPath, 'destination-reviews')),
+    readJsonFilesFromDir<DumpReview>(path.join(folderPath, 'destination-reviews')),
     readOptionalJsonFileFromDir<GeoCatalogDump>(path.join(folderPath, 'geo', 'catalog.json')),
   ])
 
@@ -1126,7 +1131,7 @@ async function seedFromJson(): Promise<void> {
   // 5.2 Destination Reviews (Впечатления)
   console.log('\n⭐ Восстановление впечатлений (destinationReviews)...')
   if (Array.isArray(sourceReviews) && sourceReviews.length > 0) {
-    const reviewsToInsert = sourceReviews.map(r => ({
+    const reviewsToInsert = sourceReviews.map(({ tripLinks: _, ...r }) => ({
       ...r,
       createdAt: toDate(r.createdAt) ?? new Date(),
       updatedAt: toDate(r.updatedAt) ?? new Date(),
@@ -1166,6 +1171,11 @@ async function seedFromJson(): Promise<void> {
   if (Array.isArray(sourceTrips) && sourceTrips.length > 0)
     await restoreTrips(sourceTrips)
   await restoreTripGeoPlaces(sourceGeoCatalog?.tripPlaces)
+
+  const reviewLinks = sourceReviews?.flatMap(({ id, tripLinks }) =>
+    tripLinks?.map(link => ({ ...link, reviewId: id })) ?? []) ?? []
+  if (reviewLinks.length)
+    await safeInsert('destinationReviewTrips', destinationReviewTrips, reviewLinks)
 
   // 8. Посты
   if (Array.isArray(sourcePosts) && sourcePosts.length > 0)

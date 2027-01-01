@@ -1,6 +1,7 @@
 import type { DestinationReview } from '../src/shared/types/models/destination-review'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { hasOpenModals, waitForDialogHistory } from '../src/components/01.kit/kit-dialog-with-close'
 import DestinationReviewCard from '../src/components/04.features/account/destination-review/ui/components/destination-review-card.vue'
 
@@ -16,6 +17,7 @@ enableAutoUnmount(afterEach)
 
 const review: DestinationReview = {
   id: 'review',
+  trips: [],
   type: 'city',
   userId: 'traveller',
   countryId: 'TW',
@@ -82,6 +84,53 @@ describe('destination review card', () => {
     await waitForDialogHistory()
     expect(wrapper.emitted('edit')).toBeUndefined()
     expect(wrapper.emitted('delete')).toBeUndefined()
+  })
+
+  it('opens the selected date in the gallery after closing a guest preview', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: {} },
+        { path: '/trip/:id', name: 'trip-info', component: {} },
+      ],
+    })
+    await router.push('/')
+    const trip = {
+      tripId: 'spring',
+      title: 'Тайвань',
+      visibility: 'public' as const,
+      startDate: '2026-03-12',
+      endDate: '2026-03-20',
+      dates: Array.from({ length: 8 }, (_, index) => `2026-03-${13 + index}`),
+      hasGallery: true,
+    }
+    const wrapper = mount(DestinationReviewCard, {
+      attachTo: document.body,
+      props: { review: { ...review, trips: [trip, { ...trip, tripId: 'winter', hasGallery: false }] }, isOwner: false },
+      global: { plugins: [router] },
+    })
+    await wrapper.get('article').trigger('click')
+    await flushPromises()
+    const preview = document.querySelector('[role="dialog"]')!
+    expect(preview.querySelector('.trip-link')?.getAttribute('href')).toBe('/trip/spring?section=gallery')
+    expect(preview.querySelectorAll('.trip-link')[1].getAttribute('href')).toBe('/trip/winter')
+    expect(preview.querySelectorAll('.day-link')).toHaveLength(5)
+    const more = preview.querySelector<HTMLButtonElement>('.more-days')!
+    expect(more.textContent).toContain('Ещё 3')
+    more.click()
+    await flushPromises()
+    expect(preview.querySelectorAll('.day-link')).toHaveLength(8)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
+    more.click()
+    await flushPromises()
+    expect(preview.querySelectorAll('.day-link')).toHaveLength(5)
+    const link = preview.querySelector<HTMLAnchorElement>('.day-link')!
+    expect(link.textContent).toContain('13 мар')
+    link.click()
+    await waitForDialogHistory()
+    await flushPromises()
+    expect(hasOpenModals()).toBe(false)
+    expect(router.currentRoute.value.fullPath).toBe('/trip/spring?section=gallery&galleryDay=2026-03-13')
   })
 
   it('resolves a storage key only once and prefers the compact cover over the original', async () => {

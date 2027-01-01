@@ -4,6 +4,8 @@ import { db } from '~/../db'
 import { createTRPCError } from '~/lib/trpc'
 import { destinationReviewRepository } from '~/repositories/destination-review.repository'
 import { geoRepository } from '~/repositories/geo.repository'
+import { reviewTripRepository } from '~/repositories/review-trip.repository'
+import { tripRepository } from '~/repositories/trip.repository'
 
 async function canonicalizeSelectedCity<T extends { countryId?: string, geoPlaceId?: string | null, city?: string | null, type?: 'city' | 'country' }>(
   data: T,
@@ -30,8 +32,19 @@ export const destinationReviewService = {
     })
   },
 
-  async getUserReviews(input: z.infer<typeof GetUserReviewsInputSchema>) {
-    return await destinationReviewRepository.getByUserId(input)
+  async getUserReviews(input: z.infer<typeof GetUserReviewsInputSchema>, viewerId?: string) {
+    return destinationReviewRepository.getByUserId(input, viewerId)
+  },
+
+  getTripOptions(userId: string, geoPlaceId: string) {
+    return reviewTripRepository.getOptions(userId, geoPlaceId)
+  },
+
+  async getTripDays(userId: string, tripId: string) {
+    if (!await tripRepository.hasAccess(tripId, userId))
+      throw createTRPCError('FORBIDDEN', 'Эта поездка недоступна.')
+
+    return reviewTripRepository.getDays(tripId)
   },
 
   async getMapPoints(userId: string) {
@@ -42,11 +55,11 @@ export const destinationReviewService = {
     if (data.type === 'city' && !data.geoPlaceId)
       throw createTRPCError('BAD_REQUEST', 'Выберите место из справочника.')
 
-    data = await canonicalizeSelectedCity(data)
-    const newReview = await destinationReviewRepository.create({
-      ...data,
-      userId,
-    })
+    const { trips, ...review } = await canonicalizeSelectedCity(data)
+    if (trips?.length && review.type !== 'city')
+      throw createTRPCError('BAD_REQUEST', 'Выберите город для привязки поездок.')
+
+    const newReview = await destinationReviewRepository.create({ ...review, userId }, trips)
 
     if (!newReview) {
       throw createTRPCError('INTERNAL_SERVER_ERROR', 'Не удалось сохранить впечатление.')
@@ -74,8 +87,13 @@ export const destinationReviewService = {
       }
     }
 
-    data = await canonicalizeSelectedCity(data, existing.geoPlaceId)
-    const updated = await destinationReviewRepository.update(id, data, userId)
+    const { trips, ...review } = await canonicalizeSelectedCity(data, existing.geoPlaceId)
+    if (trips?.length && targetType !== 'city')
+      throw createTRPCError('BAD_REQUEST', 'Выберите город для привязки поездок.')
+
+    // Older clients omit trips. Keep links only while the destination is unchanged.
+    const changedCity = review.geoPlaceId !== undefined && review.geoPlaceId !== existing.geoPlaceId
+    const updated = await destinationReviewRepository.update(id, review, userId, trips ?? (changedCity ? [] : undefined))
     if (!updated) {
       throw createTRPCError('NOT_FOUND', 'Впечатление не найдено или у вас нет прав на его редактирование.')
     }

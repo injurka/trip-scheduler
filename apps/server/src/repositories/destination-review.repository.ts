@@ -1,11 +1,29 @@
 import type { SQL } from 'drizzle-orm'
 import type { z } from 'zod'
+import type { ReviewTransaction, ReviewTripLinks } from './review-trip.repository'
 import type { GetUserReviewsInputSchema } from '~/modules/destination-review/destination-review.schemas'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
 import { db } from '~/../db'
 import { destinationReviews } from '~/../db/schema'
 import { measureDbQuery } from '~/lib/db-monitoring'
+import { reviewTripRepository } from './review-trip.repository'
+
+type ReviewInput = Omit<typeof destinationReviews.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>
+
+async function savedReview(tx: ReviewTransaction, id: string, userId: string, trips?: ReviewTripLinks) {
+  if (trips)
+    await reviewTripRepository.replace(tx, id, userId, trips)
+
+  const review = await tx.query.destinationReviews.findFirst({
+    where: eq(destinationReviews.id, id),
+    with: { country: true, geoPlace: true },
+  })
+  if (!review)
+    return null
+  const [result] = await reviewTripRepository.attach(tx, [review], userId, userId)
+  return result
+}
 
 export const destinationReviewRepository = {
   async getByIdForUser(id: string, userId: string) {
@@ -16,7 +34,7 @@ export const destinationReviewRepository = {
     })
   },
 
-  async getByUserId(input: z.infer<typeof GetUserReviewsInputSchema>) {
+  async getByUserId(input: z.infer<typeof GetUserReviewsInputSchema>, viewerId?: string) {
     return measureDbQuery('destinationReviews', 'select', async () => {
       const { userId, type, limit, page, countryId, geoPlaceId, sortBy, sortOrder, selectedMetrics } = input
       const offset = (page - 1) * limit
@@ -71,7 +89,7 @@ export const destinationReviewRepository = {
         .from(destinationReviews)
         .where(and(...conditions))
 
-      return { items, total: Number(totalResult.count) }
+      return { items: await reviewTripRepository.attach(db, items, userId, viewerId), total: Number(totalResult.count) }
     })
   },
 
@@ -101,41 +119,23 @@ export const destinationReviewRepository = {
     })
   },
 
-  async create(data: Omit<typeof destinationReviews.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>) {
-    return measureDbQuery('destinationReviews', 'insert', async () => {
-      const [newReview] = await db.insert(destinationReviews).values({
-        id: uuidv4(),
-        ...data,
-      }).returning()
-
-      return await db.query.destinationReviews.findFirst({
-        where: eq(destinationReviews.id, newReview.id),
-        with: {
-          country: true,
-          geoPlace: true,
-        },
-      })
-    })
+  async create(data: ReviewInput, trips?: ReviewTripLinks) {
+    return measureDbQuery('destinationReviews', 'transaction', () => db.transaction(async (tx) => {
+      const id = uuidv4()
+      await tx.insert(destinationReviews).values({ id, ...data })
+      return savedReview(tx, id, data.userId, trips)
+    }))
   },
 
-  async update(id: string, data: Partial<Omit<typeof destinationReviews.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>>, userId: string) {
-    return measureDbQuery('destinationReviews', 'update', async () => {
-      const [updated] = await db.update(destinationReviews)
+  async update(id: string, data: Partial<ReviewInput>, userId: string, trips?: ReviewTripLinks) {
+    return measureDbQuery('destinationReviews', 'transaction', () => db.transaction(async (tx) => {
+      const [updated] = await tx.update(destinationReviews)
         .set({ ...data, updatedAt: new Date() })
         .where(and(eq(destinationReviews.id, id), eq(destinationReviews.userId, userId)))
-        .returning()
+        .returning({ id: destinationReviews.id })
 
-      if (!updated)
-        return null
-
-      return await db.query.destinationReviews.findFirst({
-        where: eq(destinationReviews.id, updated.id),
-        with: {
-          country: true,
-          geoPlace: true,
-        },
-      })
-    })
+      return updated ? savedReview(tx, id, userId, trips) : null
+    }))
   },
 
   async delete(id: string, userId: string) {

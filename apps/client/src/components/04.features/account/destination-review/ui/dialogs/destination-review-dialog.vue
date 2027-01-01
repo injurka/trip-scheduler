@@ -4,7 +4,8 @@ import type { Country, DestinationReview } from '~/shared/types/models/destinati
 import { Icon } from '@iconify/vue'
 import { computed, ref, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
-import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDialogMount, KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
 import { KitFileInput } from '~/components/01.kit/kit-file-input'
 import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitInput } from '~/components/01.kit/kit-input'
@@ -16,6 +17,8 @@ import { useConfirm } from '~/shared/composables/use-confirm'
 import { METRIC_KEYS, METRIC_LABELS } from '../../composables/use-destination-reviews'
 import { useReviewEditor } from '../../composables/use-review-editor'
 import { REVIEW_COVER_MAX_BYTES, REVIEW_COVER_MAX_SIDE } from '../../lib/prepare-review-cover'
+import { tripSelectionLabel } from '../../lib/review-trips'
+import ReviewTripsDialog from './review-trips-dialog.vue'
 
 interface Props {
   countries: Country[]
@@ -33,6 +36,7 @@ const visible = defineModel<boolean>('visible', { required: true })
 const confirm = useConfirm()
 const {
   form,
+  trips,
   file,
   operation,
   coverError,
@@ -51,6 +55,7 @@ const {
 const steps = ['Место', 'Фото', 'Оценки', 'Отзыв']
 const scores = [1, 2, 3, 4, 5].map(value => ({ value, label: String(value) }))
 const step = ref(1)
+const pickingTrips = ref(false)
 const expandedComments = ref(new Set(METRIC_KEYS.filter(key => form.comments[key])))
 const mapCenter = ref<[number, number]>(coordinates.value ?? [20, 45])
 const editor = ref<InstanceType<typeof KitInlineMdEditorWrapper> | null>(null)
@@ -62,6 +67,7 @@ const countryOptions = computed(() => props.countries.map(country => ({
   label: country.name,
   flagUrl: country.flagUrl,
 })))
+const tripSummary = computed(() => tripSelectionLabel(trips.value.length, trips.value.reduce((sum, trip) => sum + trip.dates.length, 0), trips.value[0]?.title))
 const locationName = computed(() => [
   form.city?.name,
   props.countries.find(country => country.id === form.countryId)?.name || form.city?.countryName,
@@ -237,40 +243,53 @@ async function submit() {
             <strong v-else>Выберите страну</strong>
           </div>
           <template v-else>
-            <div class="coordinates">
-              <KitInput
-                v-model="form.latitude"
-                label="Широта"
-                type="number"
-                min="-90"
-                max="90"
-                step="any"
-                size="sm"
-                @change="centerMap"
-              />
-              <KitInput
-                v-model="form.longitude"
-                label="Долгота"
-                type="number"
-                min="-180"
-                max="180"
-                step="any"
-                size="sm"
-                @change="centerMap"
-              />
-            </div>
+            <button
+              v-if="form.type === 'city' && form.city"
+              type="button"
+              class="trip-picker"
+              aria-haspopup="dialog"
+              @click="pickingTrips = true"
+            >
+              <Icon icon="mdi:bag-suitcase-outline" />
+              <span>
+                <strong>Путешествия и дни</strong>
+                <span v-if="trips.length" class="trip-summary">{{ tripSummary }}</span>
+              </span>
+              <Icon :icon="trips.length ? 'mdi:chevron-right' : 'mdi:plus'" />
+            </button>
+            <KitDisclosure compact icon="mdi:crosshairs-gps" label="Уточнить координаты">
+              <div class="coordinates">
+                <KitInput
+                  v-model="form.latitude"
+                  label="Широта"
+                  type="number"
+                  min="-90"
+                  max="90"
+                  step="any"
+                  size="sm"
+                  @change="centerMap"
+                />
+                <KitInput
+                  v-model="form.longitude"
+                  label="Долгота"
+                  type="number"
+                  min="-180"
+                  max="180"
+                  step="any"
+                  size="sm"
+                  @change="centerMap"
+                />
+              </div>
+            </KitDisclosure>
             <p v-if="!coordinates" class="hint error" role="alert">
               Укажите широту от −90 до 90 и долготу от −180 до 180.
-            </p>
-            <p v-else class="hint">
-              Нажмите на карту, чтобы уточнить точку.
             </p>
             <KitMap
               enable-search
               :center="mapCenter"
               :zoom="form.type === 'city' ? 11 : 4"
               :markers="markers"
-              height="212px"
+              height="188px"
               :auto-pan="false"
               :with-external-maps="false"
               @click="setPin"
@@ -372,6 +391,15 @@ async function submit() {
         </template>
       </div>
     </div>
+
+    <KitDialogMount v-if="form.city" :open="pickingTrips">
+      <ReviewTripsDialog
+        v-model:visible="pickingTrips"
+        v-model="trips"
+        :city-id="form.city.id"
+        :city-name="form.city.name"
+      />
+    </KitDialogMount>
 
     <template #footer>
       <div v-if="operation" class="progress" role="status">
@@ -542,6 +570,41 @@ async function submit() {
   height: 16px;
   object-fit: cover;
   border-radius: 2px;
+}
+
+.trip-picker {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  min-height: 46px;
+  text-align: left;
+  font-size: 0.9375rem;
+  background: var(--bg-primary-color);
+  border: 1px solid var(--border-secondary-color);
+  border-radius: var(--r-m);
+  color: var(--fg-primary-color);
+  cursor: pointer;
+
+  .iconify {
+    color: var(--fg-accent-color);
+    font-size: 1.25rem;
+  }
+
+  > span {
+    min-width: 0;
+  }
+}
+
+.trip-summary {
+  display: block;
+  color: var(--fg-secondary-color);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-top: 3px;
 }
 
 .location-placeholder {

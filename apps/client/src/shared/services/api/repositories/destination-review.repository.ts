@@ -4,6 +4,14 @@ import { trpc } from '~/shared/services/trpc/trpc.service'
 import { throttle } from '../lib/decorators'
 
 export class DestinationReviewRepository implements IDestinationReviewRepository {
+  getTripOptions(geoPlaceId: string) {
+    return trpc.destinationReview.getTripOptions.query({ geoPlaceId })
+  }
+
+  getTripDays(tripId: string) {
+    return trpc.destinationReview.getTripDays.query({ tripId })
+  }
+
   @throttle(500)
   async getCountries(): Promise<Country[]> {
     return await trpc.destinationReview.getCountries.query()

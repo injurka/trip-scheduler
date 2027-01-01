@@ -7,6 +7,8 @@ import {
   DestinationMapPointSchema,
   DestinationReviewSchema,
   GetUserReviewsInputSchema,
+  ReviewTripDaySchema,
+  ReviewTripOptionSchema,
   UpdateReviewInputSchema,
 } from './destination-review.schemas'
 import { destinationReviewService } from './destination-review.service'
@@ -37,8 +39,25 @@ export const destinationReviewProcedures = {
     })
     .input(GetUserReviewsInputSchema)
     .output(z.object({ items: z.array(DestinationReviewSchema), total: z.number() }))
-    .query(async ({ input }) => {
-      return destinationReviewService.getUserReviews(input)
+    .query(async ({ input, ctx }) => {
+      ctx.c.header('Cache-Control', 'private, no-store')
+      return destinationReviewService.getUserReviews(input, ctx.user?.id)
+    }),
+
+  getTripOptions: protectedProcedure
+    .input(z.object({ geoPlaceId: z.string().uuid() }))
+    .output(z.array(ReviewTripOptionSchema))
+    .query(({ input, ctx }) => {
+      ctx.c.header('Cache-Control', 'private, no-store')
+      return destinationReviewService.getTripOptions(ctx.user.id, input.geoPlaceId)
+    }),
+
+  getTripDays: protectedProcedure
+    .input(z.object({ tripId: z.string().uuid() }))
+    .output(z.array(ReviewTripDaySchema))
+    .query(({ input, ctx }) => {
+      ctx.c.header('Cache-Control', 'private, no-store')
+      return destinationReviewService.getTripDays(ctx.user.id, input.tripId)
     }),
 
   create: protectedProcedure

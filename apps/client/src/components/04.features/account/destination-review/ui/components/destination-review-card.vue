@@ -10,6 +10,7 @@ import { KitImage } from '~/components/01.kit/kit-image'
 import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitMap } from '~/components/01.kit/kit-map'
 import { METRIC_KEYS, METRIC_LABELS } from '../../composables/use-destination-reviews'
+import ReviewTripLinks from './review-trip-links.vue'
 
 interface Props {
   review: DestinationReview
@@ -27,7 +28,7 @@ const emit = defineEmits<{
 const isExpanded = ref(false)
 const showDescriptions = ref(false)
 const openButton = ref<HTMLButtonElement | null>(null)
-let pendingAction: 'edit' | 'delete' | null = null
+let pendingAction: 'edit' | 'delete' | (() => void) | null = null
 
 const METRIC_ICONS: Record<DestinationMetricKey, string> = {
   safety: 'mdi:shield-check-outline',
@@ -138,8 +139,8 @@ function openExpanded() {
   isExpanded.value = true
 }
 
-function closeForAction(action: 'edit' | 'delete') {
-  if (!isExpanded.value || !props.isOwner)
+function closeForAction(action: 'edit' | 'delete' | (() => void)) {
+  if (!isExpanded.value || (typeof action !== 'function' && !props.isOwner))
     return
 
   pendingAction = action
@@ -156,7 +157,13 @@ async function onPreviewClosed() {
 
   await waitForDialogHistory()
 
-  if (!openButton.value || !props.isOwner || isExpanded.value)
+  if (!openButton.value || isExpanded.value)
+    return
+
+  if (typeof action === 'function')
+    return action()
+
+  if (!props.isOwner)
     return
 
   if (action === 'edit')
@@ -269,6 +276,12 @@ async function onPreviewClosed() {
             </div>
           </div>
         </div>
+
+        <ReviewTripLinks
+          v-if="review.trips?.length"
+          :trips="review.trips"
+          @navigate="closeForAction"
+        />
 
         <div class="modal-section">
           <div class="section-header">

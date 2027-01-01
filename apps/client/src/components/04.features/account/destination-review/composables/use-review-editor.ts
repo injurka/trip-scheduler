@@ -8,6 +8,7 @@ import { isValidCoordinate } from '~/shared/services/geo/geo-utils'
 import { useAuthStore } from '~/shared/store/auth.store'
 import { prepareReviewCover } from '../lib/prepare-review-cover'
 import { EDestinationReviewKeys, METRIC_KEYS } from './use-destination-reviews'
+import { useCityTripLinks } from './use-review-trips'
 
 function cityFromReview(review: DestinationReview | null): GeoPlaceRef | null {
   if (!review?.geoPlaceId)
@@ -73,6 +74,7 @@ export function useReviewEditor(review: DestinationReview | null) {
   const auth = useAuthStore()
   const toast = useToast()
   const form = reactive(createForm(review))
+  const { trips, changedLinks } = useCityTripLinks(() => form.city?.id, review)
   const file = shallowRef<File | null>(null)
   const coverError = ref('')
   const operation = ref<'preparing' | 'uploading' | 'saving' | null>(null)
@@ -169,6 +171,7 @@ export function useReviewEditor(review: DestinationReview | null) {
     }
 
     return {
+      trips: changedLinks.value,
       type: form.type,
       countryId: form.countryId,
       geoPlaceId: form.city?.id ?? null,
@@ -246,6 +249,7 @@ export function useReviewEditor(review: DestinationReview | null) {
 
   return {
     form,
+    trips,
     file,
     coverError,
     operation,

@@ -489,6 +489,8 @@ export interface GetUserReviewsParams {
 }
 
 export interface IDestinationReviewRepository {
+  getTripOptions: (geoPlaceId: string) => Promise<RouterOutput['destinationReview']['getTripOptions']>
+  getTripDays: (tripId: string) => Promise<RouterOutput['destinationReview']['getTripDays']>
   getCountries: () => Promise<Country[]>
   getUserReviews: (params: GetUserReviewsParams) => Promise<{ items: DestinationReview[], total: number }>
   getMapPoints: (userId: string) => Promise<DestinationMapPoint[]>
