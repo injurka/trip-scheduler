@@ -1,6 +1,7 @@
 import type { RouteLocationNormalized, Router, RouteRecordRaw, RouterScrollBehavior } from 'vue-router'
 import { watch } from 'vue'
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { loadDefaultLayout } from '~/components/06.layouts/default/loader'
 import { canOpenSavedTrip } from '~/plugins/session-restore'
 import { AppRouteNames, AppRoutePaths } from '~/shared/constants/routes'
 import { isTauri } from '~/shared/lib/env'
@@ -28,7 +29,16 @@ const TripList = () => import('~/pages/trip/list.vue')
 const TripInfo = () => import('~/pages/trip/[id]/index.vue')
 
 // --- Пользователь (Новая структура) ---
-const UserProfile = () => import('~/pages/user/[id]/index.vue')
+async function UserProfile() {
+  // Keep the previous page visible while the default layout loads on the first visit from a trip.
+  const [page] = await Promise.all([
+    import('~/pages/user/[id]/index.vue'),
+    loadDefaultLayout(),
+  ])
+
+  return page
+}
+
 const UserSettings = () => import('~/pages/user/[id]/settings.vue')
 const UserQuota = () => import('~/pages/user/[id]/quota.vue')
 const UserStorage = () => import('~/pages/user/[id]/storage.vue')

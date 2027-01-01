@@ -4,7 +4,9 @@ import { Icon } from '@iconify/vue'
 import { useWindowSize } from '@vueuse/core'
 import { computed, markRaw, nextTick, ref, watch } from 'vue'
 import { KitAvatar } from '~/components/01.kit/kit-avatar'
+import { KitSkeleton } from '~/components/01.kit/kit-skeleton'
 import { KitTabs } from '~/components/01.kit/kit-tabs'
+import { ErrorPlaceholder } from '~/components/02.shared/error-placeholder'
 import { UserQuotaWidget } from '~/components/02.shared/user-quota-widget'
 import { DestinationReviewsView } from '~/components/04.features/account/destination-review'
 import { HighlightsFeedView } from '~/components/04.features/account/highlights'
@@ -18,15 +20,15 @@ import { useProfileView } from '../composables/use-profile-view'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const profileView = useProfileView()
+const { userProfile, isLoading, init } = useProfileView()
 // Определение размера экрана для адаптивного поведения
 const { width } = useWindowSize()
 
+const AVATAR_SIZE = 140
 // Состояния раскрытия панели на десктопе и квот на мобильном
 const isSidebarOpen = ref(false)
 const isMobileQuotaOpen = ref(false)
 const sidebarRef = ref<HTMLElement | null>(null)
-const { userProfile } = profileView
 
 const isMobile = computed(() => width.value < 768)
 const activeTab = computed({
@@ -35,11 +37,8 @@ const activeTab = computed({
     router.replace({ query: { tab: newTab } })
   },
 })
-const currentUser = computed(() => authStore.user)
-const isOwnProfile = computed(() => {
-  return currentUser.value?.id === userProfile.value?.id
-})
 const userId = computed(() => route.params.id as string)
+const isOwnProfile = computed(() => authStore.user?.id === userId.value)
 // Индикатор активности кнопки квот в шапке профиля
 const isActionActive = computed(() => {
   return isMobile.value ? isMobileQuotaOpen.value : isSidebarOpen.value
@@ -72,7 +71,7 @@ const tabItems = computed<TabItem[]>(() => [
     icon: 'mdi:compass-outline',
     component: markRaw(OpenTripsView),
     props: {
-      userId: userProfile.value?.id,
+      userId: userId.value,
       isOwnProfile: isOwnProfile.value,
     },
   },
@@ -88,7 +87,7 @@ const tabItems = computed<TabItem[]>(() => [
     icon: 'mdi:trophy-outline',
     component: markRaw(DestinationReviewsView),
     props: {
-      userId: userProfile.value?.id,
+      userId: userId.value,
       isOwnProfile: isOwnProfile.value,
     },
   },
@@ -107,7 +106,9 @@ const headerStyle = computed(() => {
 
 watch(userId, (newId) => {
   if (newId) {
-    profileView.init(newId)
+    isSidebarOpen.value = false
+    isMobileQuotaOpen.value = false
+    init(newId)
   }
 }, { immediate: true })
 
@@ -129,33 +130,54 @@ function toggleStatsAndQuotas() {
 </script>
 
 <template>
-  <div v-if="userProfile" class="profile-view">
+  <div v-if="isLoading || userProfile" class="profile-view" :aria-busy="isLoading">
     <div class="profile-cover">
       <!-- Основная карточка обложки -->
-      <div class="profile-header" :style="headerStyle">
+      <div class="profile-header" :style="userProfile ? headerStyle : undefined">
+        <KitSkeleton
+          v-if="!userProfile"
+          class="cover-skeleton"
+          height="100%"
+          color="color-mix(in srgb, var(--fg-primary-color) 4%, transparent)"
+        />
         <div class="avatar-section">
           <KitAvatar
+            v-if="userProfile"
             :src="userProfile.avatarUrl"
             :name="userProfile.name"
-            :size="140"
+            :size="AVATAR_SIZE"
             class="profile-avatar"
+          />
+          <KitSkeleton
+            v-else
+            class="profile-avatar"
+            :width="AVATAR_SIZE"
+            :height="AVATAR_SIZE"
+            border-radius="50%"
           />
         </div>
 
         <div class="info-section">
-          <h1 class="user-name">
+          <h1 v-if="userProfile" class="user-name">
             {{ userProfile.name }}
           </h1>
+          <KitSkeleton
+            v-else
+            class="user-name"
+            width="min(8em, 100%)"
+            height="1lh"
+          />
           <div class="user-status">
-            <template v-if="userProfile.statusEmoji || userProfile.statusText">
+            <template v-if="userProfile">
               <span v-if="userProfile.statusEmoji">{{ userProfile.statusEmoji }}</span>
               <span v-if="userProfile.statusText">{{ userProfile.statusText }}</span>
             </template>
+            <KitSkeleton v-else width="min(8em, 100%)" height="0.8em" />
           </div>
         </div>
 
         <!-- Кнопки быстрых действий -->
-        <div v-if="isOwnProfile" class="actions-section">
+        <div v-if="isOwnProfile && userProfile" class="actions-section">
           <button
             type="button"
             class="profile-action-btn"
@@ -177,6 +199,15 @@ function toggleStatsAndQuotas() {
             <Icon width="20" height="20" icon="mdi:pencil-outline" />
           </button>
         </div>
+        <div v-else-if="isOwnProfile" class="actions-section">
+          <KitSkeleton
+            v-for="n in 2"
+            :key="n"
+            width="var(--action-size)"
+            height="var(--action-size)"
+            border-radius="50%"
+          />
+        </div>
       </div>
 
       <!-- Боковая панель (скрыта по умолчанию на десктопе, компактна на мобильном) -->
@@ -197,7 +228,13 @@ function toggleStatsAndQuotas() {
                 <Icon icon="mdi:compass-outline" />
               </div>
               <div class="stat-info">
-                <span class="stat-value">{{ userProfile._count?.trips ?? 0 }}</span>
+                <span v-if="userProfile" class="stat-value">{{ userProfile._count?.trips ?? 0 }}</span>
+                <KitSkeleton
+                  v-else
+                  class="stat-value"
+                  width="1.4em"
+                  height="1lh"
+                />
                 <span class="stat-label">Путешествий</span>
               </div>
             </div>
@@ -207,7 +244,13 @@ function toggleStatsAndQuotas() {
                 <Icon icon="mdi:lightning-bolt-outline" />
               </div>
               <div class="stat-info">
-                <span class="stat-value">{{ 0 }}</span>
+                <span v-if="userProfile" class="stat-value">{{ 0 }}</span>
+                <KitSkeleton
+                  v-else
+                  class="stat-value"
+                  width="1.4em"
+                  height="1lh"
+                />
                 <span class="stat-label">Активности</span>
               </div>
             </div>
@@ -215,7 +258,7 @@ function toggleStatsAndQuotas() {
 
           <!-- Секция квот (раскрывается с плавной анимацией) -->
           <Transition name="quota-expand">
-            <div v-if="userProfile.plan && showQuotas" class="quota-section">
+            <div v-if="userProfile?.plan && showQuotas" class="quota-section">
               <div class="quota-widgets-list">
                 <UserQuotaWidget
                   title="Путешествия"
@@ -250,9 +293,21 @@ function toggleStatsAndQuotas() {
 
     <!-- Основное содержимое (вкладки профиля) -->
     <main class="profile-body">
-      <KitTabs v-model="activeTab" :items="tabItems" cache />
+      <KitTabs
+        :key="userId"
+        v-model="activeTab"
+        :items="tabItems"
+        cache
+      />
     </main>
   </div>
+  <ErrorPlaceholder
+    v-else
+    title="Не удалось загрузить профиль"
+    message=""
+    action-text="Попробовать снова"
+    @action="init(userId)"
+  />
 </template>
 
 <style scoped lang="scss">
@@ -288,7 +343,13 @@ function toggleStatsAndQuotas() {
     border-radius: var(--r-l);
     overflow: hidden;
 
+    .cover-skeleton {
+      position: absolute;
+      inset: 0;
+    }
+
     .avatar-section {
+      display: flex;
       z-index: 2;
       .profile-avatar {
         border: 4px solid var(--bg-primary-color);
@@ -298,6 +359,7 @@ function toggleStatsAndQuotas() {
 
     .info-section {
       flex-grow: 1;
+      min-width: 0;
       z-index: 2;
 
       .user-name {
@@ -318,6 +380,7 @@ function toggleStatsAndQuotas() {
 
   /* Блок кнопок действий в шапке */
   .actions-section {
+    --action-size: 42px;
     position: absolute;
     display: flex;
     align-items: center;
@@ -325,8 +388,8 @@ function toggleStatsAndQuotas() {
     z-index: 3;
 
     .profile-action-btn {
-      width: 42px;
-      height: 42px;
+      width: var(--action-size);
+      height: var(--action-size);
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -555,7 +618,7 @@ function toggleStatsAndQuotas() {
 /* =========================================================================
    МОБИЛЬНЫЕ СТИЛИ (max-width: 767.98px): компактность, без мертвых зон
    ========================================================================= */
-@include media-down(md) {
+@media (width < 768px) {
   .profile-view {
     padding-top: 12px;
   }
@@ -586,6 +649,7 @@ function toggleStatsAndQuotas() {
       }
 
       .info-section {
+        width: 100%;
         padding: 0;
         margin: 0;
 
@@ -594,15 +658,20 @@ function toggleStatsAndQuotas() {
           margin-bottom: 2px;
         }
 
+        .user-name.kit-skeleton {
+          margin-inline: auto;
+        }
+
         .user-status {
-          height: auto;
+          min-height: 1lh;
           justify-content: center;
         }
       }
 
       .actions-section {
-        bottom: 10px;
+        top: 10px;
         right: 10px;
+        flex-direction: column;
       }
     }
 

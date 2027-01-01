@@ -12,6 +12,8 @@ export default defineConfig({
         'vue-router',
         'pinia',
         {
+          '~/shared/composables/use-display': ['useDisplay'],
+          '~/shared/composables/use-toast': ['useToast'],
           '~/shared/composables/use-store': ['useAppStore'],
         },
       ],
@@ -30,7 +32,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
-    include: ['test/profile-drawer.spec.ts'],
+    include: ['test/profile-drawer.spec.ts', 'test/profile-view.spec.ts'],
     maxWorkers: 1,
   },
 })
