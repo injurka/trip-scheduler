@@ -157,6 +157,51 @@ it('uses the day map height and geolocation controls for inline metro routes', a
   wrapper.unmount()
 })
 
+it('lists cities in trip order without repeating a matching country name', async () => {
+  const wrapper = mount(CitiesListDialog, { props: { visible: true } })
+  expect(wrapper.text()).toContain('Города пока не добавлены')
+
+  const place = {
+    kind: 'settlement' as const,
+    countryId: null,
+    regionName: null,
+    timezone: null,
+    retired: false,
+  }
+  await wrapper.setProps({
+    cityRefs: [
+      {
+        ...place,
+        id: 'sg',
+        name: 'Сингапур',
+        countryName: 'Сингапур',
+        countryCode: 'SG',
+        latitude: 1.35,
+        longitude: 103.82,
+        position: 7,
+      },
+      {
+        ...place,
+        id: 'cn',
+        name: 'Чэнду',
+        countryName: 'Китай',
+        countryCode: 'CN',
+        latitude: 30.57,
+        longitude: 104.06,
+        position: 2,
+      },
+    ],
+  })
+
+  const cities = wrapper.findAll('ol button')
+  expect(cities.map(city => city.get('.city-number').text())).toEqual(['1', '2'])
+  expect(cities.map(city => city.get('.city-name').text())).toEqual(['Чэнду', 'Сингапур'])
+  expect(cities[0].get('.city-country').text()).toBe('Китай')
+  expect(cities[1].find('.city-country').exists()).toBe(false)
+  expect(cities[1].attributes('aria-label')).toBe('Сингапур — показать на карте')
+  wrapper.unmount()
+})
+
 it('opens a city with the shared toolbar, immediate interaction and external maps', async () => {
   const wrapper = mount(CitiesListDialog, {
     props: {

@@ -19,12 +19,17 @@ const isMapViewerVisible = ref(false)
 
 const cityEntries = computed(() => [...(props.cityRefs ?? [])]
   .sort((a, b) => a.position - b.position)
-  .map(place => ({
-    id: place.id,
-    name: place.name,
-    label: `${place.name} · ${place.countryName}`,
-    coordinates: { lat: place.latitude, lon: place.longitude },
-  })))
+  .map((place) => {
+    const country = place.countryName === place.name ? '' : place.countryName
+
+    return {
+      id: place.id,
+      name: place.name,
+      country,
+      label: country ? `${place.name} · ${country}` : place.name,
+      coordinates: { lat: place.latitude, lon: place.longitude },
+    }
+  }))
 
 const center = computed((): [number, number] => {
   const lon = selectedCityCoords.value?.lon ?? 37.61
@@ -67,15 +72,26 @@ function showMapForCity(city: (typeof cityEntries.value)[number]) {
       :max-width="400"
       @update:visible="emit('update:visible', $event)"
     >
-      <ul class="simple-list">
-        <li v-for="city in cityEntries" :key="city.id">
-          <button class="city-item-btn" @click="showMapForCity(city)">
-            <Icon icon="mdi:map-marker-outline" />
-            <span>{{ city.label }}</span>
-            <Icon icon="mdi:chevron-right" class="chevron" />
+      <ol v-if="cityEntries.length" class="city-route">
+        <li v-for="(city, index) in cityEntries" :key="city.id">
+          <button
+            type="button"
+            class="city-item-btn"
+            :aria-label="`${city.label} — показать на карте`"
+            @click="showMapForCity(city)"
+          >
+            <span class="city-number" aria-hidden="true">{{ index + 1 }}</span>
+            <span class="city-info">
+              <span class="city-name">{{ city.name }}</span>
+              <span v-if="city.country" class="city-country">{{ city.country }}</span>
+            </span>
+            <Icon icon="mdi:map-outline" class="city-map-icon" aria-hidden="true" />
           </button>
         </li>
-      </ul>
+      </ol>
+      <p v-else class="empty-state">
+        Города пока не добавлены.
+      </p>
     </KitDialogWithClose>
 
     <KitDialogWithClose
@@ -97,50 +113,108 @@ function showMapForCity(city: (typeof cityEntries.value)[number]) {
 </template>
 
 <style scoped lang="scss">
-.simple-list {
+.city-route {
   list-style: none;
   padding: 0;
-  margin: 1rem 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  margin: 0;
 
-  li {
-    width: 100%;
+  li:not(:only-child) .city-item-btn::before {
+    content: '';
+    position: absolute;
+    grid-column: 1 / 2;
+    inset-block: 0;
+    left: 50%;
+    border-left: 1px solid color-mix(in srgb, var(--fg-accent-color) 38%, transparent);
+  }
+
+  li:first-child .city-item-btn::before {
+    top: 50%;
+  }
+
+  li:last-child .city-item-btn::before {
+    bottom: 50%;
+  }
+
+  li:not(:last-child) .city-item-btn::after {
+    content: '';
+    position: absolute;
+    grid-column: 2 / -1;
+    inset-inline: 0;
+    bottom: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-primary-color) 45%, transparent);
   }
 }
 
 .city-item-btn {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 1rem;
-  padding: 0.75rem;
-  background-color: var(--bg-tertiary-color);
-  border-radius: var(--r-s);
+  gap: 0.875rem;
   width: 100%;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  min-height: 4rem;
+  padding: 0.625rem 0.5rem;
+  border-radius: var(--r-m);
+  font-size: 1rem;
   color: var(--fg-primary-color);
-  font-family: inherit;
   text-align: left;
+  transition: background-color 0.2s ease;
 
-  &:hover {
-    border-color: var(--border-accent-color);
+  &:focus-visible {
+    outline: 2px solid var(--border-focus-color);
+    outline-offset: -2px;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &:active {
     background-color: var(--bg-hover-color);
-  }
 
-  .chevron {
-    margin-left: auto;
-    color: var(--fg-tertiary-color);
+    .city-map-icon {
+      color: var(--fg-accent-color);
+    }
   }
+}
 
-  .spinner {
-    margin-left: auto;
-    color: var(--fg-accent-color);
-    animation: spin 1s linear infinite;
-  }
+.city-number {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--fg-accent-color) 25%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--bg-primary-color);
+  background: color-mix(in srgb, var(--fg-accent-color) 9%, var(--bg-primary-color));
+  color: color-mix(in srgb, var(--fg-accent-color) 70%, var(--fg-primary-color));
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.city-info {
+  display: grid;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.city-name {
+  font-weight: 600;
+}
+
+.city-country {
+  font-size: 0.85rem;
+  color: var(--fg-secondary-color);
+}
+
+.city-map-icon {
+  font-size: 1.25rem;
+  color: color-mix(in srgb, var(--fg-secondary-color) 60%, var(--fg-tertiary-color));
+}
+
+.empty-state {
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  color: var(--fg-secondary-color);
 }
 
 .location-viewer-content {
@@ -149,14 +223,5 @@ function showMapForCity(city: (typeof cityEntries.value)[number]) {
   flex-direction: column;
   border-radius: var(--r-m);
   overflow: hidden;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>
