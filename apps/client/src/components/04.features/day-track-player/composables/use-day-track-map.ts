@@ -4,6 +4,23 @@ import * as maplibregl from 'maplibre-gl'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useKitMap } from '~/components/01.kit/kit-map/composables/use-kit-map'
 import { haversineM, splitTrackIntoLegs } from '~/shared/services/tracking/track-processing'
+import {
+  createEmptyFeatureCollection,
+  ensurePointAndPhotoLayers,
+  ensureRouteAndProgressLayers,
+  ensureStopAreaFillLayer,
+  ensureStopLabelLayer,
+  GAP_SOURCE_ID,
+  PHOTO_ROUTE_SOURCE_ID,
+  POINTS_LAYER_ID,
+  POINTS_SOURCE_ID,
+  PROGRESS_SOURCE_ID,
+  ROUTE_SOURCE_ID,
+  SELECTION_SOURCE_ID,
+  STOP_POINT_LAYER_ID,
+  STOPS_SOURCE_ID,
+  visibleRoutePadding,
+} from '../lib/track-map-layers'
 import { observeTrackPopupLayout } from '../lib/track-popup-layout'
 import { roundedRouteCoordinates } from '../lib/track-route-geometry'
 import { clipTrackLeg, upperTimeIndex } from '../lib/track-time-window'
@@ -37,18 +54,13 @@ function routePadding(map: maplibregl.Map) {
   const ceiling = Math.max(rect.top, bottomEdge('.top-nav-bar'), bottomEdge('.quality-gap-legend'))
   const panel = frame.querySelector('.memories-panel')?.getBoundingClientRect()
   const floor = Math.min(rect.bottom, panel?.top ?? rect.bottom)
-  const side = Math.min(40, rect.width * 0.1)
 
-  return {
-    top: Math.min(ceiling - rect.top + 20, rect.height * 0.66),
-    bottom: Math.min(rect.bottom - floor + 30, rect.height * 0.25),
-    right: side,
-    left: side,
-  }
-}
-
-function createEmptyFeatureCollection(): GeoJSON.FeatureCollection {
-  return { type: 'FeatureCollection', features: [] }
+  return visibleRoutePadding(
+    rect.width,
+    rect.height,
+    ceiling - rect.top,
+    rect.bottom - floor,
+  )
 }
 
 export interface UseDayTrackMapOptions {
@@ -202,19 +214,6 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       total: renderedPoints.length,
     }
   }
-
-  const ROUTE_SOURCE_ID = 'day-track-route-source'
-  const PROGRESS_SOURCE_ID = 'day-track-progress-source'
-  const POINTS_SOURCE_ID = 'day-track-points-source'
-  const PHOTO_ROUTE_SOURCE_ID = 'day-track-photo-route-source'
-  const GAP_SOURCE_ID = 'day-track-review-gap'
-  const SELECTION_SOURCE_ID = 'day-track-selection-source'
-
-  const ROUTE_LAYER_ID = 'day-track-route-layer'
-  const PROGRESS_GLOW_LAYER_ID = 'day-track-progress-glow-layer'
-  const PROGRESS_LINE_LAYER_ID = 'day-track-progress-line-layer'
-  const POINTS_LAYER_ID = 'day-track-points-layer'
-  const PHOTO_ROUTE_LAYER_ID = 'day-track-photo-route-layer'
 
   function copyCoords(p: DayPoint) {
     const txt = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`
@@ -380,7 +379,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       return
 
     ensureRouteAndProgressLayers(map)
-    ensurePointAndPhotoLayers(map)
+    ensurePointAndPhotoLayers(map, selectionGeojson())
     ensureGapLayer(map)
   }
 
@@ -418,220 +417,42 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       map.fitBounds(new maplibregl.LngLatBounds(connection[0], connection[1]).adjustAntiMeridian(), { padding: routePadding(map), maxZoom: 16 })
   }, { flush: 'post' })
 
-  function fitMetroRoute(segment: RenderSegment) {
+  // Keep a selected estimate in frame when a phone rotates or the bottom controls change height.
+  // A manual pan, playback or a different set of segments hands the camera back to the user.
+  let focus: { journey: RenderSegment[], bounds: maplibregl.LngLatBounds } | undefined
+  function fitFocusedJourney(map: maplibregl.Map, duration: number) {
+    if (!focus)
+      return false
+
+    if (isPlaying.value || viewMode.value !== 'route' || !focus.journey.every(leg => renderSegments.value.includes(leg))) {
+      focus = undefined
+
+      return false
+    }
+
+    map.fitBounds(focus.bounds, { padding: routePadding(map), maxZoom: 16, duration })
+
+    return true
+  }
+
+  function fitMetroRoute(segment: RenderSegment, remaining: RenderSegment[] = []) {
     const bounds = new maplibregl.LngLatBounds()
+    const journey = [segment, ...remaining]
 
-    for (const p of segment.points)
-      bounds.extend([p.lng, p.lat])
+    for (const leg of journey) {
+      for (const p of leg.points)
+        bounds.extend([p.lng, p.lat])
+    }
 
+    focus = { journey, bounds }
     void nextTick(() => {
       const map = mapInstance.value
 
-      if (map && renderSegments.value.includes(segment)) {
+      if (map && focus?.journey === journey) {
         map.resize()
-        map.fitBounds(bounds, { padding: routePadding(map), maxZoom: 16 })
+        fitFocusedJourney(map, 450)
       }
     })
-  }
-
-  function ensureRouteAndProgressLayers(map: maplibregl.Map) {
-    if (!map.getSource(ROUTE_SOURCE_ID)) {
-      map.addSource(ROUTE_SOURCE_ID, {
-        type: 'geojson',
-        tolerance: 0,
-        data: { type: 'FeatureCollection', features: [] },
-      })
-    }
-
-    if (!map.getLayer(ROUTE_LAYER_ID)) {
-      map.addLayer({
-        id: ROUTE_LAYER_ID,
-        filter: ['!=', ['get', 'estimated'], true],
-        type: 'line',
-        source: ROUTE_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': ['get', 'width'],
-          'line-opacity': 0.95,
-        },
-      })
-    }
-
-    if (!map.getSource(PROGRESS_SOURCE_ID)) {
-      map.addSource(PROGRESS_SOURCE_ID, {
-        type: 'geojson',
-        tolerance: 0,
-        data: { type: 'FeatureCollection', features: [] },
-      })
-    }
-
-    if (!map.getLayer(PROGRESS_GLOW_LAYER_ID)) {
-      map.addLayer({
-        id: PROGRESS_GLOW_LAYER_ID,
-        filter: ['!=', ['get', 'estimated'], true],
-        type: 'line',
-        source: PROGRESS_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': ['get', 'glowColor'],
-          'line-width': 8,
-          'line-opacity': 0.8,
-        },
-      })
-    }
-
-    if (!map.getLayer(PROGRESS_LINE_LAYER_ID)) {
-      map.addLayer({
-        id: PROGRESS_LINE_LAYER_ID,
-        filter: ['!=', ['get', 'estimated'], true],
-        type: 'line',
-        source: PROGRESS_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': 4.5,
-        },
-      })
-    }
-
-    if (!map.getLayer('day-track-estimated-metro')) {
-      map.addLayer({
-        id: 'day-track-estimated-metro',
-        type: 'line',
-        source: ROUTE_SOURCE_ID,
-        filter: ['==', ['get', 'estimated'], true],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [1.8, 2] },
-      })
-    }
-  }
-
-  const STOPS_SOURCE_ID = 'day-track-stops-source'
-  const STOP_POINT_LAYER_ID = 'day-track-stop-points'
-
-  function ensureStopLayers(map: maplibregl.Map) {
-    if (!map.getSource(STOPS_SOURCE_ID)) {
-      map.addSource(STOPS_SOURCE_ID, {
-        type: 'geojson',
-        data: createEmptyFeatureCollection(),
-      })
-      map.addLayer({
-        id: STOP_POINT_LAYER_ID,
-        type: 'circle',
-        source: STOPS_SOURCE_ID,
-        paint: {
-          'circle-radius': [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            7,
-            1.5,
-            11,
-            2.2,
-            14,
-            3.0,
-            16,
-            4.5,
-            18,
-            6.0,
-          ],
-          'circle-color': '#64748b',
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            7,
-            0.4,
-            11,
-            0.6,
-            14,
-            0.8,
-            16,
-            1.2,
-            18,
-            1.5,
-          ],
-        },
-      })
-    }
-  }
-
-  function ensurePointAndPhotoLayers(map: maplibregl.Map) {
-    ensureStopLayers(map)
-
-    if (!map.getSource(POINTS_SOURCE_ID)) {
-      map.addSource(POINTS_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      })
-    }
-
-    if (!map.getLayer(POINTS_LAYER_ID)) {
-      map.addLayer({
-        id: POINTS_LAYER_ID,
-        type: 'circle',
-        source: POINTS_SOURCE_ID,
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 12, 3, 16, ['get', 'radius']],
-          'circle-color': ['get', 'color'],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, 0.3, 12, 0.8, 16, ['get', 'strokeWidth']],
-        },
-      })
-    }
-
-    if (!map.getSource(PHOTO_ROUTE_SOURCE_ID)) {
-      map.addSource(PHOTO_ROUTE_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      })
-    }
-
-    if (!map.getLayer(PHOTO_ROUTE_LAYER_ID)) {
-      map.addLayer({
-        id: PHOTO_ROUTE_LAYER_ID,
-        type: 'line',
-        source: PHOTO_ROUTE_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#3b82f6',
-          'line-width': 2.5,
-          'line-dasharray': [2, 3],
-          'line-opacity': 0.75,
-        },
-      })
-    }
-
-    if (!map.getSource(SELECTION_SOURCE_ID))
-      map.addSource(SELECTION_SOURCE_ID, { type: 'geojson', data: selectionGeojson() })
-
-    if (!map.getLayer('day-track-selection-point')) {
-      map.addLayer({
-        id: 'day-track-selection-point',
-        type: 'circle',
-        source: SELECTION_SOURCE_ID,
-        paint: {
-          'circle-radius': 8,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 3,
-        },
-      })
-    }
   }
 
   function getUniqueTrackPoints(points: DayPoint[]): DayPoint[] {
@@ -785,38 +606,6 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     ensureStopAreaFillLayer(map)
   }
 
-  function ensureStopLabelLayer(map: maplibregl.Map) {
-    if (map.getLayer('day-track-stop-labels'))
-      return
-
-    map.addLayer({
-      id: 'day-track-stop-labels',
-      type: 'symbol',
-      source: STOPS_SOURCE_ID,
-      minzoom: 16.5,
-      filter: ['!=', ['get', 'stopLabel'], ''],
-      layout: {
-        'text-field': ['get', 'stopLabel'],
-        'text-size': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          16.5,
-          11,
-          18,
-          12.5,
-        ],
-        'text-offset': [0, 1.2],
-        'text-anchor': 'top',
-        'text-optional': true,
-        'text-padding': 8,
-        'text-allow-overlap': false,
-        'text-ignore-placement': false,
-      },
-      paint: { 'text-color': '#334155', 'text-halo-color': '#ffffff', 'text-halo-width': 2 },
-    })
-  }
-
   function createStopAreaFeatures(points: DayPoint[], isPointsMode: boolean): GeoJSON.Feature[] {
     if (isPointsMode)
       return []
@@ -848,19 +637,6 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     })
 
     return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }
-  }
-
-  function ensureStopAreaFillLayer(map: maplibregl.Map) {
-    if (map.getLayer('day-track-stop-areas'))
-      return
-
-    map.addLayer({
-      id: 'day-track-stop-areas',
-      type: 'fill',
-      source: 'day-track-stop-areas',
-      minzoom: 16,
-      paint: { 'fill-color': '#64748b', 'fill-opacity': 0.10, 'fill-outline-color': '#64748b' },
-    }, ROUTE_LAYER_ID)
   }
 
   function createPhotoMarkerElement(cluster: TrackPhotoCluster, onPhotoClick: (p: TrackPhoto) => void, onClusterClick: (photos: TrackPhoto[]) => void): HTMLElement {
@@ -1208,7 +984,12 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
 
     if (hasTrackMapData(rawPoints, photos) && fittedDay !== day) {
       fittedDay = day
-      fitTrackBounds()
+      const gap = options.gapConnection?.value
+
+      if (gap)
+        map.fitBounds(new maplibregl.LngLatBounds(gap[0], gap[1]).adjustAntiMeridian(), { padding: routePadding(map), maxZoom: 16 })
+      else if (!fitFocusedJourney(map, 0))
+        fitTrackBounds()
     }
   }
 
@@ -1355,6 +1136,13 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     stopPopupLayout = observeTrackPopupLayout(map.getContainer())
     ensureLayers()
 
+    map.on('resize', () => {
+      fitFocusedJourney(map, 0)
+    })
+    map.on('movestart', (event) => {
+      if (event.originalEvent && event.originalEvent.type !== 'resize')
+        focus = undefined
+    })
     map.on('style.load', () => {
       ensureLayers()
       rebuildFeatures()
@@ -1465,7 +1253,14 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     scheduleProgressUpdate(true)
   })
 
-  watch([renderSegments, viewMode], () => rebuildFeatures())
+  watch([renderSegments, viewMode], () => {
+    focus = undefined
+    rebuildFeatures()
+  }, { flush: 'sync' })
+  watch(isPlaying, (playing) => {
+    if (playing)
+      focus = undefined
+  })
 
   if (locatedPhotos && isPhotosVisible) {
     // Глубокое отслеживание не нужно: computed всегда отдаёт новую ссылку,

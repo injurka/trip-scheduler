@@ -1,6 +1,6 @@
 import type { TripStatistics } from '@injurka/trip-contract/statistics'
 import type { TrackPoint } from '@limiteddissolve/track-processing'
-import { activeMetroRoutes, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, hasAcceptableTrackPointAccuracy, haversineM, isTrackBreak, prepareTrack, processPreparedTrack } from '@limiteddissolve/track-processing'
+import { activeMetroRoutes, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, hasAcceptableTrackPointAccuracy, haversineM, isTrackBreak, measuredTotals, prepareTrack, processPreparedTrack } from '@limiteddissolve/track-processing'
 
 type Correction = Parameters<typeof applyActivityCorrections>[1][number]
 type SpeedByActivity = NonNullable<TripStatistics['speedByActivity']>
@@ -75,16 +75,20 @@ export function summarizeTripTrack(points: TrackPoint[], corrections: Correction
     const effective = applyTrackGeometryCorrections(raw, corrections)
     const prepared = prepareTrack(effective)
     const speedEdges = collectSpeedEdges(prepared)
-    let dayDistance = 0
-    for (const { activity, points, features } of applyActivityCorrections(processPreparedTrack(prepared), corrections, effective)) {
+    const segments = applyActivityCorrections(processPreparedTrack(prepared), corrections, effective)
+    const totals = measuredTotals(segments)
+    const dayDistance = totals.totalDistanceM
+    movingDurationMs += totals.movingDurationMs
+    for (const row of totals.byActivity) {
+      if (row.activity !== 'still')
+        distanceM[row.activity] += row.distanceM
+    }
+    for (const { activity, points, features } of segments) {
       if (activity === 'still')
         continue
       const start = points[0].tsUtc
       const end = points.at(-1)!.tsUtc
       const distance = Math.max(0, features.distanceM)
-      distanceM[activity] += distance
-      dayDistance += distance
-      movingDurationMs += Math.max(0, end - start)
 
       const session = speedEdges.get(points[0].sessionId)
       if (!session || activity === 'unknown' || end <= start || distance === 0)

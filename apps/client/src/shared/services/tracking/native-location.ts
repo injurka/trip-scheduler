@@ -25,6 +25,7 @@ export interface NativeTrackingHealth {
   damagedRecords?: number
   legacyQueuePreserved?: boolean
   lastSavedTsUtc?: number | null
+  oldestPendingTsUtc?: number | null
 }
 
 export interface NativeTrackingPosition {

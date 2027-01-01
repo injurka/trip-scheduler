@@ -206,3 +206,106 @@ it('uploads the existing durable queue despite quota, then imports the native ba
     'native-point-0001',
   ])
 })
+
+it('restores acknowledged foreground service points without uploading them again', async () => {
+  const base = m.startedAt + 2000
+  const saved = base + 503 * 3000
+  const samples = Array.from({ length: 504 }, (_, i) => ({
+    ...nativePoint(),
+    clientPointId: `native-previously-synced-${i}`,
+    timestamp: base + i * 3000,
+    longitude: 121 + 4 * i / 100750,
+    speed: 1.33,
+  }))
+  const original = m.invoke.getMockImplementation()!
+
+  m.invoke.mockImplementation(async (command: string, args: { from: number, until: number, replaySession: string, ownerId: string }) => {
+    if (command === 'tracking_check_permissions')
+      return { ...await original(command), nativeSyncConfigured: true, lastSavedTsUtc: saved, unsentCount: 0 }
+
+    if (command === 'tracking_get_local_points') {
+      expect(args.ownerId).toBe(ownerId)
+      expect(args.replaySession).toBe(m.session)
+
+      return samples.filter(p => p.timestamp >= args.from && p.timestamp < args.until).slice(0, 500)
+    }
+
+    return original(command)
+  })
+  localStorage.setItem(sessionKey, JSON.stringify({
+    sessionId: m.session,
+    startedAt: m.startedAt,
+    distanceM: 800,
+    lastPoint: null,
+    isRunning: true,
+  }))
+  await load()
+  await vi.waitFor(async () => expect((await geotrack.status()).transitioning).toBe(false))
+  const status = await geotrack.status()
+
+  expect(status.lastFixTsUtc).toBe(saved)
+  expect(status.telemetry?.distanceM).toBeGreaterThan(2750)
+  expect(status.telemetry?.distanceM).toBeLessThan(2850)
+  expect(status.unsentCount).toBe(0)
+  expect((await geotrack.status()).telemetry?.distanceM).toBe(status.telemetry?.distanceM)
+  expect(m.invoke.mock.calls.filter(([cmd]) => cmd === 'tracking_get_local_points')).toHaveLength(2)
+  expect(called('tracking_ack_buffered')).toBe(false)
+})
+
+it('does not jump over missing samples on a failed replay or overlapping foreground callbacks', async () => {
+  const base = m.startedAt + 3000
+  const points = Array.from({ length: 25 }, (_, i) => ({
+    ...nativePoint(),
+    timestamp: base + i * 3000,
+    longitude: 121 + 4 * i / 100750,
+    speed: 1.33,
+    clientPointId: `replay-${i}`,
+  }))
+  const original = m.invoke.getMockImplementation()!
+  let saved = base
+  let fail = false
+  const gate = Promise.withResolvers<void>()
+  const ranges: number[][] = []
+  m.invoke.mockImplementation(async (command: string, args: { from: number, until: number }) => {
+    if (command === 'tracking_check_permissions')
+      return { ...await original(command), nativeSyncConfigured: true, lastSavedTsUtc: saved }
+
+    if (command === 'tracking_get_local_points') {
+      if (fail)
+        throw new Error('read failed')
+
+      if (args.from > base) {
+        ranges.push([args.from, args.until])
+        await gate.promise
+      }
+
+      return points.filter(p => p.timestamp >= args.from && p.timestamp < args.until)
+    }
+
+    return original(command)
+  })
+  await load()
+  expect((await geotrack.status()).lastFixTsUtc).toBe(base)
+  const receive = m.listen.mock.calls.find(([, event]) => event === 'locationUpdate')![2]
+  fail = true
+  saved = points[6].timestamp
+  await receive(points[6])
+  expect(JSON.parse(localStorage.getItem(sessionKey)!).lastPoint.tsUtc).toBe(base)
+  expect((await geotrack.status()).storageError).toContain('read failed')
+  fail = false
+  saved = points[24].timestamp
+  const recovering = [points[10], points[15], points[24]].map(p => receive(p))
+  gate.resolve()
+  await Promise.all(recovering)
+  expect(ranges).toEqual([
+    [base + 1, points[10].timestamp + 1],
+    [points[10].timestamp + 1, points[15].timestamp + 1],
+    [points[15].timestamp + 1, saved + 1],
+  ])
+  const recovered = await geotrack.status()
+  expect(recovered.lastFixTsUtc).toBe(saved)
+  expect(recovered.storageError).toBeFalsy()
+  expect(recovered.telemetry?.distanceM).toBeGreaterThan(90)
+  expect(recovered.telemetry?.distanceM).toBeLessThan(100)
+  expect(called('tracking_ack_buffered')).toBe(false)
+})

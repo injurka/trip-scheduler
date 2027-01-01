@@ -63,13 +63,21 @@ function canReadLocal(options: LoadTrackDayOptions, data: DayData) {
 
   return options.owner && ownTrip && geotrack?.localPoints
 }
-export async function loadTrackDay(options: LoadTrackDayOptions): Promise<DayData> {
+async function requestedDay(options: LoadTrackDayOptions) {
   const response = await fetchDay(options)
 
   if (response.error && options.allowLocalFallback === false)
     throw response.error
 
   const data = { ...response.data }
+
+  if (!options.tripId && data.ownerId && data.ownerId !== options.owner)
+    throw new Error('Аккаунт изменился. Загрузите маршрут заново.')
+
+  return { data, error: response.error }
+}
+export async function loadTrackDay(options: LoadTrackDayOptions): Promise<DayData> {
+  const { data, error: requestError } = await requestedDay(options)
 
   if (canReadLocal(options, data)) {
     try {
@@ -83,10 +91,10 @@ export async function loadTrackDay(options: LoadTrackDayOptions): Promise<DayDat
     }
   }
 
-  if (response.error && !data.localPendingCount)
-    throw response.error
+  if (requestError && !data.localPendingCount)
+    throw requestError
 
-  if (response.error) {
+  if (requestError) {
     data.localError
       = 'Сервер недоступен. Показаны только сохранённые на устройстве точки.'
   }

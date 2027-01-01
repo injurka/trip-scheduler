@@ -1,19 +1,6 @@
-/** First point strictly after the requested time; input stays sorted and untouched. */
-export function upperTimeIndex<T extends { tsUtc: number }>(points: T[], time: number): number {
-  let low = 0
-  let high = points.length
+import { upperTimeIndex } from '@limiteddissolve/track-processing'
 
-  while (low < high) {
-    const middle = (low + high) >>> 1
-
-    if (points[middle].tsUtc <= time)
-      low = middle + 1
-    else
-      high = middle
-  }
-
-  return low
-}
+export { upperTimeIndex } from '@limiteddissolve/track-processing'
 
 function overlapsTimeWindow(points: { tsUtc: number }[], start: number, end: number): boolean {
   return points.length > 0 && start <= end && points[0].tsUtc <= end && points[points.length - 1].tsUtc >= start

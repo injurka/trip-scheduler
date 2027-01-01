@@ -1,4 +1,4 @@
-import type { QualityAnalysis } from '../ui/day-track-quality.vue'
+import type { QualityAnalysis } from './track-review-items'
 
 const qualityResultsStore = new Map<string, Record<string, QualityAnalysis>>()
 

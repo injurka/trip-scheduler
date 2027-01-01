@@ -2,15 +2,16 @@ import type { Ref } from 'vue'
 import type { DayData, DayPoint, RenderSegment } from '../models/types'
 import type { DaySummary } from '~/components/03.domain/activity-day-summary/types'
 import { useEventListener } from '@vueuse/core'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCalendarDay } from '~/shared/composables/use-calendar-day'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { trackingService } from '~/shared/services/database/tracking.service'
 import { deleteStoredPoint } from '~/shared/services/tracking/geotrack-client'
+import { affectsTrackDay } from '~/shared/services/tracking/queue-events'
 import {
+  hasAcceptableTrackPointAccuracy,
   isTrackBreak,
-  MAX_ACCURACY_M,
   prepareTrack,
 } from '~/shared/services/tracking/track-processing'
 import { trackingOwner } from '~/shared/services/tracking/tracking-owner'
@@ -45,7 +46,8 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
     return typeof value === 'string' && DAY_REGEX.test(value)
   }
 
-  const loadedDayData = ref<DayData | null>(null)
+  // Day responses and previews are replaced as a whole. Avoid proxying thousands of GPS fixes.
+  const loadedDayData = shallowRef<DayData | null>(null)
   const deviceTimeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone
   const calendarTimeZone = () => options.tripId?.value ? loadedDayData.value?.timeZone ?? options.timeZone?.value ?? deviceTimeZone : options.timeZone?.value ?? deviceTimeZone
   const todayUtc = useCalendarDay(calendarTimeZone)
@@ -67,7 +69,7 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
   const isDeletingPoint = ref(false)
   let loadSequence = 0
   let loadedKey: string | null = null
-  let refreshQueued = false
+  let refreshQueued: string | undefined
   let knownTripOwner: string | undefined
   const localProcessor = createTrackPreviewProcessor()
   onScopeDispose(() => {
@@ -113,7 +115,7 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
       && Math.abs(point.lat) <= 90
       && Math.abs(point.lng) <= 180
       && Number.isFinite(point.tsUtc)
-      && (point.accuracy == null || (Number.isFinite(point.accuracy) && point.accuracy >= 0 && point.accuracy <= MAX_ACCURACY_M))
+      && hasAcceptableTrackPointAccuracy(point)
   }
   function prepareResponse(res: DayData) {
     if (Array.isArray(res.points) && !res.preparedRenderSegments) {
@@ -145,7 +147,7 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
   ) {
     // The editor or a draft may have opened while the request was pending.
     if (background && options.canRefresh?.() === false) {
-      refreshQueued = true
+      refreshQueued = requestKey(selectedDay.value)
 
       return
     }
@@ -233,7 +235,7 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
 
   let refreshTimer: ReturnType<typeof setTimeout> | undefined
   function scheduleRefresh() {
-    refreshQueued = true
+    refreshQueued = requestKey(selectedDay.value)
 
     if (refreshTimer || isFetching.value || options.canRefresh?.() === false)
       return
@@ -244,19 +246,41 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
       if (isFetching.value || options.canRefresh?.() === false)
         return
 
-      refreshQueued = false
-      void loadDay(selectedDay.value, true)
+      const key = refreshQueued
+      refreshQueued = undefined
+
+      if (key === requestKey(selectedDay.value))
+        void loadDay(selectedDay.value, true)
     }, 5000)
   }
-  useEventListener(window, 'tracking-queue-changed', scheduleRefresh)
+  useEventListener(window, 'tracking-queue-changed', (event) => {
+    const data = loadedDayData.value
+
+    if (affectsTrackDay(
+      event,
+      selectedDay.value,
+      data?.timeZone ?? options.timeZone?.value ?? deviceTimeZone,
+      data?.ownerId,
+    )) {
+      scheduleRefresh()
+    }
+  })
   watch(() => [isFetching.value, options.canRefresh?.()], () => {
-    if (refreshQueued)
+    if (refreshQueued === requestKey(selectedDay.value))
       scheduleRefresh()
   })
   onScopeDispose(() => clearTimeout(refreshTimer))
 
-  useEventListener(window, 'tracking-owner-changed', () => {
+  function accountChanged() {
+    knownTripOwner = undefined
+    refreshQueued = undefined
+    localProcessor.cancel()
     void loadDay(selectedDay.value)
+  }
+  useEventListener(window, 'tracking-owner-changed', accountChanged)
+  useEventListener(window, 'storage', (event) => {
+    if ((event.key === 'auth_user' || event.key === null) && loadedKey !== requestKey(selectedDay.value))
+      accountChanged()
   })
 
   if (options.dayUtcProp) {

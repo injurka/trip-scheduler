@@ -10,6 +10,7 @@ import ActivityTrackingEmpty from './activity-tracking-empty.vue'
 import ActivityTrackingHeader from './activity-tracking-header.vue'
 import ActivityTrackingMetrics from './activity-tracking-metrics.vue'
 import ActivityTrackingSkeleton from './activity-tracking-skeleton.vue'
+import CompletedRecording from './completed-recording.vue'
 import TrackingControlCard from './tracking-control-card.vue'
 
 const trackingStore = useTrackingStore()
@@ -39,6 +40,8 @@ const {
   formatDuration,
   formatTime,
   openDayOnMap,
+  openDayReview,
+  reviewOnOpen,
   openMemories,
   closePlayer,
 } = useActivityTracking()
@@ -50,6 +53,7 @@ const live = computed(() => trackingStore.isRunning && trackingStore.hasFreshGps
   <div class="activity-tracking-module">
     <h1>Трекинг активности</h1>
     <TrackingControlCard />
+    <CompletedRecording :time-zone="timeZone" @review="openDayReview" @open-map="openDayOnMap" />
     <ActivityTrackingHeader
       :is-loading="isLoading"
       :is-refreshing="isRefreshing"
@@ -100,11 +104,13 @@ const live = computed(() => trackingStore.isRunning && trackingStore.hasFreshGps
             :days="data"
             :is-today="isToday"
             :is-tracking-running="live"
+            :recording-in-progress="trackingStore.isRunning"
             :format-day="formatDay"
             :format-distance="formatDistance"
             :format-duration="formatDuration"
             :format-time="formatTime"
             @open-map="openDayOnMap"
+            @review="openDayReview"
           />
         </div>
       </template>
@@ -113,6 +119,7 @@ const live = computed(() => trackingStore.isRunning && trackingStore.hasFreshGps
     <!-- Drawer просмотра GPS-трекинга на карте -->
     <DayTrackDrawer
       :open="isPlayerOpen"
+      :review-on-open="reviewOnOpen"
       :time-zone="timeZone"
       :day-utc="playerDayUtc"
       :day-summaries="recordedDays"

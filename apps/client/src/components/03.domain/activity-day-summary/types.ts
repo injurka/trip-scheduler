@@ -1,3 +1,4 @@
+import type { TrackReviewSummary } from '@limiteddissolve/track-processing'
 import type { ActivityType } from '~/shared/services/tracking/geotrack-client'
 
 export type { ActivityType }
@@ -11,6 +12,7 @@ export interface ActivityBreakdownItem {
 
 export interface DaySummary {
   dayUtc: string
+  review?: TrackReviewSummary
   totalDistanceM: number
   totalDurationMs: number
   movingDurationMs?: number

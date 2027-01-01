@@ -59,4 +59,43 @@ class GpsJournalTest {
             } finally { directory.deleteRecursively() }
         }
     }
+    @Test fun manyRestartsCompactOnlyAcknowledgedPointsAndKeepOtherOwners() {
+        val directory = Files.createTempDirectory("gps-restart-index").toFile()
+        try {
+            val file = File(directory, "tracking_buffered_points.jsonl")
+            file.writeText(point(0, "B").toString() + "\n")
+            repeat(5) { day ->
+                val ids = (day * 2000 until (day + 1) * 2000)
+                file.appendText(ids.joinToString("\n", postfix = "\n") { point(it).toString() })
+                GpsJournal(directory).acknowledge("A", ids.map { "point-number-$it" }.toSet())
+            }
+            assertEquals(0, GpsJournal(directory).count("A"))
+            assertEquals(1, file.readLines().size)
+            assertEquals("B", GpsJournal(directory).read("B").single().getString("ownerId"))
+        } finally { directory.deleteRecursively() }
+    }
+
+    @Test fun replayIsSessionScopedPagedAndNeverReturnsToTheUploadQueue() {
+        val directory = Files.createTempDirectory("gps-session-replay").toFile()
+        try {
+            val file = File(directory, "tracking_buffered_points.jsonl")
+            file.bufferedWriter().use { w -> repeat(10001) { w.appendLine(point(it).toString()) } }
+            val journal = GpsJournal(directory)
+            journal.append(point(2, "B").toString(), "B")
+            journal.append(point(10002).put("sessionId", "other").toString(), "A")
+            journal.acknowledge("A", (0 until 10000).map { "point-number-$it" }.toSet(), recording = true)
+            val cold = GpsJournal(directory)
+            assertEquals(2, cold.count("A"))
+            assertEquals(11000L, cold.oldestPending("A"))
+            assertEquals(11000L, cold.latest("A", "session-1"))
+            assertEquals(500, cold.read("A", replaySession = "session-1").size)
+            assertEquals(listOf(1001L, 1002L), cold.read("A", 20, 1001, 1003, "session-1").map { it.getLong("time") })
+            assertTrue(cold.read("B", replaySession = "other").isEmpty())
+            assertEquals(1, cold.read("A", replaySession = "other").size)
+            cold.compactIfNeeded("A")
+            assertEquals(3, file.readLines().size)
+            assertEquals(1, cold.read("A", replaySession = "session-1").size)
+            assertEquals(2, cold.read("A").size)
+        } finally { directory.deleteRecursively() }
+    }
 }

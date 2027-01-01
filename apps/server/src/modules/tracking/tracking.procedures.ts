@@ -89,6 +89,12 @@ const ReceiptSchema = z.object({
 })
 
 const DaySummarySchema = z.object({
+  review: z.object({
+    count: z.number().int().nonnegative(),
+    pauses: z.number().int().nonnegative(),
+    metroTrips: z.number().int().nonnegative(),
+    metroDurationMs: z.number().nonnegative(),
+  }),
   dayUtc: z.string(),
   totalDistanceM: z.number(),
   totalDurationMs: z.number(),
@@ -185,6 +191,11 @@ export const trackingProcedures = {
       return trackingService.getDay(ctx.user.id, input)
     }),
 
+  getDaySummary: protectedProcedure
+    .input(GetTrackDayInputSchema)
+    .output(z.object({ summary: DaySummarySchema, timeZone: z.string() }))
+    .query(({ input, ctx }) => trackingService.getDaySummary(ctx.user.id, input)),
+
   getTripDay: publicProcedure
     .input(GetTripTrackDayInput)
     .output(z.object({ ownerId: z.string().optional(), timeZone: z.string().optional(), points: z.array(PointOutputSchema), rawPoints: z.array(PointOutputSchema).optional(), corrections: z.array(CorrectionOutputSchema), segments: z.array(SegmentOutputSchema), publicMetroRoutes: z.array(PublicMetroRouteSchema).optional(), canEdit: z.boolean() }))
@@ -196,12 +207,13 @@ export const trackingProcedures = {
         ? undefined
         : activeMetroRoutes(data.rawPoints ?? data.points, data.corrections)
             .map(({ sessionId, startedAt, endedAt, metroRoute }) => ({ sessionId, startedAt, endedAt, metroRoute }))
-      return { ...data, publicMetroRoutes, corrections: access.canEdit ? data.corrections : [], canEdit: access.canEdit }
+      return { ...data, rawPoints: access.canEdit ? data.rawPoints : undefined, publicMetroRoutes, corrections: access.canEdit ? data.corrections : [], canEdit: access.canEdit }
     }),
 
   getTripDaySummary: publicProcedure
     .input(GetTripTrackDayInput)
-    .output(z.object({ summary: DaySummarySchema, timeZone: z.string() }))
+    // The shared loading card has no review controls. Never disclose private review intervals.
+    .output(z.object({ summary: DaySummarySchema.omit({ review: true }), timeZone: z.string() }))
     .query(async ({ input, ctx }) => {
       const access = await getTripDayAccess(input, ctx.user, ctx.c?.req.header('x-share-slug'))
       return trackingService.getDaySummary(access.ownerId, { ...input, timeZone: access.timeZone })

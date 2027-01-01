@@ -53,6 +53,7 @@ pub struct TrackingPermissionsStatus {
     #[serde(default)]
     pub legacy_queue_preserved: bool,
     pub last_saved_ts_utc: Option<i64>,
+    pub oldest_pending_ts_utc: Option<i64>,
     pub location: bool,
     pub notifications: bool,
     pub battery_optimizations_ignored: bool,

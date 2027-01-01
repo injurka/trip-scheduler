@@ -1,3 +1,5 @@
+import { confirmedMovementMs } from '@limiteddissolve/track-processing'
+
 export function formatActivityDay(dayUtc: string, isToday: boolean): string {
   if (isToday)
     return 'Сегодня'
@@ -27,6 +29,16 @@ export function formatActivityTime(ts: number | null, timeZone?: string): string
 
 /** Older responses have only the per-activity breakdown. Unknown is reported separately. */
 export function movingTime(day: import('./types').DaySummary): number {
-  return day.movingDurationMs ?? day.byActivity.reduce((sum, item) =>
-    item.activity === 'still' || item.activity === 'unknown' ? sum : sum + item.durationMs, 0)
+  return day.movingDurationMs ?? day.byActivity.reduce((sum, item) => sum + confirmedMovementMs(item), 0)
+}
+
+const ru = new Intl.PluralRules('ru-RU')
+
+export function formatReviewCount(count: number, includeAdjective = false) {
+  const plural = ru.select(count)
+
+  if (includeAdjective)
+    return `${count} ${plural === 'one' ? 'спорный участок' : plural === 'few' ? 'спорных участка' : 'спорных участков'}`
+
+  return `${count} ${plural === 'one' ? 'участок' : plural === 'few' ? 'участка' : 'участков'}`
 }

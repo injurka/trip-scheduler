@@ -10,6 +10,7 @@ import { useAuthStore } from '~/shared/store/auth.store'
 import { useTrackingStore } from '~/shared/store/tracking.store'
 import { geotrack, parseTrackPoint } from './geotrack-client'
 import { ensureNativeTrackingSync } from './native-sync'
+import { notifyQueueChange } from './queue-events'
 import { invalidateSummaries } from './summary-events'
 import { trackingOwner } from './tracking-owner'
 
@@ -109,6 +110,8 @@ async function sendBatch(raw: unknown[], ownerId: string, signal: AbortSignal) {
       await geotrack.markSynced(syncedIds, ownerId)
     else
       await geotrack.markSynced(syncedIds, ownerId, false)
+
+    notifyQueueChange(ownerId, points.filter(p => acceptedSet.has(p.clientPointId)).map(p => p.tsUtc))
   }
 
   if (trackingOwner() === ownerId) {

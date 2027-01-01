@@ -1,5 +1,5 @@
 import type { MetroRoute } from '@limiteddissolve/track-processing'
-import { blocksMetroRoute, calendarDayBounds, hasAcceptableTrackPointAccuracy, inspectTrackGeometry, MAX_ACCURACY_M, maxMetroPauseMs, trackGeometryActions, trackGeometryContextMs } from '@limiteddissolve/track-processing'
+import { blocksMetroRoute, calendarDayBounds, canExcludeReviewFix, hasAcceptableTrackPointAccuracy, inspectTrackGeometry, MAX_ACCURACY_M, maxMetroPauseMs, trackGeometryActions, trackGeometryContextMs } from '@limiteddissolve/track-processing'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { trackActivityCorrections, trackPoints } from 'db/schema'
@@ -107,13 +107,15 @@ export async function saveCorrectionBatch(userId: string, input: z.infer<typeof 
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'В интервале нет GPS-точек этой записи' })
       if (correction.geometryAction) {
         if (correction.geometryAction === 'exclude-manual') {
-          const matches = await tx.select({ id: trackPoints.id }).from(trackPoints).where(and(
+          const matches = await tx.select({ accuracy: trackPoints.accuracy }).from(trackPoints).where(and(
             eq(trackPoints.userId, userId),
             eq(trackPoints.sessionId, correction.sessionId),
             eq(trackPoints.tsUtc, new Date(correction.startedAt)),
           )).limit(2)
           if (matches.length !== 1)
             throw new TRPCError({ code: 'CONFLICT', message: 'В это время записано несколько точек GPS.' })
+          if (!canExcludeReviewFix(matches[0]))
+            throw new TRPCError({ code: 'CONFLICT', message: 'Эту GPS-точку сейчас нельзя исключить.' })
         }
         else {
           const context = await tx.select().from(trackPoints).where(and(

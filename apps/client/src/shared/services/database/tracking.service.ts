@@ -13,6 +13,8 @@ export const trackingService = {
     shareSlug?: string,
     timeZone?: string,
   ) => trpc.tracking.getTripDay.query({ tripId, dayUtc, shareSlug, timeZone }),
+  getDaySummary: (dayUtc: string, timeZone: string, signal?: AbortSignal) =>
+    trpc.tracking.getDaySummary.query({ dayUtc, timeZone }, { signal }),
   getTripDaySummary: (tripId: string, dayUtc: string, shareSlug?: string) =>
     trpc.tracking.getTripDaySummary.query({ tripId, dayUtc, shareSlug }),
   getDay: (dayUtc: string, timeZone?: string) => trpc.tracking.getDay.query({ dayUtc, timeZone }),

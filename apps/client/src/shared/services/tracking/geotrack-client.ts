@@ -4,7 +4,7 @@ import type { NativeTrackingHealth, NativeTrackingPosition } from './native-loca
 import type { StoredSession } from './tracking-storage'
 import type { ActivityType, TrackingStatus, TrackingTelemetry, TrackPoint } from './tracking-types'
 import { getErrorMessage } from '@injurka/type-utils'
-import { ActivityState, bearingDeg, evaluatePointValidity, haversineM, movementEvidence, prepareTrack, recordingGapThresholdMs } from '@limiteddissolve/track-processing'
+import { ActivityState, bearingDeg, evaluatePointValidity, haversineM, movementEvidence } from '@limiteddissolve/track-processing'
 import { addPluginListener, invoke } from '@tauri-apps/api/core'
 import { v4 as uuidv4 } from 'uuid'
 import { isAppOnline } from '~/shared/lib/connectivity'
@@ -12,6 +12,9 @@ import { isMobileApp } from '~/shared/lib/env'
 import { BrowserLocation } from './browser-location'
 import { DEVICE_ACTIVITY_MIN_CONFIDENCE, DEVICE_ACTIVITY_WINDOW_MS, estimateActivity, getFiniteNumber, hasAcceptableAccuracy, hasValidCoordinates, isMatchingDeviceActivity, normalizeDeviceActivity, normalizePositionUpdate, toPositionUpdate, trustedSpeedMs } from './live-fix'
 import { ensureLocationPermission, requestTrackingPermissions } from './native-location'
+import { replayNativeSession } from './native-replay'
+import { nativeQueueChanges, notifyQueueChange } from './queue-events'
+import { SessionDistance } from './session-distance'
 import { invalidateSummaries } from './summary-events'
 import { trackingOwner, trackingStorageKey } from './tracking-owner'
 import { browserQueue, readStoredSession, STORAGE_POINTS_KEY, writeStoredSession } from './tracking-storage'
@@ -105,7 +108,7 @@ class WebGeolocationTracker {
       this.currentSessionId = null
       this.lastFixPoint = null
       this.displayFix = null
-      this.sessionDistanceM = 0
+      this.distance.reset()
       this.sessionStartedAt = 0
       this.lastError = null
       this.permissionDenied = false
@@ -152,9 +155,7 @@ class WebGeolocationTracker {
   private currentSessionId: string | null = null
   private sessionStartedAt = 0
   private sessionEndedAt = 0
-  private sessionDistanceM = 0
-  private recentMeasurements: TrackPoint[] = []
-  private recentDistanceM = 0
+  private readonly distance = new SessionDistance()
   private displayFix: TrackPoint | null = null
   private displayStopAnchor: { lat: number, lng: number } | null = null
   private lastFixPoint: TrackPoint | null = null
@@ -188,7 +189,7 @@ class WebGeolocationTracker {
     }
     window.addEventListener('tracking-owner-changed', ownerChanged)
     window.addEventListener('storage', (event) => {
-      if (event.key === 'auth_user')
+      if (event.key === 'auth_user' || event.key === null)
         ownerChanged()
     })
 
@@ -197,7 +198,7 @@ class WebGeolocationTracker {
     if (saved) {
       this.currentSessionId = saved.sessionId
       this.sessionStartedAt = saved.startedAt
-      this.sessionDistanceM = saved.distanceM
+      this.distance.reset(saved.distanceM, saved.lastPoint)
       this.lastFixPoint = saved.lastPoint
       this.sessionEndedAt = saved.lastPoint?.tsUtc || saved.startedAt
 
@@ -230,7 +231,7 @@ class WebGeolocationTracker {
     return {
       speedKmh: getTelemetrySpeedKmh(fix),
       accuracyM: this.getTelemetryAccuracy(),
-      distanceM: Math.round(this.sessionDistanceM),
+      distanceM: Math.round(this.distance.meters),
       durationMs: this.getTelemetryDuration(now),
       ...position,
     }
@@ -356,9 +357,7 @@ class WebGeolocationTracker {
     const sameSession = this.currentSessionId === health.sessionId
 
     if (!sameSession) {
-      this.sessionDistanceM = 0
-      this.recentMeasurements = []
-      this.recentDistanceM = 0
+      this.distance.reset()
       this.lastFixPoint = null
       this.displayFix = null
       this.displayStopAnchor = null
@@ -379,7 +378,7 @@ class WebGeolocationTracker {
     this.saveSession({
       sessionId: health.sessionId,
       startedAt: this.sessionStartedAt,
-      distanceM: this.sessionDistanceM,
+      distanceM: this.distance.meters,
       lastPoint: this.lastFixPoint,
       isRunning: true,
     })
@@ -447,6 +446,7 @@ class WebGeolocationTracker {
       throw new Error('Для записи GPS войдите в аккаунт')
 
     this.lastSavedTsUtc = null
+    this.transferError = null
     this.lastError = null
     this.permissionDenied = false
     this.locationError = null
@@ -456,9 +456,7 @@ class WebGeolocationTracker {
     this.currentSessionId = uuidv4()
     this.sessionStartedAt = Date.now()
     this.sessionEndedAt = 0
-    this.sessionDistanceM = 0
-    this.recentMeasurements = []
-    this.recentDistanceM = 0
+    this.distance.reset()
     this.displayFix = null
     this.displayStopAnchor = null
     this.lastFixPoint = null
@@ -556,18 +554,60 @@ class WebGeolocationTracker {
     void import('./track-sync').then(m => m.runSync()).catch(() => {})
   }
 
-  private async drainNativeBufferedPoints(): Promise<void> {
+  private async drainNativeBufferedPoints(through = this.nativeHealth?.lastSavedTsUtc): Promise<void> {
     if (!isMobileApp)
       return
 
-    if (this.nativeDrain)
-      return this.nativeDrain
+    const generation = this.sessionGeneration
 
-    this.nativeDrain = this.transferNativeBufferedPoints().finally(() => {
+    // A second waiter may have a newer upper bound. Re-check after every in-flight page.
+    while (this.nativeDrain)
+      await this.nativeDrain
+
+    if (generation !== this.sessionGeneration)
+      return
+
+    const work = this.nativeHealth?.nativeSyncConfigured
+      ? this.recoverActiveSession(through)
+      : this.transferNativeBufferedPoints()
+    this.nativeDrain = work.finally(() => {
       this.nativeDrain = null
     })
 
     return this.nativeDrain
+  }
+
+  private async recoverActiveSession(through?: number | null) {
+    const ownerId = this.ownerId
+    const sessionId = this.currentSessionId
+    const generation = this.sessionGeneration
+    const isCurrent = () => this.isRunning && generation === this.sessionGeneration && this.ownerId === trackingOwner()
+      && ownerId === this.ownerId && sessionId === this.currentSessionId
+
+    if (!through || !ownerId || !sessionId || this.nativeHealth?.sessionId !== sessionId)
+      return
+
+    try {
+      await replayNativeSession({
+        ownerId,
+        sessionId,
+        after: this.lastFixPoint?.tsUtc ?? 0,
+        through,
+        isCurrent,
+        append: batch => this.replayBufferedTelemetry(batch),
+      })
+
+      if (isCurrent())
+        this.transferError = null
+    }
+    catch (error) {
+      this.reportReplayError(error, isCurrent)
+    }
+  }
+
+  private reportReplayError(error: unknown, isCurrent: () => boolean) {
+    if (isCurrent())
+      this.transferError = `Не удалось восстановить показания GPS: ${getErrorMessage(error)}`
   }
 
   private createBufferedPoint(pos: NativeTrackingPosition, previousPoint: TrackPoint | null = null): TrackPoint | null {
@@ -591,52 +631,35 @@ class WebGeolocationTracker {
     return point
   }
 
-  // eslint-disable-next-line complexity
   private replayBufferedTelemetry(buffered: NativeTrackingPosition[]): void {
-    const sorted = buffered.filter(position => position.sessionId === this.currentSessionId).sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
-    const firstTs = sorted[0]?.timestamp ?? 0
-    let previousPoint: TrackPoint | null = (this.lastFixPoint && firstTs > 0 && this.lastFixPoint.tsUtc < firstTs)
-      ? this.lastFixPoint
-      : null
+    const points: TrackPoint[] = []
+    const sorted = buffered.filter(p => p.ownerId === this.ownerId && p.sessionId === this.currentSessionId)
+      .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
 
     for (const position of sorted) {
-      const ts = position.timestamp ?? 0
+      const previous = points.at(-1) ?? this.lastFixPoint
 
-      if (ts <= 0 || (previousPoint && ts <= previousPoint.tsUtc))
+      if (!position.timestamp || (previous && position.timestamp <= previous.tsUtc))
         continue
 
-      const update = toPositionUpdate(position)
-      const fix = update && normalizePositionUpdate(update, previousPoint)
+      const point = this.createBufferedPoint(position, previous)
 
-      if (!fix || !update || this.shouldRejectPosition(fix, previousPoint))
-        continue
-
-      const activity = this.resolvePositionActivity(fix, update)
-      const point = this.createTrackPoint(fix, activity)
-      point.samplingIntervalMs = position.samplingIntervalMs
-      point.sessionId = position.sessionId
-      point.clientPointId = position.clientPointId
-
-      if (!this.lastFixPoint || point.tsUtc > this.lastFixPoint.tsUtc) {
-        this.lastFixPoint = point
-        const prepared = this.recalculateSessionDistance(point)
-        this.updateDisplayFix(prepared, point)
-      }
-      else if (previousPoint && point.activity !== 'still' && point.tsUtc - previousPoint.tsUtc <= recordingGapThresholdMs(previousPoint)) {
-        this.sessionDistanceM += haversineM(
-          previousPoint.lat,
-          previousPoint.lng,
-          point.lat,
-          point.lng,
-        )
-      }
-
-      previousPoint = point
+      if (point)
+        points.push(point)
     }
 
-    if (this.lastFixPoint && this.isRunning) {
+    const last = points.at(-1)
+
+    if (!last)
+      return
+
+    this.lastFixPoint = last
+    this.updateDisplayFix(this.distance.append(points), last)
+    this.locationError = null
+
+    if (this.isRunning) {
       try {
-        this.persistSessionPoint(this.lastFixPoint)
+        this.persistSessionPoint(last)
       }
       catch (error) {
         this.writeError = `Не удалось сохранить GPS-точку: ${getErrorMessage(error)}`
@@ -725,9 +748,30 @@ class WebGeolocationTracker {
     await this.startNativeWatchers(generation, attachOnly)
   }
 
+  private shouldReplayThrough(timestamp: number) {
+    if (!this.nativeHealth?.nativeSyncConfigured)
+      return false
+
+    // A callback can beat the resume status check. Fill missing samples before advancing the cursor.
+    const elapsed = timestamp - (this.lastFixPoint?.tsUtc ?? this.sessionStartedAt)
+
+    return Boolean(this.nativeDrain || this.transferError) || elapsed > (this.lastFixPoint?.samplingIntervalMs ?? 3000) * 1.5
+  }
+
   private async listenNativeLocations(isCurrent: () => boolean): Promise<boolean> {
-    const listener = await addPluginListener<NativeTrackingPosition>('tracking', 'locationUpdate', (position) => {
-      if (!isCurrent() || position.ownerId !== this.ownerId)
+    const listener = await addPluginListener<NativeTrackingPosition>('tracking', 'locationUpdate', async (position) => {
+      if (!isCurrent() || position.ownerId !== this.ownerId || position.sessionId !== this.currentSessionId)
+        return
+
+      if (position.timestamp && this.shouldReplayThrough(position.timestamp)) {
+        await this.drainNativeBufferedPoints(position.timestamp)
+
+        // A failed read must not advance the cursor past recoverable background fixes.
+        if (this.transferError)
+          return
+      }
+
+      if (!isCurrent())
         return
 
       const update = toPositionUpdate(position)
@@ -883,6 +927,13 @@ class WebGeolocationTracker {
   }
 
   public async stop(): Promise<TrackingStatus> {
+    if (isMobileApp && this.isRunning && this.ownerId === trackingOwner()) {
+      const health = await this.checkPermissions()
+
+      if (health?.nativeSyncConfigured)
+        await this.drainNativeBufferedPoints(health.lastSavedTsUtc)
+    }
+
     const previousGeneration = this.sessionGeneration++
 
     try {
@@ -895,6 +946,7 @@ class WebGeolocationTracker {
     }
 
     await this.drainNativeBufferedPoints()
+    await this.flushBrowserWrites()
     this.isRunning = false
     this.stopWatchdog()
 
@@ -955,10 +1007,7 @@ class WebGeolocationTracker {
   }
 
   private applyNativeQueueStatus(perm: NativeTrackingHealth) {
-    if (this.nativeHealth?.lastSyncAt !== perm.lastSyncAt || this.nativeHealth?.unsentCount !== perm.unsentCount)
-      window.dispatchEvent(new Event('tracking-queue-changed'))
-
-    if (perm.lastSyncAt && this.nativeHealth?.lastSyncAt !== perm.lastSyncAt)
+    if (nativeQueueChanges(this.ownerId, this.nativeHealth, perm))
       invalidateSummaries(this.ownerId)
 
     this.nativeHealth = perm
@@ -1195,40 +1244,7 @@ class WebGeolocationTracker {
     }
   }
 
-  private recalculateSessionDistance(point: TrackPoint) {
-    this.recentMeasurements.push(point)
-    const prepared = prepareTrack(this.recentMeasurements)
-    let recentDistance = 0
-    let committedDistance = 0
-    const cutoff = point.tsUtc - 180_000
-
-    for (let index = 1; index < prepared.length; index++) {
-      const previous = prepared[index - 1]!
-      const current = prepared[index]!
-      const representsMovement = current.sessionId === previous.sessionId && !current.stop && current.activity !== 'still' && current.tsUtc - previous.tsUtc <= recordingGapThresholdMs(previous)
-      const distance = representsMovement
-        ? haversineM(
-            previous.lat,
-            previous.lng,
-            current.lat,
-            current.lng,
-          )
-        : 0
-
-      recentDistance += distance
-
-      if (previous.tsUtc < cutoff)
-        committedDistance += distance
-    }
-
-    this.sessionDistanceM = Math.max(0, this.sessionDistanceM - this.recentDistanceM + recentDistance)
-    this.recentDistanceM = recentDistance - committedDistance
-    this.recentMeasurements = this.recentMeasurements.filter(item => item.tsUtc >= cutoff)
-
-    return prepared
-  }
-
-  private updateDisplayFix(prepared: ReturnType<typeof prepareTrack>, point: TrackPoint) {
+  private updateDisplayFix(prepared: ReturnType<SessionDistance['append']>, point: TrackPoint) {
     const display = prepared[prepared.length - 1]
 
     if (display?.stop) {
@@ -1255,7 +1271,7 @@ class WebGeolocationTracker {
       try {
         await browserQueue.put(owner, points)
         points.forEach(p => pending.delete(p.clientPointId))
-        window.dispatchEvent(new Event('tracking-queue-changed'))
+        notifyQueueChange(owner, points.map(p => p.tsUtc))
 
         if (owner !== this.ownerId)
           return
@@ -1276,7 +1292,7 @@ class WebGeolocationTracker {
     this.saveSession({
       sessionId: this.currentSessionId || point.sessionId,
       startedAt: this.sessionStartedAt,
-      distanceM: this.sessionDistanceM,
+      distanceM: this.distance.meters,
       lastPoint: point,
       isRunning: this.isRunning,
     })
@@ -1295,7 +1311,7 @@ class WebGeolocationTracker {
     point.samplingIntervalMs = position.samplingIntervalMs
 
     this.lastFixPoint = point
-    const prepared = this.recalculateSessionDistance(point)
+    const prepared = this.distance.append([point])
     this.updateDisplayFix(prepared, point)
 
     try {
@@ -1465,9 +1481,6 @@ export const geotrack = {
 
   async markSynced(clientPointIds: string[], ownerId = trackingOwner(), stored = true): Promise<void> {
     await browserQueue.remove(ownerId, clientPointIds)
-
-    if (ownerId === trackingOwner())
-      window.dispatchEvent(new Event('tracking-queue-changed'))
 
     if (stored && clientPointIds.length)
       localStorage.setItem(trackingStorageKey('tripscheduler_tracking_synced', ownerId), String(Date.now()))

@@ -9,7 +9,7 @@ export * from './activity-state'
 export * from './calendar'
 export { isTrackBreak, markPositionJumps } from './continuity'
 export * from './corrections'
-export { haversineM } from './distance'
+export * from './day-review'
 
 export interface TrackPoint {
   samplingIntervalMs?: number | null
@@ -218,6 +218,11 @@ export const MAX_ACCURACY_M = 65
 export function hasAcceptableTrackPointAccuracy(point: { accuracy?: number | null }): boolean {
   return point.accuracy == null
     || (Number.isFinite(point.accuracy) && point.accuracy >= 0 && point.accuracy <= MAX_ACCURACY_M)
+}
+
+/** Only noisy fixes visible in the review can be individually excluded. */
+export function canExcludeReviewFix(point: { accuracy?: number | null }): boolean {
+  return hasAcceptableTrackPointAccuracy(point) && (point.accuracy == null || point.accuracy > ASSUMED_ACCURACY_M)
 }
 
 /**
@@ -1585,8 +1590,13 @@ function dominantReco(points: TrackPoint[]): RecoHint {
   return deviceReco(points)
 }
 
+export { haversineM } from './distance'
 export * from './geometry-corrections'
-export * from './metro'
-export * from './quality'
+export * from './metrics'
 
+export * from './metro'
+export * from './metro-review'
+export * from './quality'
+export * from './recorded-day'
 export * from './stays'
+export * from './time-index'

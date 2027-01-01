@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, effectScope, h, ref } from 'vue'
+import { notifyQueueChange } from '../src/shared/services/tracking/queue-events'
 
 const m = vi.hoisted(() => ({
   auth: { isAuthenticated: true, user: { id: 'account-A' } },
@@ -224,6 +225,55 @@ describe('tracking regressions', () => {
     expect(state.dayData.value).toBeNull()
     scope.stop()
   })
+  it('drops account A’s map immediately and rejects a stale token response before merging B’s local data', async () => {
+    const old = { ownerId: 'account-A', points: [point()], segments: [], corrections: [] }
+    m.getDay.mockResolvedValue(old)
+    m.getLocal.mockResolvedValue([])
+    const scope = effectScope()
+    const state = scope.run(() => useDayTrackData())!
+
+    try {
+      await flushPromises()
+      expect(state.dayData.value?.ownerId).toBe('account-A')
+      localStorage.setItem('auth_user', JSON.stringify({ id: 'account-B' }))
+      window.dispatchEvent(new StorageEvent('storage', { key: 'auth_user' }))
+      expect(state.dayData.value).toBeNull()
+      await flushPromises()
+      expect(state.dayData.value).toBeNull()
+      expect(state.loadError.value).toContain('Аккаунт изменился')
+      expect(m.getLocal).toHaveBeenCalledOnce()
+    }
+    finally { scope.stop() }
+  })
+
+  it('ignores live changes on a different local date and refreshes the exact delayed day', async () => {
+    vi.useFakeTimers({ now: Date.parse('2027-01-01T14:00:00Z') })
+    const scope = effectScope()
+    m.getDay.mockResolvedValue({ points: [point()], segments: [], corrections: [], timeZone: 'Asia/Taipei' })
+
+    try {
+      scope.run(() => useDayTrackData())
+      await flushPromises()
+
+      for (let tick = 0; tick < 20; tick++) {
+        notifyQueueChange('account-A', [Date.now()])
+        await vi.advanceTimersByTimeAsync(3000)
+      }
+
+      notifyQueueChange('account-A', [Date.parse('2026-11-15T16:00:00Z')])
+      notifyQueueChange('account-B', [start])
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(m.getDay).toHaveBeenCalledOnce()
+      notifyQueueChange('account-A', [Date.parse('2026-11-14T16:00:00Z')])
+      await vi.advanceTimersByTimeAsync(5000)
+      await flushPromises()
+      expect(m.getDay).toHaveBeenCalledTimes(2)
+    }
+    finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
+  })
   it('defers automatic queue refresh while correction drafts are pending', async () => {
     vi.useFakeTimers()
     const allowed = ref(false)
@@ -234,7 +284,7 @@ describe('tracking regressions', () => {
       scope.run(() => useDayTrackData({ canRefresh: () => allowed.value }))
       await flushPromises()
       expect(m.getDay).toHaveBeenCalledOnce()
-      window.dispatchEvent(new Event('tracking-queue-changed'))
+      notifyQueueChange('account-A', [start])
       await vi.advanceTimersByTimeAsync(10000)
       expect(m.getDay).toHaveBeenCalledOnce()
       allowed.value = true

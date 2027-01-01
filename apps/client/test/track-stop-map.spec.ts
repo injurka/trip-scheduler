@@ -5,6 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { useDayTrackMap } from '../src/components/04.features/day-track-player/composables/use-day-track-map'
+import { visibleRoutePadding } from '../src/components/04.features/day-track-player/lib/track-map-layers'
 
 const state = vi.hoisted(() => ({ map: null as unknown, popupContents: [] as string[] }))
 vi.mock('~/components/01.kit/kit-map/composables/use-kit-map', () => ({
@@ -271,4 +272,22 @@ it('renders stops as individual unclustered points, preserves popup indices and 
   await nextTick()
   expect(routes.data.features.some(f => f.properties?.estimated)).toBe(false)
   wrapper.unmount()
+})
+
+it('keeps every station out of the expanded player on tablet and leaves space for a map in landscape', () => {
+  expect(visibleRoutePadding(
+    768,
+    750,
+    155,
+    233,
+  )).toEqual({ top: 175, bottom: 263, left: 40, right: 40 })
+  const mobile = visibleRoutePadding(
+    320,
+    380,
+    205,
+    228,
+  )
+  expect(mobile.top + mobile.bottom).toBeCloseTo(316)
+  expect(mobile.left).toBe(32)
+  expect(mobile.right).toBe(32)
 })

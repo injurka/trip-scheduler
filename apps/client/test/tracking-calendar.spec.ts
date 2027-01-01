@@ -124,3 +124,32 @@ it('switches periods atomically, retains matching snapshots on failure and batch
   expect(state.summaries.value).toEqual([])
   wrapper.unmount()
 })
+
+it('opens the review once and clears the map and the previous owner’s history across tabs', async () => {
+  let state!: ReturnType<typeof useActivityTracking>
+  m.getSummaries.mockResolvedValueOnce({ summaries: [{ dayUtc: '2026-11-15', totalDistanceM: 101, byActivity: [], hasData: true }] })
+  const wrapper = mount(defineComponent({
+    setup() {
+      state = useActivityTracking()
+
+      return () => h('div')
+    },
+  }))
+
+  try {
+    await flushPromises()
+    expect(state.recordedDays.value).toHaveLength(1)
+    state.openDayReview('2026-11-15')
+    expect(state.reviewOnOpen.value).toBe(true)
+    expect(state.playerDayUtc.value).toBe('2026-11-15')
+    state.closePlayer()
+    state.openDayOnMap('2026-11-14')
+    expect(state.reviewOnOpen.value).toBe(false)
+    expect(state.isPlayerOpen.value).toBe(true)
+    localStorage.setItem('auth_user', JSON.stringify({ id: 'bob' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'auth_user' }))
+    expect(state.isPlayerOpen.value).toBe(false)
+    expect(state.recordedDays.value).toHaveLength(0)
+  }
+  finally { wrapper.unmount() }
+})

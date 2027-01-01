@@ -10,7 +10,14 @@ import {
 import { runSync } from '../services/tracking/track-sync'
 import { useAuthStore } from './auth.store'
 
+export interface CompletedRecording {
+  ownerId: string
+  lastFixTsUtc: number | null
+  stoppedAt: number
+}
+
 export interface ITrackingState {
+  completedRecording: CompletedRecording | null
   ownerId: string | null
   lastFixTsUtc: number | null
   lastSavedTsUtc: number | null
@@ -61,6 +68,7 @@ const defaultTelemetry: TrackingTelemetry = {
  */
 export const useTrackingStore = defineStore('tracking', {
   state: (): ITrackingState => ({
+    completedRecording: null,
     ownerId: null,
     lastFixTsUtc: null,
     lastSavedTsUtc: null,
@@ -185,8 +193,23 @@ export const useTrackingStore = defineStore('tracking', {
       this.legacyQueuePreserved = status.legacyQueuePreserved ?? false
       this.lastSyncAt = status.lastSyncAt ?? this.lastSyncAt
     },
+    updateCompletedRecording(status: TrackingStatus, sameOwner: boolean) {
+      if (!sameOwner || status.running) {
+        this.completedRecording = null
+      }
+      else if (this.isRunning && status.ownerId) {
+        this.completedRecording = {
+          ownerId: status.ownerId,
+          lastFixTsUtc: status.lastFixTsUtc ?? this.lastFixTsUtc,
+          stoppedAt: Date.now(),
+        }
+      }
+    },
     applyStatus(status: TrackingStatus) {
-      if (this.ownerId !== (status.ownerId ?? null)) {
+      const sameOwner = this.ownerId === (status.ownerId ?? null)
+      this.updateCompletedRecording(status, sameOwner)
+
+      if (!sameOwner) {
         this.syncError = null
         this.droppedCount = 0
         this.duplicateCount = 0

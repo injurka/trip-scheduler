@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { TrackGeometryAction, TrackQualityIssue } from '@limiteddissolve/track-processing'
+import type { TrackQualityIssue } from '@limiteddissolve/track-processing'
 import type { CorrectionChoice } from '../composables/use-track-correction-drafts'
+import type { QualityProposal } from '../lib/track-review-items'
 import type { DayPoint, RouteVisibility, TrackPhoto, ViewMode } from '../models/types'
-import type { QualityProposal } from './day-track-quality.vue'
 import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { DaySummary } from '~/components/03.domain/activity-day-summary/types'
 import type { Memory } from '~/shared/types/models/memory'
 import { Icon } from '@iconify/vue'
-import { calendarDay, classificationExplanation, inspectTrackGeometry, recordingQuality, trackGeometryContextMs } from '@limiteddissolve/track-processing'
+import { calendarDay, classificationExplanation, recordingQuality } from '@limiteddissolve/track-processing'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, PopoverContent, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { computed, getCurrentInstance, nextTick, ref, toRef, useId, watch } from 'vue'
@@ -22,6 +22,7 @@ import { AppRouteNames } from '~/shared/constants/routes'
 import { trackingService } from '~/shared/services/database/tracking.service'
 import { invalidateSummaries } from '~/shared/services/tracking/summary-events'
 import { useAuthStore } from '~/shared/store/auth.store'
+import { useTrackingStore } from '~/shared/store/tracking.store'
 import { useDayTrackData } from '../composables/use-day-track-data'
 import { useDayTrackMap } from '../composables/use-day-track-map'
 import { useDayTrackPhotos } from '../composables/use-day-track-photos'
@@ -31,10 +32,12 @@ import { useMetroReview } from '../composables/use-metro-review'
 import { useTrackCorrectionDrafts } from '../composables/use-track-correction-drafts'
 import { originalTrackView, saveTrackGpx } from '../lib/track-export'
 import { readQualityResultsCache, writeQualityResultsCache } from '../lib/track-quality-cache'
+import { prepareReviewChoices } from '../lib/track-review-choices'
 import { upperTimeIndex } from '../lib/track-time-window'
 import { ACTIVITY_COLORS } from '../models/types'
 import DayTrackActivityEditor from './day-track-activity-editor.vue'
 import DayTrackBeacon from './day-track-beacon.vue'
+import DayTrackDraftToolbar from './day-track-draft-toolbar.vue'
 import DayTrackEmpty from './day-track-empty.vue'
 import DayTrackOverlayState from './day-track-overlay-state.vue'
 import DayTrackPhotoPopup from './day-track-photo-popup.vue'
@@ -45,6 +48,7 @@ import DayTrackTopNav from './day-track-top-nav.vue'
 import MetroRouteCredit from './metro-route-credit.vue'
 
 interface Props {
+  reviewOnOpen?: boolean
   daySummaries?: DaySummary[]
   timeZone?: string
   tripId?: string
@@ -83,6 +87,7 @@ defineExpose({ requestLeave })
 
 const router = useRouter()
 const authStore = useAuthStore()
+const tracking = useTrackingStore()
 const confirmDelete = useConfirm()
 const drafts = useTrackCorrectionDrafts()
 const imageViewer = useImageViewer()
@@ -94,6 +99,7 @@ const showOriginal = ref(false)
 const showBeforeGpsDraft = ref(false)
 const isActivityEditorOpen = ref(false)
 const isQualityReviewOpen = ref(false)
+const focusFirst = ref(false)
 const qualityReviewResults = ref<AnalyzeResultMap>({})
 const gapConnection = ref<[[number, number], [number, number]]>()
 const applying = ref(false)
@@ -118,6 +124,8 @@ const mapToolsOpen = ref(false)
 const routeVisibility = ref<RouteVisibility>('full')
 const trailMinutes = ref(15)
 const activityEditorTime = ref(0)
+// A review deep link is consumed once, even if the track refreshes in the background.
+let reviewRequested = props.reviewOnOpen
 
 const latestGpsDraft = computed(() => drafts.additions.value.findLast(c => c.geometryAction || c.metroRoute))
 
@@ -241,6 +249,28 @@ const metro = useMetroReview(
   () => sourceDayData.value?.publicMetroRoutes,
 )
 
+const isLiveDay = computed(() => {
+  const data = sourceDayData.value
+
+  if (!tracking.isRunning || !tracking.lastFixTsUtc || (data?.ownerId && data.ownerId !== tracking.ownerId))
+    return false
+
+  return selectedDay.value === calendarDay(tracking.lastFixTsUtc, data?.timeZone ?? props.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
+})
+const latestGpsIds = computed(() => {
+  const last = latestGpsDraft.value
+
+  if (!last)
+    return []
+
+  const journey = last.metroRoute && metro.items.value?.get(last.startedAt)?.journey
+  const ids = journey?.legs.flatMap(l => l.correctionId ? [l.correctionId] : [])
+
+  if (ids?.includes(last.id) && ids.every(id => drafts.additions.value.some(a => a.id === id)))
+    return ids
+
+  return [last.id]
+})
 const currentExplanation = computed(() => {
   const estimated = playback.estimatedSegment.value?.metroRoute
 
@@ -326,6 +356,26 @@ watch(qualityReviewResults, (val) => {
 watch(latestGpsDraft, () => {
   showBeforeGpsDraft.value = false
 }, { flush: 'sync' })
+watch([sourceDayData, isLoading, metro.loading, selectedDay], ([data, loading, matching, day]) => {
+  if (!reviewRequested)
+    return
+
+  if (day !== props.dayUtc) {
+    reviewRequested = false
+
+    return
+  }
+
+  if (!data || loading || matching)
+    return
+
+  reviewRequested = false
+
+  if (data.points.length) {
+    focusFirst.value = true
+    isQualityReviewOpen.value = true
+  }
+}, { flush: 'post' })
 
 async function exportGpx() {
   const data = sourceDayData.value
@@ -366,6 +416,7 @@ async function resetCurrentCorrections() {
   catch (error) { draftError.value = error instanceof Error ? error.message : 'Не удалось сбросить правки' }
 }
 async function openQualityReview(close: () => void) {
+  focusFirst.value = false
   close()
   await nextTick()
   isQualityReviewOpen.value = true
@@ -373,39 +424,60 @@ async function openQualityReview(close: () => void) {
 function closeQualityReview() {
   isQualityReviewOpen.value = false
 }
-function seekQualityIssue(issue: TrackQualityIssue, close: () => void) {
-  gapConnection.value = undefined
+function pauseLegs(issue: TrackQualityIssue) {
+  const journey = metro.items.value?.get(issue.startedAt)?.journey
 
-  if (issue.kind === 'pause') {
-    const estimated = allSegments.value.find(s => s.metroRoute && s.sessionId === issue.sessionId && s.t0 === issue.startedAt && s.t1 === issue.endedAt)
+  if (journey?.legs[0].issue.startedAt === issue.startedAt && journey.legs.at(-1)?.issue.endedAt === issue.endedAt)
+    return journey.legs.map(leg => leg.issue)
 
-    if (estimated) {
-      playback.isPlaying.value = false
-      playback.isFollowCamera.value = false
-      viewMode.value = 'route'
-      routeVisibility.value = 'full'
-      playback.t.value = (issue.startedAt + issue.endedAt) / 2
-      map.fitMetroRoute(estimated)
-      close()
+  return [issue]
+}
+function focusEstimatedJourney(legs: TrackQualityIssue[]) {
+  if (showOriginal.value)
+    return false
 
-      return
-    }
+  const first = legs[0]
+  const estimated = allSegments.value.filter(s => s.metroRoute && s.sessionId === first.sessionId
+    && legs.some(leg => leg.startedAt === s.t0 && leg.endedAt === s.t1))
 
-    const points = sourceDayData.value?.rawPoints ?? []
-    const from = points.find(p => p.sessionId === issue.sessionId && p.tsUtc === issue.startedAt)
-    const to = points.find(p => p.sessionId === issue.sessionId && p.tsUtc === issue.endedAt)
+  if (estimated.length !== legs.length)
+    return false
 
-    if (from && to)
-      gapConnection.value = [[from.lng, from.lat], [to.lng, to.lat]]
-  }
+  playback.isFollowCamera.value = false
+  viewMode.value = 'route'
+  routeVisibility.value = 'full'
+  playback.t.value = (first.startedAt + first.endedAt) / 2
+  map.fitMetroRoute(estimated[0], estimated.slice(1))
 
+  return true
+}
+function focusPause(issue: TrackQualityIssue) {
+  const legs = pauseLegs(issue)
+
+  if (focusEstimatedJourney(legs))
+    return
+
+  // Never draw a shortcut across several intermediate station fixes.
+  const first = legs[0]
+  const points = sourceDayData.value?.rawPoints ?? []
+  const from = points.find(p => p.sessionId === issue.sessionId && p.tsUtc === first.startedAt)
+  const to = points.find(p => p.sessionId === issue.sessionId && p.tsUtc === first.endedAt)
+
+  if (from && to)
+    gapConnection.value = [[from.lng, from.lat], [to.lng, to.lat]]
+}
+function seekQualityIssue(issue: TrackQualityIssue, close = true) {
   playback.isPlaying.value = false
   playback.t.value = issue.startedAt
+  gapConnection.value = undefined
 
-  if (!gapConnection.value)
+  if (issue.kind === 'pause')
+    focusPause(issue)
+  else
     map.centerCurrentPoint()
 
-  close()
+  if (close)
+    closeQualityReview()
 }
 async function analyzeQualityIssue(issue: TrackQualityIssue) {
   return trackingService.analyzeQualityIssue({
@@ -418,125 +490,6 @@ async function analyzeQualityIssue(issue: TrackQualityIssue) {
     metroGap: issue.kind === 'pause' || undefined,
   })
 }
-function qualityChoice(issue: TrackQualityIssue, action: TrackGeometryAction): CorrectionChoice {
-  const points = (sourceDayData.value?.rawPoints ?? []).filter(p => p.sessionId === issue.sessionId)
-
-  if (qualityCorrections.value?.some(c => c.sessionId === issue.sessionId
-    && c.startedAt <= issue.endedAt && c.endedAt >= issue.startedAt)) {
-    throw new Error('Для этого участка уже есть правка GPS.')
-  }
-
-  if (action === 'exclude-manual')
-    validateExclusion(points, issue)
-  else
-    validateAutomaticQualityChoice(points, issue, action)
-
-  return {
-    sessionId: issue.sessionId,
-    startedAt: issue.startedAt,
-    endedAt: issue.endedAt,
-    point: issue.startedAt === issue.endedAt,
-    activity: 'unknown',
-    geometryAction: action,
-  }
-}
-function validateExclusion(points: DayPoint[], issue: TrackQualityIssue) {
-  const matches = points.filter(p => p.tsUtc === issue.startedAt)
-
-  if (issue.startedAt !== issue.endedAt || matches.length !== 1 || matches[0].localPending
-    || matches[0].activitySource === 'manual' || (matches[0].accuracy != null && matches[0].accuracy <= 25)) {
-    throw new Error('Эту GPS-точку сейчас нельзя исключить.')
-  }
-}
-function validateAutomaticQualityChoice(points: DayPoint[], issue: TrackQualityIssue, action: TrackGeometryAction) {
-  if (points.some(p => p.localPending && p.tsUtc >= issue.startedAt - trackGeometryContextMs && p.tsUtc <= issue.endedAt + trackGeometryContextMs))
-    throw new Error('Дождитесь синхронизации соседних GPS-точек.')
-
-  const candidate = inspectTrackGeometry(points, issue.startedAt, issue.endedAt)
-
-  if (candidate?.action !== action)
-    throw new Error('Замеры изменились. Проверьте участок ещё раз.')
-}
-function metroChoice({ issue, metroRoute }: QualityProposal): CorrectionChoice {
-  const item = metro.items.value?.get(issue.startedAt)
-  const route = item?.routes.find(r => r.key === metroRoute?.key)
-  const gap = quality.value.issues.find(i => i.kind === 'pause' && i.startedAt === issue.startedAt
-    && i.endedAt === issue.endedAt && i.sessionId === issue.sessionId)
-
-  if (!route || item?.saved || item?.readOnly || !gap)
-    throw new Error('Пауза изменилась. Проверьте маршрут ещё раз.')
-
-  return {
-    activity: 'metro',
-    sessionId: issue.sessionId,
-    startedAt: issue.startedAt,
-    endedAt: issue.endedAt,
-    metroRoute: route,
-  }
-}
-function exclusionChoices(issue: TrackQualityIssue, timestamps: number[]) {
-  const { sessionId, startedAt, endedAt } = issue
-  const interval = (qualityPoints.value ?? []).filter(p => p.sessionId === sessionId && p.tsUtc >= startedAt && p.tsUtc <= endedAt)
-
-  if (!timestamps.length || timestamps.length >= interval.length || timestamps.some(ts => ts < startedAt || ts > endedAt))
-    throw new Error('Проверьте участок ещё раз. Предложенные точки изменились.')
-
-  return timestamps.map(ts => qualityChoice({ ...issue, startedAt: ts, endedAt: ts, points: 1 }, 'exclude-manual'))
-}
-function suggestedActivityChoice(issue: TrackQualityIssue, activity: CorrectionChoice['activity']): CorrectionChoice {
-  const { sessionId, startedAt, endedAt } = issue
-
-  if (qualityCorrections.value?.some(c => c.sessionId === sessionId && c.startedAt <= endedAt && c.endedAt >= startedAt
-    && (c.geometryAction || c.activity !== activity || (c.metroRoute && c.startedAt < endedAt && c.endedAt > startedAt)))) {
-    throw new Error('На участке уже есть ручная правка. Проверьте его ещё раз.')
-  }
-
-  return {
-    sessionId,
-    startedAt,
-    endedAt,
-    point: startedAt === endedAt,
-    activity,
-  }
-}
-function choicesFromProposal(proposal: QualityProposal): CorrectionChoice[] {
-  if (proposal.metroRoute)
-    return [metroChoice(proposal)]
-
-  const { issue, action, suggestedActivity, excludedTimestamps } = proposal
-  const choices: CorrectionChoice[] = []
-
-  if (action === 'exclude-manual')
-    choices.push(...exclusionChoices(issue, excludedTimestamps ?? []))
-  else if (action)
-    choices.push(qualityChoice(issue, action))
-
-  if (suggestedActivity && suggestedActivity !== 'unknown')
-    choices.push(suggestedActivityChoice(issue, suggestedActivity))
-
-  return choices
-}
-function collectValidProposalChoices(proposals: QualityProposal[]) {
-  const choices: CorrectionChoice[] = []
-  let firstIssue: TrackQualityIssue | undefined
-  let lastError: unknown
-
-  for (const proposal of proposals) {
-    try {
-      const built = choicesFromProposal(proposal)
-
-      if (built.length) {
-        choices.push(...built)
-        firstIssue ??= proposal.issue
-      }
-    }
-    catch (err) {
-      lastError = err
-    }
-  }
-
-  return { choices, firstIssue, lastError }
-}
 async function previewQualityCorrections(proposals: QualityProposal[]) {
   if (!canEditTrack.value || !authStore.isAuthenticated)
     throw new Error('Редактирование трека недоступно.')
@@ -544,29 +497,30 @@ async function previewQualityCorrections(proposals: QualityProposal[]) {
   if (!proposals.length)
     return
 
-  const { choices, firstIssue, lastError } = collectValidProposalChoices(proposals)
+  const { choices, focus } = prepareReviewChoices(proposals, {
+    raw: sourceDayData.value?.rawPoints ?? [],
+    points: qualityPoints.value ?? [],
+    corrections: qualityCorrections.value,
+    metro: metro.items.value,
+    issues: quality.value.issues,
+  })
 
-  if (!choices.length) {
-    if (lastError)
-      throw lastError
-
+  if (!choices.length)
     return
-  }
 
   await stageCorrections(choices)
   viewMode.value = 'route'
   routeVisibility.value = 'full'
   await nextTick()
 
-  if (firstIssue)
-    seekQualityIssue(firstIssue, closeQualityReview)
+  seekQualityIssue(focus)
 }
 async function discardGpsDraft() {
   if (!latestGpsDraft.value)
     return
 
   try {
-    await removeCorrection(latestGpsDraft.value.id)
+    await removeCorrections(latestGpsIds.value)
   }
   catch {
     // The draft toolbar already displays the error.
@@ -697,7 +651,10 @@ async function stageCorrections(choices: CorrectionChoice[]) {
     throw error
   }
 }
-async function removeCorrection(id: string) {
+function removeCorrection(id: string) {
+  return removeCorrections([id])
+}
+async function removeCorrections(ids: string[]) {
   if (applying.value || committed.value || drafts.processing.value)
     throw new Error('Дождитесь завершения текущей операции')
 
@@ -705,7 +662,7 @@ async function removeCorrection(id: string) {
     if (!drafts.count.value)
       draftTripId.value = props.tripId
 
-    await drafts.remove(id, sourceDayData.value)
+    await drafts.removeMany(ids, sourceDayData.value)
     draftError.value = ''
   }
   catch (error) {
@@ -1073,20 +1030,13 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
           :raw-points="qualityPoints"
           :metro-reviews="metro.items.value"
           :metro-loading="metro.loading.value"
+          :retry-metro="metro.error.value ? metro.load : undefined"
           :corrections="qualityCorrections"
-          :is-live-day="selectedDay === todayUtc"
+          :is-live-day="isLiveDay"
           :draft-count="drafts.count.value"
           summary-only
           @review="openQualityReview(close)"
         >
-          <KitBtn
-            v-if="metro.error.value"
-            variant="text"
-            size="xs"
-            @click="metro.load()"
-          >
-            Повторить загрузку схем метро
-          </KitBtn>
           <label class="quality-gps-toggle" :for="originalGpsSwitchId">
             Исходные GPS-точки
             <KitSwitch :id="originalGpsSwitchId" v-model="showOriginal" size="sm" />
@@ -1134,37 +1084,19 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         </DayTrackQuality>
       </template>
       <template #draft-actions>
-        <div v-if="drafts.count.value" class="draft-toolbar" :aria-busy="applying">
-          <div class="draft-toolbar-row">
-            <span role="status">{{ committed ? 'Сохранено' : `Правок: ${drafts.count.value}` }}</span>
-            <template v-if="latestGpsDraft && !committed">
-              <KitBtn
-                size="xs"
-                variant="text"
-                color="secondary"
-                :disabled="applying || drafts.processing.value || showOriginal"
-                :aria-label="showBeforeGpsDraft ? 'Показать после правок' : 'Показать до правок'"
-                @click="showBeforeGpsDraft = !showBeforeGpsDraft"
-              >
-                {{ showBeforeGpsDraft ? 'После' : 'До' }}
-              </KitBtn>
-            </template>
-            <KitBtn
-              size="xs"
-              variant="text"
-              :disabled="applying"
-              @click="discardDrafts"
-            >
-              Отменить
-            </KitBtn>
-            <KitBtn size="xs" :disabled="applying" @click="applyDrafts">
-              {{ applying ? 'Применяем…' : committed ? 'Загрузить' : 'Применить' }}
-            </KitBtn>
-          </div>
-          <p v-if="draftError" class="draft-error" role="alert">
-            {{ draftError }}
-          </p>
-        </div>
+        <DayTrackDraftToolbar
+          v-if="drafts.count.value"
+          v-model:before="showBeforeGpsDraft"
+          :count="drafts.count.value"
+          :journey="latestGpsIds.length > 1 && latestGpsIds.length === drafts.count.value"
+          :compare="Boolean(latestGpsDraft)"
+          :original="showOriginal"
+          :committed="committed"
+          :busy="applying || drafts.processing.value"
+          :error="draftError"
+          @discard="discardDrafts"
+          @apply="applyDrafts"
+        />
       </template>
     </DayTrackPlaybackPanel>
 
@@ -1181,16 +1113,21 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         :raw-points="qualityPoints"
         :metro-reviews="metro.items.value"
         :metro-loading="metro.loading.value"
+        :retry-metro="metro.error.value ? metro.load : undefined"
         :remove-route="canEditTrack ? removeCorrection : undefined"
+        :remove-journey="canEditTrack ? removeCorrections : undefined"
+        :focus-first="focusFirst"
         :time-zone="dayData?.timeZone"
         :corrections="qualityCorrections"
-        :is-live-day="selectedDay === todayUtc"
+        :is-live-day="isLiveDay"
         :draft-count="drafts.count.value"
         :analyze="canEditTrack && authStore.isAuthenticated ? analyzeQualityIssue : undefined"
         :preview="canEditTrack && authStore.isAuthenticated ? (issue, action) => previewQualityCorrections([{ issue, action }]) : undefined"
         :preview-batch="canEditTrack && authStore.isAuthenticated ? previewQualityCorrections : undefined"
         :batch-capacity="200 - drafts.count.value"
-        @seek="seekQualityIssue($event, closeQualityReview)"
+        @seek="seekQualityIssue($event)"
+        @focus="seekQualityIssue($event, false)"
+        @removed="closeQualityReview"
       />
     </KitDialogWithClose>
 
@@ -1315,33 +1252,6 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
   gap: 4px;
 }
 
-.draft-toolbar {
-  border-bottom: 1px solid var(--border-secondary-color);
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-}
-.draft-toolbar-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-
-  > span {
-    flex: 1;
-    font-size: 0.75rem;
-  }
-
-  :deep(.kit-btn) {
-    min-height: 36px;
-    padding-inline: 6px;
-  }
-}
-.draft-error {
-  width: 100%;
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--fg-error-color, #c45148);
-}
 .draft-leave-overlay {
   position: fixed;
   inset: 0;

@@ -4,10 +4,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, effectScope, h, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter, createWebHashHistory, createWebHistory, matchedRouteKey } from 'vue-router'
+import taipei from '../../../tools/metro-import/data/taipei.json'
 import { useDialogHistory, waitForDialogHistory } from '../src/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 import Player from '../src/components/04.features/day-track-player/ui/day-track-player.vue'
+import { notifyQueueChange } from '../src/shared/services/tracking/queue-events'
 
 const api = vi.hoisted(() => ({
+  fitMetroRoute: vi.fn(),
   confirm: vi.fn(),
   deletePoint: vi.fn(),
   getDay: vi.fn(),
@@ -38,7 +41,8 @@ vi.mock('../src/components/04.features/day-track-player/lib/track-preview-client
 })
 vi.mock('~/shared/composables/use-confirm', () => ({ useConfirm: () => api.confirm }))
 vi.mock('~/shared/services/database/tracking.service', () => ({ trackingService: api }))
-vi.mock('~/shared/services/tracking/geotrack-client', () => ({ deleteStoredPoint: vi.fn() }))
+vi.mock('~/shared/services/tracking/geotrack-client', () => ({ geotrack: { localPoints: async () => [] }, deleteStoredPoint: vi.fn() }))
+vi.mock('~/shared/store/tracking.store', () => ({ useTrackingStore: () => ({ isRunning: false }) }))
 vi.mock('~/shared/store/auth.store', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
 vi.mock('@iconify/vue', () => ({ Icon: { render: () => null } }))
 vi.mock('~/components/01.kit/kit-image-viewer', () => ({ KitImageViewer: { render: () => null }, useImageViewer: () => ({ isOpen: ref(false), images: ref([]), currentIndex: ref(0) }) }))
@@ -52,7 +56,7 @@ vi.mock('../src/components/04.features/day-track-player/composables/use-day-trac
       rebuildFeatures: vi.fn(),
       isCopied: ref(false),
       centerCurrentPoint: vi.fn(),
-      fitMetroRoute: vi.fn(),
+      fitMetroRoute: api.fitMetroRoute,
       closePointPopup: api.closePopup,
       closePhotoPopup: vi.fn(),
     }
@@ -127,6 +131,8 @@ function button(wrapper: Awaited<ReturnType<typeof setup>>, text: string) {
   return wrapper.findAll('button').find(b => b.text() === text)!
 }
 beforeEach(() => {
+  localStorage.setItem('auth_user', JSON.stringify({ id: 'test-owner' }))
+  api.fitMetroRoute.mockReset()
   api.confirm.mockReset()
   api.deletePoint.mockReset()
   api.closePopup.mockReset()
@@ -296,7 +302,7 @@ describe('batch correction player', () => {
     try {
       const update = Promise.withResolvers<DayData>()
       api.getDay.mockReturnValueOnce(update.promise)
-      window.dispatchEvent(new Event('tracking-queue-changed'))
+      notifyQueueChange('test-owner', [start])
       await vi.advanceTimersByTimeAsync(5000)
       expect(api.getDay).toHaveBeenCalledTimes(2)
       expect(wrapper.findComponent({ name: 'DayTrackOverlayState' }).props('isLoading')).toBe(false)
@@ -306,7 +312,7 @@ describe('batch correction player', () => {
       await nextTick()
       update.resolve({ points: [], segments: [] })
       await flushPromises()
-      window.dispatchEvent(new Event('tracking-queue-changed'))
+      notifyQueueChange('test-owner', [start])
       await vi.advanceTimersByTimeAsync(10000)
       expect(api.getDay).toHaveBeenCalledTimes(2)
 
@@ -680,6 +686,102 @@ it('previews an automatic car ride between two confirmed metro paths without rep
       additions: [expect.objectContaining({ activity: 'metro', startedAt: b.tsUtc, endedAt: c.tsUtc })],
       removals: [],
     })
+  }
+  finally { wrapper.unmount() }
+})
+
+function journeyFixes() {
+  return ['R05', 'R08', 'R11', 'R14', 'R17'].map((code, i) => {
+    const s = taipei.lines.flatMap(l => l.stations).find(s => s.name.startsWith(`${code} `))!
+
+    return {
+      ...points[i],
+      lat: s.latitude,
+      lng: s.longitude,
+      tsUtc: start + 360_000 * i,
+      speed: null,
+      activity: 'unknown' as const,
+    }
+  })
+}
+
+it('opens the first finding once, previews a whole journey, undoes it, then sends all route keys in one batch', async () => {
+  const fixes = journeyFixes()
+  api.getDay.mockImplementation(async () => structuredClone({ ...data, points: fixes }))
+  const wrapper = await setup(undefined, { reviewOnOpen: true })
+
+  try {
+    await vi.waitFor(() => expect(wrapper.find('.metro-journey').exists()).toBe(true), { timeout: 8000 })
+    expect(wrapper.findAll('.quality-issue')).toHaveLength(1)
+    expect(wrapper.findAll('.metro-leg')).toHaveLength(4)
+    expect(wrapper.findAll('.metro-option')).toHaveLength(5)
+    expect(api.mapOptions.t.value).toBe(start)
+    expect(api.mapOptions.gapConnection?.value?.[1]).toEqual([fixes[1].lng, fixes[1].lat])
+    expect(api.analyzeQualityIssue).not.toHaveBeenCalled()
+    const preview = async () => {
+      await button(wrapper, 'Посмотреть поездку на карте').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.metro-journey').exists()).toBe(false)
+      expect(api.mapOptions.renderSegments.value.filter(s => s.metroRoute)).toHaveLength(4)
+      expect(api.mapOptions.t.value).toBe(start + 180_000)
+      expect(api.mapOptions.gapConnection?.value).toBeUndefined()
+      expect(api.mapOptions.dayData.value?.rawPoints).toHaveLength(5)
+      expect(api.fitMetroRoute.mock.calls.at(-1)?.[1]).toHaveLength(3)
+      expect(api.correctActivities).not.toHaveBeenCalled()
+    }
+    await preview()
+    await button(wrapper, 'Отменить расчёт пути метро').trigger('click')
+    await flushPromises()
+    expect(api.mapOptions.renderSegments.value.some(s => s.metroRoute)).toBe(false)
+    await button(wrapper, 'Проверить участки · 1').trigger('click')
+    await preview()
+    await button(wrapper, 'Применить').trigger('click')
+    await flushPromises()
+    expect(api.correctActivities).toHaveBeenCalledTimes(1)
+    const { additions, removals } = api.correctActivities.mock.calls[0][0]
+    expect(removals).toEqual([])
+    expect(additions).toHaveLength(4)
+
+    for (const [i, leg] of additions.entries()) {
+      expect(leg).toMatchObject({ activity: 'metro', startedAt: fixes[i].tsUtc, endedAt: fixes[i + 1].tsUtc, metroRouteKey: expect.any(String) })
+      expect(leg).not.toHaveProperty('metroRoute')
+    }
+
+    expect(wrapper.find('.metro-journey').exists()).toBe(false)
+    expect(api.analyzeQualityIssue).not.toHaveBeenCalled()
+  }
+  finally { wrapper.unmount() }
+})
+
+it('removes a saved journey as a single reversible batch', async () => {
+  const fixes = journeyFixes()
+  const { matchMetroGap } = await import('@limiteddissolve/track-processing/src/metro-catalog')
+  const corrections = fixes.slice(0, -1).map((fix, i) => ({
+    id: `saved-${i}`,
+    sessionId: fix.sessionId,
+    startedAt: fix.tsUtc,
+    endedAt: fixes[i + 1].tsUtc,
+    activity: 'metro',
+    metroRoute: matchMetroGap(fix, fixes[i + 1]).find(route => route.lines[0] === 'R')!,
+    createdAt: start,
+  }))
+  api.getDay.mockImplementation(async () => structuredClone({ ...data, points: fixes, corrections }))
+  const wrapper = await setup()
+
+  try {
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Журнал · 1'))
+    await button(wrapper, 'Журнал · 1').trigger('click')
+    await button(wrapper, 'Убрать расчёт всей поездки').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.metro-journey').exists()).toBe(false)
+    expect(api.correctActivities).not.toHaveBeenCalled()
+    expect(api.mapOptions.renderSegments.value.some(s => s.metroRoute)).toBe(false)
+    await button(wrapper, 'Применить').trigger('click')
+    await flushPromises()
+    expect(api.correctActivities).toHaveBeenCalledWith(expect.objectContaining({
+      additions: [],
+      removals: corrections.map(c => c.id),
+    }))
   }
   finally { wrapper.unmount() }
 })

@@ -1,9 +1,10 @@
 import type { ActivityCorrection, TrackPoint } from '../src'
 import type { MetroNetwork } from '../src/metro-matching'
 import { describe, expect, it } from 'vitest'
+import tokyo from '../../../tools/metro-import/data/jp-tokyo.json'
 import kualaLumpur from '../../../tools/metro-import/data/kuala-lumpur.json'
 import taipei from '../../../tools/metro-import/data/taipei.json'
-import { activeMetroRoutes, activityBridges, annotateTrackPoints, applyActivityCorrections, buildTrackIssueAiContext, filterGpsOutliers, haversineM, isTrackBreak, prepareTrack, processDayTrack, recordingQuality } from '../src'
+import { activeMetroRoutes, activityBridges, annotateTrackPoints, applyActivityCorrections, buildTrackIssueAiContext, filterGpsOutliers, haversineM, isPossibleMetroGap, isTrackBreak, prepareTrack, processDayTrack, recordingQuality, reviewMetroGaps, summarizeTrackReview } from '../src'
 import { matchMetroGap } from '../src/metro-catalog'
 import { createMetroMatcher } from '../src/metro-matching'
 
@@ -35,6 +36,38 @@ const b = station('R10', 8)
 const first = matchMetroGap(a, b)[0]
 const choice: ActivityCorrection = { id: '1', createdAt: 1, startedAt: a.tsUtc, endedAt: b.tsUtc, activity: 'metro', sessionId: a.sessionId, metroRoute: first }
 
+const networks = Object.values(import.meta.glob<MetroNetwork>('../../../tools/metro-import/data/*.json', { eager: true, import: 'default' }))
+type MetroLine = MetroNetwork['lines'][number]
+
+function elapsedMs(meters: number) {
+  const kmh = meters >= 5000 ? 80 : meters >= 2000 ? 55 : 40
+  return Math.max(60_000, Math.round(meters * 3600 / kmh) + 30_000)
+}
+
+// Use a different 20 m offset at each platform, including the seam of circular lines.
+function sampleLine(line: MetroLine, reverse: boolean) {
+  const stops = reverse ? line.stations.toReversed() : [...line.stations]
+  if (line.isCircular)
+    stops.push(stops[0], stops[1])
+
+  let tsUtc = start
+  return stops.map((s, i) => {
+    const prev = stops[i - 1]
+    if (prev)
+      tsUtc += elapsedMs(haversineM(prev.latitude, prev.longitude, s.latitude, s.longitude))
+    const angle = i * 2.348
+    return {
+      ...a,
+      clientPointId: String(i),
+      tsUtc,
+      lat: s.latitude + Math.cos(angle) * 20 / 111320,
+      lng: s.longitude + Math.sin(angle) * 20 / (111320 * Math.cos(s.latitude * Math.PI / 180)),
+      accuracy: 22,
+      stationId: s.id,
+    }
+  })
+}
+
 describe('offline metro matching', () => {
   it('follows actual track bends in both directions and preserves the five hops', () => {
     expect(first).toMatchObject({ lines: ['R'], stops: 5, source: 'osm' })
@@ -52,10 +85,9 @@ describe('offline metro matching', () => {
     expect(route.geometry.length).toBeGreaterThan(12)
   })
   it('has a usable path for every eligible adjacent pair in each bundled catalog', () => {
-    const files = import.meta.glob<MetroNetwork>('../../../tools/metro-import/data/*.json', { eager: true, import: 'default' })
     const failures: string[] = []
-    expect(Object.keys(files).length).toBeGreaterThanOrEqual(25)
-    for (const { lines } of Object.values(files)) {
+    expect(networks.length).toBeGreaterThanOrEqual(25)
+    for (const { lines } of networks) {
       for (const line of lines) {
         const { stations } = line
         for (const [i, u] of stations.entries()) {
@@ -68,8 +100,7 @@ describe('offline metro matching', () => {
           // A very short walk is intentionally not a tunnel candidate.
           if (meters < 300)
             continue
-          const kmh = meters >= 5000 ? 80 : meters >= 2000 ? 55 : 40
-          const elapsed = Math.max(60_000, Math.round(meters * 3600 / kmh) + 30_000)
+          const elapsed = elapsedMs(meters)
           const routes = matchMetroGap(
             { ...a, lat: u.latitude, lng: u.longitude },
             { ...b, lat: v.latitude, lng: v.longitude, tsUtc: start + elapsed },
@@ -81,12 +112,63 @@ describe('offline metro matching', () => {
     }
     expect(failures).toEqual([])
   }, 30_000)
+  it('never inserts stops or switches lines when grouping adjacent hops across all catalogs', () => {
+    const failures: string[] = []
+    let grouped = 0
+    for (const line of networks.flatMap(n => n.lines)) {
+      // The Eungam loop runs in only one direction.
+      for (const reverse of line.id === 'kr-seoul-line-6-eungam' ? [false] : [false, true]) {
+        const points = sampleLine(line, reverse)
+        for (let i = 0; i + 2 < points.length; i++) {
+          const run = points.slice(i, i + 3)
+          if (!isPossibleMetroGap(run[0], run[1]) || !isPossibleMetroGap(run[1], run[2]))
+            continue
+          const gaps = reviewMetroGaps(run, recordingQuality(run).issues, [], matchMetroGap)
+          const trip = gaps.get(run[0].tsUtc)?.journey
+          if (!trip)
+            continue
+          grouped++
+          // Branches with the same public number may share a trunk and differ only in internal keys.
+          if (trip !== gaps.get(run[1].tsUtc)?.journey || trip.stops !== 2 || trip.legs.length !== 2
+            || trip.legs.some(({ route }, j) => route.lines[0] !== (line.lineNumber || line.name)
+              || !route.key.includes(`/${run[j].stationId}/${run[j + 1].stationId}/`))) {
+            failures.push(`${line.id}: ${run.map(p => p.stationId).join(' → ')}`)
+          }
+        }
+      }
+    }
+    expect(grouped).toBeGreaterThan(0)
+    expect(failures).toEqual([])
+  }, 30_000)
   it('keeps alternatives, de-duplicates the shared trunk and supports one transfer', () => {
     const options = matchMetroGap(station('R08', 0), station('R11', 6))
     expect(options.map(c => c.lines)).toEqual([['R'], ['G']])
     expect(matchMetroGap(station('O01', 0), station('O10', 18))).toHaveLength(1)
     const transfer = matchMetroGap(a, station('G17', 18))
     expect(transfer.some(r => r.via && r.lines.length === 2)).toBe(true)
+  })
+  it.each(['forward', 'backward'])('keeps Tokyo G and Z distinct across a shared hop (%s)', (direction) => {
+    // Both serve Shibuya and Omote-sando, but only G calls at Gaienmae on the way to Aoyama-itchome.
+    const stops = tokyo.lines.find(l => l.id === 'jp-tokyo-line-z')!.stations.slice(0, 3)
+    if (direction === 'backward')
+      stops.reverse()
+    const raw = stops.map((s, i) => ({
+      ...fix(i * 60),
+      lat: s.latitude,
+      lng: s.longitude,
+      speed: null,
+      deviceActivity: null,
+      activity: 'unknown' as const,
+    }))
+    const { issues } = recordingQuality(raw)
+    const review = reviewMetroGaps(raw, issues, [], matchMetroGap)
+    for (const point of raw.slice(0, 2)) {
+      const gap = review.get(point.tsUtc)!
+      expect(gap.routes.map(r => r.lines)).toEqual(expect.arrayContaining([['G'], ['Z']]))
+      expect(gap.supported).toBe(false)
+      expect(gap.journey).toBeUndefined()
+    }
+    expect(summarizeTrackReview(raw, issues, [], matchMetroGap)).toMatchObject({ count: 2, metroTrips: 2, pauses: 0 })
   })
   it('requires plausible times, distinct stations and accurate fixes from the same recording', () => {
     for (const end of [station('R05', 7), station('R10', 1), station('R10', 60), { ...b, lat: 0 }, { ...b, sessionId: 'other' }, { ...b, accuracy: 60 }, { ...b, accuracy: null }, { ...b, localPending: true }])

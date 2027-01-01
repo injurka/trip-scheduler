@@ -1,6 +1,7 @@
 import type { TrackActivityType } from '@limiteddissolve/track-processing'
 import type { GetTrackDayInput, IngestBatchInput } from './tracking.schemas'
-import { activeMetroRoutes, annotateTrackPoints, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, calendarDayBounds, hasAcceptableTrackPointAccuracy, MAX_ACCURACY_M, processDayTrack, recordingQuality } from '@limiteddissolve/track-processing'
+import { annotateTrackPoints, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, calendarDayBounds, hasAcceptableTrackPointAccuracy, processDayTrack, summarizeRecordedDay } from '@limiteddissolve/track-processing'
+import { matchMetroGap } from '@limiteddissolve/track-processing/src/metro-catalog'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { deletedTrackPoints, trackActivityCorrections, trackPointRevisions, trackPoints, trackSegments } from 'db/schema'
@@ -74,7 +75,7 @@ async function processRecordedDay(userId: string, input: GetTrackDayInput) {
 }
 
 const pendingTrackDays = new Map<string, ReturnType<typeof processRecordedDay>>()
-const daySummaryCache = new Map<string, { signature: string, summary: ReturnType<typeof summarizeTrackDay> }>()
+const daySummaryCache = new Map<string, { signature: string, summary: ReturnType<typeof summarizeRecordedDay> }>()
 
 function processedDay(userId: string, input: GetTrackDayInput) {
   const key = JSON.stringify([userId, input.dayUtc, input.timeZone])
@@ -85,34 +86,6 @@ function processedDay(userId: string, input: GetTrackDayInput) {
   const pending = processRecordedDay(userId, input).finally(() => pendingTrackDays.delete(key))
   pendingTrackDays.set(key, pending)
   return pending
-}
-
-function summarizeTrackDay(dayUtc: string, raw: { tsUtc: number, sessionId: string, samplingIntervalMs?: number | null }[], segments: ReturnType<typeof processDayTrack>, corrections: Awaited<ReturnType<typeof getCorrections>>) {
-  const restored = activeMetroRoutes(raw, corrections)
-  const activityMap = new Map<TrackActivity, { distanceM: number, durationMs: number, segmentCount: number }>()
-  for (const segment of segments) {
-    const totals = activityMap.get(segment.activity) ?? { distanceM: 0, durationMs: 0, segmentCount: 0 }
-    totals.distanceM += segment.features.distanceM
-    totals.durationMs += segment.features.durationMs
-    totals.segmentCount++
-    activityMap.set(segment.activity, totals)
-  }
-
-  const byActivity = Array.from(activityMap, ([activity, totals]) => ({ activity, ...totals }))
-    .sort((a, b) => b.distanceM - a.distanceM)
-  return {
-    dayUtc,
-    totalDistanceM: byActivity.reduce((sum, activity) => sum + activity.distanceM, 0),
-    movingDurationMs: byActivity.reduce((sum, item) => item.activity === 'still' || item.activity === 'unknown' ? sum : sum + item.durationMs, 0),
-    estimatedMetroDistanceM: restored.reduce((sum, c) => sum + c.metroRoute.distanceM, 0),
-    estimatedMetroDurationMs: restored.reduce((sum, c) => sum + c.endedAt - c.startedAt, 0),
-    gapDurationMs: recordingQuality(raw).gapDurationMs,
-    totalDurationMs: byActivity.reduce((sum, activity) => sum + activity.durationMs, 0),
-    byActivity,
-    firstPointTs: raw[0]?.tsUtc ?? null,
-    lastPointTs: raw.at(-1)?.tsUtc ?? null,
-    hasData: raw.length > 0,
-  }
 }
 
 export const trackingService = {
@@ -127,7 +100,7 @@ export const trackingService = {
     const dropped: string[] = []
     let insertedCount = 0
     const validPoints = input.points.filter((p) => {
-      const validAccuracy = p.accuracy == null || (Number.isFinite(p.accuracy) && p.accuracy >= 0 && p.accuracy <= MAX_ACCURACY_M)
+      const validAccuracy = hasAcceptableTrackPointAccuracy(p)
       if (!validAccuracy)
         dropped.push(p.clientPointId)
       return validAccuracy
@@ -249,7 +222,7 @@ export const trackingService = {
 
   async getDaySummary(userId: string, input: GetTrackDayInput) {
     const { raw, segments, corrections, timeZone } = await processedDay(userId, input)
-    return { summary: summarizeTrackDay(input.dayUtc, raw, segments, corrections), timeZone }
+    return { summary: summarizeRecordedDay(input.dayUtc, raw, segments, corrections, matchMetroGap), timeZone }
   },
 
   /**
@@ -349,16 +322,16 @@ export const trackingService = {
       getCorrections(userId, from, to),
     ])
     const revisions = new Map(versions.map(row => [row.day, row.revision]))
-    const result: ReturnType<typeof summarizeTrackDay>[] = []
+    const result: ReturnType<typeof summarizeRecordedDay>[] = []
     const missing = dayRanges.flatMap((range) => {
       const revision = revisions.get(range.dayUtc)
       if (!revision)
         return []
       const dayCorrections = corrections.filter(c => c.startedAt < range.toMs && c.endedAt >= range.fromMs)
-      // A route may contain thousands of coordinates. Only its distance and
-      // confirmed interval affect this summary, so keep geometry out of the cache.
-      const signature = JSON.stringify([revision, dayCorrections.map(({ metroRoute, ...c }) => [c, metroRoute?.distanceM])])
-      const cacheKey = `${userId}:${timeZone}:${range.dayUtc}:v3`
+      // The route key identifies the chosen line and direction for the day review.
+      // Do not serialize thousands of coordinates for every history refresh.
+      const signature = JSON.stringify([revision, dayCorrections.map(({ metroRoute, ...c }) => [c, metroRoute?.key, metroRoute?.distanceM])])
+      const cacheKey = `${userId}:${timeZone}:${range.dayUtc}:v4`
       const cached = daySummaryCache.get(cacheKey)
       if (cached?.signature === signature) {
         daySummaryCache.delete(cacheKey)
@@ -390,7 +363,7 @@ export const trackingService = {
     const daysOfPoints = new Map<string, typeof rawPoints>()
     let rangeIdx = 0
     for (const p of rawPoints) {
-      if (p.accuracy != null && (!Number.isFinite(p.accuracy) || p.accuracy < 0 || p.accuracy > MAX_ACCURACY_M))
+      if (!hasAcceptableTrackPointAccuracy(p))
         continue
       const ts = p.tsUtc.getTime()
       while (rangeIdx < dayRanges.length - 1 && ts >= dayRanges[rangeIdx]!.toMs)
@@ -420,7 +393,7 @@ export const trackingService = {
       }))
       const effective = applyTrackGeometryCorrections(raw, dayCorrections)
       const segments = applyActivityCorrections(processDayTrack(effective), dayCorrections, effective)
-      const summary = summarizeTrackDay(day, raw, segments, dayCorrections)
+      const summary = summarizeRecordedDay(day, raw, segments, dayCorrections, matchMetroGap)
 
       if (daySummaryCache.size >= 2000) {
         const oldestKey = daySummaryCache.keys().next().value

@@ -2,6 +2,7 @@
 import type { ViewSwitcherItem } from '../models/types'
 import { Icon } from '@iconify/vue'
 import { useResizeObserver } from '@vueuse/core'
+import { nextTick, onMounted, ref, watch } from 'vue'
 
 export interface Props<T extends string | number> {
   items: ViewSwitcherItem<T>[]
@@ -188,6 +189,8 @@ onMounted(() => {
       class="kit-view-switcher-button"
       :class="{ 'is-active': model === item.id, 'has-icon': !!item.icon }"
       :aria-label="item.label"
+      :aria-pressed="model === item.id"
+      type="button"
       :disabled="disabled"
       @click="handleItemClick(item.id)"
     >

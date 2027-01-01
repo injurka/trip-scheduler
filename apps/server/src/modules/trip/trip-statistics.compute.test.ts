@@ -1,4 +1,5 @@
 import type { TrackPoint } from '@limiteddissolve/track-processing'
+import { processDayTrack, summarizeRecordedDay } from '@limiteddissolve/track-processing'
 import { describe, expect, it } from 'bun:test'
 import { summarizeTripTrack } from './trip-statistics.compute'
 
@@ -9,6 +10,34 @@ function route(sessionId = 'one', start = Date.parse('2026-11-11T10:00:00Z')): T
 describe('trip tracking statistics', () => {
   it('handles empty tracks without invented achievements', () => {
     expect(summarizeTripTrack([], [])).toEqual({ distanceM: { walk: 0, bike: 0, vehicle: 0, rail: 0, metro: 0, ship: 0, plane: 0, cable_car: 0, moto: 0, bus: 0, unknown: 0 }, speedByActivity: {}, movingDurationMs: 0, longestDay: null, trackedDays: 0 })
+  })
+  it('agrees with daily metrics on short, unknown and manually stationary sections', () => {
+    const short = route().slice(0, 3).map((p, i) => ({
+      ...p,
+      lat: 25.05,
+      lng: 121.52 + (i * 25 / 100750),
+      activity: 'unknown' as const,
+      speed: null,
+      accuracy: 7,
+      activityConfidence: 0,
+    }))
+    const day = summarizeRecordedDay('2026-11-11', short, processDayTrack(short), [])
+    const stats = summarizeTripTrack(short, [])
+    expect(day.totalDurationMs).toBe(10_000)
+    expect(day.movingDurationMs).toBe(0)
+    expect(stats.movingDurationMs).toBe(day.movingDurationMs)
+    expect(stats.distanceM.unknown).toBeCloseTo(day.totalDistanceM)
+    const points = route()
+    const stationary = summarizeTripTrack(points, [{
+      id: 'stop',
+      activity: 'still',
+      sessionId: 'one',
+      createdAt: 1,
+      startedAt: points[0].tsUtc,
+      endedAt: points.at(-1)!.tsUtc,
+    }])
+    expect(stationary.movingDurationMs).toBe(0)
+    expect(Object.values(stationary.distanceM).reduce((a, b) => a + b, 0)).toBe(0)
   })
   it('reports a restored gap separately and excludes it from speed and movement', () => {
     const [a, b] = [route()[0], route()[96]]

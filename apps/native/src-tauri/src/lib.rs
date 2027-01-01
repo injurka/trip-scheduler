@@ -552,9 +552,9 @@ async fn tracking_configure(app: tauri::AppHandle, config: Option<serde_json::Va
     app.tracking().configure_tracking(config).map_err(|e| e.to_string())
 }
 #[tauri::command]
-async fn tracking_get_local_points(app: tauri::AppHandle, owner_id: String, from: i64, until: i64) -> Result<Vec<tauri_plugin_tracking::LocationRecord>, String> {
+async fn tracking_get_local_points(app: tauri::AppHandle, owner_id: String, from: i64, until: i64, replay_session: Option<String>) -> Result<Vec<tauri_plugin_tracking::LocationRecord>, String> {
     use tauri_plugin_tracking::TrackingExt;
-    app.tracking().get_local_tracking_points(owner_id, from, until).map_err(|e| e.to_string())
+    app.tracking().get_local_tracking_points(owner_id, from, until, replay_session).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

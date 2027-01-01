@@ -1,5 +1,5 @@
 import type { DayData, DayPoint } from '../src/components/04.features/day-track-player/models/types'
-import { recordingQuality } from '@limiteddissolve/track-processing'
+import { recordingQuality, summarizeTrackReview } from '@limiteddissolve/track-processing'
 import { matchMetroGap } from '@limiteddissolve/track-processing/src/metro-catalog'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
@@ -8,6 +8,7 @@ import taipei from '../../../tools/metro-import/data/taipei.json'
 import { useDayTrackPlayback } from '../src/components/04.features/day-track-player/composables/use-day-track-playback'
 import { exportTrackGpx, originalTrackView } from '../src/components/04.features/day-track-player/lib/track-export'
 import { metroRenderSegments, reviewMetroGaps } from '../src/components/04.features/day-track-player/lib/track-metro'
+import { prepareReviewChoices } from '../src/components/04.features/day-track-player/lib/track-review-choices'
 
 const start = Date.parse('2026-11-12T08:00:00Z')
 function station(code: string, at: number): DayPoint {
@@ -104,5 +105,104 @@ describe('station evidence and gaps', () => {
     finally {
       wrapper.unmount()
     }
+  })
+})
+
+describe('one journey across intermediate station fixes', () => {
+  const raw = ['R05', 'R08', 'R11', 'R14', 'R17'].map((stationCode, i) => station(stationCode, 360 * i))
+  const { issues } = recordingQuality(raw)
+  const metro = reviews(raw)
+  const journey = metro.get(start)?.journey
+  const proposals = journey?.legs.map(({ issue, route }) => ({ issue, metroRoute: route })) ?? []
+  const saved = proposals.map(({ issue, metroRoute }, i) => ({
+    ...issue,
+    id: String(i),
+    createdAt: start,
+    activity: 'metro' as const,
+    metroRoute,
+  }))
+
+  it('counts 4 gaps and 12 stops as one review while retaining the other line and all time boundaries', () => {
+    expect(journey?.legs).toHaveLength(4)
+    expect(journey?.stations).toHaveLength(13)
+    expect(journey?.stops).toBe(12)
+    expect(journey?.distanceM).toBeCloseTo(saved.reduce((sum, s) => sum + s.metroRoute.distanceM, 0))
+    expect(metro.get(raw[1].tsUtc)?.routes.map(r => r.lines[0])).toEqual(['R', 'G'])
+
+    for (const p of raw.slice(0, -1))
+      expect(metro.get(p.tsUtc)?.journey).toBe(journey)
+
+    expect(summarizeTrackReview(
+      raw,
+      issues,
+      [],
+      matchMetroGap,
+    )).toMatchObject({
+      count: 1,
+      metroTrips: 1,
+      metroDurationMs: 24 * 60_000,
+      pauses: 0,
+    })
+    const { choices, focus } = prepareReviewChoices(proposals, { raw, points: raw, issues, metro })
+    expect(choices).toHaveLength(4)
+    expect(focus).toMatchObject({ startedAt: start, endedAt: raw.at(-1)!.tsUtc })
+    expect(() => prepareReviewChoices(proposals, { raw, points: raw, issues: issues.slice(1), metro })).toThrow('Пауза изменилась')
+  })
+
+  it('retains saved legs, excludes completed journeys from review, and never bundles saved and unsaved legs together', () => {
+    expect(summarizeTrackReview(
+      raw,
+      issues,
+      saved,
+      matchMetroGap,
+    )).toEqual({ count: 0, metroTrips: 0, metroDurationMs: 0, pauses: 0 })
+    const full = reviewMetroGaps(
+      raw,
+      issues,
+      saved,
+      matchMetroGap,
+    )
+    expect(full.get(start)?.journey?.legs.map(l => l.correctionId)).toEqual(['0', '1', '2', '3'])
+    const partial = reviewMetroGaps(
+      raw,
+      issues,
+      [saved[0]],
+      matchMetroGap,
+    )
+    expect(partial.get(start)?.journey).toBeUndefined()
+    expect(partial.get(raw[1].tsUtc)?.journey?.legs).toHaveLength(3)
+    expect(summarizeTrackReview(
+      raw,
+      issues,
+      [saved[0]],
+      matchMetroGap,
+    )).toMatchObject({ count: 1, metroDurationMs: 18 * 60_000 })
+  })
+
+  it('does not bridge a manual activity on a platform or include its dwell time as missing GPS', () => {
+    const fixes = [raw[0], raw[1], station('R08', 366), raw[2]]
+    const gaps = recordingQuality(fixes).issues
+    expect(reviews(fixes).get(start)?.journey?.gapDurationMs).toBe(714_000)
+    const correction = {
+      id: 'walk',
+      createdAt: start,
+      activity: 'walk' as const,
+      sessionId: 'one',
+      startedAt: start + 362_000,
+      endedAt: start + 364_000,
+    }
+    expect(reviewMetroGaps(
+      fixes,
+      gaps,
+      [correction],
+      matchMetroGap,
+    ).get(start)?.journey).toBeUndefined()
+
+    for (const change of [{ sessionId: 'two' }, { accuracy: 250 }, { localPending: true }, { activitySource: 'manual' as const, activity: 'vehicle' as const }]) {
+      const altered = [raw[0], { ...raw[1], ...change }, raw[2]]
+      expect(reviews(altered).get(start)?.journey).toBeUndefined()
+    }
+
+    expect(reviews([raw[0], raw[1], station('R05', 720)]).get(start)?.journey).toBeUndefined()
   })
 })

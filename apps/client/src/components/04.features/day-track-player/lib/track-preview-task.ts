@@ -9,7 +9,7 @@ import {
   applyTrackGeometryCorrections,
   MAX_ACCURACY_M,
   prepareTrack,
-  processDayTrack,
+  processPreparedTrack,
 } from '@limiteddissolve/track-processing'
 import { detailedRouteSegments } from './track-route-geometry'
 
@@ -17,8 +17,8 @@ import { detailedRouteSegments } from './track-route-geometry'
 export function createTrackPreviewTask() {
   let base: DayData
   let raw: TrackPoint[]
-  let prepared: DayData['points']
-  let auto: ReturnType<typeof processDayTrack>
+  let prepared: ReturnType<typeof prepareTrack>
+  let auto: ReturnType<typeof processPreparedTrack>
 
   return {
     initialize(data: DayData) {
@@ -35,20 +35,17 @@ export function createTrackPreviewTask() {
         }))
 
       prepared = prepareTrack(raw)
-      auto = processDayTrack(raw)
+      auto = processPreparedTrack(prepared)
     },
     calculate(corrections: ActivityCorrection[]): DayData {
       const effective = applyTrackGeometryCorrections(raw, corrections)
-      const segments = applyActivityCorrections(effective === raw ? auto : processDayTrack(effective), corrections, effective)
-      const displayPoints: DayData['points'] = effective === raw ? prepared : prepareTrack(effective)
+      const displayPoints = effective === raw ? prepared : prepareTrack(effective)
+      const segments = applyActivityCorrections(effective === raw ? auto : processPreparedTrack(displayPoints), corrections, effective)
 
       const preview: DayData = {
         ...base,
         corrections,
-        points: annotateTrackPoints(displayPoints.map(p => ({
-          ...p,
-          activity: p.recordedActivity ?? p.activity,
-        })), segments, corrections),
+        points: annotateTrackPoints(displayPoints, segments, corrections),
         rawPoints: annotateTrackPoints(raw, segments, corrections),
         segments: segments.map((s, i) => ({
           id: `draft-${i}`,

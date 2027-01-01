@@ -75,7 +75,7 @@ it('hides coherent low-accuracy points and stationary pauses instead of clutteri
     global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } },
   })
 
-  expect(wrapper.text()).toContain('Маршрут в порядке')
+  expect(wrapper.text()).toContain('Спорных участков не найдено')
   expect(wrapper.findAll('.quality-issue')).toHaveLength(0)
   expect(analyze).not.toHaveBeenCalled()
   wrapper.unmount()
@@ -286,4 +286,21 @@ it('explains a persistent position jump without offering a metro line or an AI r
   expect(wrapper.text()).toContain('расстояние между ними исключено')
   expect(wrapper.text()).not.toContain('Проверить с ИИ')
   wrapper.unmount()
+})
+
+it.each([false, true])('offers a retry when the metro catalog fails and never claims a complete check (summary %s)', async (summaryOnly) => {
+  const retryMetro = vi.fn(async () => {})
+  const wrapper = mount(Quality, {
+    props: { summaryOnly, quality: recordingQuality([]), rawPoints: [], retryMetro },
+    global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } },
+  })
+
+  try {
+    expect(wrapper.text()).not.toContain('Спорных участков не найдено')
+    await wrapper.get('button').trigger('click')
+    expect(retryMetro).toHaveBeenCalledOnce()
+    await wrapper.setProps({ retryMetro: undefined })
+    expect(wrapper.text()).toContain('Спорных участков не найдено')
+  }
+  finally { wrapper.unmount() }
 })

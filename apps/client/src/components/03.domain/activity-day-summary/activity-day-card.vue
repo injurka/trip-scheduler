@@ -3,15 +3,17 @@ import type { DaySummary } from './types'
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDisclosure } from '~/components/01.kit/kit-disclosure'
 import ActivityBreakdownList from './activity-breakdown-list.vue'
 import ActivityProgressBar from './activity-progress-bar.vue'
-import { movingTime } from './format'
+import { formatReviewCount, movingTime } from './format'
 
 interface Props {
   summary: DaySummary
   loading?: boolean
   isToday?: boolean
   isLiveRecording?: boolean
+  canReview?: boolean
   formatDay: (dayUtc: string) => string
   formatDistance: (m: number) => string
   formatDuration: (ms: number) => string
@@ -25,8 +27,10 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'openMap', dayUtc: string): void
+  (e: 'review', dayUtc: string): void
 }>()
 
+const review = computed(() => props.canReview && !props.loading ? props.summary.review : undefined)
 const formattedDateSubtitle = computed(() => {
   if (!props.isToday)
     return null
@@ -109,12 +113,6 @@ function handleClick() {
       </div>
     </div>
 
-    <div v-if="!props.loading" class="day-coverage">
-      <span v-if="props.summary.totalDistanceM > 0">Доля дистанции</span>
-      <span>Учтено {{ props.formatDuration(props.summary.totalDurationMs) }}</span>
-      <span v-if="props.summary.gapDurationMs">Пробелы {{ props.formatDuration(props.summary.gapDurationMs) }}</span>
-    </div>
-
     <div v-if="!props.loading && props.summary.estimatedMetroDistanceM" class="day-coverage">
       <span>Метро по схеме · ≈ {{ props.formatDistance(props.summary.estimatedMetroDistanceM) }}</span>
       <span>{{ props.formatDuration(props.summary.estimatedMetroDurationMs ?? 0) }} без GPS</span>
@@ -128,12 +126,32 @@ function handleClick() {
       :format-distance="props.formatDistance"
     />
 
-    <!-- Разбивка по видам активности -->
-    <ActivityBreakdownList
-      :activities="props.summary.byActivity"
-      :format-distance="props.formatDistance"
-      :format-duration="props.formatDuration"
-    />
+    <div v-if="!props.loading" class="day-actions">
+      <KitBtn
+        v-if="review && (review.count || review.pauses)"
+        icon="mdi:map-check-outline"
+        variant="tonal"
+        size="sm"
+        :aria-label="`Проверить маршрут за ${props.formatDay(props.summary.dayUtc)} · ${review.count ? formatReviewCount(review.count) : 'паузы'}`"
+        @click.stop="emit('review', props.summary.dayUtc)"
+      >
+        {{ review.count ? `Проверить ${formatReviewCount(review.count)}` : `Паузы · ${review.pauses}` }}
+      </KitBtn>
+      <KitDisclosure v-slot="{ open }" compact label="Подробности">
+        <div v-if="open" class="day-details">
+          <div class="day-coverage">
+            <span>Учтено {{ props.formatDuration(props.summary.totalDurationMs) }}</span>
+            <span v-if="props.summary.gapDurationMs">Паузы {{ props.formatDuration(props.summary.gapDurationMs) }}</span>
+          </div>
+
+          <ActivityBreakdownList
+            :activities="props.summary.byActivity"
+            :format-distance="props.formatDistance"
+            :format-duration="props.formatDuration"
+          />
+        </div>
+      </KitDisclosure>
+    </div>
   </article>
 </template>
 
@@ -367,6 +385,44 @@ function handleClick() {
   }
 }
 
+.day-actions {
+  display: grid;
+  container-type: inline-size;
+  position: relative;
+  z-index: 2;
+  align-items: start;
+
+  > button,
+  > details {
+    grid-area: 1 / 1;
+  }
+
+  > button {
+    justify-self: start;
+    z-index: 1;
+    min-height: 40px;
+  }
+
+  :deep(summary) {
+    min-height: 40px;
+    font-size: 0.875rem;
+  }
+
+  > button + details :deep(summary) {
+    margin-inline-start: auto;
+  }
+
+  @container (max-width: 21rem) {
+    > button + details {
+      grid-row: 2;
+    }
+  }
+}
+.day-details {
+  display: grid;
+  gap: var(--p-s);
+  padding-top: 6px;
+}
 .day-coverage {
   display: flex;
   gap: 4px 10px;

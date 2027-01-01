@@ -5,6 +5,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
+import java.util.TreeMap
 import java.util.UUID
 
 /** Append-only data and acknowledgements. Each process indexes once; batches never rewrite the tail. */
@@ -17,7 +18,8 @@ internal class GpsJournal(private val directory: File) {
     private val acknowledged = HashSet<String>()
     private var loaded = false
     private var scanned = 0L
-    private var acknowledgedSinceCompaction = 0
+    // Offsets only. Reopening the WebView must not depend on which samples have already synced.
+    private val sessions = HashMap<Pair<String, String>, TreeMap<Long, Entry>>()
     @Volatile var damagedRecords = 0
         private set
     @Volatile var legacyPreserved = false
@@ -65,7 +67,7 @@ internal class GpsJournal(private val directory: File) {
         }
         if (!file.exists()) return
         // External truncation is treated as a new journal, including an explicit recovery.
-        if (file.length() < scanned) { pending.clear(); scanned = 0; damagedRecords = 0 }
+        if (file.length() < scanned) { pending.clear(); sessions.clear(); scanned = 0; damagedRecords = 0 }
         RandomAccessFile(file, "r").use { reader ->
             reader.seek(scanned)
             while (true) {
@@ -77,8 +79,11 @@ internal class GpsJournal(private val directory: File) {
                     else {
                         val account = json.getString("ownerId")
                         val id = json.getString("clientPointId")
+                        val entry = Entry(offset, account, id, json.getLong("time"))
+                        val session = json.getString("sessionId")
+                        sessions.getOrPut(account to session) { TreeMap() }.putIfAbsent(entry.timestamp, entry)
                         if (!acknowledged.contains(key(account, id)))
-                            pending.getOrPut(account) { LinkedHashMap() }.putIfAbsent(id, Entry(offset, account, id, json.getLong("time")))
+                            pending.getOrPut(account) { LinkedHashMap() }.putIfAbsent(id, entry)
                     }
                 }
             }
@@ -91,20 +96,40 @@ internal class GpsJournal(private val directory: File) {
         load(owner)
     }
     @Synchronized fun count(owner: String): Int { load(owner); return pending[owner]?.size ?: 0 }
-    @Synchronized fun read(owner: String, limit: Int = 500, from: Long = 0, until: Long = Long.MAX_VALUE): List<JSONObject> {
+    @Synchronized fun oldestPending(owner: String): Long? {
         load(owner)
-        val entries = pending[owner]?.values?.asSequence()?.filter { it.timestamp >= from && it.timestamp < until }?.take(limit)?.toList() ?: return emptyList()
+        return pending[owner]?.values?.firstOrNull()?.timestamp
+    }
+    @Synchronized fun latest(owner: String, session: String): Long? {
+        load(owner)
+        return sessions[owner to session]?.lastEntry()?.key
+    }
+    // Sync and offline maps read only pending entries. Session replay is read-only, never an upload batch.
+    @Synchronized fun read(owner: String, limit: Int = 500, from: Long = 0, until: Long = Long.MAX_VALUE, replaySession: String? = null): List<JSONObject> {
+        if (from >= until || limit <= 0) return emptyList()
+        load(owner)
+        val entries = if (replaySession == null) {
+            pending[owner]?.values?.asSequence()?.filter { it.timestamp >= from && it.timestamp < until }?.take(limit)?.toList()
+        } else {
+            sessions[owner to replaySession]?.subMap(from, true, until, false)?.values?.take(limit)
+        } ?: return emptyList()
         if (entries.isEmpty()) return emptyList()
         return RandomAccessFile(file, "r").use { reader -> entries.mapNotNull { entry -> reader.seek(entry.offset); line(reader)?.let { decode(it, owner) } } }.sortedBy { it.getLong("time") }
     }
-    @Synchronized fun acknowledge(owner: String, ids: Set<String>) {
+    @Synchronized fun acknowledge(owner: String, ids: Set<String>, recording: Boolean = false) {
         load(owner)
         val confirmed = ids.filter { pending[owner]?.containsKey(it) == true }
         if (confirmed.isEmpty()) return
         durableWrite(acknowledgements, confirmed.joinToString("\n", prefix = "\n", postfix = "\n") { JSONObject().put("owner", owner).put("id", it).toString() }, true)
         for (id in confirmed) { pending[owner]?.remove(id); acknowledged.add(key(owner, id)) }
-        acknowledgedSinceCompaction += confirmed.size
-        if (acknowledgedSinceCompaction >= 10_000 && acknowledgedSinceCompaction > pending.values.sumOf { it.size }) compact(owner)
+        if (!recording) compactIfNeeded(owner)
+    }
+
+    // The durable set, rather than a process-local counter, survives many short recording days.
+    // Never discard a running session's samples before the WebView can catch up.
+    @Synchronized fun compactIfNeeded(owner: String) {
+        load(owner)
+        if (file.exists() && acknowledged.size >= 10_000 && acknowledged.size > pending.values.sumOf { it.size }) compact(owner)
     }
     private fun compact(owner: String) {
         val temporary = File(directory, "tracking_compact.tmp")
@@ -129,8 +154,7 @@ internal class GpsJournal(private val directory: File) {
         // A crash before clearing the ack log is safe: acknowledged records are already absent.
         try { durableWrite(acknowledgements, ""); acknowledged.clear() }
         finally {
-            pending.clear(); scanned = 0; damagedRecords = 0
-            acknowledgedSinceCompaction = 0
+            pending.clear(); sessions.clear(); scanned = 0; damagedRecords = 0
             load(owner)
         }
     }

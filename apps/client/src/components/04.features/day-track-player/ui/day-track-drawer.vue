@@ -10,6 +10,7 @@ import { isTopModal, useDialogHistory } from '~/components/01.kit/kit-dialog-wit
 import DayTrackPlayer from './day-track-player.vue'
 
 interface Props {
+  reviewOnOpen?: boolean
   daySummaries?: DaySummary[]
   timeZone?: string
   tripId?: string
@@ -101,6 +102,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
             </button>
             <DayTrackPlayer
               ref="player"
+              :review-on-open="reviewOnOpen"
               class="track-player-embedded"
               :day-utc="dayUtc"
               :day-summaries="daySummaries"

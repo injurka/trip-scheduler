@@ -52,5 +52,5 @@ export function useMetroReview(
     )
   })
 
-  return { items, error, loading, load }
+  return { items, error: computed(() => needed.value && error.value), loading, load }
 }

@@ -206,7 +206,7 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
         </div>
       </dl>
       <p class="note">
-        Трек владельца · {{ data.trackedDays }} дн. с GPS · {{ (data.movingDurationMs / 3600000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) }} ч движения. Даты учитываются по UTC. Расстояния зависят от полноты и точности GPS.
+        Трек владельца · {{ data.trackedDays }} дн. с GPS · {{ (data.movingDurationMs / 3600000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) }} ч движения. Дни рассчитаны по часовому поясу путешествия. Расстояния зависят от полноты и точности GPS.
       </p>
       <footer v-if="canEdit">
         <span>Обновлено {{ new Date(data.computedAt).toLocaleString('ru-RU') }}</span>

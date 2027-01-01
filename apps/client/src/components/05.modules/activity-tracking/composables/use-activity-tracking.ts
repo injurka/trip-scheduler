@@ -40,7 +40,7 @@ export function useActivityTracking() {
   const timeZone = ref(deviceZone())
   const todayUtc = useCalendarDay(timeZone)
   const owner = ref(trackingOwner())
-  const cacheKey = computed(() => `${trackingStorageKey('gps-overview-v3', owner.value)}:${timeZone.value}:${selectedDays.value}`)
+  const cacheKey = computed(() => `${trackingStorageKey('gps-overview-v4', owner.value)}:${timeZone.value}:${selectedDays.value}`)
   const period = computed(() => `${cacheKey.value}:${todayUtc.value}`)
   const snapshot = ref<Snapshot | null>(null)
   const isRefreshing = ref(false)
@@ -58,6 +58,7 @@ export function useActivityTracking() {
   const hasAnyData = computed(() => recordedDays.value.length > 0)
   const isPlayerOpen = ref(false)
   const playerDayUtc = ref(todayUtc.value)
+  const reviewOnOpen = ref(false)
   let request: AbortController | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -142,7 +143,11 @@ export function useActivityTracking() {
   function isToday(dayUtc: string) {
     return dayUtc === todayUtc.value
   }
-  function openDayOnMap(dayUtc: string) {
+  function openDayReview(dayUtc: string) {
+    openDayOnMap(dayUtc, true)
+  }
+  function openDayOnMap(dayUtc: string, review = false) {
+    reviewOnOpen.value = review
     playerDayUtc.value = dayUtc
     isPlayerOpen.value = true
   }
@@ -151,16 +156,26 @@ export function useActivityTracking() {
   }
   function closePlayer() {
     isPlayerOpen.value = false
+    reviewOnOpen.value = false
   }
 
   watch(period, restore, { flush: 'sync' })
   watch(isOnline, loadSummaries)
-  useEventListener(window, 'tracking-owner-changed', () => {
-    isPlayerOpen.value = false
-    owner.value = trackingOwner()
-  })
+  function updateOwner() {
+    const current = trackingOwner()
+
+    if (owner.value === current)
+      return
+
+    closePlayer()
+    owner.value = current
+  }
+  useEventListener(window, 'tracking-owner-changed', updateOwner)
   useEventListener(window, 'tracking-summaries-changed', scheduleRefresh)
   useEventListener(window, 'storage', (event) => {
+    if (event.key === 'auth_user' || event.key === null)
+      updateOwner()
+
     if (event.key === trackingStorageKey('gps-summary-revision', owner.value))
       scheduleRefresh()
   })
@@ -199,6 +214,8 @@ export function useActivityTracking() {
     formatDistance: formatActivityDistance,
     formatDuration: formatActivityDuration,
     formatTime: (ts: number | null) => formatActivityTime(ts, timeZone.value),
+    reviewOnOpen,
+    openDayReview,
     openDayOnMap,
     openMemories,
     closePlayer,

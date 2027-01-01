@@ -118,7 +118,11 @@ class TrackingService : Service() {
         @Volatile var legacyQueuePreserved: Boolean = false
             private set
         val pendingWrites: Int get() = writeQueue?.size ?: 0
-        val lastSavedTsUtc: Long? get() = writeQueue?.lastSavedAt
+        fun sessionHealth(context: Context, owner: String, session: String?): Pair<Long?, Long?> = synchronized(fileLock) {
+            val queue = journal(context)
+            if (!isRunning && !isStarting && isExplicitlyStopped(context)) queue.compactIfNeeded(owner)
+            session?.let { queue.latest(owner, it) } to queue.oldestPending(owner)
+        }
         fun ownerId(context: Context): String? = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("ownerId", null)
         fun sessionStartedAt(context: Context): Long? = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_SESSION_STARTED_AT, 0L).takeIf { it > 0L }
         fun sessionId(context: Context): String? = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("sessionId", null)
@@ -204,11 +208,14 @@ class TrackingService : Service() {
         var onStateChanged: ((Boolean) -> Unit)? = null
 
 
-        fun drainBuffer(context: Context, owner: String, limit: Int = 500, from: Long = 0, until: Long = Long.MAX_VALUE): List<Location> {
+        fun drainBuffer(context: Context, owner: String, limit: Int = 500, from: Long = 0, until: Long = Long.MAX_VALUE, replaySession: String? = null): List<Location> {
             synchronized(fileLock) {
                 writeQueue?.flush()
                 val queue = journal(context)
-                val rows = queue.read(owner, limit, from, until)
+                if (replaySession != null) {
+                    require(owner == ownerId(context) && replaySession == sessionId(context)) { "GPS session changed" }
+                }
+                val rows = queue.read(owner, limit, from, until, replaySession)
                 legacyQueuePreserved = queue.legacyPreserved
                 return rows.map { json -> Location("fused").apply {
                     latitude = json.getDouble("lat"); longitude = json.getDouble("lng"); time = json.getLong("time")
@@ -226,7 +233,7 @@ class TrackingService : Service() {
         }
 
         fun acknowledgeBuffer(context: Context, clientPointIds: Set<String>, owner: String) {
-            synchronized(fileLock) { journal(context).acknowledge(owner, clientPointIds) }
+            synchronized(fileLock) { journal(context).acknowledge(owner, clientPointIds, recording = isRunning || isStarting) }
         }
 
         private fun persistPoint(context: Context, location: Location) {

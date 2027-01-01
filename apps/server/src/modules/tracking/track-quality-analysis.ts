@@ -1,4 +1,4 @@
-import { annotateTrackPoints, applyActivityCorrections, applyTrackGeometryCorrections, blocksMetroRoute, buildTrackIssueAiContext, calendarDayBounds, explainTrackGeometry, hasAcceptableTrackPointAccuracy, inspectTrackGeometry, isRecordingBreak, isTrackBreak, maxMetroPauseMs, processDayTrack, recordingQuality, trackGeometryActions, trackGeometryContextMs } from '@limiteddissolve/track-processing'
+import { annotateTrackPoints, applyActivityCorrections, applyTrackGeometryCorrections, blocksMetroRoute, buildTrackIssueAiContext, calendarDayBounds, canExcludeReviewFix, explainTrackGeometry, hasAcceptableTrackPointAccuracy, inspectTrackGeometry, isRecordingBreak, isTrackBreak, maxMetroPauseMs, processDayTrack, recordingQuality, trackGeometryActions, trackGeometryContextMs } from '@limiteddissolve/track-processing'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { trackActivityCorrections, trackPoints } from 'db/schema'
@@ -194,7 +194,7 @@ smooth-drift сглаживает боковое отклонение неточ
     || excluded.size > Math.max(1, Math.floor(issueFixes.length / 2))
     || !kept.length || kept[0] !== fixes[0] || kept.at(-1) !== fixes.at(-1)
     || kept.some((p, i) => i > 0 && isTrackBreak(kept[i - 1], p))
-    || fixes.some(p => excluded.has(p.tsUtc) && (p.activitySource === 'manual' || (p.accuracy != null && p.accuracy <= 25)))
+    || fixes.some(p => excluded.has(p.tsUtc) && (p.activitySource === 'manual' || !canExcludeReviewFix(p)))
   if ((complex.decision === 'exclude_points' || complex.decision === 'both')
     && (!excluded.size || unsafe || excluded.size !== new Set(complex.excludeOffsets).size)) {
     return { action: null, insufficient: true, affectedFixes: 0, reason: 'Предложение затрагивает надёжные замеры или оставляет пробел. Проверьте участок вручную.' }

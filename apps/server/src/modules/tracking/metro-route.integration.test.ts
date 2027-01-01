@@ -26,6 +26,7 @@ describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('estimated metr
     try {
       await db.insert(trackPoints).values([a, b].map(p => ({ ...p, tsUtc: new Date(p.tsUtc), clientPointId: crypto.randomUUID() })))
       const original = await trackingService.getDay(userId, day)
+      expect((await history())?.review).toMatchObject({ count: 1, metroTrips: 1, metroDurationMs: 480_000 })
       await expect(saveCorrectionBatch(crypto.randomUUID(), batch)).rejects.toThrow()
       await expect(saveCorrectionBatch(userId, { ...batch, additions: [{ ...route, metroRouteKey: 'arbitrary' }] })).rejects.toThrow()
       await expect(saveCorrectionBatch(userId, { ...batch, additions: [{ ...route, endedAt: endedAt + 1 }] })).rejects.toThrow()
@@ -41,6 +42,7 @@ describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('estimated metr
       const summary = async () => (await trackingService.getDaySummary(userId, day)).summary
       expect(await summary()).toMatchObject({ totalDistanceM: 0, gapDurationMs: 480_000, estimatedMetroDistanceM: path.distanceM, estimatedMetroDurationMs: 480_000 })
       expect(await history()).toEqual(await summary())
+      expect((await summary()).review).toMatchObject({ count: 0, metroTrips: 0 })
       expect((await history())?.estimatedMetroDistanceM).toBe(path.distanceM)
       // 07:56–08:04 in Taipei is one trip morning, despite crossing midnight UTC.
       const { tripStatisticsService } = await import('../trip/trip-statistics.service')
@@ -67,12 +69,25 @@ describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('estimated metr
         endedAt: finish.tsUtc,
         metroRouteKey: matchMetroGap(start, finish)[0].key,
       }))
+      expect((await history())?.review).toMatchObject({ count: 1, metroTrips: 1, metroDurationMs: 480_000 })
+      // An invalid leg rejects the whole transaction, including valid preceding legs.
+      await expect(saveCorrectionBatch(userId, { ...batch, additions: [split[0], { ...split[1], metroRouteKey: 'stale' }] })).rejects.toThrow()
+      expect((await summary()).estimatedMetroDistanceM).toBe(0)
       await saveCorrectionBatch(userId, { ...batch, additions: split })
+      expect((await history())?.review).toMatchObject({ count: 0, metroTrips: 0 })
       expect(await summary()).toMatchObject({ totalDistanceM: 0, estimatedMetroDurationMs: 480_000 })
       expect(Math.abs((await summary()).estimatedMetroDistanceM - path.distanceM)).toBeLessThan(2)
       await expect(saveCorrectionBatch(userId, { ...batch, additions: [{ ...split[0], id: crypto.randomUUID() }] })).rejects.toThrow()
       await saveCorrectionBatch(userId, { ...batch, additions: [], removals: [split[0].id] })
       expect((await summary()).estimatedMetroDurationMs).toBe(180_000)
+      expect((await history())?.review).toMatchObject({ count: 1, metroTrips: 1, metroDurationMs: 300_000 })
+      await saveCorrectionBatch(userId, { ...batch, additions: [split[0]] })
+      const delayed = { ...a, tsUtc: new Date(startedAt + 150_000), clientPointId: crypto.randomUUID(), lng: a.lng - 0.01 }
+      await db.insert(trackPoints).values(delayed)
+      expect((await summary()).estimatedMetroDurationMs).toBe(180_000)
+      expect(await history()).toEqual(await summary())
+      await saveCorrectionBatch(userId, { ...batch, additions: [], removals: split.map(s => s.id) })
+      expect((await history())?.estimatedMetroDistanceM).toBe(0)
     }
     finally {
       now.mockRestore()

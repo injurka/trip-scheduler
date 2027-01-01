@@ -225,7 +225,9 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
         val args = invoke.getArgs()
         ioExecutor.execute {
             try {
-                val points = TrackingService.drainBuffer(context, args.getString("ownerId"), 100_000, args.getLong("from"), args.getLong("until"))
+                val replay = if (args.isNull("replaySession")) null else args.getString("replaySession")
+                val limit = if (replay == null) 100_000 else 500
+                val points = TrackingService.drainBuffer(context, args.getString("ownerId"), limit, args.getLong("from"), args.getLong("until"), replay)
                 invoke.resolveObject(points.map { locationToMap(it) })
             } catch (error: Exception) { invoke.reject("Не удалось прочитать локальный GPS: ${error.message}") }
         }
@@ -293,10 +295,11 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
         ret.put("notifications", hasNotification)
         ret.put("batteryOptimizationsIgnored", isBatteryIgnored)
         ret.put("activityRecognition", hasActivityRecognition)
-        ret.put("ownerId", TrackingService.ownerId(context))
-        ret.put("sessionId", TrackingService.sessionId(context))
-        ret.put("sessionStartedAt", TrackingService.sessionStartedAt(context))
         val owner = TrackingService.ownerId(context)
+        val session = TrackingService.sessionId(context)
+        ret.put("ownerId", owner)
+        ret.put("sessionId", session)
+        ret.put("sessionStartedAt", TrackingService.sessionStartedAt(context))
         ret.put("unsentCount", owner?.let { TrackingService.unsentCount(context, it) } ?: 0)
         ret.put("nativeSyncConfigured", GpsBackgroundSync.configured(owner))
         ret.put("nativeNeedsAuth", GpsBackgroundSync.needsAuth)
@@ -312,7 +315,9 @@ class TrackingPlugin(private val activity: Activity) : Plugin(activity) {
         ret.put("storageError", TrackingService.storageError)
         ret.put("pendingWrites", TrackingService.pendingWrites)
         ret.put("legacyQueuePreserved", TrackingService.legacyQueuePreserved)
-        ret.put("lastSavedTsUtc", TrackingService.lastSavedTsUtc)
+        val health = owner?.let { TrackingService.sessionHealth(context, it, session) }
+        ret.put("lastSavedTsUtc", health?.first)
+        ret.put("oldestPendingTsUtc", health?.second)
         invoke.resolve(ret)
         } catch (error: Exception) { invoke.reject("Не удалось получить состояние GPS-хранилища: ${error.message}") }
         }

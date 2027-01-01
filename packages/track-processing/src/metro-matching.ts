@@ -142,7 +142,9 @@ export function createMetroMatcher(networks: MetroNetwork[], shapes: MetroShapes
     const ends = nearby(to)
     const candidates = new Map<string, { route: MetroRoute, rank: number }>()
     function add(parts: Leg[], offset: number) {
-      const signature = parts.flatMap(p => p.stops.map(s => s.id)).join('|')
+      // Two services can share the first stations, then diverge or skip a stop.
+      // Only collapse duplicate variants of the same signed line on a shared trunk.
+      const signature = JSON.stringify(parts.map(p => [lineName(p.line), ...p.stops.map(s => s.id)]))
       if (candidates.has(signature))
         return
       const route = buildRoute(parts, shapes, elapsed)

@@ -34,8 +34,8 @@ impl<R: Runtime> Tracking<R> {
     pub fn configure_tracking(&self, config: Option<serde_json::Value>) -> Result<bool> {
         self.0.run_mobile_plugin("configureTracking", serde_json::json!({ "config": config })).map_err(Into::into)
     }
-    pub fn get_local_tracking_points(&self, owner_id: String, from: i64, until: i64) -> Result<Vec<LocationRecord>> {
-        self.0.run_mobile_plugin("getLocalTrackingPoints", serde_json::json!({ "ownerId": owner_id, "from": from, "until": until })).map_err(Into::into)
+    pub fn get_local_tracking_points(&self, owner_id: String, from: i64, until: i64, replay_session: Option<String>) -> Result<Vec<LocationRecord>> {
+        self.0.run_mobile_plugin("getLocalTrackingPoints", serde_json::json!({ "ownerId": owner_id, "from": from, "until": until, "replaySession": replay_session })).map_err(Into::into)
     }
 
     pub fn stop_tracking(&self) -> Result<bool> {
