@@ -1000,7 +1000,7 @@ function startDetailsResize(e: MouseEvent) {
                 />
               </div>
             </div>
-            <div ref="sidebar" class="sidebar-content">
+            <div ref="sidebar" class="sidebar-content" :class="{ 'today-content': view === 'today' }">
               <OverviewPanel
                 v-if="view === 'overview'"
                 :stops="stops"
@@ -1193,7 +1193,7 @@ function startDetailsResize(e: MouseEvent) {
                   </template>
                 </template>
               </section>
-              <div v-else-if="view !== 'overview' && groups.length" class="timeline-list">
+              <div v-else-if="view === 'plan' && groups.length" class="timeline-list">
                 <section v-for="g in groups" :key="g.day.id">
                   <div class="day-heading">
                     <KitBtn
@@ -2372,6 +2372,10 @@ function startDetailsResize(e: MouseEvent) {
 }
 .sidebar-content {
   min-height: 0;
+
+  &.today-content {
+    padding-block: 0;
+  }
 }
 @media (max-width: 768px) {
   .tools {
