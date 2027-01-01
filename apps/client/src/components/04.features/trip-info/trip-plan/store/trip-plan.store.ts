@@ -1,7 +1,9 @@
 import type { MarkdownLibrary } from '@injurka/trip-contract/markdown'
 import type { IActivity, IDay } from '../models/types'
+import type { OfflineTripEntry } from '~/shared/store/offline.store'
 import type { Trip, TripSection, TripWithDays, UpdateTripInput } from '~/shared/types/models/trip'
 /* eslint-disable no-console */
+import { getErrorStatus } from '@injurka/type-utils'
 import { defineStore } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
 import { sanitizeActivity } from '~/components/03.domain/trip-info/lib/helpers'
@@ -9,6 +11,7 @@ import { applySchedule, reorder, scheduleChanges } from '~/components/03.domain/
 import { useRequest, useRequestError, useRequestStatus, useRequestStatusByPrefix, useRequestStore } from '~/plugins/request'
 import { createApiErrorHandler } from '~/plugins/request/lib/error-handler'
 import { isAppOnline } from '~/shared/lib/connectivity'
+import { getOfflineAccountId } from '~/shared/lib/offline-cache'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useActivityDiff } from '../composables/use-activity-diff'
 import { useDayNotesStore } from './day-notes.store'
@@ -37,6 +40,7 @@ export interface IDeletedActivityRecord {
 
 export interface ITripPlanState {
   trip: Trip | null
+  isShowingSavedTrip: boolean
   days: IDay[]
   currentTripId: string | null
   currentDayId: string | null
@@ -87,6 +91,7 @@ export function sortDaysList(days: IDay[]): IDay[] {
 export const useTripPlanStore = defineStore('tripPlan', {
   state: (): ITripPlanState => ({
     trip: null,
+    isShowingSavedTrip: false,
     days: [],
     currentTripId: null,
     currentDayId: null,
@@ -98,7 +103,8 @@ export const useTripPlanStore = defineStore('tripPlan', {
   }),
 
   getters: {
-    isLoading: () => useRequestStatus(ETripPlanKeys.FETCH_TRIP_DETAILS).value,
+    isLoading: state => !state.trip && useRequestStatus(ETripPlanKeys.FETCH_TRIP_DETAILS).value,
+    isRefreshingTrip: state => state.isShowingSavedTrip && useRequestStatus(ETripPlanKeys.FETCH_TRIP_DETAILS).value,
     fetchError: (state) => {
       // If trip data was loaded (e.g., from offline store), don't block UI with error placeholder
       if (state.trip)
@@ -321,110 +327,123 @@ export const useTripPlanStore = defineStore('tripPlan', {
         this.setCurrentDay(this.getPreviousDayId)
     },
 
-    async fetchTripDetails(tripId: string, initialDayIdFromQuery: string | undefined, onSectionsLoad?: (sections: TripSection[]) => void) {
-      if (this.currentTripId && this.currentTripId !== tripId) {
-        this.activityDrafts.clear()
-        this.deletedDraftsCache.clear()
-        this.lastDeletedActivities = []
-        this.previewDayId = null
-        useDayNotesStore().$reset()
+    applyTripData(result: TripWithDays, dayId?: string | null) {
+      const { days, sections, ...trip } = result
+      this.trip = trip as Trip
+      this.currentTripId = trip.id
+      this.days = sortDaysList(days ?? [])
+      this.currentDayId = dayId && this.days.some(day => day.id === dayId) ? dayId : null
+
+      const notes = useDayNotesStore()
+
+      for (const day of this.days) {
+        if (day.note !== undefined && !notes.status.has(day.id))
+          notes.notes.set(day.id, day.note ?? '')
       }
+    },
 
-      this.currentTripId = tripId
-      const offlineStore = useOfflineStore()
+    openTripSnapshot(
+      id: string,
+      entry: OfflineTripEntry | undefined,
+      dayId?: string,
+      onSectionsLoad?: (sections: TripSection[]) => void,
+    ) {
+      if (this.trip?.id === id)
+        return
 
-      const applyTripData = (result: TripWithDays) => {
-        const { days, sections, ...tripData } = result
-        this.trip = tripData as Trip
-        this.currentTripId = this.trip.id
+      this.reset()
+      this.currentTripId = id
 
-        const sortedDays = sortDaysList(result.days || [])
-        this.days = sortedDays as IDay[]
-
-        const notes = useDayNotesStore()
-
-        for (const day of sortedDays) {
-          if (day.note !== undefined && !notes.status.has(day.id))
-            notes.notes.set(day.id, day.note ?? '')
-        }
-
-        onSectionsLoad?.(result.sections || [])
-
-        const dayFromQueryIsValid = initialDayIdFromQuery && sortedDays.some(d => d.id === initialDayIdFromQuery)
-
-        if (dayFromQueryIsValid) {
-          this.currentDayId = initialDayIdFromQuery
-        }
-        else {
-          this.currentDayId = null
-        }
-      }
-
-      if (!isAppOnline()) {
-        if (!offlineStore.isInitialized) {
-          await offlineStore.initStorage()
-        }
-
-        const savedTrip = offlineStore.getSavedTrip(tripId)
-
-        if (savedTrip) {
-          applyTripData(savedTrip)
-
-          return
-        }
-
-        this.trip = null
-        this.days = []
-        this.currentDayId = null
+      if (!entry) {
         onSectionsLoad?.([])
 
         return
       }
 
-      useRequest({
-        key: ETripPlanKeys.FETCH_TRIP_DETAILS,
+      // Never bind mutable plan/section state directly to the offline snapshot.
+      const saved: TripWithDays = JSON.parse(JSON.stringify(entry.data))
+      this.isShowingSavedTrip = true
+      this.applyTripData(saved, dayId)
+
+      // A link can point to a day added since this copy was saved.
+      if (dayId && isAppOnline())
+        this.currentDayId = dayId
+
+      onSectionsLoad?.(saved.sections ?? [])
+    },
+
+    async fetchTripDetails(tripId: string, initialDayIdFromQuery: string | undefined, onSectionsLoad?: (sections: TripSection[]) => void) {
+      const key = ETripPlanKeys.FETCH_TRIP_DETAILS
+      const offline = useOfflineStore()
+      const account = getOfflineAccountId()
+      useRequestStore().reset(key)
+
+      if (!offline.isInitialized || offline.accountId !== account) {
+        this.currentTripId = tripId
+        await offline.initStorage()
+
+        if (this.currentTripId !== tripId || getOfflineAccountId() !== account)
+          return
+      }
+
+      const entry = offline.getSavedTripByRoute(tripId)
+      const id = entry?.id ?? tripId
+      this.openTripSnapshot(
+        id,
+        entry,
+        initialDayIdFromQuery,
+        onSectionsLoad,
+      )
+
+      if (!isAppOnline())
+        return
+
+      const isCurrent = () => this.currentTripId === id && getOfflineAccountId() === account
+
+      await useRequest({
+        key,
         abortOnUnmount: true,
-        fn: db => db.trips.getByIdWithDays(tripId),
+        fn: (db, signal) => db.trips.getByIdWithDays(tripId, entry
+          ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+          : signal),
         onSuccess: (result) => {
+          if (!isCurrent() || (entry && !isAppOnline()))
+            return
+
           if (!result) {
-            const savedTrip = offlineStore.getSavedTrip(tripId)
-
-            if (savedTrip) {
-              applyTripData(savedTrip)
-
-              return
-            }
-
-            this.trip = null
-            this.days = []
-            this.currentDayId = null
-            onSectionsLoad?.([])
-            useToast().error('Путешествие не найдено.')
+            if (!this.trip)
+              useToast().error('Путешествие не найдено.')
 
             return
           }
 
-          applyTripData(result)
+          // Navigation remains usable during a slow refresh. Keep the user's
+          // current selection, including a return to the overview.
+          const day = this.trip ? this.currentDayId : initialDayIdFromQuery
+          this.isShowingSavedTrip = false
+          this.applyTripData(result, day)
+          onSectionsLoad?.(result.sections ?? [])
+
+          if (entry)
+            void offline.refreshSavedPlan(entry, result)
         },
         onError: ({ error }) => {
-          const savedTrip = offlineStore.getSavedTrip(tripId)
-
-          if (savedTrip) {
-            applyTripData(savedTrip)
-
+          if (!isCurrent())
             return
-          }
 
+          const status = getErrorStatus(error)
+
+          if (this.trip && status !== 403 && status !== 404)
+            return
+
+          this.isShowingSavedTrip = false
           this.trip = null
           this.days = []
           this.currentDayId = null
           onSectionsLoad?.([])
 
-          console.error(`Ошибка при загрузке данных для путешествия ${tripId}: `, error)
-
-          if (isAppOnline()) {
+          if (isAppOnline())
             useToast().error(`Ошибка при загрузке данных: ${error.customMessage}`)
-          }
         },
       })
     },
@@ -1009,6 +1028,7 @@ export const useTripPlanStore = defineStore('tripPlan', {
     },
 
     reset() {
+      this.isShowingSavedTrip = false
       this.trip = null
       this.days = []
       this.currentTripId = null

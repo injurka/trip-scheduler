@@ -1,5 +1,7 @@
 import type { OfflineTripEntry } from '../src/shared/store/offline.store'
-import { beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { IDBFactory } from 'fake-indexeddb'
+import { reactive } from 'vue'
 import { OfflineStorageService } from '../src/shared/services/offline/offline-storage.service'
 import { MemoryStorage } from './helpers/offline-browser'
 
@@ -9,6 +11,39 @@ function entry(account: string): OfflineTripEntry {
 
 beforeEach(() => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: new MemoryStorage() })
+})
+
+describe('offline IndexedDB snapshots', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
+  afterEach(() => {
+    if (original)
+      Object.defineProperty(globalThis, 'indexedDB', original)
+    else
+      Reflect.deleteProperty(globalThis, 'indexedDB')
+  })
+  it('persists nested reactive options and retained metadata as a detached snapshot', async () => {
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: new IDBFactory() })
+    const areaIds = reactive(['day-1'])
+    const service = new OfflineStorageService()
+    await service.saveTrip({ ...entry('alice'), mapOptions: { areaIds }, notes: reactive([]) })
+    areaIds.push('day-2')
+    const saved = (await new OfflineStorageService().loadAllTrips('alice'))['same-trip']
+    expect(saved.mapOptions?.areaIds).toEqual(['day-1'])
+    expect(saved.notes).toEqual([])
+  })
+  it('migrates scoped fallback copies without breaking deletion or account isolation', async () => {
+    const fallback = new OfflineStorageService()
+    await fallback.saveTrip(entry('alice'))
+    await fallback.saveTrip(entry('bob'))
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: new IDBFactory() })
+    const service = new OfflineStorageService()
+    expect((await service.loadAllTrips('alice'))['same-trip'].title).toBe('alice')
+    expect(localStorage.getItem('offline-trips-data')).toBeNull()
+    await service.removeTrip('same-trip', 'alice')
+    const reopened = new OfflineStorageService()
+    expect(await reopened.loadAllTrips('alice')).toEqual({})
+    expect((await reopened.loadAllTrips('bob'))['same-trip'].title).toBe('bob')
+  })
 })
 
 describe('offline persistent storage fallback', () => {

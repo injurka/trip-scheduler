@@ -1,9 +1,9 @@
 import type { Ref } from 'vue'
 import type { NoteImageUsage, NoteType, ReorderNoteUpdate, TripNote } from '~/shared/services/api/model/types'
 import { useStorage } from '@vueuse/core'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, watch } from 'vue'
 import { useRequest, useRequestStatus, useRequestStatusByPrefix } from '~/plugins/request'
-import { isAppOnline } from '~/shared/lib/connectivity'
+import { isAppOnline, useConnectivity } from '~/shared/lib/connectivity'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useNoteNavigation } from './use-note-navigation'
 
@@ -42,9 +42,12 @@ function parseImageIds(content: string | null): string[] {
 
 export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Ref<boolean> | boolean) {
   const tripId = computed(() => unref(tripIdRef))
-  const readonly = computed(() => unref(readonlyRef))
+  const { isOnline } = useConnectivity()
+  const hasFreshNotes = ref(false)
+  const readonly = computed(() => !hasFreshNotes.value || unref(readonlyRef))
 
   const notes = ref<TripNote[]>([])
+  const uncommittedNoteSnapshots = new Map<string, TripNote>()
   const imageUsage = ref<NoteImageUsage[]>([])
   const saveStatus = ref<SaveStatus>('saved')
   const sortMode = useStorage<SortMode>(`notes:sort:${tripId.value}`, 'manual')
@@ -131,37 +134,28 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
   }
 
   async function fetchNotes(): Promise<void> {
-    const offlineStore = useOfflineStore()
+    const id = tripId.value
 
-    if (!isAppOnline()) {
-      if (offlineStore.isTripCached(tripId.value)) {
-        notes.value = offlineStore.getSavedTripNotes(tripId.value)
-      }
-      else {
-        notes.value = []
-      }
-
+    if (!isAppOnline())
       return
-    }
 
     await useRequest({
       key: NOTES_KEYS.FETCH_NOTES,
-      fn: db => db.notes.getByTripId(tripId.value),
+      abortOnUnmount: true,
+      fn: db => db.notes.getByTripId(id),
       onSuccess: (data) => {
+        if (tripId.value !== id || !isAppOnline())
+          return
+
+        if (hasFreshNotes.value && (uncommittedNoteSnapshots.size || isUpdating.value))
+          return
+
         notes.value = data ?? []
+        hasFreshNotes.value = true
       },
       onError: ({ error }) => {
-        const cachedNotes = offlineStore.getSavedTripNotes(tripId.value)
-
-        if (offlineStore.isTripCached(tripId.value)) {
-          notes.value = cachedNotes
-
-          return
-        }
-
-        if (isAppOnline()) {
+        if (tripId.value === id && isAppOnline() && !notes.value.length)
           useToast().error(`Не удалось загрузить заметки: ${error.customMessage}`)
-        }
       },
     })
   }
@@ -205,8 +199,6 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
       onError: ({ error }) => { useToast().error(`Ошибка при создании: ${error.customMessage}`) },
     })
   }
-
-  const uncommittedNoteSnapshots = new Map<string, TripNote>()
 
   async function updateNote(id: string, data: { title?: string, content?: string | null, parentId?: string | null, color?: string | null }): Promise<void> {
     if (readonly.value)
@@ -260,6 +252,9 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
   const pendingSaves = new Map<string, { content: string | null, timer: ReturnType<typeof setTimeout> }>()
 
   function saveContent(id: string, content: string | null): void {
+    if (readonly.value)
+      return
+
     const noteIndex = notes.value.findIndex(n => n.id === id)
 
     if (noteIndex !== -1) {
@@ -378,7 +373,23 @@ export function useNotesSection(tripIdRef: Ref<string> | string, readonlyRef: Re
     }
   }
 
+  watch([tripId, isOnline], ([id, online], [previous]) => {
+    if (id !== previous) {
+      if (previous)
+        flushPendingSave()
+
+      const saved = useOfflineStore().getSavedTripByRoute(id)
+      notes.value = saved?.notes?.map(note => ({ ...note })) ?? []
+      hasFreshNotes.value = false
+    }
+
+    if (online && !hasFreshNotes.value)
+      void fetchNotes()
+  }, { immediate: true })
+
   return {
+    readonly,
+    hasFreshNotes,
     notes,
     notesTree,
     flatFiles,

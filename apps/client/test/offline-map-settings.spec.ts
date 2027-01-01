@@ -2,8 +2,10 @@ import type { OfflineMapOptions } from '../src/shared/lib/offline-map-options'
 import type { TripWithDays } from '../src/shared/types/models/trip'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import OfflineDownloadDialog from '../src/components/02.shared/offline-manager/ui/offline-download-dialog.vue'
 import OfflineMapSettings from '../src/components/02.shared/offline-manager/ui/offline-map-settings.vue'
 
+vi.mock('@iconify/vue', () => ({ Icon: { template: '<i />' } }))
 vi.mock('../src/shared/lib/map-styles-sources', () => ({ getEffectiveMapTilerKey: () => '', getCustomTileUrl: () => '', getMapStyle: () => '' }))
 const trip = {
   sections: [],
@@ -67,5 +69,32 @@ describe('offline map selection', () => {
     await flushPromises()
     expect(wrapper.props('modelValue').areaIds).toEqual([])
     expect(wrapper.text()).toContain('Выберите хотя бы одну область')
+  })
+})
+
+describe('offline download options', () => {
+  it('allows saving the plan alone and remembers the selection when updating', async () => {
+    const wrapper = mount(OfflineDownloadDialog, {
+      props: { visible: true, trip },
+      global: {
+        stubs: {
+          KitDialogWithClose: { template: '<div><slot /></div>' },
+          KitBtn: { template: '<button><slot /></button>' },
+          OfflineMapSettings: true,
+        },
+      },
+    })
+    wrappers.push(wrapper)
+    await wrapper.findAll('button').find(button => button.text() === 'Только план')!.trigger('click')
+    const save = wrapper.findAll('button').find(button => button.text() === 'Сохранить план')!
+    expect(save.attributes('disabled')).toBeUndefined()
+    await save.trigger('click')
+    const extras = { includeMedia: false, includeDocuments: false, includeNotes: false, includeMapTiles: false }
+    expect(wrapper.emitted('confirm')?.[0][0]).toMatchObject(extras)
+    await wrapper.setProps({ visible: false })
+    await wrapper.findAll('button').find(button => button.text() === 'Выбрать все')!.trigger('click')
+    await wrapper.setProps({ visible: true, initialExtras: extras })
+    expect(wrapper.findAll('[aria-checked="true"]')).toHaveLength(0)
+    expect(wrapper.text()).toContain('Сохранить план')
   })
 })

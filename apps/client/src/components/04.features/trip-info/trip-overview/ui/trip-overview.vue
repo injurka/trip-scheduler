@@ -27,7 +27,7 @@ import { ETripPlanKeys } from '~/components/04.features/trip-info/trip-plan/stor
 import { useRequest, useRequestStatusByPrefix } from '~/plugins/request'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { vRipple } from '~/shared/directives/ripple'
-import { isAppOnline } from '~/shared/lib/connectivity'
+import { useConnectivity } from '~/shared/lib/connectivity'
 import { isMobileApp } from '~/shared/lib/env'
 import { calculateTripBoundingBox } from '~/shared/lib/tile-calc'
 import { useOfflineStore } from '~/shared/store/offline.store'
@@ -70,6 +70,7 @@ const appStore = useAppStore(['auth', 'notif'])
 const { today } = useTripClock()
 const { canEdit, canDelete } = useTripPermissions()
 const offlineStore = useOfflineStore()
+const { isOnline } = useConnectivity()
 const moduleStore = useModuleStore(['plan', 'ui'])
 const isDeleting = useRequestStatusByPrefix(ETripPlanKeys.DELETE_TRIP)
 
@@ -298,10 +299,10 @@ const moreMenuItems = computed((): KitDropdownItem<string>[] => {
     })
   }
   else if (isCached.value) {
-    items.push({ value: 'update_offline', label: 'Обновить оффлайн', icon: 'mdi:cloud-refresh' })
+    items.push({ value: 'update_offline', label: 'Обновить копию', icon: 'mdi:cloud-refresh', disabled: !isOnline.value })
   }
   else {
-    items.push({ value: 'save_offline', label: 'Сохранить оффлайн', icon: 'mdi:cloud-download-outline' })
+    items.push({ value: 'save_offline', label: 'Сохранить офлайн', icon: 'mdi:cloud-download-outline' })
   }
 
   if (isSubscribedToCurrentTrip.value) {
@@ -359,11 +360,11 @@ watch(() => props.trip?.id, () => {
   isMobileTagsOpen.value = false
   isDescriptionExpanded.value = false
 })
-watch([() => props.trip?.id, () => appStore.auth.user?.id], ([tripId, userId]) => {
+watch([() => moduleStore.plan.isShowingSavedTrip ? undefined : props.trip?.id, () => appStore.auth.user?.id], ([tripId, userId]) => {
   if (tripId && userId)
     void appStore.notif.checkTripSubscription(tripId)
 }, { immediate: true })
-watch(() => props.sections.find(section => hasSummary(section.type))?.tripId, async (tripId, _, onCleanup) => {
+watch([() => props.sections.find(section => hasSummary(section.type))?.tripId, () => moduleStore.plan.isShowingSavedTrip], async ([tripId, saved], _, onCleanup) => {
   let active = true
   onCleanup(() => {
     active = false
@@ -374,21 +375,23 @@ watch(() => props.sections.find(section => hasSummary(section.type))?.tripId, as
   if (!tripId)
     return
 
+  if (offlineStore.isTripCached(tripId))
+    sectionSummary.value = { notes: loadNotes(tripId), documents: loadDocuments(tripId), memories: loadMemories(tripId) }
+
+  if (saved || !isOnline.value)
+    return
+
   loadingSummary.value = true
-  const result = isAppOnline()
-    ? await useRequest({
-        key: `overview:sections:${tripId}`,
-        fn: db => db.trips.sectionSummary(tripId),
-      })
-    : null
+  const result = await useRequest({
+    key: `overview:sections:${tripId}`,
+    fn: db => db.trips.sectionSummary(tripId),
+  })
 
   if (!active)
     return
 
   if (result)
     sectionSummary.value = result
-  else if (offlineStore.isTripCached(tripId))
-    sectionSummary.value = { notes: loadNotes(tripId), documents: loadDocuments(tripId), memories: loadMemories(tripId) }
 
   loadingSummary.value = false
 }, { immediate: true })
@@ -410,7 +413,7 @@ function navigateToDay(dayId: string) {
   router.push({ query: { day: dayId } })
 }
 function loadNotes(tripId: string) {
-  const data = offlineStore.getSavedTripNotes(tripId)
+  const data = offlineStore.savedTrips[tripId]?.notes
 
   if (data) {
     const notes = data.filter(note => note.type !== 'folder').sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
@@ -419,7 +422,7 @@ function loadNotes(tripId: string) {
   }
 }
 function loadDocuments(tripId: string) {
-  const docs = offlineStore.getSavedTripDocuments(tripId)
+  const docs = offlineStore.savedTrips[tripId]?.documents
 
   if (docs) {
     const tickets = docs.filter(doc => doc.metadata.category === 'tickets').length
@@ -428,7 +431,7 @@ function loadDocuments(tripId: string) {
   }
 }
 function loadMemories(tripId: string) {
-  const data = offlineStore.getSavedTripMemories(tripId)
+  const data = offlineStore.savedTrips[tripId]?.memories
 
   if (data) {
     const media = data.filter(m => m.imageId).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -570,6 +573,12 @@ async function handleMenuAction(action: string) {
   isMoreMenuOpen.value = false
 }
 async function handleConfirmOfflineDownload(options: OfflineDownloadOptions) {
+  if (props.trip && isCached.value) {
+    await offlineStore.saveTripByIdForOffline(props.trip.id, options)
+
+    return
+  }
+
   if (moduleStore.plan.trip) {
     const fullTripData = {
       ...moduleStore.plan.trip,
@@ -712,11 +721,17 @@ onBeforeUnmount(() => mapExport.value?.abort())
                 <span>{{ statusInfo.text }}</span>
               </div>
 
-              <KitTooltip v-if="isCached" text="Путешествие сохранено для оффлайн доступа">
-                <div class="status-pill status-pill--offline">
-                  <Icon icon="mdi:cloud-check" />
-                  <span>Оффлайн</span>
-                </div>
+              <KitTooltip v-if="isCached && !isDownloading" :text="isOnline ? 'Обновить план или скачать дополнительные файлы' : 'План доступен без интернета'">
+                <button
+                  type="button"
+                  class="status-pill status-pill--offline"
+                  :disabled="!isOnline"
+                  :aria-label="isOnline ? 'Обновить копию на устройстве' : 'План сохранён на устройстве'"
+                  @click="showOfflineDownloadDialog"
+                >
+                  <Icon :icon="isOnline ? 'mdi:sync' : 'mdi:cloud-check'" />
+                  <span>На устройстве</span>
+                </button>
               </KitTooltip>
 
               <KitTooltip v-if="isDownloading" text="Нажмите, чтобы открыть статус загрузки">
@@ -921,7 +936,7 @@ onBeforeUnmount(() => mapExport.value?.abort())
             :key="section.id"
             :section="section"
             :remote="hasSummary(section.type) ? sectionSummary[section.type] : undefined"
-            :loading="hasSummary(section.type) && loadingSummary"
+            :loading="hasSummary(section.type) && !sectionSummary[section.type] && loadingSummary"
             @click="navigateToSection(section.id)"
           />
         </div>
@@ -978,6 +993,7 @@ onBeforeUnmount(() => mapExport.value?.abort())
       :trip-title="trip?.title"
       :has-coordinates="hasCoordinates"
       :trip="offlineDialogTrip"
+      :initial-extras="savedOfflineEntry?.selectedExtras"
       :initial-map-options="savedOfflineEntry?.mapOptions"
       :saved-map-coverage="savedOfflineEntry?.mapCoverage"
       @confirm="handleConfirmOfflineDownload"
@@ -1275,6 +1291,15 @@ onBeforeUnmount(() => mapExport.value?.abort())
     }
 
     &--offline {
+      &:enabled {
+        cursor: pointer;
+      }
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+
       color: #38bdf8;
       background: rgba(14, 165, 233, 0.2);
       border: 1px solid rgba(56, 189, 248, 0.35);

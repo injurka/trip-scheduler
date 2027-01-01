@@ -30,13 +30,11 @@ export async function refreshTokensIfNeeded(): Promise<boolean> {
   if (!refreshingPromise) {
     refreshingPromise = (async () => {
       try {
-        await authStore.refresh()
-
-        return true
+        return Boolean(await authStore.refresh())
       }
       catch {
-        authStore.clearAuth()
-
+        // refresh() clears invalid credentials itself. Keep saved trips accessible
+        // when the connection drops during a refresh.
         return false
       }
     })().finally(() => {

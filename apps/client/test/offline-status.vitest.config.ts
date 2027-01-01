@@ -3,5 +3,5 @@ import base from './upload-manager.vitest.config.ts'
 
 export default defineConfig({
   ...base,
-  test: { ...base.test, include: ['test/offline-status.spec.ts'] },
+  test: { ...base.test, include: ['test/offline-status.spec.ts', 'test/offline-trip.spec.ts', 'test/offline-session.spec.ts', 'test/offline-sections.spec.ts'] },
 })

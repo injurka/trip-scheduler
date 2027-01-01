@@ -11,9 +11,11 @@ import { KitDivider } from '~/components/01.kit/kit-divider'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitSelectWithSearch } from '~/components/01.kit/kit-select-with-search'
 import { KitViewSwitcher } from '~/components/01.kit/kit-view-switcher'
+import { OfflineManagerDialog } from '~/components/02.shared/offline-manager'
 import { GeoPlacePicker } from '~/components/03.domain/geo-place-picker'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { useAuthStore } from '~/shared/store/auth.store'
+import { useOfflineStore } from '~/shared/store/offline.store'
 import { TripsHubKey, useTripsHub } from '../composables/use-trips-hub'
 import TripsFilters from './controls/trips-filters.vue'
 import TripList from './list-trip/list.vue'
@@ -32,9 +34,11 @@ const emit = defineEmits<{
 const router = useRouter()
 const tripsHub = useTripsHub()
 const authStore = useAuthStore()
+const offline = useOfflineStore()
 const { mdAndUp, smAndDown } = useDisplay()
 const incomplete = useStorage<string[]>(computed(() => `obsidian-incomplete:${authStore.user?.id}`), [])
 
+const isOfflineManagerOpen = ref(false)
 const isAiModalOpen = ref(false)
 const isImportOpen = ref(false)
 const createOptions: Array<{ value: CreateOption, label: string, icon: string }> = [
@@ -122,9 +126,21 @@ onMounted(() => {
     :class="{ 'has-error': !!tripsHub.fetchError.value }"
   >
     <div class="hub-header">
-      <div class="header-info">
+      <div class="header-info spacer">
         <h1>Путешествия</h1>
       </div>
+      <KitBtn
+        v-if="isAuthenticated && offline.sortedSavedTrips.length"
+        variant="tonal"
+        size="sm"
+        icon="mdi:cloud-check-outline"
+        aria-label="Путешествия на устройстве"
+        @click="isOfflineManagerOpen = true"
+      >
+        <template v-if="mdAndUp">
+          На устройстве · {{ offline.sortedSavedTrips.length }}
+        </template>
+      </KitBtn>
       <KitDropdown
         :items="createOptions"
         align="end"
@@ -143,6 +159,10 @@ onMounted(() => {
         </template>
       </KitDropdown>
     </div>
+
+    <KitDialogMount :open="isOfflineManagerOpen">
+      <OfflineManagerDialog v-model:visible="isOfflineManagerOpen" />
+    </KitDialogMount>
 
     <KitBtn
       v-if="isAuthenticated && incomplete.length && !isImportOpen"

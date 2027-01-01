@@ -35,6 +35,24 @@ function belongsToAccount(entry: OfflineTripEntry, accountId: string | null | un
   return accountId === undefined || (entry.downloadedByUserId ?? entry.data?.userId) === accountId
 }
 
+function getTripId(entry: OfflineTripEntry) {
+  // Stored records may already include an account prefix in entry.id.
+  return entry.data?.id ?? entry.id
+}
+
+function putSnapshot(store: IDBObjectStore, entry: OfflineTripEntry) {
+  try {
+    store.put(entry)
+  }
+  catch (error) {
+    if (!(error instanceof DOMException && error.name === 'DataCloneError'))
+      throw error
+
+    // Partial updates can retain nested Vue proxies. Use the same JSON snapshot as localStorage.
+    store.put(JSON.parse(JSON.stringify(entry)))
+  }
+}
+
 export class OfflineStorageService {
   private dbPromise: Promise<IDBDatabase | null> | null = null
 
@@ -121,7 +139,7 @@ export class OfflineStorageService {
       if (!belongsToAccount(entry, accountId))
         continue
 
-      const tripId = entry.data?.id ?? entry.id
+      const tripId = getTripId(entry)
 
       // Prefer scoped records over pre-migration copies of the same trip.
       if (!result[tripId]?.downloadedByUserId || entry.downloadedByUserId)
@@ -136,7 +154,8 @@ export class OfflineStorageService {
    */
   public async saveTrip(entry: OfflineTripEntry): Promise<void> {
     const db = await this.getDB()
-    const stored = { ...entry, id: entry.downloadedByUserId ? `${entry.downloadedByUserId}:${entry.id}` : entry.id }
+    const tripId = getTripId(entry)
+    const stored = { ...entry, id: entry.downloadedByUserId ? `${entry.downloadedByUserId}:${tripId}` : tripId }
 
     if (db) {
       try {
@@ -147,7 +166,7 @@ export class OfflineStorageService {
             tx.oncomplete = () => resolve()
             tx.onerror = () => reject(tx.error ?? new Error('IndexedDB save transaction failed'))
             tx.onabort = () => reject(tx.error ?? new Error('IndexedDB save transaction aborted'))
-            store.put(stored)
+            putSnapshot(store, stored)
           }
           catch (e) {
             reject(e)

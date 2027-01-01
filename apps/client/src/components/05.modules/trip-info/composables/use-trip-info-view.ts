@@ -3,6 +3,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModuleStore } from '~/components/04.features/trip-info/composables/use-trip-info-module'
 import { AppRouteNames } from '~/shared/constants/routes'
+import { useConnectivity } from '~/shared/lib/connectivity'
 import { useContentView } from '~/shared/services/telemetry/content'
 import { TripSectionType } from '~/shared/types/models/trip'
 
@@ -120,7 +121,9 @@ export function useTripInfoView() {
 
   function fetchData() {
     const requested = routeTripId.value
-    loadedTrip.value = undefined
+
+    if (!plan.isShowingSavedTrip || loadedTrip.value !== plan.trip?.id)
+      loadedTrip.value = undefined
 
     if (!requested)
       return
@@ -133,10 +136,16 @@ export function useTripInfoView() {
       // The public route can contain a share slug. Only the completed lookup has the trip UUID.
       loadedTrip.value = plan.trip?.id
 
-      if (dayId.value && plan.trip && !plan.days.some(day => day.id === dayId.value))
+      if (dayId.value && plan.trip && !plan.isShowingSavedTrip && !plan.days.some(day => day.id === dayId.value))
         void router.replace({ query: { ...route.query, day: undefined } })
     })
   }
+
+  const { isOnline } = useConnectivity()
+  watch(isOnline, (online) => {
+    if (online && (plan.isShowingSavedTrip || !plan.trip))
+      fetchData()
+  })
 
   watch(routeTripId, (requested, previous) => {
     if (previous && requested !== previous)
@@ -171,7 +180,7 @@ export function useTripInfoView() {
   })
 
   watch(dayId, (newDayId) => {
-    if (newDayId && loadedTrip.value && !plan.days.some(day => day.id === newDayId)) {
+    if (newDayId && loadedTrip.value && !plan.isRefreshingTrip && !plan.days.some(day => day.id === newDayId)) {
       void router.replace({ query: { ...route.query, day: undefined } })
 
       return
@@ -180,7 +189,7 @@ export function useTripInfoView() {
     if (newDayId && newDayId !== plan.currentDayId) {
       plan.setCurrentDay(newDayId)
     }
-    else if (!newDayId && plan.currentDayId && !sectionQuery.value) {
+    else if (!newDayId && plan.currentDayId) {
       plan.setCurrentDay('')
     }
   }, { immediate: true })

@@ -41,6 +41,7 @@ const props = defineProps<Props>()
 const emit = defineEmits(['updateSection'])
 
 const {
+  readonly,
   isUploading,
   uploadProgress,
   isFetching,
@@ -103,7 +104,7 @@ const dropZoneRef = ref<HTMLElement>()
 // Перетаскивание файлов в основную область
 const { isOverDropZone } = useDropZone(dropZoneRef, {
   onDrop: (files) => {
-    if (files && files.length > 0 && !props.readonly) {
+    if (files && files.length > 0 && !readonly.value) {
       uploadFiles([...files], currentFolderId.value, 'private')
     }
   },

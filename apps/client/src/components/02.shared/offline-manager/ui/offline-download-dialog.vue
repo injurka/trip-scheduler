@@ -14,6 +14,7 @@ interface Props {
   tripTitle?: string
   hasCoordinates?: boolean
   trip?: TripWithDays
+  initialExtras?: OfflineDownloadOptions
   initialMapOptions?: OfflineMapOptions
   savedMapCoverage?: OfflineMapCoverage[]
 }
@@ -58,12 +59,13 @@ const isAllSelected = computed(() => selectedCount.value === totalAvailableOptio
 watch(() => props.visible, (isOpen) => {
   if (isOpen) {
     mapOptions.value = { style: getOfflineMapStyle(), maxZoom: 15, ...props.initialMapOptions, refresh: false }
-    includeMedia.value = true
-    includeNotes.value = true
-    includeDocuments.value = true
-    includeMapTiles.value = props.hasCoordinates
+    const extras = props.initialExtras ?? {}
+    includeMedia.value = extras.includeMedia ?? true
+    includeNotes.value = extras.includeNotes ?? true
+    includeDocuments.value = extras.includeDocuments ?? true
+    includeMapTiles.value = props.hasCoordinates && (extras.includeMapTiles ?? true)
   }
-})
+}, { immediate: true })
 
 function selectAll() {
   includeMedia.value = true
@@ -81,7 +83,7 @@ function deselectAll() {
   includeMapTiles.value = false
 }
 function handleConfirm() {
-  if (isNoneSelected.value || isMapSelectionEmpty.value)
+  if (isMapSelectionEmpty.value)
     return
 
   emit('confirm', {
@@ -116,7 +118,7 @@ function handleCancel() {
           <span class="trip-name">{{ tripTitle }}</span>
         </div>
         <p class="dialog-lead">
-          Выберите данные, которые необходимо сохранить в память устройства для полноценной автономной работы без доступа к интернету.
+          Описание, дни и план поездки сохраняются всегда. Выберите, что ещё скачать для доступа без интернета.
         </p>
       </div>
 
@@ -125,7 +127,7 @@ function handleCancel() {
         <div class="counter-chip" :class="{ 'is-empty': isNoneSelected }">
           <span class="counter-dot" />
           <span class="counter-text">
-            Выбрано: <strong>{{ selectedCount }}</strong> из {{ totalAvailableOptions }}
+            Дополнительно: <strong>{{ selectedCount }}</strong> из {{ totalAvailableOptions }}
           </span>
         </div>
 
@@ -147,7 +149,7 @@ function handleCancel() {
             @click="deselectAll"
           >
             <Icon icon="mdi:close" />
-            <span>Снять все</span>
+            <span>Только план</span>
           </button>
         </div>
       </div>
@@ -287,7 +289,7 @@ function handleCancel() {
       <!-- Информационная плашка безопасности/автономности -->
       <div class="dialog-footer-hint">
         <Icon icon="mdi:shield-airplane-outline" class="hint-icon" />
-        <span class="hint-text">Сохраненные данные будут доступны в приложении без подключения к сети и в авиарежиме.</span>
+        <span class="hint-text">При обновлении ранее скачанные файлы останутся на устройстве, даже если вы снимете отметку.</span>
       </div>
 
       <!-- Кнопки действий -->
@@ -297,11 +299,11 @@ function handleCancel() {
         </KitBtn>
         <KitBtn
           color="primary"
-          :disabled="isNoneSelected || Boolean(isMapSelectionEmpty)"
+          :disabled="Boolean(isMapSelectionEmpty)"
           @click="handleConfirm"
         >
           <Icon icon="mdi:download-outline" />
-          <span>Скачать{{ selectedCount > 0 ? ` (${selectedCount})` : '' }}</span>
+          <span>{{ isNoneSelected ? 'Сохранить план' : `Скачать (${selectedCount})` }}</span>
         </KitBtn>
       </div>
     </div>
@@ -365,6 +367,7 @@ function handleCancel() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 0 2px;
 

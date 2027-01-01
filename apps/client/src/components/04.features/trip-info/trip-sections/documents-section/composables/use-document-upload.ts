@@ -4,12 +4,7 @@ import type { TripDocumentResponse } from '~/shared/services/api/model/types'
 import { ref } from 'vue'
 import { useRequest } from '~/plugins/request'
 
-export function useDocumentUpload(
-  tripId: string,
-  readonly: boolean,
-  documents: Ref<DocumentFile[]>,
-  updateDocument: (doc: DocumentFile) => Promise<void>,
-) {
+export function useDocumentUpload(props: { section: { tripId: string }, readonly: boolean }, documents: Ref<DocumentFile[]>, updateDocument: (doc: DocumentFile) => Promise<void>) {
   const toast = useToast()
   const isUploading = ref(false)
   const uploadProgress = ref({ current: 0, total: 0 })
@@ -34,6 +29,7 @@ export function useDocumentUpload(
   }
 
   async function uploadSingleFile(
+    tripId: string,
     file: File,
     index: number,
     folderId: string | null,
@@ -53,6 +49,9 @@ export function useDocumentUpload(
       ),
     }) as TripDocumentResponse | null
 
+    if (props.section.tripId !== tripId)
+      return
+
     if (!res)
       throw new Error('Не удалось загрузить файл')
 
@@ -68,15 +67,20 @@ export function useDocumentUpload(
   }
 
   async function uploadFiles(files: File[], folderId: string | null = null, access: 'public' | 'private' = 'private') {
-    if (readonly || files.length === 0)
+    if (props.readonly || files.length === 0)
       return
 
+    const tripId = props.section.tripId
     isUploading.value = true
     uploadProgress.value = { current: 0, total: files.length }
 
     try {
       for (let i = 0; i < files.length; i++) {
+        if (props.readonly || props.section.tripId !== tripId)
+          return
+
         await uploadSingleFile(
+          tripId,
           files[i]!,
           i,
           folderId,
@@ -85,7 +89,8 @@ export function useDocumentUpload(
         uploadProgress.value.current = i + 1
       }
 
-      toast.success(`Загружено ${files.length} файл(ов)`)
+      if (props.section.tripId === tripId)
+        toast.success(`Загружено ${files.length} файл(ов)`)
     }
     catch (err) {
       console.error('Ошибка загрузки файлов:', err)

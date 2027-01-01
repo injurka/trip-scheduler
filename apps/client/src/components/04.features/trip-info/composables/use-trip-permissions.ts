@@ -9,7 +9,7 @@ export function useTripPermissions() {
 
   const canEdit = computed(() => {
     // В офлайн-режиме редактирование блокируется для предотвращения сетевых сбоев и рассинхронизации
-    if (!isOnline.value)
+    if (!isOnline.value || plan.isShowingSavedTrip)
       return false
 
     if (auth.user?.role === 'admin')
@@ -43,7 +43,7 @@ export function useTripPermissions() {
   })
 
   const canDelete = computed(() => {
-    if (!isOnline.value)
+    if (!isOnline.value || plan.isShowingSavedTrip)
       return false
 
     return auth.user?.role === 'admin' || isOwner.value

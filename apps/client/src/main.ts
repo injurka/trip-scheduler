@@ -23,7 +23,7 @@ import { useTrackingStore } from '~/shared/store/tracking.store'
 // @ts-expect-error бред какой то
 import application from './app.vue'
 import { requestPlugin } from './plugins/request'
-import { restoreSession } from './plugins/session-restore'
+import { canOpenSavedTrip, restoreSession } from './plugins/session-restore'
 import { themePlugin } from './plugins/theme'
 import { vImage, vResolveSrc } from './shared/directives/image'
 import { TRPCDatabaseClient } from './shared/services/api'
@@ -39,6 +39,14 @@ function setupMobileDevtools(settingsStore: ReturnType<typeof useAppSettingsStor
       void setErudaEnabled(enabled)
     }, { immediate: true })
   })
+}
+
+async function removeUnscopedCaches() {
+  // Old unscoped caches cannot be attributed to a downloader safely.
+  if (typeof caches !== 'undefined') {
+    const names = await caches.keys().catch(() => [])
+    await Promise.all(names.filter(name => name === 'trip-scheduler-offline-media' || name === 'trip-scheduler-images' || name.startsWith('trip-scheduler-api-')).map(name => caches.delete(name).catch(() => false)))
+  }
 }
 
 /**
@@ -96,15 +104,16 @@ async function initializeApp() {
   const sessionReady = restoreSession(pinia)
   initializeDeepLinks(pinia, router, sessionReady)
 
-  await sessionReady
-
   const offlineStore = useOfflineStore(pinia)
+  const initialRoute = router.resolve(router.options.history.location)
+
+  // Hydrate in parallel with the session check. Keep OAuth and protected routes
+  // waiting for validation, but let a saved itinerary open on a slow connection.
   await offlineStore.initStorage()
 
-  // Old unscoped caches cannot be attributed to a downloader safely.
-  if (typeof caches !== 'undefined') {
-    const names = await caches.keys().catch(() => [])
-    await Promise.all(names.filter(name => name === 'trip-scheduler-offline-media' || name === 'trip-scheduler-images' || name.startsWith('trip-scheduler-api-')).map(name => caches.delete(name).catch(() => false)))
+  if (!canOpenSavedTrip(initialRoute, pinia)) {
+    await sessionReady
+    await offlineStore.initStorage()
   }
 
   const notificationStore = useNotificationStore(pinia)
@@ -132,6 +141,8 @@ async function initializeApp() {
 
   if (authStore.user?.id)
     void notificationStore.syncNativePushToken()
+
+  await removeUnscopedCaches()
 
   if (isMobileApp) {
     addPluginListener<{ token: string }>('tracking', 'pushTokenUpdated', ({ token }) => {

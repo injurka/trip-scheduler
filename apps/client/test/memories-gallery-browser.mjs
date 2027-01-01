@@ -104,7 +104,7 @@ const mocks = {
   '~/shared/lib/env': 'export const SERVER_URL = \'https://localhost\', isMobileApp = false, isTauri = false',
   '~/shared/lib/url': 'export const resolveApiUrl = url => url, getImageUrl = url => url, stripAuthTokenFromUrl = url => url',
   '~/shared/store/auth.store': 'export const useAuthStore = () => ({})',
-  '~/shared/store/offline.store': 'export const useOfflineStore = () => ({ isTripCached: id => id === "cached", getSavedTripMemories: () => window.makeMemories([2]) })',
+  '~/shared/store/offline.store': 'export const useOfflineStore = () => ({ isInitialized: true, accountId: "simulated", getSavedTripByRoute: () => undefined, isTripCached: id => id === "cached", getSavedTripMemories: () => window.makeMemories([2]) })',
   '~/shared/lib/connectivity': 'export const onlineFetch = fetch, useConnectivity = () => ({ isOnline: { value: true } }), isAppOnline = () => true, requireAppOnline = () => {}',
 }
 

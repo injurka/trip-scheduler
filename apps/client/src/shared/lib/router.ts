@@ -1,5 +1,7 @@
 import type { RouteLocationNormalized, Router, RouteRecordRaw, RouterScrollBehavior } from 'vue-router'
+import { watch } from 'vue'
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { canOpenSavedTrip } from '~/plugins/session-restore'
 import { AppRouteNames, AppRoutePaths } from '~/shared/constants/routes'
 import { isTauri } from '~/shared/lib/env'
 import { useAuthStore } from '~/shared/store/auth.store'
@@ -304,13 +306,13 @@ router.beforeEach(async (to) => {
 
   const authStore = useAuthStore()
 
-  if (!authStore.isInitialized) {
+  const ready = () => authStore.isInitialized || canOpenSavedTrip(to)
+
+  if (!ready()) {
     await new Promise<void>((resolve) => {
-      const unsubscribe = authStore.$subscribe((_, state) => {
-        if (state.isInitialized) {
-          unsubscribe()
-          resolve()
-        }
+      const unsubscribe = watch(ready, () => {
+        unsubscribe()
+        resolve()
       })
     })
   }

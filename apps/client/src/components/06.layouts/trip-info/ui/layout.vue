@@ -12,11 +12,14 @@ import { PageContent } from '~/components/02.shared/page-content'
 import { ThemeManager } from '~/components/02.shared/theme-manager'
 import { useTripPermissions } from '~/components/04.features/trip-info/composables/use-trip-permissions'
 import { TripCommentsWidget } from '~/components/04.features/trip-info/trip-comments'
+import { ETripPlanKeys } from '~/components/04.features/trip-info/trip-plan/store'
 import { useModuleStore } from '~/components/05.modules/trip-info'
 import { SECTION_TYPE_MAP } from '~/components/05.modules/trip-info/composables/use-trip-info-view'
+import { useRequestStore } from '~/plugins/request'
 import { AppRouteNames } from '~/shared/constants/routes'
 import { vRipple } from '~/shared/directives/ripple'
 import { isMobileApp } from '~/shared/lib/env'
+import { useOfflineStore } from '~/shared/store/offline.store'
 import { useThemeStore } from '~/shared/store/theme.store'
 import { CommentParentType } from '~/shared/types/models/comment'
 import { TripSectionType } from '~/shared/types/models/trip'
@@ -32,6 +35,7 @@ const {
   ui,
   sections,
 } = useModuleStore(['plan', 'ui', 'sections'])
+const offline = useOfflineStore()
 const { canEdit, isOwner } = useTripPermissions()
 const { mdAndUp, lgAndUp } = useDisplay()
 const toast = useToast()
@@ -61,6 +65,13 @@ const directSectionThemeColors: Record<string, string> = {
   'daily-route': '#f59e0b',
 }
 const isDesktop = mdAndUp
+
+const savedEntry = computed(() => plan.trip && offline.savedTrips[plan.trip.id])
+const offlineStatus = computed(() => ({
+  savedTrip: plan.isShowingSavedTrip,
+  refreshing: plan.isRefreshingTrip,
+  savedAt: savedEntry.value?.planSyncedAt ?? savedEntry.value?.savedAt,
+}))
 
 const compactHeader = computed(() => layout.isMobile.value && (isTripLoading.value || (!!plan.trip && !fetchError.value)))
 const dayId = computed(() => route.query.day as string)
@@ -106,6 +117,21 @@ const isScrolledPastThreshold = computed(() => {
   return scrollY.value >= threshold
 })
 
+// An explicit download also fetches the route. Use it without another
+// request, but never replace a plan the user is editing.
+watch(() => savedEntry.value?.savedAt, (time, previous) => {
+  const entry = savedEntry.value
+
+  if (!entry || !previous || !time || !ui.isViewMode || !offline.isTripDownloading(entry.id))
+    return
+
+  cancelRefresh()
+  const data = JSON.parse(JSON.stringify(entry.data))
+  plan.isShowingSavedTrip = false
+  plan.applyTripData(data, plan.currentDayId)
+  sections.setSections(data.sections ?? [])
+})
+
 watch([canEdit, () => plan.trip], ([allowed, trip]) => {
   if (trip && !allowed)
     ui.setInteractionMode('view')
@@ -125,6 +151,14 @@ watch([dayTrailDayId, () => route.params.id], ([nextDayId, tripId], [previousDay
   else
     dayTrailSide.value = null
 })
+
+function cancelRefresh() {
+  useRequestStore().abort(ETripPlanKeys.FETCH_TRIP_DETAILS)
+}
+function refreshTrip() {
+  if (plan.isShowingSavedTrip && typeof route.params.id === 'string')
+    void plan.fetchTripDetails(route.params.id, plan.currentDayId ?? undefined, sections.setSections)
+}
 
 function goBack() {
   if (layout.activeTabId.value === 'overview')
@@ -195,7 +229,7 @@ function scrollToTop() {
       >
         {{ plan.trip?.title }}
       </button>
-      <OfflineBanner />
+      <OfflineBanner v-bind="offlineStatus" @refresh="refreshTrip" @cancel="cancelRefresh" />
       <div v-if="isTripLoading" class="trip-tool">
         <KitSkeleton width="22px" height="22px" border-radius="50%" />
       </div>
@@ -221,7 +255,12 @@ function scrollToTop() {
     </template>
     <template #center>
       <div v-if="isFloatingWorkspace" ref="workspaceNavigationTarget" />
-      <OfflineBanner :class="{ 'workspace-offline-status': isFloatingWorkspace }" />
+      <OfflineBanner
+        v-bind="offlineStatus"
+        :class="{ 'workspace-offline-status': isFloatingWorkspace }"
+        @refresh="refreshTrip"
+        @cancel="cancelRefresh"
+      />
     </template>
   </AppHeader>
 

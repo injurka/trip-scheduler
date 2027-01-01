@@ -25,7 +25,10 @@ export const trpc = createTRPCProxyClient<AppRouter>({
         || (op.direction === 'down' && op.result instanceof Error),
     }),
     splitLink({
-      condition: op => op.path === 'geo.readRoadCache'
+      // A slow sibling in a batch must not hold up a trip refresh or its cancellation.
+      condition: op => op.path === 'trip.getByIdWithDays'
+        || op.path === 'trip.getByShareSlug'
+        || op.path === 'geo.readRoadCache'
         || op.path === 'geo.writeRoadCache'
         || op.path === 'tracking.getTripDaySummary'
         || op.path === 'tracking.getSummaries'

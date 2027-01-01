@@ -4,7 +4,7 @@ import type { KitDropdownItem } from '~/components/01.kit/kit-dropdown'
 import type { NoteType } from '~/shared/services/api/model/types'
 import { Icon } from '@iconify/vue'
 import { onKeyStroke, useClipboard, useStorage, useTimeoutFn, useWindowSize } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { KitSlider } from '~/components/01.kit/kit-slider'
@@ -50,7 +50,6 @@ const treeId = useId()
 
 const NoteEditorExcalidraw = lazyComponent(() => import('./components/note-editor-excalidraw.vue'), { showLoader: true })
 const NoteEditorMd = lazyComponent(() => import('./components/note-editor-md.vue'), { showLoader: true })
-const isInitialLoading = ref(true)
 const isSidebarOpen = ref(true)
 const collapsedFolders = ref(new Set<string>())
 const isFullscreen = ref(false)
@@ -100,7 +99,9 @@ const {
   noteHref,
   saveStatus,
   sortMode,
-  fetchNotes,
+  hasFreshNotes,
+  readonly,
+  isLoading,
   fetchImagesUsage,
   createNote,
   updateNote,
@@ -125,7 +126,7 @@ const noteActions = computed((): KitDropdownItem<NoteAction>[] => {
     actions.push({ value: 'png', label: 'Скачать скетч как PNG', icon: 'mdi:download-outline' }, { value: 'svg', label: 'Скачать скетч как SVG', icon: 'mdi:download-outline' })
   }
   else {
-    if (!props.readonly)
+    if (!readonly.value)
       actions.push({ value: 'image', label: 'Вставить фото', icon: 'mdi:image-plus-outline' })
 
     actions.push({ value: 'markdown', label: 'Скачать .md', icon: 'mdi:download-outline' })
@@ -151,7 +152,7 @@ watch(activeNoteId, (id) => {
       editorBodyRef.value.scrollTop = 0
     }
   })
-})
+}, { immediate: true })
 watch(() => libraryPath.value.at(-1)?.id, () => {
   if (!activeNoteId.value && editorBodyRef.value)
     editorBodyRef.value.scrollTop = 0
@@ -189,7 +190,7 @@ function handleInsertImage(markdownSnippet: string): void {
   saveContent(activeNote.value.id, newContent)
 }
 async function handlePasteImage(file: File) {
-  if (props.readonly)
+  if (readonly.value)
     return
 
   isUploadingPastedImage.value = true
@@ -242,7 +243,7 @@ function openFolder(id: string | null): void {
   void browseFolder(id)
 }
 function toggleChecklistTask(payload: { noteId: string, lineIndex: number }): void {
-  if (props.readonly)
+  if (readonly.value)
     return
 
   const note = notes.value.find(item => item.id === payload.noteId)
@@ -303,14 +304,6 @@ onKeyStroke('p', (e) => {
   }
 })
 
-onMounted(async () => {
-  try {
-    await fetchNotes()
-  }
-  finally {
-    isInitialLoading.value = false
-  }
-})
 onBeforeUnmount(() => {
   if (dataviewRefreshTimer)
     clearTimeout(dataviewRefreshTimer)
@@ -320,7 +313,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <NotesSkeleton v-if="isInitialLoading && !isOfflineUnavailable" :readonly="readonly" />
+  <NotesSkeleton v-if="isLoading && !notes.length && !isOfflineUnavailable" :readonly="readonly" />
 
   <div v-else class="notes-section">
     <div v-if="isOfflineUnavailable" class="notes-offline-placeholder">
@@ -521,7 +514,7 @@ onBeforeUnmount(() => {
                   <h1>{{ activeNote.title }}</h1>
                 </header>
                 <NoteEditorMd
-                  :key="activeNote.id"
+                  :key="`${activeNote.id}:${hasFreshNotes}`"
                   :note-id="activeNote.id"
                   :content="activeNote.content"
                   :readonly="readonly"
@@ -535,7 +528,7 @@ onBeforeUnmount(() => {
               </article>
               <NoteEditorExcalidraw
                 v-else-if="activeNote?.type === 'excalidraw'"
-                :key="activeNote.id"
+                :key="`${activeNote.id}:${hasFreshNotes}`"
                 ref="excalidrawRef"
                 :note-id="activeNote.id"
                 :content="activeNote.content"

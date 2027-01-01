@@ -22,12 +22,12 @@ class TripRepository implements ITripRepository {
   }
 
   @throttle(500)
-  async getByIdWithDays(tripId: string): Promise<TripWithDays | null> {
+  async getByIdWithDays(tripId: string, signal?: AbortSignal): Promise<TripWithDays | null> {
     if (!UUID_PATTERN.test(tripId)) {
-      return normalizeTripWithDays(await trpc.trip.getByShareSlug.query({ slug: tripId }))
+      return normalizeTripWithDays(await trpc.trip.getByShareSlug.query({ slug: tripId }, { signal }))
     }
 
-    return normalizeTripWithDays(await trpc.trip.getByIdWithDays.query({ tripId }))
+    return normalizeTripWithDays(await trpc.trip.getByIdWithDays.query({ tripId }, { signal }))
   }
 
   @throttle(500)

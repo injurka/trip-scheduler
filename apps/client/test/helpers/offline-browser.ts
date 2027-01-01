@@ -10,7 +10,7 @@ export class MemoryStorage implements Storage {
 
 export function memoryCaches() {
   const data = new Map<string, Map<string, Response>>()
-  const key = (request: RequestInfo | URL) => request instanceof Request ? request.url : String(request)
+  const key = (request: RequestInfo | URL) => request instanceof Request ? request.url : new URL(String(request), globalThis.location?.href).href
   const api = {
     keys: async () => [...data.keys()],
     delete: async (name: string) => data.delete(name),

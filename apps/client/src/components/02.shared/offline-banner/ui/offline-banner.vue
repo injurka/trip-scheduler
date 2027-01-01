@@ -6,17 +6,33 @@ import { KitDropdown } from '~/components/01.kit/kit-dropdown'
 import { useDataTimestamp } from '~/shared/composables/use-data-timestamp'
 import { useConnectivity } from '~/shared/lib/connectivity'
 
+interface Props {
+  savedTrip?: boolean
+  refreshing?: boolean
+  savedAt?: number
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<{ refresh: [], cancel: [] }>()
+
 const { isOnline, forcedOffline, setForcedOffline } = useConnectivity()
 const { lastDataTimestamp } = useDataTimestamp()
 
 const isOpen = ref(false)
 
-const reason = computed(() => forcedOffline.value ? 'Офлайн-режим включён' : 'Нет подключения к сети')
+const reason = computed(() => {
+  if (!isOnline.value)
+    return forcedOffline.value ? 'Офлайн-режим включён' : 'Нет подключения к сети'
+
+  return props.refreshing ? 'Проверяем обновления маршрута' : 'Актуальность маршрута не подтверждена'
+})
 const formattedDate = computed(() => {
-  if (!lastDataTimestamp.value)
+  const timestamp = props.savedTrip ? props.savedAt : lastDataTimestamp.value
+
+  if (!timestamp)
     return null
 
-  return new Date(lastDataTimestamp.value).toLocaleString('ru-RU', {
+  return new Date(timestamp).toLocaleString('ru-RU', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -24,7 +40,7 @@ const formattedDate = computed(() => {
   })
 })
 
-watch(isOnline, () => {
+watch([isOnline, () => props.savedTrip], () => {
   isOpen.value = false
 })
 
@@ -36,7 +52,7 @@ function goOnline() {
 
 <template>
   <div
-    v-if="!isOnline"
+    v-if="!isOnline || savedTrip"
     class="offline-status"
     role="status"
     aria-live="polite"
@@ -44,8 +60,14 @@ function goOnline() {
     <KitDropdown v-model:open="isOpen" align="center" content-class="offline-status-menu">
       <template #trigger>
         <button class="offline-status-trigger" type="button" :aria-label="`${reason}. Показать подробности`">
-          <Icon icon="mdi:cloud-off-outline" aria-hidden="true" />
-          <span>Офлайн</span>
+          <Icon
+            v-if="isOnline && refreshing"
+            icon="mdi:sync"
+            class="sync-icon"
+            aria-hidden="true"
+          />
+          <Icon v-else icon="mdi:cloud-off-outline" aria-hidden="true" />
+          <span>{{ isOnline ? 'Копия' : 'Офлайн' }}</span>
           <Icon class="offline-status-chevron" icon="mdi:chevron-down" aria-hidden="true" />
         </button>
       </template>
@@ -54,11 +76,24 @@ function goOnline() {
         <p class="offline-status-title">
           {{ reason }}
         </p>
-        <p>Режим чтения. Доступны сохранённые на устройстве данные.</p>
+        <p v-if="savedTrip">
+          Открыта сохранённая копия. До получения данных с сервера маршрут доступен только для чтения.
+        </p>
+        <p v-else>
+          Режим чтения. Доступны сохранённые на устройстве данные.
+        </p>
         <p class="offline-status-updated">
           {{ formattedDate ? `Последнее обновление: ${formattedDate}` : 'Показаны данные из кеша' }}
         </p>
       </div>
+      <DropdownMenuItem
+        v-if="isOnline && savedTrip"
+        class="kit-dropdown-item kit-dropdown-item--md"
+        @select="refreshing ? emit('cancel') : emit('refresh')"
+      >
+        <Icon :icon="refreshing ? 'mdi:stop-circle-outline' : 'mdi:sync'" aria-hidden="true" />
+        <span>{{ refreshing ? 'Остановить проверку' : 'Обновить маршрут' }}</span>
+      </DropdownMenuItem>
       <DropdownMenuItem
         v-if="forcedOffline"
         class="kit-dropdown-item kit-dropdown-item--md"
@@ -72,6 +107,18 @@ function goOnline() {
 </template>
 
 <style scoped lang="scss">
+@media (prefers-reduced-motion: no-preference) {
+  .sync-icon {
+    animation: sync 1.5s linear infinite;
+  }
+}
+
+@keyframes sync {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .offline-status {
   display: flex;
   justify-content: center;

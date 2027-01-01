@@ -90,3 +90,29 @@ describe('offline status', () => {
     expect(wrapper.get('button').attributes('aria-label')).toContain('Нет подключения к сети')
   })
 })
+
+describe('saved trip while online', () => {
+  it('allows stopping a slow check and retrying while showing the timestamp of this copy', async () => {
+    useDataTimestamp().lastDataTimestamp.value = new Date('2026-11-14T15:00:00').getTime()
+    wrapper = mount(OfflineStatus, {
+      attachTo: document.body,
+      props: { savedTrip: true, refreshing: true, savedAt: new Date('2026-11-14T10:30:00').getTime() },
+    })
+    expect(wrapper.text()).toBe('Копия')
+    await openDetails()
+    expect(document.body.textContent).toContain('10:30')
+    expect(document.body.textContent).not.toContain('15:00')
+    document.querySelector<HTMLElement>('[role="menuitem"]')!.click()
+    await flushPromises()
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    await wrapper.setProps({ refreshing: false })
+    await openDetails()
+    const action = document.querySelector<HTMLElement>('[role="menuitem"]')!
+    expect(action.textContent).toContain('Обновить маршрут')
+    action.click()
+    await flushPromises()
+    expect(wrapper.emitted('refresh')).toHaveLength(1)
+    await wrapper.setProps({ savedTrip: false })
+    expect(wrapper.find('.offline-status').exists()).toBe(false)
+  })
+})

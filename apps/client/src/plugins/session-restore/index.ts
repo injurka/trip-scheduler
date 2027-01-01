@@ -1,7 +1,26 @@
 import type { Pinia } from 'pinia'
+import type { RouteLocationResolved } from 'vue-router'
+import { AppRouteNames } from '~/shared/constants/routes'
 import { isAppOnline } from '~/shared/lib/connectivity'
 import { isNetworkOrServerError } from '~/shared/lib/error'
 import { useAuthStore } from '~/shared/store/auth.store'
+import { useOfflineStore } from '~/shared/store/offline.store'
+
+export function canOpenSavedTrip(route: Pick<RouteLocationResolved, 'name' | 'params'>, pinia?: Pinia): boolean {
+  if (route.name !== AppRouteNames.TripInfo && route.name !== AppRouteNames.TripList)
+    return false
+
+  const auth = useAuthStore(pinia)
+  const offline = useOfflineStore(pinia)
+
+  if (!auth.user?.id || !auth.tokenPair.accessToken || !offline.isInitialized || offline.accountId !== auth.user.id)
+    return false
+
+  if (route.name === AppRouteNames.TripList)
+    return Object.keys(offline.savedTrips).some(id => !!offline.getSavedTripByRoute(id))
+
+  return typeof route.params.id === 'string' && !!offline.getSavedTripByRoute(route.params.id)
+}
 
 function restoreOfflineSessionIfAvailable(authStore: ReturnType<typeof useAuthStore>): boolean {
   if (isAppOnline())
@@ -23,16 +42,15 @@ async function restoreUserFromAvailableToken(authStore: ReturnType<typeof useAut
     return
   }
 
-  if (authStore.tokenPair?.refreshToken) {
-    await authStore.refresh()
+  if (authStore.tokenPair?.refreshToken && await authStore.refresh())
     await authStore.me()
-  }
 }
 
 async function retryWithRefreshToken(authStore: ReturnType<typeof useAuthStore>): Promise<void> {
   console.warn('Первоначальная попытка восстановления сессии не удалась, пробую обновить токен.')
-  await authStore.refresh()
-  await authStore.me()
+
+  if (await authStore.refresh())
+    await authStore.me()
 }
 
 async function recoverSessionAfterError(authStore: ReturnType<typeof useAuthStore>, error: unknown): Promise<void> {

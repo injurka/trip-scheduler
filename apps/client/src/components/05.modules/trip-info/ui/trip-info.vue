@@ -144,8 +144,13 @@ onUnmounted(() => {
       </template>
 
       <template #success>
+        <ErrorPlaceholder
+          v-if="dayId && !getSelectedDay && plan.isShowingSavedTrip"
+          title="Этого дня нет в сохранённой копии"
+          :message="plan.isRefreshingTrip ? 'Проверяем обновления маршрута…' : 'Откройте обзор или обновите маршрут при подключении к сети.'"
+        />
         <TripOverviewContent
-          v-if="!dayId && !sectionQuery"
+          v-else-if="!dayId && !sectionQuery"
           :plan="plan"
           :sections="sections"
           @edit="handleEditTrip"

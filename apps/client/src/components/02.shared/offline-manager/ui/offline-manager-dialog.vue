@@ -3,6 +3,7 @@ import type { OfflineDownloadOptions, OfflineTripEntry } from '~/shared/store/of
 import type { TripWithDays } from '~/shared/types/models/trip'
 import { Icon } from '@iconify/vue'
 import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close/composables/use-dialog-history'
 import { KitTooltip } from '~/components/01.kit/kit-tooltip'
 import { AppRoutePaths } from '~/shared/constants/routes'
 import { useConnectivity } from '~/shared/lib/connectivity'
@@ -133,11 +134,12 @@ function hasUpdateAvailable(entry: OfflineTripEntry): boolean {
     trip.sections?.forEach(sec => candidates.push(toTimestamp(sec.updatedAt)))
   }
 
-  return candidates.some(ts => ts > entry.savedAt)
+  return candidates.some(ts => ts > (entry.planSyncedAt ?? entry.savedAt))
 }
-function goToTrip(id: string) {
+async function goToTrip(id: string) {
   emit('update:visible', false)
-  router.push(AppRoutePaths.Trip.Info(id))
+  await waitForDialogHistory()
+  await router.push(AppRoutePaths.Trip.Info(id))
 }
 async function handleDelete(id: string, title: string) {
   const isConfirmed = await confirm({
@@ -174,23 +176,14 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
   if (!selectedTripForUpdate.value)
     return
 
-  const id = selectedTripForUpdate.value.id
-
-  const trip = getActiveTrip()
-
-  if (trip?.id === id) {
-    await offlineStore.saveTripForOffline(trip, options)
-  }
-  else {
-    await offlineStore.saveTripByIdForOffline(id, options)
-  }
+  await offlineStore.saveTripByIdForOffline(selectedTripForUpdate.value.id, options)
 }
 </script>
 
 <template>
   <KitDialogWithClose
     :visible="visible"
-    title="Оффлайн доступ"
+    title="На устройстве"
     icon="mdi:cloud-check"
     :max-width="600"
     @update:visible="emit('update:visible', $event)"
@@ -198,7 +191,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
     <div class="offline-manager">
       <div class="manager-description">
         <Icon icon="mdi:information-outline" class="desc-icon" />
-        <p>Сохраненные путешествия доступны для просмотра и навигации без интернета. Карты, фото, заметки и документы работают автономно.</p>
+        <p>План поездки доступен без интернета. Карты, фото, заметки и документы можно скачать при обновлении копии.</p>
       </div>
 
       <div v-if="storageEstimate" class="storage-estimate">
@@ -221,7 +214,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
         <p class="empty-title">
           У вас нет сохраненных путешествий
         </p>
-        <span class="empty-subtitle">Откройте нужное путешествие, нажмите меню действий (три точки) в шапке и выберите «Сохранить оффлайн».</span>
+        <span class="empty-subtitle">Откройте нужное путешествие, нажмите меню действий (три точки) в шапке и выберите «Сохранить офлайн».</span>
       </div>
 
       <div v-else class="trips-list">
@@ -242,7 +235,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
             <div class="item-meta">
               <span class="date">
                 <Icon icon="mdi:clock-outline" class="meta-icon" />
-                {{ formatDate(new Date(item.savedAt).toISOString(), { dateStyle: 'short', timeStyle: 'short' }) }}
+                {{ formatDate(new Date(item.planSyncedAt ?? item.savedAt).toISOString(), { dateStyle: 'short', timeStyle: 'short' }) }}
               </span>
               <span class="files">
                 <Icon icon="mdi:image-multiple-outline" class="meta-icon" />
@@ -259,8 +252,8 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
             <p v-if="item.mapPending && !offlineStore.isDownloading[item.id]" class="item-warning">
               Карта сохранена частично. Откройте обновление копии, чтобы докачать выбранные области.
             </p>
-            <p v-if="!item.cacheName || item.unavailableCount" class="item-warning">
-              {{ !item.cacheName ? 'Обновите копию для восстановления оффлайн-файлов.' : `Сохранено не полностью: недоступно ${item.unavailableCount} элементов. Повторите загрузку.` }}
+            <p v-if="(!item.cacheName && item.imageCount > 0) || item.unavailableCount" class="item-warning">
+              {{ (!item.cacheName && item.imageCount > 0) ? 'Обновите копию для восстановления офлайн-файлов.' : `Сохранено не полностью: недоступно ${item.unavailableCount} элементов. Повторите загрузку.` }}
             </p>
             <div
               v-if="offlineStore.isDownloading[item.id]"
@@ -290,6 +283,8 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
             <KitTooltip :text="offlineStore.isDownloading[item.id] ? 'Загрузка... Открыть статус' : 'Обновить данные'">
               <button
                 class="action-btn update"
+                :aria-label="`Обновить копию «${item.title}»`"
+                :disabled="!isOnline && !offlineStore.isDownloading[item.id]"
                 @click="handleUpdate(item.id)"
               >
                 <Icon icon="mdi:refresh" :class="{ spin: offlineStore.isDownloading[item.id] }" />
@@ -298,6 +293,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
             <KitTooltip text="Удалить из памяти">
               <button
                 class="action-btn delete"
+                :aria-label="`Удалить с устройства «${item.title}»`"
                 :disabled="offlineStore.isDownloading[item.id]"
                 @click="handleDelete(item.id, item.title)"
               >
@@ -314,6 +310,7 @@ async function handleConfirmDownload(options: OfflineDownloadOptions) {
       :trip-title="selectedTripForUpdate?.title"
       :has-coordinates="selectedTripForUpdate?.hasCoordinates"
       :trip="selectedSavedEntry?.data"
+      :initial-extras="selectedSavedEntry?.selectedExtras"
       :initial-map-options="selectedSavedEntry?.mapOptions"
       :saved-map-coverage="selectedSavedEntry?.mapCoverage"
       @confirm="handleConfirmDownload"

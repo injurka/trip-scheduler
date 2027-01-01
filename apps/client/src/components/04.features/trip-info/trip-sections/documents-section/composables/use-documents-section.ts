@@ -6,7 +6,7 @@ import type {
 import type { TripDocumentResponse } from '~/shared/services/api/model/types'
 import { computed, ref, watch } from 'vue'
 import { useRequest } from '~/plugins/request'
-import { isAppOnline } from '~/shared/lib/connectivity'
+import { isAppOnline, useConnectivity } from '~/shared/lib/connectivity'
 import { useOfflineStore } from '~/shared/store/offline.store'
 import { useDocumentFilters } from './use-document-filters'
 import { useDocumentFolders } from './use-document-folders'
@@ -23,10 +23,16 @@ interface UseDocumentsSectionProps {
   readonly: boolean
 }
 
-export function useDocumentsSection(props: UseDocumentsSectionProps, emit: (event: 'updateSection', payload: unknown) => void) {
+export function useDocumentsSection(source: UseDocumentsSectionProps, emit: (event: 'updateSection', payload: unknown) => void) {
   const confirm = useConfirm()
   const toast = useToast()
   const offlineStore = useOfflineStore()
+  const { isOnline } = useConnectivity()
+  const hasFreshDocuments = ref(false)
+  const props = {
+    get section() { return source.section },
+    get readonly() { return !hasFreshDocuments.value || source.readonly },
+  }
 
   const documents = ref<DocumentFile[]>([])
   const isFetching = ref(false)
@@ -54,44 +60,20 @@ export function useDocumentsSection(props: UseDocumentsSectionProps, emit: (even
     const tripId = props.section.tripId
     isFetching.value = true
 
-    if (!isAppOnline()) {
-      if (offlineStore.isTripCached(tripId)) {
-        const cachedDocs = offlineStore.getSavedTripDocuments(tripId)
-        documents.value = cachedDocs.map(mapResponseToDoc)
-      }
-      else {
-        documents.value = []
-      }
-
-      isFetching.value = false
-
-      return
-    }
-
     await useRequest({
       key: `documents:list:${tripId}`,
+      abortOnUnmount: true,
       fn: api => api.files.listDocuments(tripId),
       onSuccess: (res) => {
-        if (sequence !== loadSequence)
+        if (sequence !== loadSequence || !isAppOnline())
           return
 
         documents.value = res.map(mapResponseToDoc)
+        hasFreshDocuments.value = true
       },
       onError: () => {
-        if (sequence !== loadSequence)
-          return
-
-        const cachedDocs = offlineStore.getSavedTripDocuments(tripId)
-
-        if (offlineStore.isTripCached(tripId)) {
-          documents.value = cachedDocs.map(mapResponseToDoc)
-
-          return
-        }
-
-        if (isAppOnline()) {
+        if (sequence === loadSequence && isAppOnline() && !documents.value.length)
           toast.error('Не удалось загрузить документы')
-        }
       },
     })
 
@@ -99,9 +81,16 @@ export function useDocumentsSection(props: UseDocumentsSectionProps, emit: (even
       isFetching.value = false
   }
 
-  watch(() => props.section.tripId, () => {
-    documents.value = []
-    void loadDocuments()
+  watch([() => props.section.tripId, isOnline], ([id, online], [previous]) => {
+    if (id !== previous) {
+      loadSequence++
+      documents.value = offlineStore.getSavedTripByRoute(id)?.documents?.map(mapResponseToDoc) ?? []
+      hasFreshDocuments.value = false
+      isFetching.value = false
+    }
+
+    if (online && !hasFreshDocuments.value)
+      void loadDocuments()
   }, { immediate: true })
 
   // Базовые операции над отдельными документами
@@ -229,14 +218,10 @@ export function useDocumentsSection(props: UseDocumentsSectionProps, emit: (even
     updateDocument,
   )
 
-  const uploadModule = useDocumentUpload(
-    props.section.tripId,
-    props.readonly,
-    documents,
-    updateDocument,
-  )
+  const uploadModule = useDocumentUpload(props, documents, updateDocument)
 
   return {
+    readonly: computed(() => props.readonly),
     // Документы и общее состояние
     documents,
     isFetching,

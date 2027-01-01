@@ -10,6 +10,7 @@ import { onlineFetch } from '~/shared/lib/connectivity'
 import { getOfflineAccountId, getOfflineCachePrefix, OFFLINE_CACHE_READY_URL } from '~/shared/lib/offline-cache'
 import { downloadOfflineMapAreas } from '~/shared/lib/offline-map-download'
 import { resolveApiUrl, stripAuthTokenFromUrl } from '~/shared/lib/url'
+import { normalizeTripWithDays } from '~/shared/services/api/lib/normalize-models'
 import { isQuotaExceededError, OFFLINE_DB_VERSION, offlineStorageService } from '~/shared/services/offline/offline-storage.service'
 import { recordDiagnostic } from '~/shared/services/telemetry/diagnostics'
 import { trpc } from '~/shared/services/trpc/trpc.service'
@@ -42,7 +43,6 @@ type OfflinePlanPatch
     | { dayId: string, meta: DayMetaInfo[] }
 
 export interface OfflineTripEntry {
-  /** Version of the serialized trip payload, independent of IndexedDB schema version. */
   downloadedByUserId?: string
   cacheName?: string
   mapCacheName?: string
@@ -53,10 +53,14 @@ export interface OfflineTripEntry {
   media?: TripMedia[]
   memories?: Memory[]
   sizeBytes?: number
+  /** Version of the serialized trip payload, independent of IndexedDB schema version. */
   payloadSchemaVersion: number
   id: string
   title: string
   savedAt: number
+  planSyncedAt?: number
+  selectedExtras?: Omit<OfflineDownloadOptions, 'map'>
+  /** Files and metadata only. Map retries track their own status in mapPending. */
   unavailableCount?: number
   imageCount: number
   data: TripWithDays
@@ -87,6 +91,7 @@ export interface OfflineDownloadStatus {
 export interface IOfflineState {
   savedTrips: Record<string, OfflineTripEntry>
   isDownloading: Record<string, boolean>
+  isRemoving: Record<string, boolean>
   downloadProgress: Record<string, number>
   downloadStatus: Record<string, OfflineDownloadStatus>
   accountId: string | null
@@ -309,6 +314,20 @@ interface OfflineMetadataResult {
   failureCount: number
 }
 
+async function fetchOfflineTrip(tripId: string, signal: AbortSignal) {
+  try {
+    const trip = await trpc.trip.getByIdWithDays.query({ tripId }, { signal })
+
+    if (trip?.id === tripId)
+      return normalizeTripWithDays(trip)
+  }
+  catch {
+    throwIfAborted(signal)
+  }
+
+  throw new Error('Не удалось обновить поездку. Сохранённая копия не изменилась.')
+}
+
 async function fetchOfflineMetadata(tripId: string, options: NormalizedOfflineDownloadOptions): Promise<OfflineMetadataResult> {
   const [notesResult, documentsResult, memoriesResult] = await Promise.all([
     options.includeNotes ? fetchOfflineNotes(tripId) : Promise.resolve({ items: [], success: false, failed: 0 }),
@@ -471,6 +490,7 @@ async function cacheOfflineMediaUrls(
         signal,
       )))
 
+      throwIfAborted(signal)
       results.forEach(({ success, bytes }) => {
         if (!success)
           failedCount++
@@ -511,7 +531,7 @@ function normalizeDownloadOptions(options?: OfflineDownloadOptions): NormalizedO
   }
 }
 
-function setInitialDownloadStatus(state: IOfflineState, tripId: string, tripTitle?: string) {
+function setInitialDownloadStatus(state: IOfflineState, tripId: string, source: TripWithDays | string) {
   state.isDownloading[tripId] = true
   state.downloadProgress[tripId] = 0
   state.downloadStatus[tripId] = {
@@ -519,8 +539,8 @@ function setInitialDownloadStatus(state: IOfflineState, tripId: string, tripTitl
     total: 0,
     loaded: 0,
     stage: 'fetching',
-    statusText: 'Подготовка данных и загрузка заметок...',
-    tripTitle,
+    statusText: 'Подготовка данных поездки…',
+    tripTitle: typeof source === 'string' ? state.savedTrips[tripId]?.title : source.title,
   }
 }
 
@@ -552,48 +572,30 @@ function updateMediaCacheProgress(
   }
 }
 
-function getDocumentsToSave(current: OfflineTripEntry | undefined, options: NormalizedOfflineDownloadOptions, metadata: OfflineMetadataResult): TripDocumentResponse[] {
-  if (options.includeDocuments && metadata.documentsFetchSuccess)
-    return metadata.documents
-
-  return current?.documents ?? []
-}
-
-function getNotesToSave(current: OfflineTripEntry | undefined, options: NormalizedOfflineDownloadOptions, metadata: OfflineMetadataResult): TripNote[] {
-  if (options.includeNotes && metadata.notesFetchSuccess)
-    return metadata.notes
-
-  return current?.notes ?? []
-}
-
-function getMemoriesToSave(current: OfflineTripEntry | undefined, options: NormalizedOfflineDownloadOptions, metadata: OfflineMetadataResult): Memory[] {
-  if (options.includeMedia && metadata.memoriesFetchSuccess)
-    return metadata.memories
-
-  return current?.memories ?? []
-}
-
 function createOfflineTripEntry(
   trip: TripWithDays,
   current: OfflineTripEntry | undefined,
-  documents: TripDocumentResponse[],
-  notes: TripNote[],
-  memories: Memory[],
-  mediaCount: number,
-  includesTiles: boolean,
+  accountId: string,
+  options: NormalizedOfflineDownloadOptions,
 ): OfflineTripEntry {
+  const savedAt = Date.now()
+
   return {
     ...current,
     payloadSchemaVersion: 2,
+    downloadedByUserId: accountId,
     id: trip.id,
     title: trip.title,
-    savedAt: Date.now(),
-    imageCount: mediaCount,
+    savedAt,
+    planSyncedAt: savedAt,
+    selectedExtras: {
+      includeMedia: options.includeMedia,
+      includeNotes: options.includeNotes,
+      includeDocuments: options.includeDocuments,
+      includeMapTiles: options.includeMapTiles,
+    },
+    imageCount: current?.imageCount ?? 0,
     data: JSON.parse(JSON.stringify(trip)),
-    notes,
-    documents,
-    memories,
-    includesTiles,
   }
 }
 
@@ -629,7 +631,20 @@ function setOfflineSaveCompletion(
     stage: 'completed',
     statusText: 'Все данные успешно сохранены!',
   }
-  toast.success(`Путешествие "${trip.title}" сохранено оффлайн!`)
+  toast.success(`Путешествие "${trip.title}" сохранено офлайн!`)
+}
+
+async function removeTripCaches(entry: OfflineTripEntry) {
+  if (typeof caches === 'undefined')
+    return
+
+  for (const name of [entry.cacheName, entry.mapCacheName]) {
+    if (name)
+      await caches.delete(name)
+  }
+
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new Event('offline-media-changed'))
 }
 
 async function copyOfflineCache(previous: OfflineTripEntry | undefined, cacheName: string) {
@@ -657,7 +672,7 @@ async function prepareMedia(
   metadata: OfflineMetadataResult,
 ) {
   if (!enabled)
-    return previous?.media ?? []
+    return previous?.media
 
   try {
     return await trpc.image.listByTrip.query({ tripId, placement: 'route' }) as TripMedia[]
@@ -665,7 +680,7 @@ async function prepareMedia(
   catch {
     metadata.failureCount++
 
-    return previous?.media ?? []
+    return previous?.media
   }
 }
 
@@ -752,7 +767,12 @@ async function pruneOfflineCache(cacheName: string, urls: string[]) {
     return
 
   const cache = await caches.open(cacheName)
-  const wanted = new Set(urls.map(url => stripAuthTokenFromUrl(resolveApiUrl(url))))
+  // Cache.keys() always returns absolute URLs, including for same-origin API paths.
+  const wanted = new Set(urls.map((url) => {
+    const clean = stripAuthTokenFromUrl(resolveApiUrl(url))
+
+    return new URL(clean, globalThis.location?.href).href
+  }))
 
   for (const request of await cache.keys()) {
     if (!wanted.has(request.url))
@@ -761,7 +781,7 @@ async function pruneOfflineCache(cacheName: string, urls: string[]) {
 }
 
 interface OfflineDownloadSession {
-  cacheName: string
+  cacheName?: string
   committed: boolean
 }
 
@@ -779,7 +799,6 @@ async function saveTripMapAreas(
   options: OfflineMapOptions,
   signal?: AbortSignal,
 ) {
-  const baseFailures = entry.unavailableCount ?? 0
   const result = await downloadOfflineMapAreas(
     entry.data,
     entry.mapCacheName!,
@@ -807,12 +826,14 @@ async function saveTripMapAreas(
     },
   )
 
+  throwIfAborted(signal)
+  requireSameAccount(accountId)
+
   if (result.completedAreas > 0 && options.style)
     useAppSettingsStore().activeTileSource = options.style
 
   entry.mapPending = result.failedAreas > 0
   entry.includesTiles = result.completedAreas > 0 && result.failedAreas === 0
-  entry.unavailableCount = baseFailures + result.failedAreas
   entry.sizeBytes = (entry.sizeBytes ?? 0) + result.downloadedBytes
   await commitOfflineEntry(state, entry, accountId)
 
@@ -843,17 +864,22 @@ async function commitBaseEntry(
   previous: OfflineTripEntry | undefined,
   accountId: string,
   session: OfflineDownloadSession,
+  signal: AbortSignal,
 ) {
   requireSameAccount(accountId)
-  await pruneOfflineCache(session.cacheName, Object.values(entry.files ?? {}).flat())
 
-  if (typeof caches !== 'undefined') {
+  if (session.cacheName && typeof caches !== 'undefined') {
+    await pruneOfflineCache(session.cacheName, Object.values(entry.files ?? {}).flat())
     const cache = await caches.open(session.cacheName)
     await cache.put(OFFLINE_CACHE_READY_URL, Response.json({ savedAt: entry.savedAt }))
   }
 
+  throwIfAborted(signal)
   await commitOfflineEntry(state, entry, accountId)
   session.committed = true
+
+  if (!session.cacheName)
+    return
 
   if (previous?.cacheName && previous.cacheName !== session.cacheName && typeof caches !== 'undefined')
     await caches.delete(previous.cacheName).catch(() => false)
@@ -862,50 +888,46 @@ async function commitBaseEntry(
     window.dispatchEvent(new Event('offline-media-changed'))
 }
 
-function createOfflineSession(
+async function downloadTripExtras(
   state: IOfflineState,
-  tripId: string,
-  accountId: string,
-  options: NormalizedOfflineDownloadOptions,
-) {
-  const onlyMap = !options.includeMedia && !options.includeNotes && !options.includeDocuments
-  const existingCache = onlyMap ? state.savedTrips[tripId]?.cacheName : undefined
-  const cacheName = existingCache ?? `${getOfflineCachePrefix(accountId)}${tripId}-${crypto.randomUUID()}`
-
-  return { cacheName, committed: Boolean(existingCache) }
-}
-
-async function performOfflineDownload(
-  state: IOfflineState,
-  trip: TripWithDays,
+  entry: OfflineTripEntry,
   options: NormalizedOfflineDownloadOptions,
   accountId: string,
-  session: OfflineDownloadSession,
-  signal?: AbortSignal,
+  cacheName: string,
+  signal: AbortSignal,
 ) {
-  const cacheName = session.cacheName
+  const trip = entry.data
   const previous = state.savedTrips[trip.id]
-  throwIfAborted(signal)
   await copyOfflineCache(previous, cacheName)
   throwIfAborted(signal)
+  requireSameAccount(accountId)
   const metadata = await fetchOfflineMetadata(trip.id, options)
   throwIfAborted(signal)
-  const media = await prepareMedia(
+  requireSameAccount(accountId)
+  entry.media = await prepareMedia(
     trip.id,
     options.includeMedia,
     previous,
     metadata,
   )
-  const documents = getDocumentsToSave(previous, options, metadata)
-  const notes = getNotesToSave(previous, options, metadata)
-  const memories = getMemoriesToSave(previous, options, metadata)
+
+  // Undefined means the category was never saved. An empty server result is authoritative.
+  if (metadata.documentsFetchSuccess)
+    entry.documents = metadata.documents
+
+  if (metadata.notesFetchSuccess)
+    entry.notes = metadata.notes
+
+  if (metadata.memoriesFetchSuccess)
+    entry.memories = metadata.memories
+
   const files = prepareFileManifest(
     trip,
     options,
     previous,
-    media,
-    notes,
-    documents,
+    entry.media ?? [],
+    entry.notes ?? [],
+    entry.documents ?? [],
     [],
   )
   const urls = getRequestedFileUrls(options, files)
@@ -925,21 +947,45 @@ async function performOfflineDownload(
     signal,
   )
   throwIfAborted(signal)
+  entry.cacheName = cacheName
+  entry.files = files
+  entry.imageCount = new Set([...files.media, ...files.notes, ...files.documents]).size
+  entry.unavailableCount = mediaResult.failedCount + metadata.failureCount
+  entry.sizeBytes = mediaResult.totalBytes
+
+  return { total: urls.size, failed: mediaResult.failedCount, metadataFailures: metadata.failureCount }
+}
+
+async function performOfflineDownload(
+  state: IOfflineState,
+  trip: TripWithDays,
+  options: NormalizedOfflineDownloadOptions,
+  accountId: string,
+  session: OfflineDownloadSession,
+  signal: AbortSignal,
+) {
+  const previous = state.savedTrips[trip.id]
   const entry = createOfflineTripEntry(
     trip,
     previous,
-    documents,
-    notes,
-    memories,
-    urls.size,
-    Boolean(previous?.includesTiles),
+    accountId,
+    options,
   )
-  entry.downloadedByUserId = accountId
-  entry.cacheName = cacheName
-  entry.media = media
-  entry.files = files
-  entry.unavailableCount = mediaResult.failedCount + metadata.failureCount
-  entry.sizeBytes = mediaResult.totalBytes
+
+  // A plan-only refresh must leave the existing file cache and its metadata untouched.
+  if (options.includeMedia || options.includeNotes || options.includeDocuments)
+    session.cacheName = `${getOfflineCachePrefix(accountId)}${trip.id}-${crypto.randomUUID()}`
+
+  const result = session.cacheName
+    ? await downloadTripExtras(
+        state,
+        entry,
+        options,
+        accountId,
+        session.cacheName,
+        signal,
+      )
+    : { total: 0, failed: 0, metadataFailures: 0 }
 
   configureEntryMap(entry, accountId, options)
   await commitBaseEntry(
@@ -948,7 +994,9 @@ async function performOfflineDownload(
     previous,
     accountId,
     session,
+    signal,
   )
+  throwIfAborted(signal)
   const mapFailures = options.includeMapTiles
     ? await saveTripMapAreas(
         state,
@@ -958,32 +1006,39 @@ async function performOfflineDownload(
         signal,
       )
     : 0
+  throwIfAborted(signal)
   setOfflineSaveCompletion(
     state,
     trip,
-    urls.size,
-    mediaResult.failedCount,
-    metadata.failureCount + mapFailures,
+    result.total,
+    result.failed,
+    result.metadataFailures + mapFailures,
     useToast(),
   )
 }
 
 async function handleOfflineDownloadError(
   state: IOfflineState,
-  trip: TripWithDays,
+  tripId: string,
   accountId: string,
   session: OfflineDownloadSession,
+  signal: AbortSignal,
   error: unknown,
 ) {
-  if (!session.committed && typeof caches !== 'undefined')
+  if (!session.committed && session.cacheName && typeof caches !== 'undefined')
     await caches.delete(session.cacheName).catch(() => false)
 
-  if (getOfflineAccountId() !== accountId)
+  if (getOfflineAccountId() !== accountId || signal.aborted)
     return
 
+  recordStorageError(accountId, 'download', error)
+  showOfflineDownloadError(state, tripId, error)
+}
+
+function showOfflineDownloadError(state: IOfflineState, tripId: string, error: unknown) {
   if (isAbortError(error)) {
-    delete state.downloadProgress[trip.id]
-    delete state.downloadStatus[trip.id]
+    delete state.downloadProgress[tripId]
+    delete state.downloadStatus[tripId]
     useToast().info('Скачивание офлайн-пакета отменено.')
 
     return
@@ -994,13 +1049,13 @@ async function handleOfflineDownloadError(
         ? error.message
         : 'Недостаточно свободного места на устройстве для сохранения офлайн-пакета. Освободите память и попробуйте снова.')
     : (error instanceof Error ? error.message : 'Ошибка при сохранении оффлайн.')
-  state.downloadStatus[trip.id] = {
-    progress: state.downloadProgress[trip.id] || 0,
+  state.downloadStatus[tripId] = {
+    progress: state.downloadProgress[tripId] || 0,
     total: 0,
     loaded: 0,
     stage: 'error',
     statusText: message,
-    tripTitle: trip.title,
+    tripTitle: state.downloadStatus[tripId]?.tripTitle,
   }
   useToast().error(message)
 }
@@ -1030,6 +1085,7 @@ export const useOfflineStore = defineStore('offline', {
     savedTrips: {},
     accountId: getOfflineAccountId(),
     isDownloading: {},
+    isRemoving: {},
     downloadProgress: {},
     downloadStatus: {},
     isInitialized: false,
@@ -1039,6 +1095,15 @@ export const useOfflineStore = defineStore('offline', {
 
   getters: {
     isTripCached: state => (tripId: string): boolean => Boolean(state.savedTrips[tripId]),
+    getSavedTripByRoute: state => (id: string): OfflineTripEntry | undefined => {
+      if (!id || !state.accountId || state.accountId !== getOfflineAccountId())
+        return
+
+      const entry = state.savedTrips[id] ?? Object.values(state.savedTrips).find(item => item.data.shareSlug === id)
+
+      if (entry?.downloadedByUserId === state.accountId && entry.data?.id === entry.id)
+        return entry
+    },
     getSavedTrip: state => (tripId: string) => state.savedTrips[tripId]?.data,
     getSavedTripNotes: state => (tripId: string) => state.savedTrips[tripId]?.notes ?? [],
     getSavedTripMedia: state => (tripId: string) => state.savedTrips[tripId]?.media ?? [],
@@ -1124,6 +1189,7 @@ export const useOfflineStore = defineStore('offline', {
       if (controller) {
         controller.abort()
         downloadAbortControllers.delete(targetId)
+        useToast().info('Скачивание офлайн-пакета отменено.')
       }
 
       this.isDownloading[targetId] = false
@@ -1136,6 +1202,43 @@ export const useOfflineStore = defineStore('offline', {
       }
     },
 
+    // Only replace the core of an existing copy. Attachments and map coverage are
+    // independent user choices, and a concurrent explicit download takes priority.
+    async refreshSavedPlan(previous: OfflineTripEntry, trip: TripWithDays) {
+      const isCurrent = () => previous.id === trip.id && this.savedTrips[trip.id] === previous
+        && previous.downloadedByUserId === getOfflineAccountId()
+        && !this.isTripDownloading(trip.id) && !this.isRemoving[trip.id]
+
+      if (!isCurrent())
+        return
+
+      const snapshot = JSON.stringify(trip)
+
+      if (snapshot === JSON.stringify(toRaw(previous.data)))
+        return
+
+      const updated: OfflineTripEntry = {
+        ...toRaw(previous),
+        title: trip.title,
+        data: JSON.parse(snapshot),
+        planSyncedAt: Date.now(),
+        payloadSchemaVersion: 2,
+      }
+
+      try {
+        await offlineStorageService.saveTrip(updated)
+
+        if (isCurrent())
+          this.savedTrips[trip.id] = updated
+      }
+      catch (error) {
+        recordStorageError(previous.downloadedByUserId, 'write', error)
+
+        if (isCurrent())
+          useToast().warn('Маршрут обновлён на экране, но сохранить изменения на устройстве не удалось.')
+      }
+    },
+
     async syncSavedTripSections(tripId: string, sections: TripSection[]) {
       return this.syncSavedTripPlan(tripId, { sections })
     },
@@ -1143,7 +1246,7 @@ export const useOfflineStore = defineStore('offline', {
     async syncSavedTripPlan(tripId: string, patch: OfflinePlanPatch) {
       const entry = toRaw(this.savedTrips[tripId])
 
-      if (!entry)
+      if (!entry || this.isRemoving[tripId])
         return
 
       // IndexedDB cannot clone nested Vue proxies. Only unwrap the changed JSON fields.
@@ -1170,36 +1273,14 @@ export const useOfflineStore = defineStore('offline', {
     },
 
     async saveTripByIdForOffline(tripId: string, options?: OfflineDownloadOptions) {
-      if (this.isDownloading[tripId]) {
-        this.openProgressDialog(tripId)
-
-        return
-      }
-
-      const toast = useToast()
-
-      try {
-        this.isProgressMinimized = false
-        this.activeProgressTripId = tripId
-        const tripData = await trpc.trip.getByIdWithDays.query({ tripId })
-
-        if (!tripData) {
-          toast.error('Не удалось загрузить данные путешествия для оффлайн сохранения.')
-
-          return
-        }
-
-        await this.saveTripForOffline(tripData as unknown as TripWithDays, options)
-      }
-      catch (e) {
-        console.error('[Offline] Ошибка загрузки путешествия по ID:', e)
-        toast.error('Не удалось загрузить данные путешествия.')
-      }
+      await this.saveTripForOffline(tripId, options)
     },
 
-    async saveTripForOffline(trip: TripWithDays, options?: OfflineDownloadOptions) {
-      if (this.isDownloading[trip.id]) {
-        this.openProgressDialog(trip.id)
+    async saveTripForOffline(source: TripWithDays | string, options?: OfflineDownloadOptions) {
+      const tripId = typeof source === 'string' ? source : source.id
+
+      if (this.isDownloading[tripId]) {
+        this.openProgressDialog(tripId)
 
         return
       }
@@ -1214,82 +1295,84 @@ export const useOfflineStore = defineStore('offline', {
 
       await this.initStorage()
 
-      if (this.isDownloading[trip.id] || getOfflineAccountId() !== accountId)
+      if (this.isDownloading[tripId] || this.isRemoving[tripId] || getOfflineAccountId() !== accountId)
         return
 
-      const downloadOpts = normalizeDownloadOptions(options)
-      const session = createOfflineSession(
-        this,
-        trip.id,
-        accountId,
-        downloadOpts,
-      )
+      const session: OfflineDownloadSession = { committed: false }
       const abortController = new AbortController()
-      downloadAbortControllers.set(trip.id, abortController)
+      const { signal } = abortController
+      downloadAbortControllers.set(tripId, abortController)
       this.isProgressMinimized = false
-      this.activeProgressTripId = trip.id
-      setInitialDownloadStatus(this, trip.id, trip.title)
+      this.activeProgressTripId = tripId
+      setInitialDownloadStatus(this, tripId, source)
 
       try {
+        const trip = typeof source === 'string'
+          ? await fetchOfflineTrip(tripId, signal)
+          : source
+        throwIfAborted(signal)
+        requireSameAccount(accountId)
         await performOfflineDownload(
           this,
           trip,
-          downloadOpts,
+          normalizeDownloadOptions(options),
           accountId,
           session,
-          abortController.signal,
+          signal,
         )
       }
       catch (error) {
-        recordStorageError(accountId, 'download', error)
         await handleOfflineDownloadError(
           this,
-          trip,
+          tripId,
           accountId,
           session,
+          signal,
           error,
         )
       }
       finally {
-        if (downloadAbortControllers.get(trip.id) === abortController)
-          downloadAbortControllers.delete(trip.id)
-
-        finishOfflineDownload(this, trip.id, accountId)
+        if (downloadAbortControllers.get(tripId) === abortController) {
+          downloadAbortControllers.delete(tripId)
+          finishOfflineDownload(this, tripId, accountId)
+        }
       }
     },
 
     async removeOfflineTrip(tripId: string) {
-      if (!this.savedTrips[tripId])
+      const entry = this.savedTrips[tripId]
+      const pending = this.isRemoving
+      const accountId = this.accountId
+
+      if (!entry || pending[tripId] || !accountId || getOfflineAccountId() !== accountId)
         return
 
+      pending[tripId] = true
       const toast = useToast()
 
       try {
-        const entry = this.savedTrips[tripId]
+        if (this.isDownloading[tripId])
+          this.cancelOfflineDownload(tripId)
 
-        if (typeof caches !== 'undefined') {
-          for (const name of [entry.cacheName, entry.mapCacheName]) {
-            if (name)
-              await caches.delete(name)
-          }
-        }
+        await offlineStorageService.removeTrip(tripId, accountId)
 
-        await offlineStorageService.removeTrip(tripId, this.accountId)
-        delete this.savedTrips[tripId]
+        if (this.isRemoving === pending)
+          delete this.savedTrips[tripId]
 
-        if (typeof window !== 'undefined')
-          window.dispatchEvent(new Event('offline-media-changed'))
-
+        await removeTripCaches(entry)
         toast.info('Путешествие удалено из памяти устройства.')
       }
       catch (e) {
         console.error('[Offline] Ошибка удаления сохранённого путешествия:', e)
         toast.error('Не удалось удалить путешествие из памяти устройства.')
       }
+      finally {
+        delete pending[tripId]
+      }
     },
 
     async updateOfflineTrip(trip: TripWithDays, options?: OfflineDownloadOptions) {
-      await this.saveTripForOffline(trip, options)
+      await this.saveTripByIdForOffline(trip.id, options)
     },
   },
 })
