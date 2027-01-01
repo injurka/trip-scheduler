@@ -55,6 +55,15 @@ export async function checkDeployment({ release, email, password }, {
     return { text, headers: response.headers, type: response.headers.get('content-type') || '' }
   }
 
+  async function readAdminScript(path) {
+    const asset = await check('Admin JavaScript', web + path, 200)
+    if (!/^(?:text|application)\/javascript(?:;|$)/i.test(asset.type) || !asset.text.trim() || asset.text.trimStart().startsWith('<'))
+      throw new CheckError('Invalid admin JavaScript asset')
+    if (asset.text.includes('__VITE_APP_SERVER_URL__'))
+      throw new CheckError('Admin JavaScript does not point to the deployed API')
+    return asset.text
+  }
+
   async function ready() {
     const page = await check('Admin HTML', `${web}/admin/`, 200)
     if (!/^text\/html(?:;|$)/i.test(page.type) || !page.text.includes(`<meta name="trip-scheduler-release" content="${release}">`))
@@ -63,11 +72,13 @@ export async function checkDeployment({ release, email, password }, {
     const entry = page.text.match(/<script\b[^>]*\stype="module"[^>]*\ssrc="(\/admin\/assets\/[\w.-]+\.js)"/)?.[1]
     if (!entry)
       throw new CheckError('Missing admin JavaScript entry point')
-    const asset = await check('Admin JavaScript', web + entry, 200)
-    if (!/^(?:text|application)\/javascript(?:;|$)/i.test(asset.type) || !asset.text.trim() || asset.text.trimStart().startsWith('<'))
-      throw new CheckError('The admin entry point is not JavaScript')
-    const hasApi = ['"', "'", '`'].some(quote => asset.text.includes(quote + api + quote) || asset.text.includes(quote + api + '/api/admin/'))
-    if (!hasApi || asset.text.includes('__VITE_APP_SERVER_URL__'))
+    const script = await readAdminScript(entry)
+    // Vite can split the HTTP client out of the entry point. Follow only its
+    // static sibling import, never arbitrary URLs or unrelated preloads.
+    const chunk = script.match(/\bimport\s*\{[^}]*\}\s*from\s*["']\.\/(http-[\w-]+\.js)["']/)?.[1]
+    const client = chunk ? await readAdminScript('/admin/assets/' + chunk) : script
+    const hasApi = ['"', "'", '`'].some(quote => client.includes(quote + api + quote) || client.includes(quote + api + '/api/admin/'))
+    if (!hasApi)
       throw new CheckError('Admin JavaScript does not point to the deployed API')
     const health = await check('API health', `${api}/health`, 200)
     if (health.text.trim() !== 'OK')

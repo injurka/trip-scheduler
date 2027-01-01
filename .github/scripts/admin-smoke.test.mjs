@@ -64,6 +64,42 @@ test('waits for the exact release and a healthy API, then validates login once w
   assert.match(f.warnings[0], /^::warning::/)
 })
 
+test('verifies the runtime URL in the HTTP client imported by a split Vite bundle', async () => {
+  const path = '/admin/assets/http-Ab_C-d.js'
+  const script = 'import{n as x,r as y}from"./http-Ab_C-d.js";'
+  const f = fixture({
+    [web + entry]: () => response(script, 'text/javascript'),
+    [web + path]: () => response('var e=`' + api + '`;', 'application/javascript'),
+  })
+  await f.run()
+  assert.equal(f.elapsed(), 0)
+  assert.deepEqual(f.calls.slice(0, 3).map(c => c.url), [web + '/admin/', web + entry, web + path])
+  assert.equal(f.calls[2].redirect, 'error')
+})
+
+test('requires the imported HTTP client itself to contain the deployed URL', async () => {
+  for (const client of [
+    response('var e="__VITE_APP_SERVER_URL__"', 'application/javascript'),
+    response('var e="' + api + '.example.test"', 'application/javascript'),
+    response('<html>', 'text/html'),
+  ]) {
+    const f = fixture({
+      [web + entry]: () => response('import {x} from "./http-1.js";var unrelated="' + api + '"', 'text/javascript'),
+      [web + '/admin/assets/http-1.js']: () => client.clone(),
+    })
+    await assert.rejects(f.run(account), /not confirmed/)
+    assert.ok(f.calls.every(c => c.url.startsWith(web + '/admin/')))
+  }
+})
+
+test('does not fetch external or nested script imports during verification', async () => {
+  for (const src of ['https://external.test/http-1.js', '../http-1.js', './http-dir/client.js']) {
+    const f = fixture({ [web + entry]: () => response('import {x} from "' + src + '"', 'text/javascript') })
+    await assert.rejects(f.run(), /deployed API/)
+    assert.ok(f.calls.every(c => c.url === web + '/admin/' || c.url === web + entry))
+  }
+})
+
 test('sends credentials and token only to their fixed endpoints with redirects disabled', async () => {
   const f = fixture()
   await f.run(account)
