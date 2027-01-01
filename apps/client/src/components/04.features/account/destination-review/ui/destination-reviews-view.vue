@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { DestinationMetricKey } from '../composables/use-destination-reviews'
-import type { Country } from '~/shared/types/models/destination-review'
+import type { Country, DestinationReview } from '~/shared/types/models/destination-review'
 import type { GeoPlaceRef } from '~/shared/types/models/geo-place'
 import { Icon } from '@iconify/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { KitDialogMount } from '~/components/01.kit/kit-dialog-with-close'
 import { KitDropdown } from '~/components/01.kit/kit-dropdown'
@@ -15,8 +15,7 @@ import { useRequest } from '~/plugins/request'
 import { METRIC_LABELS, useDestinationReviews } from '../composables/use-destination-reviews'
 import DestinationReviewCardSkeleton from './components/destination-review-card-skeleton.vue'
 import DestinationReviewCard from './components/destination-review-card.vue'
-import DestinationReviewCreateDialog from './dialogs/destination-review-create-dialog.vue'
-import DestinationReviewEditDialog from './dialogs/destination-review-edit-dialog.vue'
+import DestinationReviewDialog from './dialogs/destination-review-dialog.vue'
 
 interface Props {
   userId: string
@@ -26,7 +25,8 @@ interface Props {
 const props = defineProps<Props>()
 
 const {
-  filteredReviews,
+  reviews,
+  reviewsError,
   totalItems,
   page,
   limit,
@@ -41,25 +41,17 @@ const {
   METRIC_KEYS,
   areReviewsLoading,
   areCountriesLoading,
-  isSubmitting,
-  isUploading,
-  isCreateModalOpen,
-  isEditModalOpen,
-  form,
-  editForm,
-  formFile,
-  editFormFile,
   applyPreset,
   toggleMetric,
   fetchReviews,
   fetchCountries,
-  openCreateModal,
-  openEditModal,
-  submitReview,
-  submitEditReview,
+  onReviewSaved,
   deleteReview,
 } = useDestinationReviews(props.userId)
 
+const isEditorOpen = ref(false)
+const editingReview = shallowRef<DestinationReview | null>(null)
+const editorSession = ref(0)
 const selectedCityRef = ref<GeoPlaceRef | null>(null)
 let cityHydrationSequence = 0
 const showMetricsSetup = ref(false)
@@ -104,6 +96,9 @@ watch(selectedCityId, async (cityId) => {
     return
   }
 
+  if (selectedCityRef.value?.id === cityId)
+    return
+
   await useRequest({
     key: `destination-reviews:hydrate-filter-city:${cityId}`,
     fn: db => db.geo.getPlacesByIds([cityId]),
@@ -131,6 +126,12 @@ watch(selectedCountry, (countryId) => {
   }
 })
 
+function openEditor(review: DestinationReview | null = null) {
+  editingReview.value = review
+  editorSession.value++
+  isEditorOpen.value = true
+  void fetchCountries()
+}
 function onFilterCitySelected(value: GeoPlaceRef | GeoPlaceRef[] | null) {
   const place = Array.isArray(value) ? value[0] ?? null : value
   selectedCityRef.value = place
@@ -159,15 +160,15 @@ onMounted(() => {
   <div class="reviews-view">
     <div class="toolbar">
       <h2 class="title">
-        Мои впечатления
+        {{ isOwnProfile ? 'Мои впечатления' : 'Впечатления' }}
       </h2>
-      <div style="flex-grow: 1" />
       <KitBtn
         v-if="isOwnProfile"
         size="sm"
         icon="mdi:plus"
-        :loading="areCountriesLoading"
-        @click="openCreateModal"
+        class="add-review"
+        aria-label="Добавить впечатление"
+        @click="openEditor()"
       >
         <span class="desktop-only">Добавить</span>
       </KitBtn>
@@ -180,6 +181,7 @@ onMounted(() => {
           v-model="selectedCountry"
           :items="countryOptions"
           placeholder="Все страны"
+          :loading="areCountriesLoading"
           clearable
           size="sm"
           class="filter-select"
@@ -206,9 +208,10 @@ onMounted(() => {
           size="sm"
           icon="mdi:tune-variant"
           class="filter-action-btn"
+          :aria-expanded="showMetricsSetup"
           @click="showMetricsSetup = !showMetricsSetup"
         >
-          <span>Атрибуты</span>
+          <span>Критерии</span>
           <span v-if="activePreset !== 'all'" class="metrics-badge">{{ selectedMetrics.length }}</span>
         </KitBtn>
 
@@ -258,6 +261,7 @@ onMounted(() => {
             :key="key"
             class="metric-chip"
             :class="{ active: selectedMetrics.includes(key) }"
+            :aria-pressed="selectedMetrics.includes(key)"
             @click="toggleMetric(key)"
           >
             {{ METRIC_LABELS[key] }}
@@ -266,7 +270,12 @@ onMounted(() => {
       </div>
     </Transition>
 
-    <AsyncStateWrapper :loading="areReviewsLoading" :data="filteredReviews.length > 0 ? filteredReviews : null">
+    <AsyncStateWrapper
+      :loading="areReviewsLoading && !reviews.length"
+      :data="reviews.length ? reviews : null"
+      :error="reviews.length ? null : reviewsError"
+      :retry-handler="fetchReviews"
+    >
       <template #loading>
         <div class="reviews-grid">
           <DestinationReviewCardSkeleton v-for="n in 7" :key="n" />
@@ -281,7 +290,7 @@ onMounted(() => {
             :review="review"
             :is-owner="isOwnProfile"
             :selected-metrics="selectedMetrics"
-            @edit="openEditModal"
+            @edit="openEditor"
             @delete="deleteReview"
           />
         </div>
@@ -310,27 +319,15 @@ onMounted(() => {
       </template>
     </AsyncStateWrapper>
 
-    <KitDialogMount :open="isCreateModalOpen">
-      <DestinationReviewCreateDialog
-        v-model:visible="isCreateModalOpen"
-        v-model:file="formFile"
+    <KitDialogMount v-if="isOwnProfile" :open="isEditorOpen">
+      <DestinationReviewDialog
+        :key="editorSession"
+        v-model:visible="isEditorOpen"
         :countries="countries"
-        :form="form"
-        :is-uploading="isUploading"
-        :is-submitting="isSubmitting"
-        @submit="submitReview"
-      />
-    </KitDialogMount>
-
-    <KitDialogMount :open="isEditModalOpen">
-      <DestinationReviewEditDialog
-        v-model:visible="isEditModalOpen"
-        v-model:file="editFormFile"
-        :countries="countries"
-        :form="editForm"
-        :is-uploading="isUploading"
-        :is-submitting="isSubmitting"
-        @submit="submitEditReview"
+        :loading-countries="areCountriesLoading"
+        :review="editingReview"
+        @saved="onReviewSaved"
+        @retry-countries="fetchCountries"
       />
     </KitDialogMount>
   </div>
@@ -346,11 +343,18 @@ onMounted(() => {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
+
+  .add-review {
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
 
   .title {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: clamp(1.18rem, 6vw, 1.5rem);
     font-weight: 700;
   }
 }
@@ -479,7 +483,7 @@ onMounted(() => {
 
 .reviews-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -544,7 +548,7 @@ onMounted(() => {
 
   .filters-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
   }
@@ -561,6 +565,8 @@ onMounted(() => {
   }
 
   .filter-action-btn {
+    min-height: 44px;
+    padding-inline: 6px;
     width: 100%;
     justify-content: center;
   }

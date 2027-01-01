@@ -17,6 +17,7 @@ import { generateFilePaths, saveFile } from '~/services/file-storage.service'
 import { extractAndStructureMetadata, generateImageVariants, generateThumbHash } from '~/services/image-metadata.service'
 import { fileUploadsCounter, fileUploadSizeBytesHistogram } from '~/services/metrics.service'
 import { quotaService } from '~/services/quota.service'
+import { prepareReviewCover } from '~/services/review-cover'
 import { s3Service } from '~/services/s3.service'
 import { trackPendingPostUpload } from '~/services/storage-cleanup.service'
 import { videoProcessingService } from '~/services/video-processing.service'
@@ -110,8 +111,11 @@ const userCoverHandler: IUploadHandler = {
 }
 
 const reviewHandler: IUploadHandler = {
-  async validate({ userId }) {
-    await quotaService.checkStorageQuota(userId, 5 * 1024 * 1024)
+  async validate({ userId, buffer }) {
+    // Multipart goes directly to storage and bypasses cover normalization.
+    if (!buffer.length)
+      throw new HTTPException(400, { message: 'Загрузите обложку впечатления одним файлом.' })
+    await quotaService.checkStorageQuota(userId, buffer.length)
   },
   getFolderPath: ({ userId }) => `reviews/${userId}/covers`,
   async afterSave(ctx, { url, variants, metadata }) {
@@ -185,6 +189,17 @@ export class ImageUploadService {
     if (!handler)
       throw new HTTPException(400, { message: 'Неизвестный тип сущности.' })
 
+    if (entityType === 'review') {
+      setStage('reviewCover')
+      const { data, info } = await prepareReviewCover(ctx.buffer)
+      ctx = {
+        ...ctx,
+        buffer: data,
+        file: { name: 'cover.jpg', type: 'image/jpeg', size: data.length },
+        customMetadata: { originalName: ctx.file.name, width: info.width, height: info.height },
+      }
+      setStage('validate')
+    }
     await handler.validate(ctx)
 
     const folderPath = handler.getFolderPath(ctx)
@@ -204,7 +219,12 @@ export class ImageUploadService {
         if (entityType === 'avatar') {
           setStage('avatar')
           processedBuffer = await sharp(ctx.buffer).resize({ width: 400, height: 400, fit: 'cover' }).webp({ quality: 90 }).toBuffer()
+        }
+        if (entityType === 'avatar' || entityType === 'review') {
           thumbhash = await generateThumbHash(processedBuffer)
+          // For an already optimized JPEG, this is the first actual pixel decode.
+          if (!thumbhash && entityType === 'review')
+            throw new Error('Invalid review cover')
           if (thumbhash) {
             metadata.thumbhash = thumbhash
             metadata.metadata = { ...(metadata.metadata || {}), thumbhash }

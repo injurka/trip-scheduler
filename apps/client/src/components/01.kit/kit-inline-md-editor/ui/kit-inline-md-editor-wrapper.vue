@@ -3,6 +3,7 @@ import type { CrepeFeature } from '@milkdown/crepe'
 import type { Node as ProseMirrorNode } from '@milkdown/kit/prose/model'
 import type { NodeView } from '@milkdown/kit/prose/view'
 import { MilkdownProvider } from '@milkdown/vue'
+import { ref } from 'vue'
 import { KitInlineMdEditor } from '~/components/01.kit/kit-inline-md-editor'
 
 interface Props {
@@ -24,12 +25,15 @@ const emit = defineEmits<{
 }>()
 
 const model = defineModel<string>({ required: true, default: '' })
+const editor = ref<InstanceType<typeof KitInlineMdEditor> | null>(null)
+defineExpose({ getMarkdown: () => editor.value?.getMarkdown() })
 </script>
 
 <template>
   <div class="kit-inline-md-editor-wrapper">
     <MilkdownProvider>
       <KitInlineMdEditor
+        ref="editor"
         v-model="model"
         :="props"
         @markdown-updated="value => emit('markdownUpdated', value)"

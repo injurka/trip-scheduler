@@ -1,78 +1,53 @@
-<script setup lang="ts">
-// Компонент-скелетон для карточки впечатлений
-</script>
-
 <template>
-  <div class="review-card-skeleton">
-    <div class="skeleton-bg skeleton-pulse" />
-
-    <div class="mini-metrics-column">
-      <div v-for="i in 6" :key="i" class="skeleton-metric skeleton-pulse" />
+  <div class="review-card-skeleton" aria-hidden="true">
+    <div class="skeleton-metrics">
+      <div v-for="i in 10" :key="i" class="skeleton-metric" />
     </div>
-
-    <div class="card-content">
-      <div class="header-section">
-        <div class="skeleton-wreath skeleton-pulse" />
-        <div class="skeleton-title skeleton-pulse" />
-      </div>
-    </div>
+    <div class="skeleton-wreath" />
+    <div class="skeleton-title" />
   </div>
 </template>
 
 <style scoped lang="scss">
 .review-card-skeleton {
   position: relative;
-  border-radius: var(--r-l);
-  overflow: hidden;
-  min-height: 240px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: var(--bg-secondary-color);
-  box-shadow: var(--s-m);
-}
-
-.skeleton-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  min-height: 240px;
+  border-radius: var(--r-l);
   background: var(--bg-tertiary-color);
+  box-shadow: var(--s-m);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pulse 1.5s ease-in-out infinite;
+  }
 }
 
-.mini-metrics-column {
+.skeleton-metrics {
   position: absolute;
-  top: 16px;
-  right: 12px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  top: 14px;
+  right: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  gap: 4px;
 }
 
-.skeleton-metric {
-  width: 26px;
-  height: 26px;
+.skeleton-metric,
+.skeleton-wreath {
   border-radius: 50%;
   background: var(--border-secondary-color);
 }
 
-.card-content {
-  position: relative;
-  z-index: 5;
-  padding: 20px;
-}
-
-.header-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.skeleton-metric {
+  height: 26px;
 }
 
 .skeleton-wreath {
   width: 46px;
   height: 46px;
-  border-radius: 50%;
-  background: var(--border-secondary-color);
 }
 
 .skeleton-title {
@@ -82,22 +57,13 @@
   background: var(--border-secondary-color);
 }
 
-/* Общая анимация пульсации для всех скелет-элементов */
-.skeleton-pulse {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: pulse 1.5s ease-in-out infinite;
-  }
-}
-
 @keyframes pulse {
-  0% {
-    opacity: 0.4;
+  0%,
+  100% {
+    opacity: 0.5;
   }
   50% {
-    opacity: 0.8;
-  }
-  100% {
-    opacity: 0.4;
+    opacity: 1;
   }
 }
 </style>

@@ -41,6 +41,12 @@ const resolveNote = inject(noteLinkResolverKey, undefined)
 const crepeInstance = shallowRef<Crepe | null>(null)
 const isInternalUpdate = ref(false)
 const isEditorMounted = ref(false)
+
+// Milkdown debounces model updates. Forms can read the last keystroke before unmounting.
+defineExpose({
+  getMarkdown: () => isEditorMounted.value ? crepeInstance.value?.getMarkdown() : undefined,
+})
+
 // Read-only image views keep blob URLs outside the ProseMirror document.
 const offlineImageView = $view(imageSchema.node, () => (initialNode) => {
   const dom = document.createElement('img')

@@ -4,13 +4,12 @@ import type { DestinationReview } from '~/shared/types/models/destination-review
 import { Icon } from '@iconify/vue'
 import { DialogTitle } from 'reka-ui'
 import { computed, ref } from 'vue'
-import { KitDialogWithClose } from '~/components/01.kit/kit-dialog-with-close'
+import { KitBtn } from '~/components/01.kit/kit-btn'
+import { KitDialogWithClose, waitForDialogHistory } from '~/components/01.kit/kit-dialog-with-close'
 import { KitImage } from '~/components/01.kit/kit-image'
 import { KitInlineMdEditorWrapper } from '~/components/01.kit/kit-inline-md-editor'
 import { KitMap } from '~/components/01.kit/kit-map'
-import { KitTooltip } from '~/components/01.kit/kit-tooltip'
-import { getImageUrl } from '~/shared/lib/url'
-import { METRIC_LABELS } from '../../composables/use-destination-reviews'
+import { METRIC_KEYS, METRIC_LABELS } from '../../composables/use-destination-reviews'
 
 interface Props {
   review: DestinationReview
@@ -20,9 +19,15 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const emit = defineEmits(['delete', 'edit'])
+const emit = defineEmits<{
+  edit: [review: DestinationReview]
+  delete: [id: string]
+}>()
 
 const isExpanded = ref(false)
+const showDescriptions = ref(false)
+const openButton = ref<HTMLButtonElement | null>(null)
+let pendingAction: 'edit' | 'delete' | null = null
 
 const METRIC_ICONS: Record<DestinationMetricKey, string> = {
   safety: 'mdi:shield-check-outline',
@@ -50,52 +55,23 @@ const METRIC_DESCRIPTIONS: Record<DestinationMetricKey, string> = {
   entertainment: 'Ночная жизнь, бары, концерты, шопинг и разнообразие активного досуга.',
 }
 
-const numericMetrics = computed(() => {
-  const res: Partial<Record<DestinationMetricKey, number>> = {}
+const metrics = computed(() => METRIC_KEYS.flatMap((key) => {
+  const value = props.review.metrics?.[key]
+  const comment = props.review.metrics?.[`${key}_comment`]
 
-  for (const [k, v] of Object.entries(props.review.metrics || {})) {
-    if (typeof v === 'number' && !k.endsWith('_comment')) {
-      res[k as DestinationMetricKey] = v
-    }
-  }
+  if (typeof value !== 'number')
+    return []
 
-  return res
-})
+  return [{ key, value, comment: typeof comment === 'string' ? comment.trim() : '' }]
+}))
 
 const averageRating = computed(() => {
-  const values: number[] = []
-  const metricsObj = numericMetrics.value
-  let keysToConsider = Object.keys(metricsObj) as DestinationMetricKey[]
+  const selected = metrics.value.filter(({ key }) => !isDimmed(key))
 
-  // Учитываем только выбранные метрики
-  if (props.selectedMetrics && props.selectedMetrics.length > 0) {
-    keysToConsider = keysToConsider.filter(k => props.selectedMetrics!.includes(k))
-  }
-
-  for (const k of keysToConsider) {
-    if (metricsObj[k] !== undefined) {
-      values.push(metricsObj[k] as number)
-    }
-  }
-
-  if (!values.length)
+  if (!selected.length)
     return '0.0'
 
-  const sum = values.reduce((acc, val) => acc + val, 0)
-
-  return (sum / values.length).toFixed(1)
-})
-
-const metricComments = computed(() => {
-  const comments: Partial<Record<DestinationMetricKey, string>> = {}
-
-  for (const [key, value] of Object.entries(props.review.metrics || {})) {
-    if (key.endsWith('_comment')) {
-      comments[key.replace('_comment', '') as DestinationMetricKey] = String(value)
-    }
-  }
-
-  return comments
+  return (selected.reduce((sum, metric) => sum + metric.value, 0) / selected.length).toFixed(1)
 })
 
 const ratingValue = computed(() => Number(averageRating.value))
@@ -114,24 +90,30 @@ const ratingLevelClass = computed(() => {
 })
 
 const flagSrc = computed(() => props.review.country?.flagUrl || '')
-const placeName = computed(() => `${props.review.city}, ${props.review.country?.name}`)
+const placeName = computed(() => {
+  const { city, country, geoPlace } = props.review
 
-const coverMediumUrl = computed(() => {
-  const variants = props.review.coverVariants
-  let src = props.review.coverUrl
-
-  if (variants?.medium) {
-    src = variants.medium
-  }
-
-  return src ? (getImageUrl(src) || src) : ''
+  return [city || geoPlace?.primaryName, country?.name].filter(Boolean).join(', ') || 'Впечатление'
 })
 
-const mapCenter = computed<[number, number]>(() => [Number(props.review.longitude), Number(props.review.latitude)])
-const mapMarkers = computed(() => [{
-  id: 'review-pin',
-  coords: { lat: Number(props.review.latitude), lon: Number(props.review.longitude) },
-}])
+// KitImage сам добавляет адрес API и токен. Размер карточки не зависит от ширины экрана.
+const coverSrc = computed(() => {
+  const { coverUrl, coverVariants } = props.review
+
+  return coverVariants?.medium || coverVariants?.small || coverVariants?.large || coverUrl || ''
+})
+
+const mapPoint = computed(() => {
+  const { latitude, longitude } = props.review
+
+  if (latitude == null || longitude == null)
+    return null
+
+  return {
+    center: [longitude, latitude] as [number, number],
+    markers: [{ id: 'review-pin', coords: { lon: longitude, lat: latitude } }],
+  }
+})
 
 function getMetricColorClass(value: number) {
   if (value <= 2)
@@ -151,109 +133,131 @@ function isDimmed(key: DestinationMetricKey) {
 }
 
 function openExpanded() {
+  openButton.value?.focus({ preventScroll: true })
+  showDescriptions.value = false
   isExpanded.value = true
+}
+
+function closeForAction(action: 'edit' | 'delete') {
+  if (!isExpanded.value || !props.isOwner)
+    return
+
+  pendingAction = action
+  isExpanded.value = false
+}
+
+// Дожидаемся закрытия просмотра, чтобы он не забирал фокус у формы или подтверждения.
+async function onPreviewClosed() {
+  const action = pendingAction
+  pendingAction = null
+
+  if (!action)
+    return
+
+  await waitForDialogHistory()
+
+  if (!openButton.value || !props.isOwner || isExpanded.value)
+    return
+
+  if (action === 'edit')
+    emit('edit', props.review)
+  else
+    emit('delete', props.review.id)
 }
 </script>
 
 <template>
   <div>
-    <!-- Мини-карточка (Превью) -->
-    <div class="review-card" @click="openExpanded">
+    <article class="review-card" @click="openExpanded">
       <div class="card-bg">
         <KitImage
-          v-if="review.coverUrl"
-          :src="coverMediumUrl"
+          v-if="coverSrc"
+          :src="coverSrc"
           :variants="review.coverVariants"
-          class="bg-image"
-          alt="Cover"
+          :responsive="false"
+          alt=""
         />
-        <div v-else class="bg-placeholder">
-          <Icon icon="mdi:image-off-outline" />
+        <div v-else class="cover-placeholder" aria-hidden="true">
+          <Icon icon="mdi:map-marker-radius-outline" />
         </div>
         <div class="bg-overlay" />
       </div>
 
-      <div v-if="isOwner" class="card-actions" @click.stop>
-        <KitTooltip text="Редактировать">
-          <button class="action-btn" @click.stop="emit('edit', review)">
-            <Icon icon="mdi:pencil-outline" />
-          </button>
-        </KitTooltip>
+      <KitBtn
+        v-if="isOwner"
+        class="edit-shortcut"
+        icon="mdi:pencil-outline"
+        variant="text"
+        :aria-label="`Редактировать впечатление «${placeName}»`"
+        data-kit-tooltip="Редактировать"
+        aria-haspopup="dialog"
+        @click.stop="emit('edit', review)"
+      />
 
-        <KitTooltip text="Удалить">
-          <button class="action-btn danger" @click.stop="emit('delete', review.id)">
-            <Icon icon="mdi:trash-can-outline" />
-          </button>
-        </KitTooltip>
-      </div>
-
-      <!-- Боковая панель мини-метрик -->
-      <div class="mini-metrics-column">
+      <div class="mini-metrics" aria-hidden="true">
         <div
-          v-for="(val, key) in numericMetrics"
+          v-for="{ key, value } in metrics"
           :key="key"
           class="mini-metric-item"
-          :class="[getMetricColorClass(Number(val)), { dimmed: isDimmed(key) }]"
-          :data-kit-tooltip="`${METRIC_LABELS[key] || key}: ${val}/5`"
+          :class="[getMetricColorClass(value), { dimmed: isDimmed(key) }]"
+          :data-kit-tooltip="`${METRIC_LABELS[key]}: ${value}/5`"
         >
-          <Icon :icon="METRIC_ICONS[key] || 'mdi:star'" />
+          <Icon :icon="METRIC_ICONS[key]" />
         </div>
       </div>
 
-      <div class="card-content">
-        <div class="header-section">
-          <!-- Центральный бейдж-оценка (расчетная) -->
-          <div class="wreath-container" :class="ratingLevelClass">
-            <div class="rating-number">
-              {{ averageRating }}
-            </div>
-          </div>
-
-          <h3 class="title">
-            <img
-              v-if="flagSrc"
-              :src="flagSrc"
-              class="svg-flag"
-              :alt="review.country?.name"
-            >
-            <span class="place-name">{{ placeName }}</span>
-          </h3>
+      <div class="wreath-container" :class="ratingLevelClass" aria-hidden="true">
+        <div class="rating-number">
+          {{ averageRating }}
         </div>
       </div>
-    </div>
 
-    <!-- Развернутое модальное окно -->
+      <h3 class="title">
+        <button
+          ref="openButton"
+          type="button"
+          class="open-review"
+          aria-haspopup="dialog"
+          :aria-label="`Впечатление «${placeName}», оценка ${averageRating} из 5`"
+        >
+          <img
+            v-if="flagSrc"
+            :src="flagSrc"
+            class="svg-flag"
+            alt=""
+          >
+          <span class="place-name">{{ placeName }}</span>
+        </button>
+      </h3>
+    </article>
+
     <KitDialogWithClose
       v-model:visible="isExpanded"
+      :title="placeName"
       :max-width="700"
     >
       <template #header>
-        <DialogTitle as-child>
-          <div class="dialog-custom-title">
-            <img
-              v-if="flagSrc"
-              :src="flagSrc"
-              class="svg-flag lg"
-              :alt="review.country?.name"
-            >
-            <span>{{ placeName }}</span>
-          </div>
+        <DialogTitle class="dialog-custom-title">
+          <img
+            v-if="flagSrc"
+            :src="flagSrc"
+            class="svg-flag"
+            alt=""
+          >
+          <span>{{ placeName }}</span>
         </DialogTitle>
       </template>
 
-      <div class="dialog-content-layout">
-        <!-- Обложка внутри диалога -->
-        <div class="dialog-banner">
+      <div class="dialog-content-layout" @vue:unmounted="onPreviewClosed">
+        <div class="dialog-banner" :class="{ 'without-cover': !coverSrc }">
           <KitImage
-            v-if="review.coverUrl"
-            :src="review.coverUrl"
+            v-if="coverSrc"
+            :src="coverSrc"
             :variants="review.coverVariants"
-            class="banner-image"
-            alt="Cover"
+            :responsive="false"
+            alt=""
           />
-          <div v-else class="banner-placeholder">
-            <Icon icon="mdi:image-off-outline" />
-          </div>
+          <div v-else class="cover-placeholder" aria-hidden="true" />
           <div class="banner-overlay">
             <div class="wreath-container large" :class="ratingLevelClass">
               <div class="rating-number">
@@ -261,65 +265,63 @@ function openExpanded() {
               </div>
             </div>
             <div class="banner-rating-text">
-              Расчетная оценка
+              {{ selectedMetrics?.length && selectedMetrics.length < METRIC_KEYS.length ? 'По выбранным оценкам' : 'Средняя оценка' }}
             </div>
           </div>
         </div>
 
-        <!-- Секция: Оценки -->
         <div class="modal-section">
           <div class="section-header">
             <h3 class="section-title">
               <Icon icon="mdi:star-box-multiple-outline" />
               Оценки
             </h3>
-            <div class="info-tooltip-wrapper">
-              <Icon icon="mdi:information-outline" class="info-icon" />
-              <div class="info-tooltip-content">
-                <div v-for="(desc, k) in METRIC_DESCRIPTIONS" :key="k" class="tooltip-row">
-                  <strong>{{ METRIC_LABELS[k] || k }}:</strong> {{ desc }}
-                </div>
-              </div>
-            </div>
+            <KitBtn
+              size="sm"
+              variant="text"
+              color="secondary"
+              icon="mdi:information-outline"
+              :aria-pressed="showDescriptions"
+              @click="showDescriptions = !showDescriptions"
+            >
+              {{ showDescriptions ? 'Скрыть' : 'Пояснения' }}
+            </KitBtn>
           </div>
 
           <div class="metrics-grid">
-            <!-- Отображаем только числа, без комментариев в ключах -->
             <div
-              v-for="(val, key) in numericMetrics"
+              v-for="{ key, value, comment } in metrics"
               :key="key"
               class="metric-item"
               :class="{ dimmed: isDimmed(key) }"
             >
               <div class="metric-header">
                 <span class="metric-name">
-                  <Icon :icon="METRIC_ICONS[key] || 'mdi:star'" class="metric-icon" />
-                  {{ METRIC_LABELS[key] || key }}
+                  <Icon :icon="METRIC_ICONS[key]" class="metric-icon" />
+                  {{ METRIC_LABELS[key] }}
                 </span>
-                <span class="metric-value">{{ val }}/5</span>
+                <span class="metric-value">{{ value }}/5</span>
               </div>
 
               <div class="progress-bar-bg">
                 <div
                   class="progress-bar-fill"
-                  :class="getMetricColorClass(Number(val))"
-                  :style="{ width: `${(Number(val) / 5) * 100}%` }"
+                  :class="getMetricColorClass(value)"
+                  :style="{ width: `${(value / 5) * 100}%` }"
                 />
               </div>
+              <p v-if="showDescriptions" class="metric-description">
+                {{ METRIC_DESCRIPTIONS[key] }}
+              </p>
 
-              <!-- Показываем комментарий если он есть -->
-              <div
-                v-if="metricComments[key] && metricComments[key].trim() !== ''"
-                class="metric-comment-box"
-              >
+              <div v-if="comment" class="metric-comment-box">
                 <Icon icon="mdi:format-quote-open" class="quote-icon" />
-                <span class="comment-text">{{ metricComments[key] }}</span>
+                <span class="comment-text">{{ comment }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Секция: Описание -->
         <div v-if="review.content" class="modal-section">
           <div class="section-header">
             <h3 class="section-title">
@@ -335,8 +337,7 @@ function openExpanded() {
           </div>
         </div>
 
-        <!-- Секция: Локация -->
-        <div class="modal-section">
+        <div v-if="mapPoint" class="modal-section">
           <div class="section-header">
             <h3 class="section-title">
               <Icon icon="mdi:map-marker-radius-outline" />
@@ -345,15 +346,36 @@ function openExpanded() {
           </div>
           <div class="map-section">
             <KitMap
-              :center="mapCenter"
+              :center="mapPoint.center"
               :zoom="12"
-              height="400px"
-              :markers="mapMarkers"
+              height="clamp(220px, 38dvh, 360px)"
+              :markers="mapPoint.markers"
               :auto-pan="false"
             />
           </div>
         </div>
       </div>
+
+      <template v-if="isOwner" #footer>
+        <KitBtn
+          icon="mdi:trash-can-outline"
+          color="secondary"
+          variant="outlined"
+          class="delete-review"
+          aria-label="Удалить впечатление"
+          data-kit-tooltip="Удалить впечатление"
+          aria-haspopup="dialog"
+          @click="closeForAction('delete')"
+        />
+        <KitBtn
+          icon="mdi:pencil-outline"
+          class="edit-review"
+          aria-haspopup="dialog"
+          @click="closeForAction('edit')"
+        >
+          Редактировать
+        </KitBtn>
+      </template>
     </KitDialogWithClose>
   </div>
 </template>
@@ -361,29 +383,26 @@ function openExpanded() {
 <style scoped lang="scss">
 .review-card {
   position: relative;
+  isolation: isolate;
   border-radius: var(--r-l);
   overflow: hidden;
   min-height: 240px;
   cursor: pointer;
   box-shadow: var(--s-m);
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  gap: 12px;
+  padding: 14px 16px 18px;
+
+  .wreath-container {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
 
   @include hover {
     & {
-      transform: translateY(-4px);
       box-shadow: var(--s-l);
-      .card-actions {
-        opacity: 1;
-        transform: translateY(0);
-      }
-      .bg-image {
-        transform: scale(1.05);
-      }
     }
   }
 }
@@ -391,76 +410,51 @@ function openExpanded() {
 .card-bg {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: -1;
 
-  .bg-image {
-    width: 100%;
-    height: 100%;
-    transition: transform 0.5s ease;
-  }
-  .bg-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 3rem;
-    color: rgba(255, 255, 255, 0.2);
-    background: var(--bg-tertiary-color);
-  }
   .bg-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.85) 100%);
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent 35%, rgba(0, 0, 0, 0.85) 100%);
   }
 }
 
-.card-actions {
+.cover-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 3rem;
+  background:
+    repeating-radial-gradient(ellipse at 50% 50%, transparent 0 13px, rgba(255, 255, 255, 0.09) 14px 15px),
+    linear-gradient(135deg, #405569, #326b72 60%, #75a08a);
+}
+
+.review-card .edit-shortcut {
   position: absolute;
   top: 12px;
   left: 12px;
-  z-index: 20;
-  display: flex;
-  gap: 8px;
-  opacity: 0;
-  transform: translateY(-5px);
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.65);
+  color: white;
+  backdrop-filter: blur(4px);
 
-  .action-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(0, 0, 0, 0.6);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    backdrop-filter: blur(4px);
-    transition: background 0.2s;
-    &:hover {
-      background: rgba(0, 0, 0, 0.8);
-    }
-    &.danger:hover {
-      background: var(--bg-error-color);
-    }
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: rgba(0, 0, 0, 0.85);
   }
 }
 
-.mini-metrics-column {
-  position: absolute;
-  top: 0px;
-  right: 12px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  height: 240px;
-  flex-wrap: wrap-reverse;
-  justify-content: center;
+.mini-metrics {
+  grid-area: 1 / 2;
+  align-self: start;
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  gap: 4px;
 }
 
 .mini-metric-item {
@@ -506,35 +500,48 @@ function openExpanded() {
   }
 }
 
-.card-content {
-  position: relative;
-  z-index: 5;
-  padding: 20px;
-  color: white;
-}
-
-.header-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .title {
+  position: relative;
+  grid-column: 1 / -1;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
+  line-height: 1.2;
   font-weight: 700;
+}
+
+.open-review {
   display: flex;
   align-items: center;
   gap: 10px;
+  max-width: 100%;
+  padding: 0;
+  color: white;
+  text-align: left;
+  font: inherit;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
 
-  .svg-flag {
-    width: 26px;
-    height: 18px;
-    object-fit: cover;
-    border-radius: 2px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
+.open-review:focus-visible,
+.edit-shortcut:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+
+.place-name {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.svg-flag {
+  width: 26px;
+  height: 18px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .wreath-container {
@@ -548,7 +555,6 @@ function openExpanded() {
   background: rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(4px);
   border: 2px solid currentColor;
-  transition: all 0.3s ease;
 
   .rating-number {
     font-size: 1.1rem;
@@ -587,47 +593,27 @@ function openExpanded() {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 1.25rem;
-  font-weight: 700;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.2rem;
   color: var(--fg-primary-color);
-
-  .svg-flag {
-    width: 28px;
-    height: 20px;
-    object-fit: cover;
-    border-radius: 4px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  }
 }
 
 .dialog-content-layout {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
 }
 
 .dialog-banner {
   position: relative;
-  width: 100%;
-  height: 220px;
+  height: clamp(148px, 24dvh, 220px);
   border-radius: var(--r-m);
   overflow: hidden;
-  flex-shrink: 0;
 
-  .banner-image {
-    width: 100%;
-    height: 100%;
-  }
-
-  .banner-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 4rem;
-    color: rgba(255, 255, 255, 0.2);
-    background: var(--bg-tertiary-color);
+  &.without-cover {
+    height: 104px;
   }
 
   .banner-overlay {
@@ -636,7 +622,12 @@ function openExpanded() {
     background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.85) 100%);
     display: flex;
     align-items: flex-end;
-    padding: 20px;
+    padding: 16px;
+    pointer-events: none;
+  }
+
+  .wreath-container {
+    flex: none;
   }
 
   .banner-rating-text {
@@ -652,7 +643,7 @@ function openExpanded() {
 .modal-section {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .section-header {
@@ -660,6 +651,8 @@ function openExpanded() {
   display: flex;
   align-items: center;
   gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--border-secondary-color);
   padding-bottom: 10px;
 }
@@ -679,70 +672,36 @@ function openExpanded() {
   }
 }
 
-.info-tooltip-wrapper {
-  display: inline-flex;
-  align-items: center;
+.metric-description {
+  margin: 8px 0 0;
   color: var(--fg-secondary-color);
-  cursor: help;
-  margin-left: 4px;
-  margin-top: 2px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
 
-  .info-icon {
-    font-size: 1.1rem;
-    transition: color 0.2s ease;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover,
-    &:active {
-      .info-icon {
-        color: var(--fg-primary-color);
-      }
-      .info-tooltip-content {
-        opacity: 1;
-        transform: translateY(0);
-        pointer-events: auto;
-      }
-    }
+.edit-review {
+  @include media-down(sm) {
+    flex: 1;
   }
 }
 
-.info-tooltip-content {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  width: 320px;
-  max-width: 100%;
-  background: var(--bg-primary-color);
-  border: 1px solid var(--border-secondary-color);
-  box-shadow: var(--s-l);
-  border-radius: var(--r-m);
-  padding: 14px;
-  z-index: 100;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-10px);
-  transition: all 0.2s ease;
+.delete-review.kit-btn {
+  color: var(--fg-error-color);
+  margin-right: auto;
+  width: 46px;
+}
 
-  .tooltip-row {
-    font-size: 0.8rem;
-    color: var(--fg-secondary-color);
-    margin-bottom: 8px;
-    line-height: 1.4;
-    &:last-child {
-      margin-bottom: 0;
-    }
-    strong {
-      color: var(--fg-primary-color);
-      font-weight: 600;
-    }
-  }
+.dialog-content-layout .kit-btn:focus-visible,
+.delete-review:focus-visible,
+.edit-review:focus-visible {
+  outline: 2px solid var(--fg-accent-color);
+  outline-offset: -3px;
 }
 
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px 20px;
 }
 
 .metric-item {
@@ -759,6 +718,8 @@ function openExpanded() {
 
   .metric-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
     justify-content: space-between;
     font-size: 0.95rem;
     font-weight: 600;
@@ -817,6 +778,8 @@ function openExpanded() {
     }
 
     .comment-text {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
       font-size: 0.85rem;
       color: var(--fg-primary-color);
       font-style: italic;
