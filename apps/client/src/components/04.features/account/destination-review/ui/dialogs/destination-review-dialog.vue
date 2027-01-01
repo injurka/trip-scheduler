@@ -214,8 +214,8 @@ async function submit() {
             :key="form.countryId"
             :model-value="form.city"
             :country-id="form.countryId || undefined"
-            label="Город"
-            placeholder="Введите название города"
+            label="Город или место"
+            placeholder="Город, посёлок или остров"
             icon="mdi:city-variant-outline"
             @update:model-value="selectCity"
           />
@@ -223,13 +223,13 @@ async function submit() {
           <div v-if="!hasPlace" class="location-placeholder">
             <Icon icon="mdi:map-marker-radius-outline" />
             <template v-if="form.city && !form.city.countryId">
-              <strong>Для этого города нет страны в справочнике</strong>
+              <strong>Для этого места нет страны в справочнике</strong>
               <p class="hint">
-                Сначала выберите страну и найдите город в её списке.
+                Сначала выберите страну и найдите место в её списке.
               </p>
             </template>
             <template v-else-if="form.type === 'city'">
-              <strong>Выберите город из списка</strong>
+              <strong>Выберите место из списка</strong>
               <p class="hint">
                 Страна и точка на карте заполнятся автоматически.
               </p>

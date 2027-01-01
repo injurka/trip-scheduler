@@ -176,8 +176,8 @@ export const userService = {
   async createHighlight(data: z.infer<typeof CreateHighlightInputSchema>, userId: string) {
     const [place] = await geoRepository.getByIds({ ids: [data.geoPlaceId], locale: 'ru' })
     const [selectableId] = await geoRepository.getSelectableIds([data.geoPlaceId])
-    if (!place || !selectableId || place.kind !== 'settlement' || place.countryId !== data.countryId) {
-      throw createTRPCError('BAD_REQUEST', 'Выберите город из справочника для выбранной страны.')
+    if (!place || !selectableId || place.countryId !== data.countryId) {
+      throw createTRPCError('BAD_REQUEST', 'Выберите место из справочника для выбранной страны.')
     }
 
     const { takenAt, ...restData } = data
@@ -207,8 +207,8 @@ export const userService = {
     if (data.geoPlaceId !== undefined || data.countryId !== undefined) {
       const [place] = await geoRepository.getByIds({ ids: [targetPlaceId], locale: 'ru' })
       const [selectableId] = await geoRepository.getSelectableIds([targetPlaceId])
-      if (!place || (!selectableId && place.id !== existing.geoPlaceId) || place.kind !== 'settlement' || place.countryId !== targetCountryId) {
-        throw createTRPCError('BAD_REQUEST', 'Выберите город из справочника для выбранной страны.')
+      if (!place || (!selectableId && place.id !== existing.geoPlaceId) || place.countryId !== targetCountryId) {
+        throw createTRPCError('BAD_REQUEST', 'Выберите место из справочника для выбранной страны.')
       }
       data.geoPlaceId = place.id
       data.city = place.name

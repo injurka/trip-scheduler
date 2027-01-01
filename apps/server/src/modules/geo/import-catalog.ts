@@ -10,6 +10,7 @@ import { createInterface } from 'node:readline'
 import { db, pool } from 'db'
 import { and, eq, isNull, not, sql } from 'drizzle-orm'
 import { geoCatalogCountries, geoCatalogVersions, geoPlaceNames, geoPlaces, countries as legacyCountries } from '~/../db/schema'
+import { applyCatalogExtras } from './catalog-extras'
 import { geoNamesPlaceId } from './geo-id'
 import { normalizeName } from './normalize-name'
 
@@ -602,6 +603,7 @@ async function main() {
         })
       }
 
+      await applyCatalogExtras(tx, versionId)
       await tx.update(geoCatalogVersions).set({ state: 'ready', publishedAt: new Date(), updatedAt: new Date() }).where(eq(geoCatalogVersions.id, versionId))
     })
   }

@@ -16,8 +16,8 @@ async function canonicalizeSelectedCity<T extends { countryId?: string, geoPlace
 
   const [place] = await geoRepository.getByIds({ ids: [data.geoPlaceId], locale: 'ru' })
   const [selectableId] = await geoRepository.getSelectableIds([data.geoPlaceId])
-  if (!place || (!selectableId && place.id !== existingPlaceId) || place.kind !== 'settlement' || (data.countryId && place.countryId !== data.countryId)) {
-    throw createTRPCError('BAD_REQUEST', 'Выберите город из справочника для выбранной страны.')
+  if (!place || (!selectableId && place.id !== existingPlaceId) || (data.countryId && place.countryId !== data.countryId)) {
+    throw createTRPCError('BAD_REQUEST', 'Выберите место из справочника для выбранной страны.')
   }
 
   return { ...data, geoPlaceId: place.id, city: place.name }
@@ -40,7 +40,7 @@ export const destinationReviewService = {
 
   async create(data: z.infer<typeof CreateReviewInputSchema>, userId: string) {
     if (data.type === 'city' && !data.geoPlaceId)
-      throw createTRPCError('BAD_REQUEST', 'Выберите город из справочника.')
+      throw createTRPCError('BAD_REQUEST', 'Выберите место из справочника.')
 
     data = await canonicalizeSelectedCity(data)
     const newReview = await destinationReviewRepository.create({
@@ -63,7 +63,7 @@ export const destinationReviewService = {
     if (targetType === 'city') {
       const targetPlaceId = data.geoPlaceId === undefined ? existing.geoPlaceId : data.geoPlaceId
       if (!targetPlaceId)
-        throw createTRPCError('BAD_REQUEST', 'Выберите город из справочника.')
+        throw createTRPCError('BAD_REQUEST', 'Выберите место из справочника.')
 
       if (data.geoPlaceId !== undefined || data.countryId !== undefined || data.type !== undefined) {
         data.geoPlaceId = targetPlaceId

@@ -236,12 +236,12 @@ function handleMapClick(coords: [number, number]) {
             :model-value="selectedCityRef"
             :fallback-label="form.geoPlaceId ? form.city : ''"
             :country-id="form.countryId"
-            label="Город"
-            placeholder="Выбери город из справочника"
+            label="Город или место"
+            placeholder="Город, посёлок или остров"
             @update:model-value="selectCity"
           />
           <p v-if="form.city && !form.geoPlaceId" class="field-hint">
-            В метаданных указано «{{ form.city }}». Выберите соответствующий город из справочника.
+            В метаданных указано «{{ form.city }}». Выберите соответствующее место из справочника.
           </p>
         </div>
 

@@ -494,6 +494,7 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
           </div>
           <div v-else-if="!viewing" class="flight-city-field">
             <GeoPlacePicker
+              :kinds="['settlement']"
               :model-value="selectedCityRefs[cityRefKey(index, 'departure')] ?? null"
               :fallback-label="segment.departureCityId ? segment.departureCity : ''"
               label="Город вылета"
@@ -507,6 +508,7 @@ function updateSegmentField<K extends keyof FlightSegment>(segmentIndex: number,
           </div>
           <div v-else-if="!viewing" class="flight-city-field">
             <GeoPlacePicker
+              :kinds="['settlement']"
               :model-value="selectedCityRefs[cityRefKey(index, 'arrival')] ?? null"
               :fallback-label="segment.arrivalCityId ? segment.arrivalCity : ''"
               label="Город прилета"

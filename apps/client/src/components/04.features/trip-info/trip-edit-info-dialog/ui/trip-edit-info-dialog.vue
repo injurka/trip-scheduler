@@ -323,8 +323,8 @@ async function handleGenerateWeatherInDialog() {
       <div class="city-editor">
         <GeoPlacePicker
           :model-value="selectedCityRefs"
-          label="Города"
-          placeholder="Найти город"
+          label="Города и места"
+          placeholder="Город, посёлок или остров"
           multiple
           @update:model-value="onSelectedCityRefsChange"
         />

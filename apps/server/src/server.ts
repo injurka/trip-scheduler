@@ -9,6 +9,7 @@ import Server from './app'
 import { updateDatabaseMetrics } from './lib/db-monitoring'
 import { Logger } from './lib/logger'
 import { startMonitoring } from './modules/admin/monitoring'
+import { ensureCatalogExtras } from './modules/geo/catalog-extras'
 import { pruneRoadCache } from './modules/geo/road-cache'
 import { pruneTelemetry } from './modules/telemetry/recorder'
 import { dumpService } from './services/dump.service'
@@ -63,6 +64,7 @@ try {
 
   logger.info('Применение миграций базы данных...')
   await migrate(db, { migrationsFolder: path.join(process.cwd(), 'drizzle') })
+  await ensureCatalogExtras(db)
   logger.success('Миграции успешно применены!')
   const cleanupEvents = () => pruneTelemetry().catch(() => logger.error('Не удалось удалить устаревшие события телеметрии'))
   void cleanupEvents()

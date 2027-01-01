@@ -82,6 +82,7 @@ export const geoRepository = {
           AND selected_name.is_historical = false
         ORDER BY CASE WHEN selected_name.language = ${input.locale} THEN 0 ELSE 1 END,
           selected_name.is_preferred DESC,
+          (selected_name.origin = 'app_override') DESC,
           selected_name.name ASC
         LIMIT 1
       ), ${geoPlaces.primaryName})`.as('name')
@@ -212,8 +213,9 @@ export const geoRepository = {
         eq(geoPlaceNames.normalizedName, normalizedName),
         eq(geoPlaceNames.isHistorical, false),
         inArray(geoPlaceNames.language, ['ru', 'en', '']),
-        inArray(geoPlaces.kind, input.kinds?.length ? input.kinds : ['settlement']),
       ]
+      if (input.kinds?.length)
+        conditions.push(inArray(geoPlaces.kind, input.kinds))
       if (countryCode)
         conditions.push(eq(geoPlaces.countryCode, countryCode))
       if (input.regionName)
@@ -337,6 +339,7 @@ export const geoRepository = {
             .orderBy(
               sql`CASE WHEN ${geoPlaceNames.language} = ${input.locale} THEN 0 ELSE 1 END`,
               desc(geoPlaceNames.isPreferred),
+              desc(sql`${geoPlaceNames.origin} = 'app_override'`),
               asc(geoPlaceNames.name),
             )
         : []

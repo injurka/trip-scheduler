@@ -218,11 +218,11 @@ onMounted(() => {
             </div>
 
             <div class="filter-group">
-              <label>Город</label>
+              <label>Город или место</label>
               <GeoPlacePicker
                 :model-value="selectedCity"
                 icon="mdi:city-variant-outline"
-                placeholder="Начните вводить город..."
+                placeholder="Город, посёлок или остров"
                 @update:model-value="onCitySelected"
               />
             </div>

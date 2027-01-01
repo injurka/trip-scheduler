@@ -190,7 +190,7 @@ onBeforeMount(() => {
         <GeoPlacePicker
           :model-value="selectedCityRef"
           :country-id="selectedCountry || undefined"
-          placeholder="Все города"
+          placeholder="Все места"
           size="sm"
           class="filter-select"
           icon="mdi:city-variant-outline"

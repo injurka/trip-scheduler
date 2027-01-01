@@ -24,9 +24,9 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   fallbackLabel: '',
   label: '',
-  placeholder: 'Найти город',
+  placeholder: 'Найти место',
   multiple: false,
-  kinds: () => ['settlement'],
+  kinds: () => ['settlement', 'island', 'area'],
   countryId: undefined,
   countryCode: undefined,
   disabled: false,
@@ -235,7 +235,9 @@ function handleClose() {
   activeIndex.value = -1
 }
 function placeContext(place: GeoPlaceRef) {
-  return [place.regionName, place.countryName].filter(Boolean).join(' · ')
+  const kind = { settlement: '', island: 'Остров', area: 'Район' }[place.kind]
+
+  return [kind, place.regionName, place.countryName].filter(Boolean).join(' · ')
 }
 
 onClickOutside(rootElement, handleClose)
@@ -317,7 +319,7 @@ onBeforeUnmount(() => {
       >
         <div v-if="isLoading" class="geo-place-picker__state">
           <Icon icon="mdi:loading" class="spin-icon" />
-          <span>Поиск городов…</span>
+          <span>Поиск мест…</span>
         </div>
         <div v-else-if="searchError" class="geo-place-picker__state is-error">
           <Icon icon="mdi:alert-circle-outline" />

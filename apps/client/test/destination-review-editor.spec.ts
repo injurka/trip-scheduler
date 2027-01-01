@@ -76,6 +76,26 @@ describe('destination review editor', () => {
     expect(editor.canSave.value).toBe(false)
   })
 
+  it('saves an island with its own catalog id and coordinates', async () => {
+    const editor = useReviewEditor(null)
+    editor.selectCity({
+      ...city,
+      id: 'liuqiu',
+      kind: 'island',
+      name: 'Сяолюцю',
+      latitude: 22.34045,
+      longitude: 120.37151,
+    })
+    expect(editor.canSave.value).toBe(true)
+    await editor.save()
+    expect(db.destinationReviews.create).toHaveBeenCalledWith(expect.objectContaining({
+      countryId: 'TW',
+      geoPlaceId: 'liuqiu',
+      latitude: 22.34045,
+      longitude: 120.37151,
+    }))
+  })
+
   it('rejects missing or out-of-bounds coordinates, but accepts zero', async () => {
     const editor = useReviewEditor(null)
     editor.selectCity(city)

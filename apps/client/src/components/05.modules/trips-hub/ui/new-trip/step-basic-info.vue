@@ -40,8 +40,8 @@ const startDate = computed({
     />
     <GeoPlacePicker
       v-model="selectedCityRefs"
-      label="Города путешествия"
-      placeholder="Найти город"
+      label="Города и места путешествия"
+      placeholder="Город, посёлок или остров"
       multiple
     />
     <div class="date-pickers">

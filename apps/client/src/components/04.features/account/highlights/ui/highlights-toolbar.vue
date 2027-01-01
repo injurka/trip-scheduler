@@ -68,7 +68,7 @@ function formatCalendarDate(date: CalendarDate | null | undefined): string {
           multiple
           size="sm"
           icon="mdi:city-variant-outline"
-          placeholder="Все города"
+          placeholder="Все места"
         />
       </div>
 

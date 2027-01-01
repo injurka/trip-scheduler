@@ -110,11 +110,11 @@ onBeforeMount(fetchTrips)
         </div>
 
         <div class="filter-group">
-          <label>Город</label>
+          <label>Город или место</label>
           <GeoPlacePicker
             :model-value="selectedCity"
             icon="mdi:city-variant-outline"
-            placeholder="Все города"
+            placeholder="Все места"
             @update:model-value="onCitySelected"
           />
         </div>
