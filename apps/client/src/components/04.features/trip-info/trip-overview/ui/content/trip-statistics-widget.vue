@@ -179,6 +179,10 @@ const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateStrin
           </article>
         </div>
       </div>
+      <p v-if="data.estimatedMetroDistanceM && data.estimatedMetroDurationMs" class="note">
+        Метро без GPS · ≈ {{ km(data.estimatedMetroDistanceM) }} км за {{ Math.round(data.estimatedMetroDurationMs / 60_000) }} мин.
+        Расчётный путь учитывается отдельно от замеров.
+      </p>
       <p v-if="hasSpeed" class="note">
         На билетах указаны типичная скорость (медиана) и диапазон для центральных 50% времени движения по точным GPS-замерам.
       </p>

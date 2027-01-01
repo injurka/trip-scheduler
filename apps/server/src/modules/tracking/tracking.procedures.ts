@@ -1,4 +1,4 @@
-import { calendarDayBounds, trackGeometryActions } from '@limiteddissolve/track-processing'
+import { activeMetroRoutes, calendarDayBounds, trackGeometryActions } from '@limiteddissolve/track-processing'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { trackActivityCorrections, trackPoints } from 'db/schema'
@@ -45,7 +45,25 @@ const PointOutputSchema = z.object({
   deviceActivityConfidence: z.number().nullable(),
 })
 
+const MetroRouteSchema = z.object({
+  key: z.string(),
+  lines: z.array(z.string()),
+  stations: z.array(z.string()),
+  via: z.string().optional(),
+  source: z.enum(['osm', 'gtfs', 'stations']),
+  stops: z.number(),
+  minutes: z.number(),
+  distanceM: z.number(),
+  geometry: z.array(z.tuple([z.number(), z.number()])),
+})
+const PublicMetroRouteSchema = z.object({
+  sessionId: z.string(),
+  startedAt: z.number(),
+  endedAt: z.number(),
+  metroRoute: MetroRouteSchema,
+})
 const CorrectionOutputSchema = z.object({
+  metroRoute: MetroRouteSchema.nullable().optional(),
   id: z.string().uuid(),
   sessionId: z.string(),
   startedAt: z.number(),
@@ -76,6 +94,8 @@ const DaySummarySchema = z.object({
   totalDurationMs: z.number(),
   movingDurationMs: z.number(),
   gapDurationMs: z.number(),
+  estimatedMetroDistanceM: z.number(),
+  estimatedMetroDurationMs: z.number(),
   byActivity: z.array(ActivitySummarySchema),
   firstPointTs: z.number().nullable(),
   lastPointTs: z.number().nullable(),
@@ -167,12 +187,16 @@ export const trackingProcedures = {
 
   getTripDay: publicProcedure
     .input(GetTripTrackDayInput)
-    .output(z.object({ ownerId: z.string().optional(), timeZone: z.string().optional(), points: z.array(PointOutputSchema), rawPoints: z.array(PointOutputSchema).optional(), corrections: z.array(CorrectionOutputSchema), segments: z.array(SegmentOutputSchema), canEdit: z.boolean() }))
+    .output(z.object({ ownerId: z.string().optional(), timeZone: z.string().optional(), points: z.array(PointOutputSchema), rawPoints: z.array(PointOutputSchema).optional(), corrections: z.array(CorrectionOutputSchema), segments: z.array(SegmentOutputSchema), publicMetroRoutes: z.array(PublicMetroRouteSchema).optional(), canEdit: z.boolean() }))
     .query(async ({ input, ctx }) => {
       const access = await getTripDayAccess(input, ctx.user, ctx.c?.req.header('x-share-slug'))
       const data = await trackingService.getDay(access.ownerId, { ...input, timeZone: access.timeZone })
       // History is editable metadata; public viewers only need effective points and segments.
-      return { ...data, corrections: access.canEdit ? data.corrections : [], canEdit: access.canEdit }
+      const publicMetroRoutes = access.canEdit
+        ? undefined
+        : activeMetroRoutes(data.rawPoints ?? data.points, data.corrections)
+            .map(({ sessionId, startedAt, endedAt, metroRoute }) => ({ sessionId, startedAt, endedAt, metroRoute }))
+      return { ...data, publicMetroRoutes, corrections: access.canEdit ? data.corrections : [], canEdit: access.canEdit }
     }),
 
   getTripDaySummary: publicProcedure

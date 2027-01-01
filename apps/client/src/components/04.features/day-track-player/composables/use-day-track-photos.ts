@@ -2,6 +2,7 @@ import type { ComputedRef, Ref } from 'vue'
 import type { DayData, DayPoint, TrackPhoto } from '../models/types'
 import type { ImageViewerImage } from '~/components/01.kit/kit-image-viewer'
 import type { Memory } from '~/shared/types/models/memory'
+import { isTrackBreak } from '@limiteddissolve/track-processing'
 import { computed, ref } from 'vue'
 import { getImageThumbhash } from '~/shared/lib/thumbhash'
 
@@ -74,7 +75,7 @@ function isValidGps(latitude: unknown, longitude: unknown, strictBounds: boolean
 function findInterpolatedLocation(point: DayPoint, nextPoint: DayPoint, timestamp: number): PhotoLocation | null {
   const gap = nextPoint.tsUtc - point.tsUtc
 
-  if (gap <= 0 || gap > 20 * 60 * 1000)
+  if (gap <= 0 || isTrackBreak(point, nextPoint))
     return null
 
   const fraction = Math.max(0, Math.min(1, (timestamp - point.tsUtc) / gap))
@@ -104,6 +105,9 @@ function findTrackLocation(
 
   if (isDuringStop(point, timestamp))
     return { lat: point.lat, lng: point.lng, source: 'stop' }
+
+  if (timestamp === point.tsUtc)
+    return { lat: point.lat, lng: point.lng, source: 'interpolated' }
 
   if (index < points.length - 1)
     return findInterpolatedLocation(point, points[index + 1], timestamp)

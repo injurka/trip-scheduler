@@ -23,6 +23,30 @@ function includeTrackCoordinate(bounds: TrackMapBounds, longitude: number, latit
   bounds.maxLat = Math.max(bounds.maxLat, latitude)
 }
 
+// The playback bar can grow after adding a draft. Keep the route inside
+// the visible portion of the map at the current phone size and font scale.
+function routePadding(map: maplibregl.Map) {
+  const container = map.getContainer()
+  const frame = container.closest('.memories-player')
+  const rect = container.getBoundingClientRect()
+
+  if (!frame || rect.height < 1)
+    return { top: 60, right: 60, bottom: 140, left: 60 }
+
+  const bottomEdge = (selector: string) => frame.querySelector(selector)?.getBoundingClientRect().bottom ?? rect.top
+  const ceiling = Math.max(rect.top, bottomEdge('.top-nav-bar'), bottomEdge('.quality-gap-legend'))
+  const panel = frame.querySelector('.memories-panel')?.getBoundingClientRect()
+  const floor = Math.min(rect.bottom, panel?.top ?? rect.bottom)
+  const side = Math.min(40, rect.width * 0.1)
+
+  return {
+    top: Math.min(ceiling - rect.top + 20, rect.height * 0.66),
+    bottom: Math.min(rect.bottom - floor + 30, rect.height * 0.25),
+    right: side,
+    left: side,
+  }
+}
+
 function createEmptyFeatureCollection(): GeoJSON.FeatureCollection {
   return { type: 'FeatureCollection', features: [] }
 }
@@ -98,7 +122,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
 
         return [{
           type: 'Feature' as const,
-          properties: { color, glowColor: `${color}40`, width: segment.activity === 'rail' ? 6 : 4.5 },
+          properties: { color, estimated: Boolean(segment.metroRoute), glowColor: `${color}40`, width: segment.activity === 'rail' ? 6 : 4.5 },
           geometry: { type: 'LineString' as const, coordinates: roundedRouteCoordinates(points) },
         }]
       })
@@ -240,6 +264,16 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     }
   }
 
+  function includeMetroBounds(bounds: TrackMapBounds) {
+    if (viewMode.value !== 'route')
+      return
+
+    for (const segment of renderSegments.value) {
+      if (segment.metroRoute)
+        segment.points.forEach(p => includeTrackCoordinate(bounds, p.lng, p.lat))
+    }
+  }
+
   function fitTrackBounds() {
     const pts = dayData.value?.points || []
     // Скрытый слой фото в расчёт не берём: прятать фото и одновременно вписывать по ним — странно
@@ -254,17 +288,21 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
 
     pts.forEach(point => includeTrackCoordinate(bounds, point.lng, point.lat))
 
+    includeMetroBounds(bounds)
+
     // День без GPS-трека (или снимки в стороне от него) — единственные ориентиры фото
     photos.forEach(photo => includeTrackCoordinate(bounds, photo.lng, photo.lat))
 
-    if (bounds.minLon === Number.POSITIVE_INFINITY)
+    const map = mapInstance.value
+
+    if (bounds.minLon === Number.POSITIVE_INFINITY || !map)
       return
 
-    mapInstance.value?.fitBounds([
+    map.fitBounds([
       [bounds.minLon, bounds.minLat],
       [bounds.maxLon, bounds.maxLat],
     ], {
-      padding: { top: 60, right: 60, bottom: 140, left: 60 },
+      padding: routePadding(map),
       maxZoom: 16,
       duration: 600,
     })
@@ -376,9 +414,25 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     const source = map?.getSource(GAP_SOURCE_ID) as maplibregl.GeoJSONSource | undefined
     source?.setData(gapGeojson())
 
-    if (connection)
-      map?.fitBounds(new maplibregl.LngLatBounds(connection[0], connection[1]).adjustAntiMeridian(), { padding: 64, maxZoom: 16 })
-  })
+    if (connection && map)
+      map.fitBounds(new maplibregl.LngLatBounds(connection[0], connection[1]).adjustAntiMeridian(), { padding: routePadding(map), maxZoom: 16 })
+  }, { flush: 'post' })
+
+  function fitMetroRoute(segment: RenderSegment) {
+    const bounds = new maplibregl.LngLatBounds()
+
+    for (const p of segment.points)
+      bounds.extend([p.lng, p.lat])
+
+    void nextTick(() => {
+      const map = mapInstance.value
+
+      if (map && renderSegments.value.includes(segment)) {
+        map.resize()
+        map.fitBounds(bounds, { padding: routePadding(map), maxZoom: 16 })
+      }
+    })
+  }
 
   function ensureRouteAndProgressLayers(map: maplibregl.Map) {
     if (!map.getSource(ROUTE_SOURCE_ID)) {
@@ -392,6 +446,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     if (!map.getLayer(ROUTE_LAYER_ID)) {
       map.addLayer({
         id: ROUTE_LAYER_ID,
+        filter: ['!=', ['get', 'estimated'], true],
         type: 'line',
         source: ROUTE_SOURCE_ID,
         layout: {
@@ -417,6 +472,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     if (!map.getLayer(PROGRESS_GLOW_LAYER_ID)) {
       map.addLayer({
         id: PROGRESS_GLOW_LAYER_ID,
+        filter: ['!=', ['get', 'estimated'], true],
         type: 'line',
         source: PROGRESS_SOURCE_ID,
         layout: {
@@ -434,6 +490,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     if (!map.getLayer(PROGRESS_LINE_LAYER_ID)) {
       map.addLayer({
         id: PROGRESS_LINE_LAYER_ID,
+        filter: ['!=', ['get', 'estimated'], true],
         type: 'line',
         source: PROGRESS_SOURCE_ID,
         layout: {
@@ -444,6 +501,17 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
           'line-color': ['get', 'color'],
           'line-width': 4.5,
         },
+      })
+    }
+
+    if (!map.getLayer('day-track-estimated-metro')) {
+      map.addLayer({
+        id: 'day-track-estimated-metro',
+        type: 'line',
+        source: ROUTE_SOURCE_ID,
+        filter: ['==', ['get', 'estimated'], true],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [1.8, 2] },
       })
     }
   }
@@ -602,6 +670,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
       features.push({
         type: 'Feature',
         properties: {
+          estimated: Boolean(segment.metroRoute),
           color: ACTIVITY_COLORS[segment.activity] || ACTIVITY_COLORS.unknown,
           width: segment.activity === 'rail' ? 6 : 4.5,
         },
@@ -1465,6 +1534,7 @@ export function useDayTrackMap(options: UseDayTrackMapOptions) {
     closePointPopup,
     closePhotoPopup,
     fitTrackBounds,
+    fitMetroRoute,
     rebuildFeatures,
   }
 }

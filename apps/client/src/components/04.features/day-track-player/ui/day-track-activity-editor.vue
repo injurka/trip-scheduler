@@ -298,7 +298,7 @@ onScopeDispose(() => {
               <Icon :icon="correction.geometryAction ? 'mdi:crosshairs-gps' : ACTIVITY_ICONS[correction.activity]" aria-hidden="true" />
               <div class="correction-description">
                 <span class="correction-time">{{ formatTime(correction.startedAt) }}<template v-if="correction.endedAt !== correction.startedAt"> – {{ formatTime(correction.endedAt) }}</template></span>
-                <span class="correction-activity">{{ correction.geometryAction ? 'Правка GPS' : ACTIVITY_LABELS[correction.activity] }}</span>
+                <span class="correction-activity">{{ correction.metroRoute ? 'Метро · расчётный путь' : correction.geometryAction ? 'Правка GPS' : ACTIVITY_LABELS[correction.activity] }}</span>
               </div>
             </div>
             <KitBtn

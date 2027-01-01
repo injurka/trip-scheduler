@@ -22,6 +22,8 @@ export const TripStatisticsSchema = z.object({
   plannedActivities: z.number(),
   plannedPlaces: z.number(),
   trackedDays: z.number(),
+  estimatedMetroDistanceM: z.number().nonnegative().optional(),
+  estimatedMetroDurationMs: z.number().nonnegative().optional(),
   distanceM: z.object({
     walk: z.number(),
     bike: z.number(),

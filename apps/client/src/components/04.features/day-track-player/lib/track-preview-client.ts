@@ -96,7 +96,7 @@ export function createTrackPreviewProcessor(createWorker = () =>
           }
           const request: PreviewRequest = {
             id,
-            corrections: corrections.map(correction => ({ ...correction })),
+            corrections: corrections.map(correction => ({ ...toRaw(correction), metroRoute: toRaw(correction.metroRoute) })),
           }
 
           if (loadedBase !== base)

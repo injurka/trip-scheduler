@@ -25,6 +25,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "import.ts"
+    "import.ts",
+    "build-track-shapes.ts"
   ]
 }

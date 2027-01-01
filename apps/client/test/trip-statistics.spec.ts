@@ -86,6 +86,22 @@ describe('trip statistics widget', () => {
     wrapper.unmount()
   })
 
+  it('shows the estimated subway distance separately without inflating measured totals or shares', async () => {
+    api.query.mockResolvedValue({
+      ...saved,
+      trackedDays: 1,
+      distanceM: { ...saved.distanceM, walk: 2000 },
+      estimatedMetroDistanceM: 4527,
+      estimatedMetroDurationMs: 480_000,
+    })
+    const wrapper = mount(Widget, { props })
+    await flushPromises()
+    expect(wrapper.get('.highlights').text()).toContain('2 км')
+    expect(wrapper.text()).toContain('Метро без GPS · ≈ 4,5 км за 8 мин')
+    expect(wrapper.findAll('.mode')).toHaveLength(1)
+    expect(wrapper.get('.mode').text()).toContain('100%')
+    wrapper.unmount()
+  })
   it('shows formatted speed by activity after refreshing a saved snapshot', async () => {
     const previous = { ...saved, trackedDays: 1, distanceM: { ...saved.distanceM, walk: 2000, metro: 1000 } }
     api.query.mockResolvedValue(previous)
@@ -98,19 +114,21 @@ describe('trip statistics widget', () => {
     const modes = wrapper.findAll('.mode')
     const walk = modes.find(mode => mode.text().includes('Пешком'))
     expect(walk?.text()).toContain('4,8 км/ч')
-    expect(walk?.text()).toContain('Диапазон 4,2–5,3 км/ч')
+    expect(walk?.get('.mode-speed span').text()).toBe('4,2–5,3 км/ч')
+    expect(wrapper.text()).toContain('диапазон для центральных 50%')
     const metro = modes.find(mode => mode.text().includes('Метро'))
-    expect(metro?.text()).toContain('Недостаточно замеров для скорости')
+    expect(metro?.get('.mode-speed').text()).toBe('Мало замеров')
     expect(wrapper.findAll('.mode-speed')).toHaveLength(2)
     wrapper.unmount()
   })
 })
 
-it('shows movement from 100 metres and keeps elapsed rest visible', () => {
+it('keeps short movements and elapsed rest visible but skips empty activities', () => {
   const wrapper = mount(ActivityBreakdownList, {
     props: {
       activities: [
         { activity: 'unknown', distanceM: 65, durationMs: 120_000, segmentCount: 1 },
+        { activity: 'metro', distanceM: 0, durationMs: 0, segmentCount: 0 },
         { activity: 'bike', distanceM: 15, durationMs: 15_000, segmentCount: 1 },
         { activity: 'bus', distanceM: 100, durationMs: 60_000, segmentCount: 1 },
         { activity: 'still', distanceM: 0, durationMs: 600_000, segmentCount: 1 },
@@ -119,6 +137,6 @@ it('shows movement from 100 metres and keeps elapsed rest visible', () => {
       formatDuration: ms => String(ms),
     },
   })
-  expect(wrapper.findAll('.activity-name').map(item => item.text())).toEqual(['Автобус', 'Покой'])
+  expect(wrapper.findAll('.activity-name').map(item => item.text())).toEqual(['Другое', 'Велосипед', 'Автобус', 'Покой'])
   wrapper.unmount()
 })

@@ -6,6 +6,8 @@ COPY apps/client/package.json ./apps/client/
 COPY apps/client/patches ./apps/client/patches
 COPY apps/admin/package.json ./apps/admin/
 COPY packages ./packages
+COPY tools/metro-import/data ./tools/metro-import/data
+COPY tools/metro-import/shapes ./tools/metro-import/shapes
 RUN bun install --frozen-lockfile --ignore-scripts
 
 COPY apps/client ./apps/client

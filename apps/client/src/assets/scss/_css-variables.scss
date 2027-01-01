@@ -4,6 +4,17 @@
 @use 'sass:color';
 @use 'sass:meta';
 
+// Layout spacing is shared by the built-in themes and custom palettes.
+:root {
+  --p-2xl: 32px;
+  --p-xl: 24px;
+  --p-l: 20px;
+  --p-m: 16px;
+  --p-s: 12px;
+  --p-xs: 8px;
+  --p-2xs: 4px;
+}
+
 @include mixins-theme.connectThemes(themes-theme.$themes, 'theme') using ($theme, $themeName) {
   color-scheme: if(sass($themeName == 'dark'): dark; else: light);
 
@@ -14,12 +25,6 @@
       --#{$colorType}-color-rgb:
         #{color.channel($colorValue, 'red')}, #{color.channel($colorValue, 'green')},
         #{color.channel($colorValue, 'blue')};
-    }
-  }
-
-  @if map.has-key($theme, 'paddings') {
-    @each $paddingType, $padding in map.get($theme, 'paddings') {
-      --p-#{$paddingType}: #{$padding};
     }
   }
 

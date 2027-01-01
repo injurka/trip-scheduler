@@ -1,6 +1,6 @@
 import type { TripStatistics } from '@injurka/trip-contract/statistics'
 import type { TrackPoint } from '@limiteddissolve/track-processing'
-import { applyActivityCorrections, applyTrackGeometryCorrections, haversineM, prepareTrack, processPreparedTrack, recordingGapThresholdMs } from '@limiteddissolve/track-processing'
+import { activeMetroRoutes, applyActivityCorrections, applyTrackGeometryCorrections, calendarDay, hasAcceptableTrackPointAccuracy, haversineM, isTrackBreak, prepareTrack, processPreparedTrack } from '@limiteddissolve/track-processing'
 
 type Correction = Parameters<typeof applyActivityCorrections>[1][number]
 type SpeedByActivity = NonNullable<TripStatistics['speedByActivity']>
@@ -25,7 +25,7 @@ function collectSpeedEdges(points: ReturnType<typeof prepareTrack>) {
     if (!previous || previous.stop || point.stop || previous.accuracy == null || previous.accuracy > 35 || point.accuracy == null || point.accuracy > 35)
       continue
     const durationMs = point.tsUtc - previous.tsUtc
-    if (durationMs <= 0 || durationMs > recordingGapThresholdMs(previous))
+    if (durationMs <= 0 || isTrackBreak(previous, point))
       continue
     const kmh = haversineM(previous.lat, previous.lng, point.lat, point.lng) * 3600 / durationMs
     if (kmh > 0 && kmh <= 1150)
@@ -55,12 +55,14 @@ function summarizeSpeed(samples: Map<SpeedActivity, SpeedSample[]>): SpeedByActi
   return result
 }
 
-/** Match the day player: split UTC days, preserve sessions and apply manual corrections. */
-export function summarizeTripTrack(points: TrackPoint[], corrections: Correction[]) {
+/** Use the same calendar, accuracy filter and manual corrections as the day player. */
+export function summarizeTripTrack(points: TrackPoint[], corrections: Correction[], timeZone = 'UTC') {
   const distanceM: TripStatistics['distanceM'] = { walk: 0, bike: 0, vehicle: 0, rail: 0, metro: 0, ship: 0, plane: 0, cable_car: 0, moto: 0, bus: 0, unknown: 0 }
   const days = new Map<string, TrackPoint[]>()
   for (const point of points) {
-    const date = new Date(point.tsUtc).toISOString().slice(0, 10)
+    if (!hasAcceptableTrackPointAccuracy(point))
+      continue
+    const date = calendarDay(point.tsUtc, timeZone)
     const list = days.get(date) ?? []
     list.push(point)
     days.set(date, list)
@@ -101,5 +103,16 @@ export function summarizeTripTrack(points: TrackPoint[], corrections: Correction
     if (dayDistance > 0 && (!longestDay || dayDistance > longestDay.distanceM))
       longestDay = { date, distanceM: dayDistance }
   }
-  return { distanceM, speedByActivity: summarizeSpeed(speedSamples), movingDurationMs, longestDay, trackedDays: days.size }
+  const metro = [...days.values()].flatMap(raw => activeMetroRoutes(raw, corrections))
+  return {
+    distanceM,
+    speedByActivity: summarizeSpeed(speedSamples),
+    movingDurationMs,
+    longestDay,
+    trackedDays: days.size,
+    ...metro.length && {
+      estimatedMetroDistanceM: metro.reduce((sum, r) => sum + r.metroRoute.distanceM, 0),
+      estimatedMetroDurationMs: metro.reduce((sum, r) => sum + r.endedAt - r.startedAt, 0),
+    },
+  }
 }

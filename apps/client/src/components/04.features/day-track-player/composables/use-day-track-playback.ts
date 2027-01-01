@@ -2,7 +2,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { DayData, RenderSegment } from '../models/types'
 import type { ActivityType } from '~/shared/services/tracking/track-processing'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { haversineM } from '~/shared/services/tracking/track-processing'
+import { haversineM, isTrackBreak } from '~/shared/services/tracking/track-processing'
+import { upperTimeIndex } from '../lib/track-time-window'
 import {
   ACTIVITY_COLORS,
   ACTIVITY_ICONS,
@@ -29,7 +30,7 @@ function resolveCurrentPoint(points: DayData['points'], index: number, time: num
   if (point.stop && time <= point.stop.endedAt)
     return point
 
-  if (!next || next.sessionId !== point.sessionId || next.tsUtc - point.tsUtc > 900_000) {
+  if (!next || isTrackBreak(point, next)) {
     return {
       ...point,
       stop: undefined,
@@ -68,7 +69,7 @@ function estimateSpeedFromPoints(points: DayData['points'] | undefined, index: n
   const current = points[index]
   const elapsedHours = (current.tsUtc - previous.tsUtc) / 3_600_000
 
-  if (current.sessionId !== previous.sessionId || elapsedHours <= 0 || elapsedHours > 0.25)
+  if (isTrackBreak(previous, current) || elapsedHours <= 0)
     return null
 
   const distanceMeters = haversineM(
@@ -171,7 +172,7 @@ export function useDayTrackPlayback(options: UseDayTrackPlaybackOptions) {
   }
 
   const currentSegment = computed(() =>
-    renderSegments.value.find(s => t.value >= s.t0 && t.value <= s.t1))
+    renderSegments.value.find(s => s.metroRoute ? t.value > s.t0 && t.value < s.t1 : t.value >= s.t0 && t.value <= s.t1))
 
   const currentPointIndex = computed(() => {
     const pts = dayData.value?.points
@@ -182,6 +183,20 @@ export function useDayTrackPlayback(options: UseDayTrackPlaybackOptions) {
     return findPointIndexByTime(pts, t.value)
   })
 
+  const estimatedSegment = computed(() => {
+    const seg = currentSegment.value
+
+    return seg?.metroRoute && t.value > seg.t0 && t.value < seg.t1 ? seg : undefined
+  })
+  const inGap = computed(() => {
+    const pts = dayData.value?.points
+    const index = currentPointIndex.value
+    const point = pts?.[index]
+    const next = pts?.[index + 1]
+
+    return !!(point && next && point.tsUtc < t.value && (!point.stop || t.value > point.stop.endedAt)
+      && isTrackBreak(point, next) && !estimatedSegment.value)
+  })
   const currentPoint = computed<DayData['points'][0] | null>(() => {
     const pts = dayData.value?.points
 
@@ -193,15 +208,43 @@ export function useDayTrackPlayback(options: UseDayTrackPlaybackOptions) {
     if (idx < 0)
       return null
 
+    const estimate = estimatedSegment.value
+
+    if (estimate) {
+      const i = upperTimeIndex(estimate.points, t.value)
+      const a = estimate.points[i - 1]
+      const b = estimate.points[i]
+
+      if (a && b) {
+        const k = (t.value - a.tsUtc) / (b.tsUtc - a.tsUtc)
+
+        return {
+          ...pts[idx],
+          lat: a.lat + k * (b.lat - a.lat),
+          lng: a.lng + k * (b.lng - a.lng),
+          tsUtc: t.value,
+          stop: undefined,
+          speed: null,
+          accuracy: null,
+          activity: 'metro',
+          activitySource: undefined,
+          activityConfidence: undefined,
+        }
+      }
+    }
+
     return resolveCurrentPoint(pts, idx, t.value)
   })
 
   const currentActivity = computed<ActivityType>(() => currentPoint.value?.activitySource === 'manual' ? currentPoint.value.activity : currentSegment.value?.activitySource === 'manual' ? currentSegment.value.activity : currentPoint.value?.stop ? 'still' : currentSegment.value?.activity || 'unknown')
   const currentActivityColor = computed(() => ACTIVITY_COLORS[currentActivity.value] || '#2196f3')
   const currentActivityIcon = computed(() => ACTIVITY_ICONS[currentActivity.value] || 'mdi:crosshairs-question')
-  const currentActivityLabel = computed(() => ACTIVITY_LABELS[currentActivity.value] || 'Движение')
+  const currentActivityLabel = computed(() => estimatedSegment.value ? 'Метро · оценка' : inGap.value ? 'Пауза GPS' : ACTIVITY_LABELS[currentActivity.value] || 'Движение')
 
   const speedKmhFromPoints = computed(() => {
+    if (inGap.value || estimatedSegment.value)
+      return null
+
     const point = currentPoint.value
     const recorded = getRecordedSpeed(point)
 
@@ -259,6 +302,8 @@ export function useDayTrackPlayback(options: UseDayTrackPlaybackOptions) {
     speedMultiplier,
     isFollowCamera,
     currentSegment,
+    estimatedSegment,
+    inGap,
     currentActivity,
     currentActivityColor,
     currentActivityIcon,

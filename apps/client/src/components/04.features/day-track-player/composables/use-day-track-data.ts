@@ -9,11 +9,13 @@ import { AppRouteNames } from '~/shared/constants/routes'
 import { trackingService } from '~/shared/services/database/tracking.service'
 import { deleteStoredPoint } from '~/shared/services/tracking/geotrack-client'
 import {
+  isTrackBreak,
   MAX_ACCURACY_M,
   prepareTrack,
 } from '~/shared/services/tracking/track-processing'
 import { trackingOwner } from '~/shared/services/tracking/tracking-owner'
 import { loadTrackDay } from '../lib/load-track-day'
+import { metroRenderSegments } from '../lib/track-metro'
 import { createTrackPreviewProcessor } from '../lib/track-preview-client'
 import { detailedRouteSegments } from '../lib/track-route-geometry'
 
@@ -394,7 +396,7 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
     return d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' })
   }
 
-  const renderSegments = computed<RenderSegment[]>(() => {
+  const measuredSegments = computed<RenderSegment[]>(() => {
     const d = dayData.value
 
     if (!d)
@@ -411,8 +413,10 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
     const out: RenderSegment[] = []
     let cur: RenderSegment | null = null
 
+    let previous: DayPoint | undefined
+
     for (const p of d.points) {
-      if (cur && cur.activity === p.activity) {
+      if (cur && previous && !isTrackBreak(previous, p) && cur.activity === p.activity) {
         cur.points.push(p)
         cur.t1 = p.tsUtc
       }
@@ -420,9 +424,17 @@ export function useDayTrackData(options: UseDayTrackDataOptions = {}) {
         cur = { activity: p.activity, points: [p], t0: p.tsUtc, t1: p.tsUtc }
         out.push(cur)
       }
+
+      previous = p
     }
 
     return out
+  })
+
+  const renderSegments = computed(() => {
+    const metro = dayData.value ? metroRenderSegments(dayData.value) : []
+
+    return metro.length ? [...measuredSegments.value, ...metro].sort((a, b) => a.t0 - b.t0) : measuredSegments.value
   })
 
   const totalPointsCount = computed(() => dayData.value?.rawPoints?.length ?? dayData.value?.points.length ?? 0)

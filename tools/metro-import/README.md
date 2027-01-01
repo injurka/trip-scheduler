@@ -90,6 +90,7 @@ URL — корень API, без `/trpc`.
 
 - Состав сети и действующий участок линии 17 сверены по [схеме метро на 5 сентября 2026 года](https://news.metro.ru/sc_lat.html) и [сообщению мэра Москвы об открытии линии](https://www.mos.ru/mayor/themes/15792050/). Графитовый цвет линии 17 указан в [сообщении города о схеме](https://www.mos.ru/news/item/175543073/). Активный статус монорельса подтверждает [официальная транспортная справка](https://transport.mos.ru/en/faq).
 - Порядок, названия и координаты станций: [список станций Московского метро](https://en.wikipedia.org/wiki/List_of_Moscow_Metro_stations), контент под [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Для строк без координат и монорельса использован [открытый набор metro-ru](https://github.com/ARyaskov/metro-ru/blob/main/src/data/moscow.json), основанный на данных data.mos.ru под [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); цвета линий также сверены с ним. Цвета БКЛ, Троицкой и Рублёво-Архангельской линий — по [таблице цветов схемы](https://en.wikipedia.org/wiki/Module:Adjacent_stations/Moscow_Metro).
+- Для [«Дубровки» на МЦК](<https://en.wikipedia.org/wiki/Dubrovka_(Moscow_Central_Circle)>) координаты уточнены по статье станции, чтобы отличать её от [«Угрешской»](https://en.wikipedia.org/wiki/Ugreshskaya).
 - Координаты трёх новых станций линии 17: [Звенигородская](https://www.openstreetmap.org/node/14157457955), [Народное Ополчение](https://www.openstreetmap.org/node/14157457962), [Бульвар Генерала Карбышева](https://www.openstreetmap.org/node/14157457959). © OpenStreetMap contributors, лицензия [ODbL](https://www.openstreetmap.org/copyright).
 
 Файл `data/moscow.json` готов для существующего `/metro/import`; стабильные
@@ -450,3 +451,35 @@ Importer распознаёт Гаосюн/Kaohsiung/高雄 и Тайчжун/Ta
 поддерживает числовые пассажирские коды. При конфликте названия и кода
 (например, `Daqing (110)` вместо 115 или `Nantun (110)` вместо 113) блок
 остаётся ручным: importer не подменяет пункт назначения на Taichung City Hall.
+
+## Путь метро в трекере
+
+Трекер ищет подходящие станции в локальных каталогах `data`. Для остальных городов без детальной геометрии он соединяет станции по порядку на линии. Такой путь на карте помечается «По станциям». Сырые GPS-точки хранятся отдельно от подтверждённого расчётного пути.
+
+Для двух городов подготовлены линии с изгибами. Снимок от 1 января 2027 года включает следующие данные.
+
+- Тайбэй, `shapes/taipei.json` — 141 перегон из 9 направлений. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Производная база данных о геометрии Тайбэя распространяется по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Пути из отношений маршрутов собраны по общим узлам и разделены в проекциях станций.
+- Куала-Лумпур, `shapes/kuala-lumpur.json` — 173 перегона из 7 направлений. [Prasarana Malaysia, GTFS Static, data.gov.my](https://developer.data.gov.my/realtime-api/gtfs-static), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Выбраны формы линий из `shapes.txt`, проверен порядок станций, координаты разделены на перегоны и округлены до шести знаков.
+
+### Обновление геометрии
+
+Скрипт берёт только публичные схемы. Данные путешествий для его работы не нужны. Для воспроизводимой сборки из корня репозитория подготовьте каталог с файлами отношений и распакованным `shapes.txt`.
+
+```bash
+directory="$(mktemp -d)"
+for id in 447449 5633242 2665129 4250357 4250381 4250355 4250354 9437776 3322093
+do
+  curl --fail --location --user-agent 'trip-scheduler/metro-import' \
+    "https://api.openstreetmap.org/api/0.6/relation/$id/full.json" \
+    --output "$directory/$id.json"
+done
+curl --fail --location 'https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl' \
+  --output "$directory/rapid-kl.zip"
+unzip -p "$directory/rapid-kl.zip" shapes.txt > "$directory/shapes.txt"
+bun tools/metro-import/build-track-shapes.ts "$directory"
+bun run --cwd packages/track-processing test
+```
+
+При обновлении проверьте число перегонов по каждой линии. Неоднозначное соединение путей OSM останавливает импорт. Если станция отстоит от пути более чем на 200 м или нарушен порядок, скрипт пропускает перегон с предупреждением. При просмотре такого маршрута приложение указывает источник «По станциям».
+
+Новая версия каталога используется для новых предложений. Уже подтверждённые варианты содержат сохранённую геометрию. Синхронизация дополнительных GPS-точек внутри паузы отключает утратившую актуальность оценку.

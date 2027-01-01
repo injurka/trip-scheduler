@@ -9,7 +9,9 @@ apps/native
 apps/server/db/mock
 apps/server/db/dump
 apps/server/static
-tools/metro-import
+tools/metro-import/*
+!tools/metro-import/data
+!tools/metro-import/shapes
 tools/obsidian-importer/backups
 
 **/node_modules

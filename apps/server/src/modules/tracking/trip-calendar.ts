@@ -12,11 +12,11 @@ export async function tripCalendarTimeZone(trip: {
   startDate: string
   endDate: string
   timeZone?: string | null
-}): Promise<string> {
+}, executor: Pick<typeof db, 'select' | 'update'> = db): Promise<string> {
   if (trip.timeZone && isTimeZone(trip.timeZone))
     return trip.timeZone
   const [place] = await measureDbQuery('trip_geo_places', 'select', () =>
-    db
+    executor
       .select({
         timeZone: geoPlaces.timezone,
         lat: geoPlaces.latitude,
@@ -37,7 +37,7 @@ export async function tripCalendarTimeZone(trip: {
     const from = Date.parse(`${trip.startDate}T00:00:00Z`) - 14 * 3600_000
     const until = Date.parse(`${trip.endDate}T00:00:00Z`) + 38 * 3600_000
     const [point] = await measureDbQuery('track_points', 'select', () =>
-      db
+      executor
         .select({ lat: trackPoints.lat, lng: trackPoints.lng })
         .from(trackPoints)
         .where(
@@ -56,12 +56,12 @@ export async function tripCalendarTimeZone(trip: {
   if (!zone)
     return 'UTC'
   await measureDbQuery('trips', 'update', () =>
-    db
+    executor
       .update(trips)
       .set({ timeZone: zone })
       .where(and(eq(trips.id, trip.id), isNull(trips.timeZone))))
   const [stored] = await measureDbQuery('trips', 'select', () =>
-    db
+    executor
       .select({ timeZone: trips.timeZone })
       .from(trips)
       .where(eq(trips.id, trip.id))

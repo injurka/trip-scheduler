@@ -247,5 +247,28 @@ it('renders stops as individual unclustered points, preserves popup indices and 
   expect(detailed.coordinates.length).toBeGreaterThan(3)
   expect(detailed.coordinates[0]).toEqual([0, 0])
   expect(detailed.coordinates.at(-1)).toEqual([0.0001, 0.0001])
+  const estimatedLayer = layers.get('day-track-estimated-metro')!
+  expect(estimatedLayer).toMatchObject({ filter: ['==', ['get', 'estimated'], true], paint: { 'line-dasharray': [1.8, 2] } })
+  const metroRoute = {
+    key: 'm',
+    lines: ['R'],
+    stations: ['A', 'B'],
+    minutes: 1,
+    stops: 1,
+    distanceM: 500,
+    source: 'stations' as const,
+    geometry: [],
+  }
+  routeSegments.value = [{ ...routeSegments.value[0], activity: 'metro', metroRoute }]
+  await nextTick()
+  const routes = sources.get('day-track-route-source')!
+  expect(routes.data.features[0].properties).toMatchObject({ estimated: true })
+  routeVisibility.value = 'elapsed'
+  t.value = 5000
+  await nextTick()
+  expect(routes.data.features[0].properties).toMatchObject({ estimated: true })
+  mode.value = 'points'
+  await nextTick()
+  expect(routes.data.features.some(f => f.properties?.estimated)).toBe(false)
   wrapper.unmount()
 })

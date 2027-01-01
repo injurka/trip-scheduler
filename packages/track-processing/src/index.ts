@@ -1,11 +1,15 @@
 import type { DisplayTrackPoint } from './stays'
-import { recordingGapThresholdMs, withSamplingInterval } from './quality'
+import { isSpatialJump, isTrackBreak, markPositionJumps, shortGpsExcursions } from './continuity'
+import { EARTH_R, haversineM, rad } from './distance'
+import { isRecordingBreak, recordingGapThresholdMs, withSamplingInterval } from './quality'
 import { resolveOverlaps } from './session-overlap'
 import { collapseStayPoints, smoothMovingPoints } from './stays'
 
 export * from './activity-state'
 export * from './calendar'
+export { isTrackBreak, markPositionJumps } from './continuity'
 export * from './corrections'
+export { haversineM } from './distance'
 
 export interface TrackPoint {
   samplingIntervalMs?: number | null
@@ -42,18 +46,6 @@ export function isRecordedTrackActivity(activity: TrackActivityType): activity i
 export type ActivityType = TrackActivityType
 
 // ─── Геометрия ────────────────────────────────────────────────────────────────
-
-const EARTH_R = 6_371_000
-const rad = (d: number) => (d * Math.PI) / 180
-
-export function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const dLat = rad(lat2 - lat1)
-  const dLng = rad(lng2 - lng1)
-  const a
-    = Math.sin(dLat / 2) ** 2
-      + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2
-  return 2 * EARTH_R * Math.asin(Math.sqrt(a))
-}
 
 /** Начальный азимут p1 → p2, градусы 0..360. */
 export function bearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -366,24 +358,34 @@ export function filterGpsOutliers<T extends { lat: number, lng: number, tsUtc: n
   const percentile = options.percentileThreshold ?? 0.95
 
   // Шаг 1: базовый отсев явных аномалий точности и абсолютной гиперзвуковой скорости
+  const excursions = filterBoomerangs ? shortGpsExcursions(points) : undefined
   const stage1: T[] = []
   const rejectedBuffer: T[] = []
 
   /** Физически невозможное перемещение с учётом погрешности GPS: скачок меньше погрешности — это шум, а не телепорт. */
   const isImpossibleMove = (
-    a: { lat: number, lng: number, tsUtc: number, accuracy?: number | null },
-    b: { lat: number, lng: number, tsUtc: number, accuracy?: number | null },
+    a: T,
+    b: T,
   ) => {
     const dt = Math.max(0.1, (b.tsUtc - a.tsUtc) / 1000)
     const d = haversineM(a.lat, a.lng, b.lat, b.lng)
     if (d <= movementUncertaintyM(a.accuracy, b.accuracy))
       return false
     const v = (d / dt) * 3.6
-    return v > maxSpeedKmh || (dt < 45 && v > 360)
+    if (v > maxSpeedKmh)
+      return true
+    if (dt >= 45 || v <= 360)
+      return false
+    // An isolated jump cannot establish a flight. Both recorded speeds must
+    // corroborate the high coordinate speed between two accurate fixes.
+    return ![a, b].every(p => p.speed != null && (p.accuracy ?? 100) <= 35 && Math.abs(p.speed * 3.6 - v) <= v * 0.2)
   }
 
   for (let i = 0; i < points.length; i++) {
     const pt = points[i]
+
+    if (excursions?.has(i))
+      continue
 
     // Фикс с точностью хуже maxAccuracyM бесполезен: его координата может лежать в десятках метров от правды
     if (pt.accuracy != null && pt.accuracy > maxAccuracyM)
@@ -391,6 +393,16 @@ export function filterGpsOutliers<T extends { lat: number, lng: number, tsUtc: n
 
     if (stage1.length > 0) {
       const prev = stage1[stage1.length - 1]
+      // A stable cluster following another stable cluster is a discontinuity.
+      // Preserve both anchors so the next pass can split without losing a real fix.
+      const next = points[i + 1]
+      if (options.maxSpeedKmh == null && stage1.length >= 2 && next && isSpatialJump(prev, pt)
+        && !isTrackBreak(stage1[stage1.length - 2], prev) && !isTrackBreak(pt, next)
+        && !isImpossibleMove(pt, next)) {
+        rejectedBuffer.length = 0
+        stage1.push(pt)
+        continue
+      }
       if (isImpossibleMove(prev, pt)) {
         rejectedBuffer.push(pt)
         // Если накопилось ≥ 2 отклоненных подряд точек, проверяем их взаимную согласованность:
@@ -792,7 +804,7 @@ export function splitTrackIntoLegs<T extends { lat: number, lng: number, tsUtc: 
     const vKmh = dt > 0 ? (dist / (dt / 1000)) * 3.6 : 0
 
     const isTimeGap = dt > (maxGapTimeMs ?? recordingGapThresholdMs(prev))
-    const isDistGap = dist > maxGapDistanceM && vKmh < 350
+    const isDistGap = (dist > maxGapDistanceM && vKmh < 350) || isSpatialJump(prev, cur, dist)
     const isFlightJump = dist > 40_000 && vKmh > 350
 
     if (isTimeGap || isDistGap || isFlightJump || cur.sessionId !== prev.sessionId) {
@@ -1122,8 +1134,16 @@ export function prepareTrack(raw: TrackPoint[]): DisplayTrackPoint[] {
   const result: DisplayTrackPoint[] = []
   for (const session of sessions.values()) {
     const ordered = [...new Map(session.sort((a, b) => a.tsUtc - b.tsUtc).map(p => [p.tsUtc, p])).values()]
-    for (const leg of splitTrackIntoLegs(filterGpsOutliers(withSamplingInterval(ordered))))
-      result.push(...smoothMovingPoints(collapseStayPoints(leg.points)))
+    // Do not use a point on the other side of a recording gap as an outlier anchor.
+    const timed = markPositionJumps(withSamplingInterval(ordered))
+    let start = 0
+    for (let i = 1; i <= timed.length; i++) {
+      if (i < timed.length && !isRecordingBreak(timed[i - 1], timed[i]))
+        continue
+      for (const leg of splitTrackIntoLegs(filterGpsOutliers(timed.slice(start, i))))
+        result.push(...smoothMovingPoints(collapseStayPoints(leg.points)))
+      start = i
+    }
   }
   return result.sort((a, b) => a.tsUtc - b.tsUtc)
 }
@@ -1165,12 +1185,13 @@ function processSession(prepared: DisplayTrackPoint[]): TrackSegment[] {
   }
   for (const p of prepared) {
     const prev = run[run.length - 1]
-    if (prev && (p.sessionId !== prev.sessionId || p.tsUtc - prev.tsUtc > recordingGapThresholdMs(prev) || p.stop !== prev.stop)) {
+    const separated = prev && isTrackBreak(prev, p)
+    if (prev && (separated || p.stop !== prev.stop)) {
       // Include the stop anchor in the adjacent moving path, retaining exact arrival/departure time.
-      if (!prev.stop && p.stop && p.sessionId === prev.sessionId && p.tsUtc - prev.tsUtc <= recordingGapThresholdMs(prev))
+      if (!prev.stop && p.stop && !separated)
         run.push(p)
       flush()
-      run = prev.stop && !p.stop && p.sessionId === prev.sessionId && p.tsUtc - prev.tsUtc <= recordingGapThresholdMs(prev) ? [prev] : []
+      run = prev.stop && !p.stop && !separated ? [prev] : []
     }
     run.push(p)
   }
@@ -1188,7 +1209,7 @@ export function smoothMotorSegments(segments: TrackSegment[]): TrackSegment[] {
     const points = segment.points
     const duration = points[points.length - 1].tsUtc - points[0].tsUtc
     const sameSession = previous.points[0].sessionId === points[0].sessionId && next.points[0].sessionId === points[0].sessionId
-    const continuous = points[0].tsUtc - previous.points.at(-1)!.tsUtc <= 30_000 && next.points[0].tsUtc - points.at(-1)!.tsUtc <= 30_000
+    const continuous = !isTrackBreak(previous.points.at(-1)!, points[0]) && !isTrackBreak(points.at(-1)!, next.points[0])
     if (!sameSession || !continuous || duration > 180_000 || segment.activity === 'rail' || segment.activity === 'still' || segment.confidence >= 0.65)
       return segment
     const sensor = deviceReco(points)
@@ -1565,6 +1586,7 @@ function dominantReco(points: TrackPoint[]): RecoHint {
 }
 
 export * from './geometry-corrections'
+export * from './metro'
 export * from './quality'
 
 export * from './stays'

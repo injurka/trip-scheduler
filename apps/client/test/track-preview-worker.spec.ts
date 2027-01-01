@@ -145,3 +145,30 @@ it('does not commit a late result after clearing the day', async () => {
   expect(drafts.count.value).toBe(0)
   expect(drafts.preview(base)).toBe(base)
 })
+
+it('passes a reactive metro path to the worker without Vue proxies', async () => {
+  const { workers, processor } = fixture()
+  const metroRoute = reactive({
+    key: 'route',
+    lines: ['R'],
+    stations: ['A', 'B'],
+    minutes: 5,
+    stops: 1,
+    distanceM: 2400,
+    source: 'stations' as const,
+    geometry: [[121, 25], [121, 25.01]] as [number, number][],
+  })
+  const job = processor.process(base, [{
+    id: 'draft',
+    sessionId: 'recording',
+    startedAt: 1000,
+    endedAt: 301000,
+    activity: 'metro',
+    createdAt: 1,
+    metroRoute,
+  }])
+  expect(workers[0].messages[0].corrections[0].metroRoute).toEqual(metroRoute)
+  workers[0].reply(base)
+  await job
+  processor.cancel()
+})

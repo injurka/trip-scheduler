@@ -15,6 +15,8 @@ export interface DaySummary {
   totalDurationMs: number
   movingDurationMs?: number
   gapDurationMs?: number
+  estimatedMetroDistanceM?: number
+  estimatedMetroDurationMs?: number
   byActivity: ActivityBreakdownItem[]
   firstPointTs: number | null
   lastPointTs: number | null

@@ -1,12 +1,13 @@
 import type { ActivityCorrection } from './corrections'
 import type { TrackPoint } from './index'
-import { haversineM } from './index'
+import { haversineM } from './distance'
+import { isRecordingBreak } from './quality'
 
 export const trackGeometryActions = ['exclude-spike', 'collapse-drift', 'smooth-drift', 'exclude-manual'] as const
 export type TrackGeometryAction = typeof trackGeometryActions[number]
 export const trackGeometryContextMs = 90_000
 
-type Fix = Pick<TrackPoint, 'tsUtc' | 'lat' | 'lng' | 'accuracy' | 'speed' | 'deviceActivity' | 'deviceActivityConfidence'> & { activity?: string }
+type Fix = Pick<TrackPoint, 'tsUtc' | 'lat' | 'lng' | 'accuracy' | 'speed' | 'deviceActivity' | 'deviceActivityConfidence'> & { activity?: string, activitySource?: string }
 type Interval = Pick<ActivityCorrection, 'sessionId' | 'startedAt' | 'endedAt'>
 
 const distance = (a: Fix, b: Fix) => haversineM(a.lat, a.lng, b.lat, b.lng)
@@ -23,7 +24,7 @@ function inspectLegacyGeometry<T extends Fix>(points: readonly T[], startedAt: n
     return null
 
   const context = local.filter(p => p.tsUtc >= before.tsUtc && p.tsUtc <= after.tsUtc)
-  if (context.some((point, index) => index > 0 && point.tsUtc - context[index - 1].tsUtc > 30_000))
+  if (isRecordingGap(context))
     return null
 
   const anchorDistanceM = distance(before, after)
@@ -71,7 +72,7 @@ function nearbyFixes<T extends Fix>(points: readonly T[], startedAt: number, end
 }
 
 function isRecordingGap(points: readonly Fix[]) {
-  return points.some((point, index) => index > 0 && point.tsUtc - points[index - 1].tsUtc > 30_000)
+  return points.some((point, index) => index > 0 && isRecordingBreak(points[index - 1], point))
 }
 
 function movementEstimate<T extends Fix>(before: T, after: T, points: T[], startedAt: number, endedAt: number) {
@@ -300,6 +301,7 @@ export function inspectTrackGeometry<T extends Fix>(points: readonly T[], starte
 export interface TrackIssueAiContextPoint<T extends Fix = Fix> {
   offset: number
   inIssueWindow: boolean
+  manual: boolean
   second: number
   dxM: number
   dyM: number
@@ -310,6 +312,16 @@ export interface TrackIssueAiContextPoint<T extends Fix = Fix> {
   deviceActivity: string | null
   deviceActivityConfidence: number | null
   source: T
+}
+
+function evenlySpaced<T>(values: T[], limit: number, required?: T): T[] {
+  if (values.length <= limit)
+    return values
+  const count = limit - (required ? 1 : 0)
+  const indices = new Set(Array.from({ length: count }, (_, i) => Math.round(i * (values.length - 1) / (count - 1))))
+  if (required)
+    indices.add(values.indexOf(required))
+  return [...indices].sort((a, b) => a - b).map(i => values[i])
 }
 
 /**
@@ -328,8 +340,16 @@ export function buildTrackIssueAiContext<T extends Fix>(points: readonly T[], st
   const origin = local[0]
   const baseTs = origin.tsUtc
   const cosLat = Math.max(0.01, Math.cos(origin.lat * Math.PI / 180))
-  const stride = Math.max(1, Math.ceil(local.length / 40))
-  const sampled = local.filter((p, idx) => idx === 0 || idx === local.length - 1 || (p.tsUtc >= startedAt && p.tsUtc <= endedAt) || idx % stride === 0).slice(0, 48)
+  // Budget both sides first. Preserve the boundaries and the worst reported fix
+  // even at a one-second sample rate, and cover the whole interval.
+  const before = local.filter(p => p.tsUtc < startedAt)
+  const after = local.filter(p => p.tsUtc > endedAt)
+  const sideBudget = Math.max(8, Math.floor((48 - issuePoints.length) / 2))
+  const head = evenlySpaced(before, sideBudget)
+  const tail = evenlySpaced(after, sideBudget)
+  const worst = issuePoints.reduce((a, b) => (a.accuracy ?? 0) >= (b.accuracy ?? 0) ? a : b)
+  const middle = evenlySpaced(issuePoints, 48 - head.length - tail.length, worst)
+  const sampled = [...head, ...middle, ...tail]
 
   const samples: TrackIssueAiContextPoint<T>[] = sampled.map((p, idx) => {
     const prev = idx > 0 ? sampled[idx - 1] : null
@@ -339,6 +359,7 @@ export function buildTrackIssueAiContext<T extends Fix>(points: readonly T[], st
     const stepM = prev ? Math.round(distance(prev, p)) : 0
     return {
       offset: idx,
+      manual: p.activitySource === 'manual',
       inIssueWindow: p.tsUtc >= startedAt && p.tsUtc <= endedAt,
       second: Math.round((p.tsUtc - baseTs) / 1000),
       dxM,

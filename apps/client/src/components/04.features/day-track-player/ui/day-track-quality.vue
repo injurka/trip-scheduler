@@ -2,19 +2,24 @@
 import type {
   ActivityCorrection,
   ActivityType,
+  MetroRoute,
   recordingQuality,
   TrackGeometryAction,
   TrackQualityIssue,
 } from '@limiteddissolve/track-processing'
+import type { MetroReview } from '../lib/track-metro'
 import type { DayPoint } from '../models/types'
 import { Icon } from '@iconify/vue'
-import { hasCoherentTrackGeometry, haversineM, inspectTrackGeometry, trackGeometryContextMs } from '@limiteddissolve/track-processing'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { activeMetroRoutes, activityBridges, hasCoherentTrackGeometry, haversineM, inspectTrackGeometry, isTrackBreak, trackGeometryContextMs } from '@limiteddissolve/track-processing'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { KitBtn } from '~/components/01.kit/kit-btn'
 import { upperTimeIndex } from '../lib/track-time-window'
 import { ACTIVITY_LABELS } from '../models/types'
+import MetroRouteCredit from './metro-route-credit.vue'
 
 export interface QualityAnalysis {
+  insufficient?: boolean
+  metroRouteKey?: string
   action: TrackGeometryAction | null
   reason: string
   affectedFixes: number
@@ -22,6 +27,7 @@ export interface QualityAnalysis {
   suggestedActivity?: ActivityType | null
 }
 export interface QualityProposal {
+  metroRoute?: MetroRoute
   issue: TrackQualityIssue
   action?: TrackGeometryAction | null
   excludedTimestamps?: number[]
@@ -31,7 +37,8 @@ type IssueFilter = 'todo' | 'done' | 'gaps'
 type BadgeVariant = 'is-applied' | 'is-clean' | 'is-ready' | 'is-live'
 interface EnrichedIssueItem {
   issue: TrackQualityIssue
-  category: 'glitch' | 'activity' | 'gap'
+  category: 'glitch' | 'activity' | 'gap' | 'metro' | 'bridge'
+  metro?: MetroReview
   correction?: ActivityCorrection
   pendingSync: boolean
   recordingNow: boolean
@@ -52,6 +59,9 @@ interface Props {
   rawPoints?: DayPoint[]
   timeZone?: string
   corrections?: ActivityCorrection[]
+  metroReviews?: Map<number, MetroReview>
+  metroLoading?: boolean
+  removeRoute?: (id: string) => Promise<void>
   isLiveDay?: boolean
   draftCount?: number
   analyze?: (issue: TrackQualityIssue) => Promise<QualityAnalysis>
@@ -92,6 +102,7 @@ const issueLimit = ref(30)
 const selectedFilter = ref<IssueFilter>('todo')
 const selectedIssue = shallowRef<TrackQualityIssue>()
 const busy = ref(false)
+let reviewVersion = 0
 const batchAiProgress = ref<{ done: number, total: number } | null>(null)
 const batchAiSummary = ref('')
 const analysisError = ref('')
@@ -147,6 +158,57 @@ const groupedAccuracyAndGapIssues = computed(() => {
 
   return groups
 })
+const confirmedMetro = computed(() => activeMetroRoutes(props.rawPoints ?? [], props.corrections))
+const bridges = computed(() => {
+  const result: EnrichedIssueItem[] = []
+
+  for (const points of pointsBySession.value.values()) {
+    for (const bridge of activityBridges(points, confirmedMetro.value)) {
+      const {
+        sessionId,
+        startedAt,
+        endedAt,
+        activity,
+        previous,
+      } = bridge
+      const issue: TrackQualityIssue = {
+        sessionId,
+        startedAt,
+        endedAt,
+        kind: 'activity',
+        points: 0,
+      }
+      const overlap = (c: Pick<TrackQualityIssue, 'sessionId' | 'startedAt' | 'endedAt'>) =>
+        c.sessionId === sessionId && c.endedAt > startedAt && c.startedAt < endedAt
+
+      // Time fields round to seconds or minutes. A label may end just beyond the last sampled fix.
+      const conflict = props.corrections?.some(c => overlap(c) && (c.geometryAction || c.metroRoute || c.activity !== activity))
+
+      if (groupedAccuracyAndGapIssues.value.some(overlap) || conflict)
+        continue
+
+      const recordingNow = isRecordingNow(endedAt)
+      const label = ACTIVITY_LABELS[activity]
+      const effectiveProposal = recordingNow ? undefined : { issue, suggestedActivity: activity }
+      result.push({
+        category: 'bridge',
+        issue,
+        effectiveProposal,
+        pendingSync: false,
+        recordingNow,
+        tooLong: false,
+        resolved: false,
+        metaDetail: duration(endedAt - startedAt),
+        title: `${label} → ${ACTIVITY_LABELS[previous]} → ${label}`,
+        subtitle: recordingNow ? 'Дождитесь окончания записи участка.' : 'Короткая смена транспорта. Направление и скорость согласуются с соседними участками.',
+        badge: recordingNow ? 'Идёт запись…' : 'Проверить',
+        badgeClass: recordingNow ? 'is-live' : 'is-ready',
+      })
+    }
+  }
+
+  return result
+})
 const unknownActivityIssues = computed<TrackQualityIssue[]>(() => {
   if (!props.rawPoints?.length)
     return []
@@ -162,9 +224,14 @@ const enrichedIssues = computed<EnrichedIssueItem[]>(() => {
   const hasRaw = Boolean(props.rawPoints?.length)
   const unknownSet = new Set(unknownActivityIssues.value)
   const allCandidates = [...groupedAccuracyAndGapIssues.value, ...unknownActivityIssues.value]
-  const items: EnrichedIssueItem[] = []
+  const items: EnrichedIssueItem[] = [...bridges.value]
 
   for (const issue of allCandidates) {
+    if (unknownSet.has(issue) && bridges.value.some(b => b.issue.sessionId === issue.sessionId
+      && b.issue.startedAt <= issue.startedAt && b.issue.endedAt >= issue.endedAt)) {
+      continue
+    }
+
     const sessionPts = pointsBySession.value.get(issue.sessionId) ?? []
     const item = issue.kind === 'pause'
       ? enrichPauseIssue(issue, sessionPts, hasRaw)
@@ -181,6 +248,7 @@ const enrichedIssues = computed<EnrichedIssueItem[]>(() => {
 
   return items.sort(compareEnrichedIssues)
 })
+const hasPositionJump = computed(() => props.quality.issues.some(i => i.positionJump))
 const inaccurateGroupsCount = computed(() =>
   enrichedIssues.value.filter(item => item.category === 'glitch').length)
 const unresolvedItems = computed(() =>
@@ -235,6 +303,7 @@ const showActionBar = computed(() =>
     || batchError.value
     || (activeFilter.value === 'todo' && ((props.analyze && aiEligibleItems.value.length) || (props.previewBatch && readyProposals.value.length)))))
 
+watch([() => props.rawPoints, () => props.corrections], invalidateReview, { flush: 'sync' })
 watch(activeFilter, () => {
   issueLimit.value = 30
 })
@@ -244,6 +313,12 @@ watch(enrichedIssues, () => {
   batchError.value = ''
 })
 
+function invalidateReview() {
+  reviewVersion++
+}
+function isRecordingNow(endedAt: number) {
+  return liveRecordingCutoffTs.value > 0 && endedAt >= liveRecordingCutoffTs.value
+}
 function canMergeAccuracyIssues(issue: TrackQualityIssue, previous: TrackQualityIssue | undefined): boolean {
   return issue.kind === 'accuracy'
     && previous?.kind === 'accuracy'
@@ -289,6 +364,21 @@ function collectSessionUnknownRuns(sessionId: string, pts: DayPoint[], existing:
   let runStart = -1
 
   for (let i = 0; i <= pts.length; i++) {
+    if (runStart >= 0 && pts[i] && isTrackBreak(pts[i - 1], pts[i])) {
+      const run = buildUnknownRunIssue(
+        sessionId,
+        pts[runStart]!,
+        pts[i - 1]!,
+        i - runStart,
+        existing,
+      )
+
+      if (run)
+        found.push(run)
+
+      runStart = -1
+    }
+
     if (isUnknownRunPoint(pts[i])) {
       if (runStart < 0)
         runStart = i
@@ -315,25 +405,37 @@ function collectSessionUnknownRuns(sessionId: string, pts: DayPoint[], existing:
 
   return found
 }
+function gapDisplacement(points: DayPoint[], issue: TrackQualityIssue) {
+  const a = points[upperTimeIndex(points, issue.startedAt) - 1]
+  const b = points[upperTimeIndex(points, issue.endedAt) - 1]
+
+  if (a?.tsUtc !== issue.startedAt || b?.tsUtc !== issue.endedAt)
+    return
+
+  return Math.round(haversineM(
+    a.lat,
+    a.lng,
+    b.lat,
+    b.lng,
+  ))
+}
+function gapDescription(issue: TrackQualityIssue, gapDist: number | undefined, durText: string) {
+  return issue.positionJump
+    ? 'Смещение слишком велико для этой скорости. Обе части трека сохранены, расстояние между ними исключено.'
+    : gapDist !== undefined
+      ? `Смещение ${formatMeters(gapDist)} за ${durText} без промежуточных точек — путь между замерами неизвестен.`
+      : `Пауза ${durText} без промежуточных точек — путь между замерами неизвестен.`
+}
 function enrichPauseIssue(issue: TrackQualityIssue, sessionPts: DayPoint[], hasRaw: boolean): EnrichedIssueItem | null {
-  let gapDist: number | undefined
+  const metro = props.metroReviews?.get(issue.startedAt)
 
-  if (hasRaw) {
-    const pFrom = sessionPts.find(p => p.tsUtc === issue.startedAt)
-    const pTo = sessionPts.find(p => p.tsUtc === issue.endedAt)
+  if (metro?.routes.length)
+    return metroItem(issue, metro)
 
-    if (pFrom && pTo) {
-      gapDist = Math.round(haversineM(
-        pFrom.lat,
-        pFrom.lng,
-        pTo.lat,
-        pTo.lng,
-      ))
+  const gapDist = hasRaw ? gapDisplacement(sessionPts, issue) : undefined
 
-      if (gapDist <= 45)
-        return null
-    }
-  }
+  if (gapDist !== undefined && gapDist <= 45)
+    return null
 
   const durText = duration(issue.endedAt - issue.startedAt)
   const metaDetail = gapDist !== undefined ? `${durText} · ${formatMeters(gapDist)}` : durText
@@ -346,11 +448,79 @@ function enrichPauseIssue(issue: TrackQualityIssue, sessionPts: DayPoint[], hasR
     tooLong: false,
     resolved: false,
     metaDetail,
-    title: 'Пауза в записи',
-    subtitle: gapDist !== undefined
-      ? `Смещение ${formatMeters(gapDist)} за ${durText} без промежуточных точек — путь между замерами неизвестен.`
-      : `Пауза ${durText} без промежуточных точек — путь между замерами неизвестен.`,
+    title: issue.positionJump ? 'Резкая смена координат' : 'Пауза в записи',
+    subtitle: gapDescription(issue, gapDist, durText),
   }
+}
+function metroDescription(metro: MetroReview, recordingNow: boolean, suggestion?: QualityAnalysis) {
+  if (metro.saved || metro.readOnly)
+    return 'Путь восстановлен по схеме. Пауза GPS и исходные точки сохранены.'
+
+  if (recordingNow)
+    return 'Участок ещё записывается.'
+
+  if (suggestion)
+    return suggestion.reason
+
+  return metro.routes.length > 1
+    ? 'Подходят несколько маршрутов. Выберите свой для предпросмотра.'
+    : 'Замеры рядом со станциями. Время в пути подходит для метро.'
+}
+function metroProposal(issue: TrackQualityIssue, metro: MetroReview, suggestion?: QualityAnalysis) {
+  const route = metro.routes[0]
+
+  if (!metro.supported || metro.routes.length !== 1 || route.lines.length !== 1)
+    return
+
+  if (suggestion && suggestion.metroRouteKey !== route.key)
+    return
+
+  return { issue, metroRoute: route }
+}
+function metroItem(issue: TrackQualityIssue, metro: MetroReview): EnrichedIssueItem {
+  const saved = Boolean(metro.saved || metro.readOnly)
+  const recordingNow = isRecordingNow(issue.endedAt)
+  const suggestion = results.value[issueKey(issue)]
+  const effectiveProposal = saved || recordingNow ? undefined : metroProposal(issue, metro, suggestion)
+  const badge = resolveBadge({
+    hasCorrection: saved,
+    recordingNow,
+    pendingSync: false,
+    effectiveProposal,
+    suggestion: suggestion?.insufficient ? suggestion : undefined,
+  })
+
+  return {
+    ...badge,
+    issue,
+    category: 'metro',
+    metro,
+    effectiveProposal,
+    recordingNow,
+    pendingSync: false,
+    tooLong: false,
+    resolved: saved,
+    correction: metro.saved,
+    suggestion,
+    title: saved ? 'Метро · расчётный путь' : 'Возможная поездка в метро',
+    subtitle: metroDescription(metro, recordingNow, suggestion),
+    metaDetail: duration(issue.endedAt - issue.startedAt),
+    badge: saved ? 'Восстановлено' : badge.badge,
+  }
+}
+async function undoMetro(item: EnrichedIssueItem) {
+  if (!item.correction || !props.removeRoute || busy.value)
+    return
+
+  busy.value = true
+
+  try {
+    await props.removeRoute(item.correction.id)
+  }
+  catch (error) {
+    batchError.value = error instanceof Error ? error.message : 'Не удалось отменить маршрут.'
+  }
+  finally { busy.value = false }
 }
 function describeGlitchTitle(isUnknownActivityIssue: boolean, autoAction?: TrackGeometryAction): string {
   if (isUnknownActivityIssue)
@@ -420,6 +590,9 @@ function resolveBadge(options: {
   if (options.effectiveProposal)
     return { badge: 'Готово', badgeClass: 'is-ready' }
 
+  if (options.suggestion?.insufficient)
+    return { badge: 'Мало данных', badgeClass: 'is-live' }
+
   if (options.suggestion)
     return { badge: 'В норме', badgeClass: 'is-clean' }
 
@@ -464,7 +637,7 @@ function computeIssueResolved(savedCorr: ActivityCorrection | undefined, suggest
   if (savedCorr)
     return true
 
-  return Boolean(suggestion && !effectiveProposal)
+  return Boolean(suggestion && !suggestion.insufficient && !effectiveProposal)
 }
 function enrichGlitchOrActivityIssue(
   issue: TrackQualityIssue,
@@ -486,7 +659,7 @@ function enrichGlitchOrActivityIssue(
   }
 
   const pendingSync = context.some(p => p.localPending)
-  const recordingNow = liveRecordingCutoffTs.value > 0 && issue.endedAt >= liveRecordingCutoffTs.value
+  const recordingNow = isRecordingNow(issue.endedAt)
   const tooLong = issue.endedAt - issue.startedAt > maxReviewDurationMs
   const blocked = isIssueBlocked(pendingSync, recordingNow, tooLong)
   const geomCorrection = geometryCorrectionFor(issue)
@@ -544,7 +717,7 @@ function compareEnrichedIssues(a: EnrichedIssueItem, b: EnrichedIssueItem): numb
     || a.issue.startedAt - b.issue.startedAt
 }
 function canItemUseAi(item: EnrichedIssueItem): boolean {
-  return item.category !== 'gap'
+  return item.category !== 'gap' && item.category !== 'bridge'
     && !item.resolved
     && !item.pendingSync
     && !item.recordingNow
@@ -562,10 +735,10 @@ function proposalWeight(proposal: QualityProposal): number {
     ? (proposal.excludedTimestamps?.length ?? 0)
     : proposal.action ? 1 : 0
 
-  return geomWeight + (proposal.suggestedActivity ? 1 : 0)
+  return geomWeight + (proposal.suggestedActivity || proposal.metroRoute ? 1 : 0)
 }
 function correctionFor(issue: TrackQualityIssue) {
-  return props.corrections?.find(c => c.sessionId === issue.sessionId
+  return props.corrections?.find(c => !c.metroRoute && c.sessionId === issue.sessionId
     && c.startedAt <= issue.endedAt && c.endedAt >= issue.startedAt
     && (issue.kind === 'accuracy' ? Boolean(c.geometryAction || c.activity !== 'unknown') : Boolean(c.geometryAction)))
 }
@@ -638,8 +811,14 @@ async function analyzeSingleIssue(item: EnrichedIssueItem) {
   batchAiSummary.value = ''
   busy.value = true
 
+  const version = reviewVersion
+
   try {
     const result = await props.analyze(item.issue)
+
+    if (version !== reviewVersion)
+      return
+
     results.value = { ...results.value, [issueKey(item.issue)]: result }
   }
   catch (error) {
@@ -649,13 +828,20 @@ async function analyzeSingleIssue(item: EnrichedIssueItem) {
     busy.value = false
   }
 }
-async function analyzeTargetsBatch(targets: EnrichedIssueItem[]): Promise<number> {
+async function analyzeTargetsBatch(targets: EnrichedIssueItem[], version: number): Promise<number> {
   const nextResults = { ...results.value }
   let failed = 0
 
   for (const item of targets) {
+    if (version !== reviewVersion)
+      break
+
     try {
       nextResults[issueKey(item.issue)] = await props.analyze!(item.issue)
+
+      if (version !== reviewVersion)
+        break
+
       results.value = { ...nextResults }
     }
     catch (err) {
@@ -673,19 +859,23 @@ async function analyzeTargetsBatch(targets: EnrichedIssueItem[]): Promise<number
   return failed
 }
 async function finishSmartAiNormalization(failed: number, total: number) {
+  if (failed > 0) {
+    batchError.value = failed === total
+      ? 'Не удалось выполнить проверку ИИ. Попробуйте позже.'
+      : `Проверено ${total - failed} из ${total}. Можно повторить проверку оставшихся участков.`
+
+    return
+  }
+
   if (readyProposals.value.length > 0 && props.previewBatch) {
     await applyProposalsPreview(readyProposals.value)
 
     return
   }
 
-  if (failed > 0 && failed === total) {
-    batchError.value = 'Не удалось выполнить проверку ИИ. Попробуйте позже.'
-
-    return
-  }
-
-  batchAiSummary.value = 'Проверка завершена: спорные участки согласуются с маршрутом, правки не нужны.'
+  batchAiSummary.value = unresolvedItems.value.length
+    ? `Проверка завершена. Осталось проверить участков: ${unresolvedItems.value.length}.`
+    : 'Проверка завершена. Правки не нужны.'
 }
 async function runSmartAiNormalization() {
   if (!props.analyze || busy.value)
@@ -707,7 +897,12 @@ async function runSmartAiNormalization() {
   batchAiProgress.value = { done: 0, total: targets.length }
 
   try {
-    const failed = await analyzeTargetsBatch(targets)
+    const version = reviewVersion
+    const failed = await analyzeTargetsBatch(targets, version)
+
+    if (version !== reviewVersion)
+      return
+
     batchAiProgress.value = null
     busy.value = false
     await finishSmartAiNormalization(failed, targets.length)
@@ -782,6 +977,9 @@ function formatMeters(m: number) {
   return m >= 1000 ? `${(m / 1000).toFixed(1)} км` : `${m} м`
 }
 function duration(ms: number) {
+  if (ms <= 0)
+    return '0 с'
+
   const mins = Math.round(ms / 60000)
 
   return mins > 0 ? `${mins} мин` : `${Math.max(1, Math.round(ms / 1000))} с`
@@ -799,13 +997,15 @@ function timeRange(issue: TrackQualityIssue, timeZone?: string) {
     ? time(issue.startedAt, timeZone)
     : `${time(issue.startedAt, timeZone)}–${time(issue.endedAt, timeZone)}`
 }
+
+onBeforeUnmount(invalidateReview)
 </script>
 
 <template>
   <section v-if="summaryOnly" class="track-quality">
     <dl>
       <div>
-        <dt>Паузы в записи</dt>
+        <dt>{{ hasPositionJump ? 'Паузы и скачки' : 'Паузы в записи' }}</dt>
         <dd>
           {{ quality.gapCount }} · {{ duration(quality.gapDurationMs) }} ·
           {{ quality.gapPercent.toFixed(1) }}%
@@ -829,9 +1029,15 @@ function timeRange(issue: TrackQualityIssue, timeZone?: string) {
       </div>
     </dl>
     <p>
-      Пауза — промежуток сверх обычной частоты записи (от 30–75 с); потеря GPS не подтверждена.
+      Пауза означает, что замеры пришли реже обычного. Причина неизвестна, потеря GPS не подтверждена.
+      <template v-if="hasPositionJump">
+        Резкие скачки координат исключены из дистанции.
+      </template>
     </p>
 
+    <p v-if="metroLoading" role="status">
+      Сверяем паузы со станциями метро…
+    </p>
     <KitBtn
       v-if="unresolvedItems.length"
       size="sm"
@@ -896,7 +1102,7 @@ function timeRange(issue: TrackQualityIssue, timeZone?: string) {
       <template v-else-if="activeFilter === 'todo' && ((analyze && aiEligibleItems.length) || (previewBatch && readyProposals.length))">
         <p class="action-bar-caption">
           <template v-if="analyze && aiEligibleItems.length">
-            ИИ проверит траекторию, отберёт GPS-выбросы и уточнит транспорт, затем покажет результат на карте.
+            ИИ проверит спорные участки и предложит правки для предпросмотра. Выбор маршрута останется за вами.
           </template>
           <template v-else>
             Найдено готовых правок: {{ readyProposals.length }}. Сравните маршрут «До» и «После» перед сохранением.
@@ -987,9 +1193,39 @@ function timeRange(issue: TrackQualityIssue, timeZone?: string) {
           {{ item.subtitle }}
         </p>
 
+        <div v-if="item.metro" class="metro-options">
+          <div v-for="route in item.metro.routes" :key="route.key" class="metro-option">
+            <strong>{{ route.lines.join(' → ') }} · {{ route.stations[0] }} → {{ route.stations.at(-1) }}</strong>
+            <span v-if="route.via">{{ route.lines.length > 1 ? 'Пересадка' : 'Через' }} · {{ route.via }}</span>
+            <span v-if="item.metro.continuationKey === route.key" class="metro-continuation">
+              Совпадает с соседним участком
+            </span>
+            <span>≈ {{ formatMeters(route.distanceM) }} · {{ route.stops }} пер. · <MetroRouteCredit :source="route.source" /></span>
+            <KitBtn
+              v-if="!item.recordingNow && !item.resolved && previewBatch"
+              size="sm"
+              variant="tonal"
+              color="primary"
+              :disabled="busy"
+              @click="applyProposalsPreview([{ issue: item.issue, metroRoute: route }])"
+            >
+              <Icon icon="mdi:map-search-outline" />
+              {{ item.suggestion?.metroRouteKey === route.key ? 'Посмотреть выбор ИИ' : 'Предпросмотр маршрута' }}
+            </KitBtn>
+            <KitBtn
+              v-if="item.correction && removeRoute"
+              size="sm"
+              variant="text"
+              :disabled="busy"
+              @click="undoMetro(item)"
+            >
+              Убрать расчётный путь
+            </KitBtn>
+          </div>
+        </div>
         <div v-if="hasRowAction(item)" class="quality-row-actions">
           <KitBtn
-            v-if="item.effectiveProposal && (preview || previewBatch)"
+            v-if="!item.metro && item.effectiveProposal && (preview || previewBatch)"
             size="xs"
             variant="tonal"
             color="primary"
@@ -1368,6 +1604,29 @@ dd {
 
 .quality-review-reason {
   font-size: 0.78rem;
+}
+
+.metro-options {
+  display: grid;
+  gap: var(--p-s);
+  min-width: 0;
+}
+.metro-option {
+  display: grid;
+  gap: var(--p-xs);
+  padding: var(--p-s);
+  border-radius: var(--r-s);
+  background: var(--bg-tertiary-color);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--fg-secondary-color);
+  }
+
+  .metro-continuation {
+    color: var(--fg-accent-color);
+  }
 }
 
 .quality-row-actions {

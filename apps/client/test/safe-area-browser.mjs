@@ -19,6 +19,7 @@ async function testSafeArea() {
       deviceScaleFactor: 2,
     })
     page.setDefaultTimeout(5000)
+    page.setDefaultNavigationTimeout(30000)
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.route('**/*', (route) => {
@@ -80,9 +81,17 @@ async function testSafeArea() {
     assert.equal(await css('.main-content', 'paddingLeft'), '40px')
     assert.equal(await css('.main-content', 'paddingRight'), '6px')
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'custom')
+    const trackingSpacing = () => page.evaluate(() => {
+      const styles = getComputedStyle(document.documentElement)
+
+      return ['--p-m', '--p-s'].map(name => styles.getPropertyValue(name).trim())
+    })
+    const customSpacing = await trackingSpacing()
+    assert.ok(customSpacing.every(value => Number.parseFloat(value) > 0), 'Missing layout spacing in custom theme')
     await page.getByRole('button', { name: 'Настроить тему' }).click()
     await page.locator('.theme-preview--dark').click()
     await page.locator('html[data-theme=dark]').waitFor()
+    assert.deepEqual(await trackingSpacing(), customSpacing)
     assert.equal(await css('.header', 'paddingTop'), '24px')
     assert.equal(await css('.main-content > .content-wrapper', 'paddingBottom'), '84px')
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg-primary-color')), '')

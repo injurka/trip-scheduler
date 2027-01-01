@@ -47,6 +47,7 @@ interface Props {
 }
 // ─── 2. Визуальные сегменты таймлайна активности ────────────────────────────────
 interface VisualSegment {
+  estimated: boolean
   leftPercent: number
   widthPercent: number
   color: string
@@ -141,11 +142,12 @@ const timelineSegments = computed<VisualSegment[]>(() => {
   return props.renderSegments.map((s) => {
     const leftPercent = Math.max(0, Math.min(100, ((s.t0 - props.dayStart) / total) * 100))
     const widthPercent = Math.max(0.4, Math.min(100 - leftPercent, ((s.t1 - s.t0) / total) * 100))
-    const label = ACTIVITY_LABELS[s.activity] || 'Движение'
+    const label = s.metroRoute ? 'Метро · расчётный путь' : ACTIVITY_LABELS[s.activity] || 'Движение'
     const timeStr = `${formatTimeShort(s.t0)} – ${formatTimeShort(s.t1)}`
 
     return {
       leftPercent,
+      estimated: Boolean(s.metroRoute),
       widthPercent,
       color: ACTIVITY_COLORS[s.activity] || '#2196f3',
       label,
@@ -233,7 +235,7 @@ function handleTimelineMouseMove(e: MouseEvent) {
     const seg = props.renderSegments.find(s => hoverT >= s.t0 && hoverT <= s.t1)
 
     if (seg) {
-      activityLabel = ACTIVITY_LABELS[seg.activity]
+      activityLabel = seg.metroRoute ? 'Метро · расчётный путь' : ACTIVITY_LABELS[seg.activity]
       activityColor = ACTIVITY_COLORS[seg.activity]
     }
   }
@@ -382,7 +384,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
                 :style="{ '--act-color': currentActivityColor }"
               >
                 <Icon :icon="currentActivityIcon" class="pill-icon" />
-                <span class="pill-label">{{ currentActivityLabel }}</span>
+                <span class="pill-label">{{ currentSegment?.metroRoute ? '≈ Метро' : currentActivityLabel }}</span>
                 <template v-if="speedKmh !== null && speedKmh > 0.5">
                   <span class="pill-sep">•</span>
                   <span class="pill-speed">{{ speedKmh.toFixed(0) }} км/ч</span>
@@ -491,6 +493,7 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
               v-for="(seg, idx) in timelineSegments"
               :key="idx"
               class="timeline-segment"
+              :class="{ 'is-estimated': seg.estimated }"
               :style="{
                 '--seg-left': `${seg.leftPercent}%`,
                 '--seg-width': `${seg.widthPercent}%`,
@@ -916,6 +919,10 @@ useEventListener(typeof window !== 'undefined' ? window : null, 'keydown', (e: K
         border: 1px solid var(--border-secondary-color);
 
         .timeline-segment {
+          &.is-estimated {
+            background: repeating-linear-gradient(90deg, var(--seg-color) 0 5px, transparent 5px 8px);
+          }
+
           position: absolute;
           top: 0;
           bottom: 0;

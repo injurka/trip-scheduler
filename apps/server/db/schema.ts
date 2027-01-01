@@ -3,6 +3,7 @@ import type { ActivitySection } from '@injurka/trip-contract/activity-section'
 import type { DayMetaInfo } from '@injurka/trip-contract/day-meta'
 import type { MarkdownLibrary } from '@injurka/trip-contract/markdown'
 import type { TripStatistics } from '@injurka/trip-contract/statistics'
+import type { MetroRoute } from '@limiteddissolve/track-processing'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CityWeatherData, PostElementContent, PostStatsDetail } from './schema.type'
 import { trackActivities } from '@limiteddissolve/track-processing'
@@ -1112,6 +1113,7 @@ export const trackActivityCorrections = pgTable('track_activity_corrections', {
   startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
   endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
   activity: trackActivityTypeEnum('activity').notNull(),
+  metroRoute: jsonb('metro_route').$type<MetroRoute>(),
   geometryAction: text('geometry_action', { enum: ['exclude-spike', 'collapse-drift', 'smooth-drift', 'exclude-manual'] }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => ({

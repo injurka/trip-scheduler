@@ -27,10 +27,12 @@ import { useDayTrackMap } from '../composables/use-day-track-map'
 import { useDayTrackPhotos } from '../composables/use-day-track-photos'
 import { useDayTrackPlayback } from '../composables/use-day-track-playback'
 import { useDayTrackTimezone } from '../composables/use-day-track-timezone'
+import { useMetroReview } from '../composables/use-metro-review'
 import { useTrackCorrectionDrafts } from '../composables/use-track-correction-drafts'
 import { originalTrackView, saveTrackGpx } from '../lib/track-export'
 import { readQualityResultsCache, writeQualityResultsCache } from '../lib/track-quality-cache'
 import { upperTimeIndex } from '../lib/track-time-window'
+import { ACTIVITY_COLORS } from '../models/types'
 import DayTrackActivityEditor from './day-track-activity-editor.vue'
 import DayTrackBeacon from './day-track-beacon.vue'
 import DayTrackEmpty from './day-track-empty.vue'
@@ -40,6 +42,7 @@ import DayTrackPlaybackPanel from './day-track-playback-panel.vue'
 import DayTrackPointPopup from './day-track-point-popup.vue'
 import DayTrackQuality from './day-track-quality.vue'
 import DayTrackTopNav from './day-track-top-nav.vue'
+import MetroRouteCredit from './metro-route-credit.vue'
 
 interface Props {
   daySummaries?: DaySummary[]
@@ -115,9 +118,8 @@ const mapToolsOpen = ref(false)
 const routeVisibility = ref<RouteVisibility>('full')
 const trailMinutes = ref(15)
 const activityEditorTime = ref(0)
-let lastOwnerId = ''
 
-const latestGpsDraft = computed(() => drafts.additions.value.findLast(c => c.geometryAction))
+const latestGpsDraft = computed(() => drafts.additions.value.findLast(c => c.geometryAction || c.metroRoute))
 
 // ─── 1. Данные дня ─────────────────────────────────────────────────────────────
 const {
@@ -129,7 +131,7 @@ const {
   dayData,
   loadError,
   isDeletingPoint,
-  renderSegments,
+  renderSegments: allSegments,
   totalPointsCount,
   displayPoints,
   displayPointsCount,
@@ -175,7 +177,10 @@ const {
   dayStart,
   dayEnd,
 })
+
 // ─── 3. Воспроизведение трека ──────────────────────────────────────────────────
+const renderSegments = computed(() => viewMode.value === 'points' ? allSegments.value.filter(s => !s.metroRoute) : allSegments.value)
+
 const playback = useDayTrackPlayback({
   selectedDay,
   dayStart,
@@ -217,6 +222,7 @@ const map = useDayTrackMap({
   },
 })
 
+const metroSources = computed(() => [...new Set(renderSegments.value.flatMap(s => s.metroRoute ? [s.metroRoute.source] : []))])
 // ─── 6. Полноэкранный просмотр фотографий ─────────────────────────────────────
 const selectedSummary = computed(() => loadingSummary.value?.summary.dayUtc === selectedDay.value
   ? loadingSummary.value.summary
@@ -226,7 +232,24 @@ const summaryTimeZone = computed(() => loadingSummary.value?.summary.dayUtc === 
   : props.timeZone)
 const quality = computed(() => recordingQuality(sourceDayData.value?.rawPoints ?? [], sourceDayData.value?.corrections))
 const qualityCorrections = computed(() => sourceDayData.value ? drafts.preview(sourceDayData.value).corrections : undefined)
+const qualityPoints = computed(() => sourceDayData.value ? drafts.preview(sourceDayData.value).rawPoints : undefined)
+
+const metro = useMetroReview(
+  () => qualityPoints.value,
+  () => quality.value.issues,
+  qualityCorrections,
+  () => sourceDayData.value?.publicMetroRoutes,
+)
+
 const currentExplanation = computed(() => {
+  const estimated = playback.estimatedSegment.value?.metroRoute
+
+  if (estimated)
+    return `Линия ${estimated.lines.join(' → ')}. Положение рассчитано по маршруту между станциями. Скорость неизвестна.`
+
+  if (playback.inGap.value)
+    return 'Между замерами нет данных о положении и скорости.'
+
   const point = playback.currentPoint.value
 
   if (!point)
@@ -265,35 +288,41 @@ const viewerImages = computed<ImageViewerImage[]>(() => {
     },
   }))
 })
+// An earlier verdict only applies to the same recording and manual edits.
+const reviewKey = computed(() => {
+  const data = sourceDayData.value
 
-watch(sourceDayData, (next) => {
+  if (!data)
+    return ''
+
+  const raw = data.rawPoints ?? data.points
+
+  return JSON.stringify([selectedDay.value, data.ownerId, data.timeZone, raw.length, raw[0]?.clientPointId, raw.at(-1)?.clientPointId, qualityCorrections.value?.map(c => c.id)])
+})
+
+watch(sourceDayData, () => {
   drafts.clear()
   gapConnection.value = undefined
-  const owner = next?.ownerId ?? ''
-
-  if (lastOwnerId && owner && owner !== lastOwnerId)
-    qualityReviewResults.value = {}
-
-  if (owner)
-    lastOwnerId = owner
 }, { flush: 'sync' })
 watch(playback.isPlaying, (playing) => {
   if (playing)
     gapConnection.value = undefined
 })
-watch(selectedDay, (day) => {
+watch([selectedDay, () => authStore.user?.id, () => props.tripId], () => {
   mapToolsOpen.value = false
   closeQualityReview()
-  qualityReviewResults.value = readQualityResultsCache(authStore.user?.id, props.tripId, day)
+}, { flush: 'sync' })
+watch([reviewKey, () => authStore.user?.id, () => props.tripId], ([key, user, trip]) => {
+  qualityReviewResults.value = readQualityResultsCache(user, trip, key)
 }, { immediate: true, flush: 'sync' })
 watch(qualityReviewResults, (val) => {
   writeQualityResultsCache(
     authStore.user?.id,
     props.tripId,
-    selectedDay.value,
+    reviewKey.value,
     val,
   )
-})
+}, { flush: 'sync' })
 watch(latestGpsDraft, () => {
   showBeforeGpsDraft.value = false
 }, { flush: 'sync' })
@@ -315,10 +344,14 @@ async function exportGpx() {
 }
 function currentCorrectionIds(data: NonNullable<typeof sourceDayData.value>, point: DayPoint) {
   const segment = playback.currentSegment.value
+
+  if (segment?.metroRoute)
+    return (drafts.preview(data).corrections ?? []).filter(c => c.metroRoute?.key === segment.metroRoute?.key && c.startedAt === segment.t0 && c.sessionId === point.sessionId).map(c => c.id)
+
   const from = segment?.t0 ?? point.tsUtc
   const to = segment?.t1 ?? point.tsUtc
 
-  return (drafts.preview(data).corrections ?? []).filter(c => c.sessionId === point.sessionId && c.startedAt <= to && c.endedAt >= from).map(c => c.id)
+  return (drafts.preview(data).corrections ?? []).filter(c => !c.metroRoute && c.sessionId === point.sessionId && c.startedAt <= to && c.endedAt >= from).map(c => c.id)
 }
 async function resetCurrentCorrections() {
   const point = playback.currentPoint.value
@@ -344,6 +377,20 @@ function seekQualityIssue(issue: TrackQualityIssue, close: () => void) {
   gapConnection.value = undefined
 
   if (issue.kind === 'pause') {
+    const estimated = allSegments.value.find(s => s.metroRoute && s.sessionId === issue.sessionId && s.t0 === issue.startedAt && s.t1 === issue.endedAt)
+
+    if (estimated) {
+      playback.isPlaying.value = false
+      playback.isFollowCamera.value = false
+      viewMode.value = 'route'
+      routeVisibility.value = 'full'
+      playback.t.value = (issue.startedAt + issue.endedAt) / 2
+      map.fitMetroRoute(estimated)
+      close()
+
+      return
+    }
+
     const points = sourceDayData.value?.rawPoints ?? []
     const from = points.find(p => p.sessionId === issue.sessionId && p.tsUtc === issue.startedAt)
     const to = points.find(p => p.sessionId === issue.sessionId && p.tsUtc === issue.endedAt)
@@ -368,25 +415,21 @@ async function analyzeQualityIssue(issue: TrackQualityIssue) {
     sessionId: issue.sessionId,
     startedAt: issue.startedAt,
     endedAt: issue.endedAt,
+    metroGap: issue.kind === 'pause' || undefined,
   })
 }
 function qualityChoice(issue: TrackQualityIssue, action: TrackGeometryAction): CorrectionChoice {
   const points = (sourceDayData.value?.rawPoints ?? []).filter(p => p.sessionId === issue.sessionId)
 
-  if (qualityCorrections.value?.some(c => c.geometryAction && c.sessionId === issue.sessionId
+  if (qualityCorrections.value?.some(c => c.sessionId === issue.sessionId
     && c.startedAt <= issue.endedAt && c.endedAt >= issue.startedAt)) {
     throw new Error('Для этого участка уже есть правка GPS.')
   }
 
-  if (action === 'exclude-manual') {
-    const matches = points.filter(p => p.tsUtc === issue.startedAt)
-
-    if (issue.startedAt !== issue.endedAt || matches.length !== 1 || matches[0].localPending)
-      throw new Error('Эту GPS-точку сейчас нельзя исключить.')
-  }
-  else {
+  if (action === 'exclude-manual')
+    validateExclusion(points, issue)
+  else
     validateAutomaticQualityChoice(points, issue, action)
-  }
 
   return {
     sessionId: issue.sessionId,
@@ -395,6 +438,14 @@ function qualityChoice(issue: TrackQualityIssue, action: TrackGeometryAction): C
     point: issue.startedAt === issue.endedAt,
     activity: 'unknown',
     geometryAction: action,
+  }
+}
+function validateExclusion(points: DayPoint[], issue: TrackQualityIssue) {
+  const matches = points.filter(p => p.tsUtc === issue.startedAt)
+
+  if (issue.startedAt !== issue.endedAt || matches.length !== 1 || matches[0].localPending
+    || matches[0].activitySource === 'manual' || (matches[0].accuracy != null && matches[0].accuracy <= 25)) {
+    throw new Error('Эту GPS-точку сейчас нельзя исключить.')
   }
 }
 function validateAutomaticQualityChoice(points: DayPoint[], issue: TrackQualityIssue, action: TrackGeometryAction) {
@@ -406,27 +457,62 @@ function validateAutomaticQualityChoice(points: DayPoint[], issue: TrackQualityI
   if (candidate?.action !== action)
     throw new Error('Замеры изменились. Проверьте участок ещё раз.')
 }
+function metroChoice({ issue, metroRoute }: QualityProposal): CorrectionChoice {
+  const item = metro.items.value?.get(issue.startedAt)
+  const route = item?.routes.find(r => r.key === metroRoute?.key)
+  const gap = quality.value.issues.find(i => i.kind === 'pause' && i.startedAt === issue.startedAt
+    && i.endedAt === issue.endedAt && i.sessionId === issue.sessionId)
+
+  if (!route || item?.saved || item?.readOnly || !gap)
+    throw new Error('Пауза изменилась. Проверьте маршрут ещё раз.')
+
+  return {
+    activity: 'metro',
+    sessionId: issue.sessionId,
+    startedAt: issue.startedAt,
+    endedAt: issue.endedAt,
+    metroRoute: route,
+  }
+}
+function exclusionChoices(issue: TrackQualityIssue, timestamps: number[]) {
+  const { sessionId, startedAt, endedAt } = issue
+  const interval = (qualityPoints.value ?? []).filter(p => p.sessionId === sessionId && p.tsUtc >= startedAt && p.tsUtc <= endedAt)
+
+  if (!timestamps.length || timestamps.length >= interval.length || timestamps.some(ts => ts < startedAt || ts > endedAt))
+    throw new Error('Проверьте участок ещё раз. Предложенные точки изменились.')
+
+  return timestamps.map(ts => qualityChoice({ ...issue, startedAt: ts, endedAt: ts, points: 1 }, 'exclude-manual'))
+}
+function suggestedActivityChoice(issue: TrackQualityIssue, activity: CorrectionChoice['activity']): CorrectionChoice {
+  const { sessionId, startedAt, endedAt } = issue
+
+  if (qualityCorrections.value?.some(c => c.sessionId === sessionId && c.startedAt <= endedAt && c.endedAt >= startedAt
+    && (c.geometryAction || c.activity !== activity || (c.metroRoute && c.startedAt < endedAt && c.endedAt > startedAt)))) {
+    throw new Error('На участке уже есть ручная правка. Проверьте его ещё раз.')
+  }
+
+  return {
+    sessionId,
+    startedAt,
+    endedAt,
+    point: startedAt === endedAt,
+    activity,
+  }
+}
 function choicesFromProposal(proposal: QualityProposal): CorrectionChoice[] {
+  if (proposal.metroRoute)
+    return [metroChoice(proposal)]
+
+  const { issue, action, suggestedActivity, excludedTimestamps } = proposal
   const choices: CorrectionChoice[] = []
 
-  if (proposal.action === 'exclude-manual' && proposal.excludedTimestamps?.length) {
-    for (const ts of proposal.excludedTimestamps) {
-      choices.push(qualityChoice({ ...proposal.issue, startedAt: ts, endedAt: ts, points: 1 }, 'exclude-manual'))
-    }
-  }
-  else if (proposal.action) {
-    choices.push(qualityChoice(proposal.issue, proposal.action))
-  }
+  if (action === 'exclude-manual')
+    choices.push(...exclusionChoices(issue, excludedTimestamps ?? []))
+  else if (action)
+    choices.push(qualityChoice(issue, action))
 
-  if (proposal.suggestedActivity && proposal.suggestedActivity !== 'unknown') {
-    choices.push({
-      sessionId: proposal.issue.sessionId,
-      startedAt: proposal.issue.startedAt,
-      endedAt: proposal.issue.endedAt,
-      point: proposal.issue.startedAt === proposal.issue.endedAt,
-      activity: proposal.suggestedActivity,
-    })
-  }
+  if (suggestedActivity && suggestedActivity !== 'unknown')
+    choices.push(suggestedActivityChoice(issue, suggestedActivity))
 
   return choices
 }
@@ -653,7 +739,7 @@ async function applyDrafts(): Promise<boolean> {
         tripId: draftTripId.value,
         dayUtc: selectedDay.value,
         timeZone: dayData.value?.timeZone,
-        additions: drafts.additions.value,
+        additions: drafts.additions.value.map(({ metroRoute, ...c }) => metroRoute ? { ...c, metroRouteKey: metroRoute.key } : c),
         removals: drafts.removals.value,
       })
       committed.value = true
@@ -754,6 +840,26 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       @update:view-mode="viewMode = $event"
       @update:is-photos-visible="isPhotosVisible = $event"
     >
+      <template #map-info>
+        <div v-if="gapConnection" class="quality-gap-legend">
+          <span>Пунктир · путь между замерами неизвестен</span>
+          <KitBtn
+            size="xs"
+            icon="mdi:close"
+            variant="text"
+            aria-label="Скрыть пунктир"
+            @click="gapConnection = undefined"
+          />
+        </div>
+
+        <div v-else-if="metroSources.length" class="quality-gap-legend metro-legend">
+          <span class="metro-legend-title">
+            <span :style="{ borderColor: ACTIVITY_COLORS.metro }" aria-hidden="true" />
+            Расчётный путь метро
+          </span>
+          <MetroRouteCredit v-for="source in metroSources" :key="source" :source="source" />
+        </div>
+      </template>
       <template #map-controls>
         <button
           v-if="renderSegments.length > 0 || totalPointsCount > 0"
@@ -855,20 +961,11 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
       :with-fullscreen-control="false"
       @map-ready="map.onMapReady"
     />
-    <div v-if="gapConnection" class="quality-gap-legend">
-      <span>Пунктир · путь между замерами неизвестен</span>
-      <KitBtn
-        size="xs"
-        icon="mdi:close"
-        variant="text"
-        aria-label="Скрыть пунктир"
-        @click="gapConnection = undefined"
-      />
-    </div>
 
     <!-- Анимированный маркер воспроизведения на карте -->
     <div v-if="isBeaconVisible" ref="playbackMarkerHost" class="playback-marker-host">
       <DayTrackBeacon
+        v-show="!playback.inGap.value"
         :is-active="playback.currentPoint.value != null"
         :activity-color="playback.currentActivityColor.value"
         :activity-icon="playback.currentActivityIcon.value"
@@ -973,13 +1070,23 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         <DayTrackQuality
           v-model:results="qualityReviewResults"
           :quality="quality"
-          :raw-points="sourceDayData?.rawPoints"
+          :raw-points="qualityPoints"
+          :metro-reviews="metro.items.value"
+          :metro-loading="metro.loading.value"
           :corrections="qualityCorrections"
           :is-live-day="selectedDay === todayUtc"
           :draft-count="drafts.count.value"
           summary-only
           @review="openQualityReview(close)"
         >
+          <KitBtn
+            v-if="metro.error.value"
+            variant="text"
+            size="xs"
+            @click="metro.load()"
+          >
+            Повторить загрузку схем метро
+          </KitBtn>
           <label class="quality-gps-toggle" :for="originalGpsSwitchId">
             Исходные GPS-точки
             <KitSwitch :id="originalGpsSwitchId" v-model="showOriginal" size="sm" />
@@ -1015,7 +1122,7 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
               :disabled="applying || drafts.processing.value"
               @click="discardGpsDraft"
             >
-              Отменить последнюю правку GPS
+              {{ latestGpsDraft.metroRoute ? 'Отменить расчёт пути метро' : 'Отменить последнюю правку GPS' }}
             </KitBtn>
           </div>
           <p v-if="exportStatus" role="status">
@@ -1071,7 +1178,10 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
         :key="selectedDay"
         v-model:results="qualityReviewResults"
         :quality="quality"
-        :raw-points="sourceDayData?.rawPoints"
+        :raw-points="qualityPoints"
+        :metro-reviews="metro.items.value"
+        :metro-loading="metro.loading.value"
+        :remove-route="canEditTrack ? removeCorrection : undefined"
         :time-zone="dayData?.timeZone"
         :corrections="qualityCorrections"
         :is-live-day="selectedDay === todayUtc"
@@ -1146,16 +1256,45 @@ useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
 .quality-gap-legend {
   position: absolute;
   z-index: 8;
-  top: 112px;
-  left: 12px;
+  top: calc(100% + 8px);
+  left: 0;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 4px;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 4px 8px;
   border-radius: var(--r-s);
   background: var(--bg-secondary-color);
   font-size: 0.75rem;
+}
+
+.metro-legend {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 0.7rem;
+  color: var(--fg-secondary-color);
+
+  .metro-legend-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-primary-color);
+
+    > span {
+      flex: 0 0 22px;
+      border-top: 3px dashed;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .quality-gap-legend {
+    position: static;
+    margin-right: auto;
+  }
 }
 
 .quality-gps-toggle {

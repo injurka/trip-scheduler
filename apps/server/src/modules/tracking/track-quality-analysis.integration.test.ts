@@ -107,6 +107,77 @@ describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('AI track geome
       const smoothed = await getDay()
       expect(smoothed.points.filter(p => p.sessionId === movingSession).map(p => p.lat)).toEqual([0, 0, 0, 0, 0])
       expect(smoothed.rawPoints?.filter(p => p.sessionId === movingSession).map(p => p.lat)).toEqual(movingTrack.map(p => p.lat))
+
+      const line = crypto.randomUUID()
+      const lineStart = from + 600_000
+      const continuous = Array.from({ length: 21 }, (_, i) => ({
+        ...fixes[0],
+        clientPointId: crypto.randomUUID(),
+        sessionId: line,
+        tsUtc: new Date(lineStart + i * 3000),
+        lng: 30 + i * 24 / 111_195,
+        accuracy: i === 10 ? 50 : 6,
+        speed: 8,
+        deviceActivity: 'vehicle' as const,
+      }))
+      await db.insert(trackPoints).values(continuous)
+      const issue = { ...input, sessionId: line, startedAt: lineStart + 21_000, endedAt: lineStart + 39_000 }
+      const check = async (choice: object) => {
+        decision = JSON.stringify({ reason: 'Проверка ответа', ...choice })
+        return analyzeTrackQuality(owner.id, owner.id, issue)
+      }
+      for (const excludeOffsets of [[7, 8, 9, 10, 11, 12, 13], [9], [10, 99], [3]]) {
+        expect(await check({ decision: 'exclude_points', excludeOffsets })).toMatchObject({ action: null, affectedFixes: 0, insufficient: true })
+      }
+      expect(await check({ decision: 'exclude_points', excludeOffsets: [10] })).toMatchObject({ action: 'exclude-manual', excludedTimestamps: [lineStart + 30_000] })
+      expect(await check({ decision: 'insufficient' })).toMatchObject({ insufficient: true })
+      expect(await check({ decision: 'keep' })).toMatchObject({ insufficient: false })
+      const proposeMetro = { decision: 'set_activity', suggestedActivity: 'metro' }
+      expect(await check(proposeMetro)).toMatchObject({ insufficient: true })
+      const labels = [0, 14].map(i => ({
+        id: crypto.randomUUID(),
+        sessionId: line,
+        activity: 'metro' as const,
+        startedAt: lineStart + i * 3000,
+        endedAt: lineStart + (i + 6) * 3000,
+      }))
+      await saveCorrectionBatch(owner.id, { ...issue, additions: labels, removals: [] })
+      expect(await check(proposeMetro)).toMatchObject({ suggestedActivity: 'metro' })
+      const evidence = JSON.parse(JSON.parse(payload).messages.at(-1).content)
+      expect(evidence).toMatchObject({ prevActivity: 'metro', nextActivity: 'metro' })
+      expect(evidence.samples[0].manual).toBe(true)
+      expect(payload).not.toContain(line)
+
+      const tunnel = { ...input, sessionId: crypto.randomUUID(), startedAt: from + 1_800_000, endedAt: from + 2_280_000, metroGap: true }
+      await db.insert(trackPoints).values([
+        { ...fixes[0], sessionId: tunnel.sessionId, clientPointId: crypto.randomUUID(), tsUtc: new Date(tunnel.startedAt), lat: 25.032943, lng: 121.543551 },
+        { ...fixes[0], sessionId: tunnel.sessionId, clientPointId: crypto.randomUUID(), tsUtc: new Date(tunnel.endedAt), lat: 25.046255, lng: 121.517532 },
+      ])
+      const beforeGap = requests
+      expect(await analyzeTrackQuality(owner.id, owner.id, { ...tunnel, metroGap: false })).toMatchObject({ insufficient: true })
+      expect(requests).toBe(beforeGap)
+      decision = JSON.stringify({ decision: 'suggest', index: 99, reason: 'Некорректный индекс.' })
+      expect(await analyzeTrackQuality(owner.id, owner.id, tunnel)).toMatchObject({ insufficient: true })
+      decision = JSON.stringify({ decision: 'suggest', index: 0, reason: 'Время в пути подходит.' })
+      const recommendation = await analyzeTrackQuality(owner.id, owner.id, tunnel)
+      expect(recommendation).toMatchObject({ action: null, affectedFixes: 0, metroRouteKey: expect.stringContaining('tw-taipei-r/') })
+      expect(JSON.parse(JSON.parse(payload).messages.at(-1).content)).toMatchObject({ minutes: 8, options: [{ index: 0, stops: 5 }] })
+      for (const privateData of [tunnel.sessionId, String(tunnel.startedAt), '25.032943', '121.517532', 'Daan', 'tw-taipei'])
+        expect(payload).not.toContain(privateData)
+      expect((await getDay()).corrections.some(c => c.metroRoute)).toBe(false)
+
+      const beforeJump = requests
+      const jump = { ...input, sessionId: crypto.randomUUID(), startedAt: from + 3_600_000, endedAt: from + 3_615_000 }
+      await db.insert(trackPoints).values([0, 4, 8, 212, 216, 220].map((meters, i) => ({
+        ...fixes[0],
+        sessionId: jump.sessionId,
+        clientPointId: crypto.randomUUID(),
+        tsUtc: new Date(jump.startedAt + i * 3000),
+        lng: 30 + meters / 111_195,
+        speed: null,
+      })))
+      expect(await analyzeTrackQuality(owner.id, owner.id, jump)).toMatchObject({ action: null, insufficient: true })
+      expect(requests).toBe(beforeJump)
     }
     finally {
       await provider.stop(true)

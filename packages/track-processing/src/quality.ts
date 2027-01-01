@@ -1,4 +1,10 @@
+import { isSpatialJump, markPositionJumps, recordingGapThresholdMs, shortGpsExcursions } from './continuity'
+
+export { isRecordingBreak, recordingGapThresholdMs } from './continuity'
+
 export interface TrackQualityPoint {
+  lat?: number
+  lng?: number
   samplingIntervalMs?: number | null
   tsUtc: number
   sessionId: string
@@ -9,16 +15,12 @@ export interface TrackQualityPoint {
   deviceActivityConfidence?: number | null
 }
 export interface TrackQualityIssue {
-  kind: 'pause' | 'accuracy'
+  kind: 'pause' | 'accuracy' | 'activity'
+  positionJump?: boolean
   sessionId: string
   startedAt: number
   endedAt: number
   points: number
-}
-
-export function recordingGapThresholdMs(previous: Pick<TrackQualityPoint, 'samplingIntervalMs'>) {
-  const interval = previous.samplingIntervalMs ?? 3000
-  return Math.max(30_000, interval * 2 + 15_000)
 }
 
 /** Older imports have no sampling metadata. Only infer cadence from repeated regular fixes. */
@@ -63,6 +65,10 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
   const issues: TrackQualityIssue[] = []
   for (const [sessionId, group] of bySession) {
     const sorted = withSamplingInterval([...group].sort((a, b) => a.tsUtc - b.tsUtc))
+    const located = sorted.every((p): p is TrackQualityPoint & { lat: number, lng: number } => p.lat != null && p.lng != null)
+      ? markPositionJumps(sorted)
+      : undefined
+    let excursions: Set<number> | undefined
     let start = sorted[0].tsUtc
     recordings.push([start, sorted.at(-1)!.tsUtc])
     let inaccurate: TrackQualityIssue | undefined
@@ -70,11 +76,17 @@ export function recordingQuality(points: readonly TrackQualityPoint[], correctio
       const point = sorted[i]
       const previous = sorted[i - 1]
       const gap = previous ? point.tsUtc - previous.tsUtc : 0
-      if (previous && gap > recordingGapThresholdMs(previous)) {
+      let positionJump = false
+      if (located && previous && gap <= recordingGapThresholdMs(previous) && isSpatialJump(located[i - 1], located[i])) {
+        excursions ??= shortGpsExcursions(located)
+        positionJump = !excursions.has(i - 1) && !excursions.has(i)
+          && (previous.accuracy ?? 100) <= 35 && (point.accuracy ?? 100) <= 35
+      }
+      if (previous && (gap > recordingGapThresholdMs(previous) || positionJump)) {
         gapCount++
         measured.push([start, previous.tsUtc])
         start = point.tsUtc
-        issues.push({ kind: 'pause', sessionId, startedAt: previous.tsUtc, endedAt: point.tsUtc, points: 0 })
+        issues.push({ kind: 'pause', sessionId, startedAt: previous.tsUtc, endedAt: point.tsUtc, points: 0, ...(positionJump && { positionJump }) })
         inaccurate = undefined
       }
       if (point.accuracy == null)

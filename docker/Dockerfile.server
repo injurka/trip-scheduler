@@ -16,6 +16,8 @@ COPY package.json bun.lock ./
 COPY apps/client/patches ./apps/client/patches
 COPY apps/server/package.json ./apps/server/package.json
 COPY packages ./packages
+COPY tools/metro-import/data ./tools/metro-import/data
+COPY tools/metro-import/shapes ./tools/metro-import/shapes
 COPY tools/obsidian-importer/package.json ./tools/obsidian-importer/
 RUN bun install --frozen-lockfile --production --ignore-scripts --filter './apps/server'
 

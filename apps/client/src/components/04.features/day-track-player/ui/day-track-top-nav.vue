@@ -209,8 +209,11 @@ function parseDay(day?: string): CalendarDate | undefined {
 
         <slot name="top-actions" />
       </div>
-      <div v-if="!isLoading && $slots['map-controls']" class="map-controls">
-        <slot name="map-controls" />
+      <div class="map-overlay-row">
+        <slot name="map-info" />
+        <div v-if="$slots['map-controls']" class="map-controls">
+          <slot name="map-controls" />
+        </div>
       </div>
     </div>
   </div>
@@ -230,7 +233,12 @@ function parseDay(day?: string): CalendarDate | undefined {
   display: none;
 }
 
+.map-overlay-row {
+  display: contents;
+}
+
 .map-controls {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -473,6 +481,14 @@ function parseDay(day?: string): CalendarDate | undefined {
 }
 
 @media (max-width: 640px) {
+  .map-overlay-row {
+    display: flex;
+    align-items: flex-start;
+    align-self: stretch;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
   .map-toolbar {
     margin-left: 0;
     gap: 6px;

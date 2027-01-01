@@ -51,6 +51,7 @@ export function useTrackCorrectionDrafts(processor: TrackPreviewProcessor = crea
     for (const choice of choices) {
       const index = nextAdditions.findIndex(c => c.sessionId === choice.sessionId
         && c.startedAt === choice.startedAt && c.endedAt === choice.endedAt
+        && Boolean(c.metroRoute) === Boolean(choice.metroRoute)
         && (c.geometryAction ?? null) === (choice.geometryAction ?? null))
 
       if (index >= 0) {

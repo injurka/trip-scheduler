@@ -10,6 +10,32 @@ describe('trip tracking statistics', () => {
   it('handles empty tracks without invented achievements', () => {
     expect(summarizeTripTrack([], [])).toEqual({ distanceM: { walk: 0, bike: 0, vehicle: 0, rail: 0, metro: 0, ship: 0, plane: 0, cable_car: 0, moto: 0, bus: 0, unknown: 0 }, speedByActivity: {}, movingDurationMs: 0, longestDay: null, trackedDays: 0 })
   })
+  it('reports a restored gap separately and excludes it from speed and movement', () => {
+    const [a, b] = [route()[0], route()[96]]
+    const correction = {
+      id: 'estimate',
+      createdAt: 1,
+      activity: 'metro' as const,
+      sessionId: a.sessionId,
+      startedAt: a.tsUtc,
+      endedAt: b.tsUtc,
+      metroRoute: { key: 'example', lines: ['R'], stations: ['A', 'B'], source: 'stations' as const, stops: 1, minutes: 8, distanceM: 3500, geometry: [] },
+    }
+    const measured = summarizeTripTrack([a, b], [])
+    expect(summarizeTripTrack([a, b], [correction])).toEqual({ ...measured, estimatedMetroDurationMs: 480_000, estimatedMetroDistanceM: 3500 })
+    expect(summarizeTripTrack([a, { ...route()[20], accuracy: 2000 }, b], [correction]).estimatedMetroDistanceM).toBe(3500)
+    expect(summarizeTripTrack([a, route()[20], b], [correction])).not.toHaveProperty('estimatedMetroDistanceM')
+  })
+  it('uses the trip calendar for local midnight and rejects out-of-range accuracy just like the player', () => {
+    const zone = 'Asia/Taipei'
+    const morning = route('morning', Date.parse('2026-11-11T23:56:00Z'))
+    const extra = { ...morning[0], tsUtc: Date.parse('2026-11-10T01:00:00Z'), accuracy: 2000 }
+    const result = summarizeTripTrack([...morning, extra], [], zone)
+    expect(result.trackedDays).toBe(1)
+    expect(result.longestDay?.date).toBe('2026-11-12')
+    const midnight = route('midnight', Date.parse('2026-11-11T15:56:00Z'))
+    expect(summarizeTripTrack(midnight, [], zone).trackedDays).toBe(2)
+  })
   it('measures walking and keeps manual changes', () => {
     const points = route()
     const auto = summarizeTripTrack(points, [])

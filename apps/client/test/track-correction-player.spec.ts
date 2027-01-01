@@ -52,6 +52,7 @@ vi.mock('../src/components/04.features/day-track-player/composables/use-day-trac
       rebuildFeatures: vi.fn(),
       isCopied: ref(false),
       centerCurrentPoint: vi.fn(),
+      fitMetroRoute: vi.fn(),
       closePointPopup: api.closePopup,
       closePhotoPopup: vi.fn(),
     }
@@ -105,7 +106,7 @@ async function setup(history = createMemoryHistory(), props: Partial<InstanceTyp
       provide: { [matchedRouteKey as symbol]: computed(() => router.currentRoute.value.matched[0]) },
       plugins: [router],
       stubs: {
-        DayTrackTopNav: defineComponent({ setup: (_, { slots }) => () => h('nav', slots['map-controls']?.()) }),
+        DayTrackTopNav: defineComponent({ setup: (_, { slots }) => () => h('nav', [slots['map-info']?.(), slots['map-controls']?.()]) }),
         DayTrackBeacon: true,
         DayTrackPointPopup: true,
         DayTrackPhotoPopup: true,
@@ -507,4 +508,178 @@ it('opens and closes map tools independently of following the track and displayi
   await toggle.trigger('keydown', { key: 'Escape' })
   expect(panel.attributes('style')).toContain('display: none')
   wrapper.unmount()
+})
+
+it('reviews a tunnel, previews the line, compares with raw fixes and sends only a catalog choice', async () => {
+  const fixes: DayPoint[] = [
+    {
+      ...points[0],
+      lat: 25.032943,
+      lng: 121.543551,
+      speed: 8,
+      activity: 'unknown',
+    },
+    {
+      ...points[1],
+      lat: 25.046255,
+      lng: 121.517532,
+      speed: null,
+      activity: 'unknown',
+      tsUtc: start + 480_000,
+    },
+  ]
+  api.getDay.mockImplementation(async () => structuredClone({ ...data, points: fixes }))
+  const wrapper = await setup()
+
+  try {
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Проверить участки'), { timeout: 8000 })
+    await wrapper.findAll('button').find(b => b.text().startsWith('Проверить участки'))!.trigger('click')
+    expect(wrapper.text()).toContain('Возможная поездка в метро')
+    expect(wrapper.text()).toContain('Daan')
+    expect(wrapper.text()).toContain('OpenStreetMap')
+    expect(wrapper.text()).not.toContain('Предпросмотр правок')
+    await button(wrapper, 'Предпросмотр маршрута').trigger('click')
+    await flushPromises()
+    expect(api.correctActivities).not.toHaveBeenCalled()
+    const routes = () => api.mapOptions.renderSegments.value.filter(s => s.metroRoute)
+    const [segment] = routes()
+    expect(segment.metroRoute?.source).toBe('osm')
+    expect(segment.points.length).toBeGreaterThan(80)
+    expect(wrapper.get('.metro-legend').text()).toContain('Расчётный путь метро')
+    expect(api.mapOptions.gapConnection?.value).toBeUndefined()
+    expect(api.mapOptions.t.value).toBe(start + 240_000)
+    expect(api.mapOptions.currentPoint.value).toMatchObject({ activity: 'metro', speed: null })
+    expect(api.mapOptions.dayData.value?.rawPoints).toHaveLength(2)
+    await button(wrapper, 'До').trigger('click')
+    expect(routes()).toHaveLength(0)
+    expect(wrapper.find('.metro-legend').exists()).toBe(false)
+    expect(api.mapOptions.renderSegments.value.every(s => s.t0 === s.t1)).toBe(true)
+    await button(wrapper, 'После').trigger('click')
+    expect(routes()).toHaveLength(1)
+    await button(wrapper, 'Применить').trigger('click')
+    await flushPromises()
+    const [addition] = api.correctActivities.mock.calls[0][0].additions
+    expect(addition).toMatchObject({ activity: 'metro', startedAt: start, endedAt: start + 480_000, metroRouteKey: segment.metroRoute?.key })
+    expect(addition).not.toHaveProperty('metroRoute')
+  }
+  finally { wrapper.unmount() }
+})
+
+it('keeps ambiguous lines out of batch previews and stages the explicitly chosen route', async () => {
+  const fixes: DayPoint[] = [
+    { ...points[0], lat: 25.032729, lng: 121.51827, activity: 'unknown' },
+    {
+      ...points[1],
+      lat: 25.052685,
+      lng: 121.520392,
+      activity: 'unknown',
+      tsUtc: start + 360_000,
+    },
+  ]
+  api.getDay.mockImplementation(async () => structuredClone({ ...data, points: fixes }))
+  const wrapper = await setup()
+
+  try {
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Проверить участки'))
+    await wrapper.findAll('button').find(b => b.text().startsWith('Проверить участки'))!.trigger('click')
+    const options = wrapper.findAll('.metro-option')
+    expect(options).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('Предпросмотр правок')
+    await options.find(option => option.text().startsWith('G ·'))!.get('button').trigger('click')
+    await flushPromises()
+    expect(api.mapOptions.renderSegments.value.find(s => s.metroRoute)?.metroRoute?.lines).toEqual(['G'])
+    await button(wrapper, 'Отменить').trigger('click')
+    expect(api.mapOptions.renderSegments.value.some(s => s.metroRoute)).toBe(false)
+    expect(api.correctActivities).not.toHaveBeenCalled()
+  }
+  finally { wrapper.unmount() }
+})
+
+it('shows only the confirmed line to a read-only travel companion', async () => {
+  const a = { ...points[0], lat: 25.032943, lng: 121.543551 }
+  const b = { ...points[1], lat: 25.046255, lng: 121.517532, tsUtc: start + 480_000 }
+  const { matchMetroGap } = await import('@limiteddissolve/track-processing/src/metro-catalog')
+  const [metroRoute] = matchMetroGap(a, b)
+  api.getTripDay.mockResolvedValue({
+    ...data,
+    points: [a, b],
+    canEdit: false,
+    publicMetroRoutes: [{ sessionId: a.sessionId, startedAt: a.tsUtc, endedAt: b.tsUtc, metroRoute }],
+  })
+  const wrapper = await setup(undefined, { tripId: 'shared-trip' })
+
+  try {
+    expect(api.mapOptions.renderSegments.value.some(s => s.metroRoute)).toBe(true)
+    await wrapper.findAll('button').find(b => b.text().startsWith('Журнал'))!.trigger('click')
+    expect(wrapper.text()).toContain('Метро · расчётный путь')
+    expect(wrapper.text()).not.toContain('Возможная поездка в метро')
+    expect(wrapper.text()).not.toContain('Убрать расчётный путь')
+    expect(wrapper.text()).not.toContain('Проверить с ИИ')
+    expect(api.analyzeQualityIssue).not.toHaveBeenCalled()
+  }
+  finally {
+    wrapper.unmount()
+  }
+})
+
+it('previews an automatic car ride between two confirmed metro paths without replacing either path', async () => {
+  const { matchMetroGap } = await import('@limiteddissolve/track-processing/src/metro-catalog')
+  const a = { ...points[0], lat: 25.032943, lng: 121.543551, activity: 'unknown' as const }
+  const b = {
+    ...points[1],
+    lat: 25.032729,
+    lng: 121.51827,
+    tsUtc: start + 360_000,
+    activity: 'vehicle' as const,
+  }
+  const c = {
+    ...points[25],
+    lat: 25.041256,
+    lng: 121.51604,
+    tsUtc: start + 480_000,
+    activity: 'vehicle' as const,
+  }
+  const d = {
+    ...points[26],
+    lat: 25.052685,
+    lng: 121.520392,
+    tsUtc: start + 720_000,
+    activity: 'unknown' as const,
+  }
+  const ride = points.slice(1, 26).map((p, i) => ({
+    ...p,
+    activity: 'vehicle' as const,
+    speed: 8,
+    tsUtc: b.tsUtc + i * 5000,
+    lat: b.lat + (c.lat - b.lat) * i / 24,
+    lng: b.lng + (c.lng - b.lng) * i / 24,
+  }))
+  const corrections = [[a, b], [c, d]].map(([from, to]) => ({
+    id: from.clientPointId,
+    createdAt: from.tsUtc,
+    sessionId: from.sessionId,
+    activity: 'metro' as const,
+    startedAt: from.tsUtc,
+    endedAt: to.tsUtc,
+    metroRoute: matchMetroGap(from, to)[0],
+  }))
+  api.getDay.mockImplementation(async () => structuredClone({ ...data, points: [a, ...ride, d], corrections }))
+  const wrapper = await setup()
+
+  try {
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Проверить участки'))
+    await wrapper.findAll('button').find(b => b.text().startsWith('Проверить участки'))!.trigger('click')
+    expect(wrapper.text()).toContain('Метро → Авто → Метро')
+    await wrapper.findAll('button').find(b => b.text().includes('Транспорт: Метро'))!.trigger('click')
+    await flushPromises()
+    expect(api.mapOptions.renderSegments.value.filter(s => s.metroRoute)).toHaveLength(2)
+    expect(api.mapOptions.renderSegments.value.some(s => !s.metroRoute && s.activity === 'metro')).toBe(true)
+    await button(wrapper, 'Применить').trigger('click')
+    await flushPromises()
+    expect(api.correctActivities.mock.calls[0][0]).toMatchObject({
+      additions: [expect.objectContaining({ activity: 'metro', startedAt: b.tsUtc, endedAt: c.tsUtc })],
+      removals: [],
+    })
+  }
+  finally { wrapper.unmount() }
 })

@@ -1,4 +1,4 @@
-import type { ActivityCorrection } from '@limiteddissolve/track-processing'
+import type { ActivityCorrection, MetroRoute } from '@limiteddissolve/track-processing'
 import type { ActivityType } from '~/shared/services/tracking/track-processing'
 
 export interface DayPoint {
@@ -42,6 +42,8 @@ export interface DayData {
   localPendingCount?: number
   /** Worker-prepared routes for a local preview; never part of a server mutation. */
   preparedRenderSegments?: RenderSegment[]
+  isOriginal?: boolean
+  publicMetroRoutes?: Array<{ sessionId: string, startedAt: number, endedAt: number, metroRoute: MetroRoute }>
   timeZone?: string
   canEdit?: boolean
   points: DayPoint[]
@@ -51,6 +53,8 @@ export interface DayData {
 }
 
 export interface RenderSegment {
+  sessionId?: string
+  metroRoute?: MetroRoute
   activitySource?: 'automatic' | 'manual'
   activity: ActivityType
   points: Array<{ tsUtc: number, lat: number, lng: number }>

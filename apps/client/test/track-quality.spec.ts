@@ -184,3 +184,106 @@ it('defers live tail sections on an active trip day and stops nagging once glitc
   expect(wrapper.text()).not.toContain('Проверить участки')
   wrapper.unmount()
 })
+
+it('offers a high-accuracy vehicle between confirmed metro rides for local review', async () => {
+  const rawPoints = Array.from({ length: 61 }, (_, i) => ({
+    sessionId: 'metro-session',
+    clientPointId: String(i),
+    tsUtc: 1000 + i * 3000,
+    lat: 25,
+    lng: 121 + i * 24 / 100750,
+    speed: 8,
+    accuracy: 6,
+    activity: i <= 20 || i >= 40 ? 'metro' as const : 'vehicle' as const,
+    activitySource: i <= 20 || i >= 40 ? 'manual' as const : 'automatic' as const,
+  }))
+  const previewBatch = vi.fn()
+  const wrapper = mount(Quality, {
+    props: {
+      rawPoints,
+      quality: recordingQuality(rawPoints),
+      previewBatch,
+      corrections: [
+        {
+          id: 'first',
+          sessionId: 'metro-session',
+          activity: 'metro',
+          createdAt: 1,
+          startedAt: 1000,
+          endedAt: 62100,
+        },
+        {
+          id: 'last',
+          sessionId: 'metro-session',
+          activity: 'metro',
+          createdAt: 2,
+          startedAt: 120600,
+          endedAt: 181000,
+        },
+      ],
+    },
+    global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } },
+  })
+
+  try {
+    expect(wrapper.text()).toContain('Метро → Авто → Метро')
+    await wrapper.findAll('button').find(b => b.text().includes('Транспорт: Метро'))!.trigger('click')
+    expect(previewBatch).toHaveBeenCalledWith([expect.objectContaining({
+      suggestedActivity: 'metro',
+      issue: expect.objectContaining({ startedAt: 61000, endedAt: 121000 }),
+    })])
+  }
+  finally { wrapper.unmount() }
+})
+
+it('does not treat the edges of a four-minute gap as a run of unknown transport', () => {
+  const rawPoints = trackPoints([8, 8], [0, 0.02]).map((p, i) => ({ ...p, tsUtc: 1000 + 240_000 * i, activity: 'unknown' as const }))
+  const wrapper = mount(Quality, { props: { rawPoints, quality: recordingQuality(rawPoints), analyze: vi.fn() } })
+  expect(wrapper.text()).toContain('Пауза в записи')
+  expect(wrapper.text()).not.toContain('Неясен тип транспорта')
+  expect(wrapper.text()).not.toContain('Проверить с ИИ')
+  wrapper.unmount()
+})
+
+it('keeps insufficient evidence distinct from a clean track', async () => {
+  const rawPoints = trackPoints([8, 8, 8, 8], [0, 0.00015, 0.0003, 0.00045]).map(p => ({ ...p, activity: 'unknown' as const }))
+  const wrapper = mount(Quality, {
+    props: { rawPoints, quality: recordingQuality(rawPoints), analyze: vi.fn().mockResolvedValue({ action: null, insufficient: true, affectedFixes: 0, reason: 'Недостаточно данных' }) },
+    global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } },
+  })
+  await wrapper.findAll('button').find(b => b.text().includes('Проверить все'))!.trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Мало данных')
+  expect(wrapper.text()).not.toContain('В норме')
+  expect(wrapper.text()).not.toContain('Правки не нужны')
+  wrapper.unmount()
+})
+
+it('abandons a batch when the review is closed during a provider request', async () => {
+  const first = trackPoints([8, 60, 8], [0, 0.0014, 0.00002])
+  const rawPoints = [...first, ...first.map(p => ({ ...p, sessionId: 'later', tsUtc: p.tsUtc + 600000 }))]
+  let resolve!: (value: QualityAnalysis) => void
+  const analyze = vi.fn(() => new Promise<QualityAnalysis>((done) => {
+    resolve = done
+  }))
+  const previewBatch = vi.fn()
+  const wrapper = mount(Quality, {
+    props: { quality: recordingQuality(rawPoints), rawPoints, analyze, previewBatch },
+    global: { stubs: { KitBtn: { template: '<button><slot /></button>' } } },
+  })
+  await wrapper.findAll('button').find(btn => btn.text().includes('Проверить все с ИИ'))!.trigger('click')
+  wrapper.unmount()
+  resolve({ action: 'exclude-spike', reason: 'Скачок', affectedFixes: 1 })
+  await flushPromises()
+  expect(analyze).toHaveBeenCalledOnce()
+  expect(previewBatch).not.toHaveBeenCalled()
+})
+
+it('explains a persistent position jump without offering a metro line or an AI repair', () => {
+  const rawPoints = trackPoints([8, 8, 8, 8], [0, 0.00004, 0.016, 0.01604])
+  const wrapper = mount(Quality, { props: { quality: recordingQuality(rawPoints), rawPoints, analyze: vi.fn() } })
+  expect(wrapper.text()).toContain('Резкая смена координат')
+  expect(wrapper.text()).toContain('расстояние между ними исключено')
+  expect(wrapper.text()).not.toContain('Проверить с ИИ')
+  wrapper.unmount()
+})

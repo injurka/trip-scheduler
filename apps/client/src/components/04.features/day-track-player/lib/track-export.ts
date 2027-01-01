@@ -1,4 +1,5 @@
 import type { DayPoint } from '../models/types'
+import { isTrackBreak, markPositionJumps } from '@limiteddissolve/track-processing'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '~/shared/lib/env'
 
@@ -12,18 +13,20 @@ function escapeXml(value: string) {
       '\'': '&apos;',
     })[char]!)
 }
+function orderedFixes(points: DayPoint[]) {
+  return markPositionJumps([...points].sort((a, b) => a.tsUtc - b.tsUtc))
+}
 /** Raw fixes and edited labels have separate tracks; gaps and sessions have separate legs. */
 export function exportTrackGpx(day: string, raw: DayPoint[], processed: DayPoint[]): string {
   function track(name: string, points: DayPoint[]) {
     const legs: DayPoint[][] = []
 
-    for (const p of [...points].sort((a, b) => a.tsUtc - b.tsUtc)) {
+    for (const p of orderedFixes(points)) {
       const last = legs.at(-1)?.at(-1)
 
       if (
         !last
-        || last.sessionId !== p.sessionId
-        || p.tsUtc - last.tsUtc > 30_000
+        || isTrackBreak(last, p)
       ) {
         legs.push([])
       }
@@ -55,7 +58,7 @@ export async function saveTrackGpx(day: string, raw: DayPoint[], processed: DayP
 }
 
 export function originalTrackView(data: import('../models/types').DayData): import('../models/types').DayData {
-  const points = (data.rawPoints ?? data.points).map(p => ({
+  const points = orderedFixes(data.rawPoints ?? data.points).map(p => ({
     ...p,
     stop: undefined,
     activity: p.recordedActivity ?? p.activity,
@@ -68,8 +71,7 @@ export function originalTrackView(data: import('../models/types').DayData): impo
 
     if (
       !previous
-      || previous.sessionId !== point.sessionId
-      || point.tsUtc - previous.tsUtc > 30_000
+      || isTrackBreak(previous, point)
       || routes.at(-1)!.activity !== point.activity
     ) {
       routes.push({
@@ -89,6 +91,7 @@ export function originalTrackView(data: import('../models/types').DayData): impo
     points,
     rawPoints: points,
     segments: [],
+    isOriginal: true,
     preparedRenderSegments: routes,
   }
 }

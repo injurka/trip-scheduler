@@ -115,6 +115,11 @@ function handleClick() {
       <span v-if="props.summary.gapDurationMs">Пробелы {{ props.formatDuration(props.summary.gapDurationMs) }}</span>
     </div>
 
+    <div v-if="!props.loading && props.summary.estimatedMetroDistanceM" class="day-coverage">
+      <span>Метро по схеме · ≈ {{ props.formatDistance(props.summary.estimatedMetroDistanceM) }}</span>
+      <span>{{ props.formatDuration(props.summary.estimatedMetroDurationMs ?? 0) }} без GPS</span>
+    </div>
+
     <!-- Пропорциональная полоска видов активности -->
     <ActivityProgressBar
       v-if="props.summary.totalDistanceM > 0"
