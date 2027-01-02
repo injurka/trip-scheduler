@@ -1,10 +1,17 @@
 import { matchMetroGap } from '@limiteddissolve/track-processing/src/metro-catalog'
-import { describe, expect, it, spyOn } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 
 describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('estimated metro routes', () => {
-  it('validates keys and owners, supports undo, and keeps estimates out of measured statistics', async () => {
+  beforeAll(() => {
     process.env.DATABASE_URL = process.env.CORRECTION_BATCH_TEST_DATABASE_URL!
-    const { db, pool } = await import('../../../db')
+  })
+  afterAll(async () => {
+    const { pool } = await import('../../../db')
+    await pool.end()
+  })
+
+  it('validates keys and owners, supports undo, and keeps estimates out of measured statistics', async () => {
+    const { db } = await import('../../../db')
     const { plans, users, trackPoints, trips } = await import('../../../db/schema')
     const { eq } = await import('drizzle-orm')
     const { CorrectionBatchSchema, saveCorrectionBatch } = await import('./correction-batch')
@@ -93,7 +100,87 @@ describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('estimated metr
       now.mockRestore()
       await db.delete(users).where(eq(users.id, owner.id))
       await db.delete(plans).where(eq(plans.id, plan.id))
-      await pool.end()
+    }
+  })
+
+  it('requires support for the weak City Hall fix and preserves the stop and walk through save and undo', async () => {
+    const { db } = await import('../../../db')
+    const { plans, users, trackPoints } = await import('../../../db/schema')
+    const { eq } = await import('drizzle-orm')
+    const { saveCorrectionBatch } = await import('./correction-batch')
+    const { trackingService } = await import('./tracking.service')
+    const [plan] = await db.insert(plans).values({ name: crypto.randomUUID() }).returning()
+    const [owner] = await db.insert(users).values({ planId: plan.id }).returning()
+    const { id: userId } = owner
+    const sessionId = crypto.randomUUID()
+    const day = { dayUtc: '2026-11-12', timeZone: 'Asia/Singapore' }
+    const arrival = Date.parse('2026-11-12T16:01:31.587+08:00')
+    const departure = arrival - 89_297
+    const cityHall = { userId, sessionId, tsUtc: departure - 72_183, lat: 1.292933, lng: 103.852609, accuracy: 52.4, activity: 'unknown' as const }
+    const raffles = { ...cityHall, tsUtc: cityHall.tsUtc - 73_557, lat: 1.284067, lng: 103.851459, accuracy: 7 }
+    const support = { ...cityHall, tsUtc: cityHall.tsUtc + 6666, accuracy: 26.174 }
+    const onward = { ...cityHall, tsUtc: departure, accuracy: 5 }
+    const bugis = { ...cityHall, tsUtc: arrival, lat: 1.300627, lng: 103.855839, accuracy: 23.7 }
+    const insertFixes = (fixes: typeof cityHall[]) => db.insert(trackPoints).values(fixes.map(p => ({
+      ...p,
+      tsUtc: new Date(p.tsUtc),
+      clientPointId: crypto.randomUUID(),
+    })))
+    const getDay = () => trackingService.getDay(userId, day)
+    const summary = async () => (await trackingService.getDaySummary(userId, day)).summary
+    try {
+      // Raffles Place and City Hall share EW and NS. Ask for EW explicitly.
+      const first = matchMetroGap(raffles, { ...cityHall, accuracy: support.accuracy }).find(r => r.lines[0] === 'EW')!
+      const second = matchMetroGap(onward, bugis).find(r => r.lines[0] === 'EW')!
+      const legs = [
+        { id: crypto.randomUUID(), sessionId, startedAt: raffles.tsUtc, endedAt: cityHall.tsUtc, activity: 'metro' as const, metroRouteKey: first.key },
+        { id: crypto.randomUUID(), sessionId, startedAt: departure, endedAt: arrival, activity: 'metro' as const, metroRouteKey: second.key },
+      ]
+      const batch = { ...day, additions: legs, removals: [] }
+      await insertFixes([raffles, cityHall])
+      await expect(saveCorrectionBatch(userId, { ...batch, additions: [legs[0]] })).rejects.toThrow()
+
+      const platform = [support]
+      for (let tsUtc = support.tsUtc + 3000; tsUtc < departure; tsUtc += 3000)
+        platform.push({ ...onward, tsUtc })
+      await insertFixes([...platform, onward, bugis])
+      const still = { id: crypto.randomUUID(), sessionId, activity: 'still' as const, startedAt: cityHall.tsUtc, endedAt: support.tsUtc }
+      const walkStart = arrival - 587
+      const walk = { id: crypto.randomUUID(), sessionId, activity: 'walk' as const, startedAt: walkStart, endedAt: walkStart + 59_000 }
+      await saveCorrectionBatch(userId, { ...batch, additions: [still, walk] })
+      const original = await getDay()
+      const before = await summary()
+      expect(before.review).toMatchObject({ metroTrips: 1, metroDurationMs: 73_557 + 89_297, pauses: 0 })
+      expect(original.points[1]).toMatchObject({ tsUtc: cityHall.tsUtc, activity: 'still', activitySource: 'manual' })
+      expect(original.points.at(-1)).toMatchObject({ tsUtc: arrival, activity: 'walk', activitySource: 'manual' })
+
+      // A precise edit inside the gap must still reject the entire batch.
+      const overlap = { ...walk, id: crypto.randomUUID(), startedAt: walkStart + 1 }
+      await expect(saveCorrectionBatch(userId, { ...batch, additions: [...legs, overlap] })).rejects.toThrow()
+      expect((await getDay()).corrections).toEqual(original.corrections)
+
+      await saveCorrectionBatch(userId, batch)
+      const saved = await getDay()
+      expect(saved.points).toEqual(original.points)
+      expect(saved.segments).toEqual(original.segments)
+      expect(saved.corrections.filter(c => !c.metroRoute)).toEqual(original.corrections)
+      expect(saved.corrections.filter(c => c.metroRoute).map(c => [c.startedAt, c.endedAt, c.metroRoute?.key]))
+        .toEqual(legs.map(c => [c.startedAt, c.endedAt, c.metroRouteKey]))
+      expect(await summary()).toMatchObject({
+        totalDistanceM: before.totalDistanceM,
+        gapDurationMs: 73_557 + 89_297,
+        estimatedMetroDurationMs: 73_557 + 89_297,
+        estimatedMetroDistanceM: first.distanceM + second.distanceM,
+        review: { metroTrips: 0, pauses: 0 },
+      })
+
+      await saveCorrectionBatch(userId, { ...day, additions: [], removals: legs.map(c => c.id) })
+      expect(await getDay()).toEqual(original)
+      expect(await summary()).toEqual(before)
+    }
+    finally {
+      await db.delete(users).where(eq(users.id, userId))
+      await db.delete(plans).where(eq(plans.id, plan.id))
     }
   })
 })

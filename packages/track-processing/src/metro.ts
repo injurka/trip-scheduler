@@ -35,18 +35,27 @@ export interface ReviewPoint {
 }
 
 export const maxMetroPauseMs = 60 * 60_000
+export const maxMetroAccuracyM = 35
+export const minMetroDisplacementM = 300
 
 export function isPossibleMetroGap(a: ReviewPoint, b: ReviewPoint): boolean {
   const duration = b.tsUtc - a.tsUtc
   return a.sessionId === b.sessionId && isRecordingBreak(a, b)
     && duration >= 45_000 && duration <= maxMetroPauseMs
-    && a.accuracy != null && a.accuracy >= 0 && a.accuracy <= 35
-    && b.accuracy != null && b.accuracy >= 0 && b.accuracy <= 35
+    && a.accuracy != null && a.accuracy >= 0 && a.accuracy <= maxMetroAccuracyM
+    && b.accuracy != null && b.accuracy >= 0 && b.accuracy <= maxMetroAccuracyM
     && !a.localPending && !b.localPending
-    && haversineM(a.lat, a.lng, b.lat, b.lng) >= 300
+    && haversineM(a.lat, a.lng, b.lat, b.lng) >= minMetroDisplacementM
 }
 
 type Interval = Pick<ActivityCorrection, 'sessionId' | 'startedAt' | 'endedAt'>
+
+// Older range editors truncated both bounds to seconds. Only recognise a
+// range that continues past this exact arrival. Never shift a stored edit.
+export function startsAtMetroArrival(c: ActivityCorrection, arrival: number) {
+  return !c.geometryAction && c.endedAt > arrival && (c.startedAt === arrival
+    || (c.startedAt === Math.floor(arrival / 1000) * 1000 && c.endedAt % 1000 === 0))
+}
 
 export function blocksMetroRoute(c: ActivityCorrection, gap: Interval) {
   if (c.sessionId !== gap.sessionId)
@@ -54,6 +63,7 @@ export function blocksMetroRoute(c: ActivityCorrection, gap: Interval) {
   if (c.geometryAction)
     return c.startedAt <= gap.endedAt && c.endedAt >= gap.startedAt
   return c.activity !== 'metro' && c.startedAt < gap.endedAt && c.endedAt > gap.startedAt
+    && !startsAtMetroArrival(c, gap.endedAt)
 }
 
 export type ConfirmedMetroRoute = ActivityCorrection & { metroRoute: MetroRoute }

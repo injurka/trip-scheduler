@@ -1,9 +1,9 @@
 import type { MetroRoute } from '@limiteddissolve/track-processing'
-import { blocksMetroRoute, calendarDayBounds, canExcludeReviewFix, hasAcceptableTrackPointAccuracy, inspectTrackGeometry, MAX_ACCURACY_M, maxMetroPauseMs, trackGeometryActions, trackGeometryContextMs } from '@limiteddissolve/track-processing'
+import { blocksMetroRoute, calendarDayBounds, canExcludeReviewFix, hasAcceptableTrackPointAccuracy, inspectTrackGeometry, MAX_ACCURACY_M, maxMetroAccuracyM, maxMetroPauseMs, metroArrivalWindowMs, reviewMetroGaps, trackGeometryActions, trackGeometryContextMs } from '@limiteddissolve/track-processing'
 import { TRPCError } from '@trpc/server'
 import { db } from 'db'
 import { trackActivityCorrections, trackPoints } from 'db/schema'
-import { and, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { measureDbQuery } from '~/lib/db-monitoring'
 import { TrackActivityTypeSchema, TrackingTimeZoneSchema } from './tracking.schemas'
@@ -28,13 +28,13 @@ export const CorrectionBatchSchema = z.object({
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
-async function validatedMetroRoute(tx: Transaction, userId: string, correction: z.infer<typeof CorrectionDraftSchema>, batch: z.infer<typeof CorrectionBatchSchema>): Promise<MetroRoute> {
+async function validatedMetroRoute(tx: Transaction, userId: string, correction: z.infer<typeof CorrectionDraftSchema>, batch: z.infer<typeof CorrectionBatchSchema>, until: number): Promise<MetroRoute> {
   // Clients select a catalog key. Never accept arbitrary paths, distances or station names.
   const from = new Date(correction.startedAt)
   const to = new Date(correction.endedAt)
+  const validPoint = and(eq(trackPoints.userId, userId), or(isNull(trackPoints.accuracy), and(gte(trackPoints.accuracy, 0), lte(trackPoints.accuracy, MAX_ACCURACY_M))))
   const rows = await measureDbQuery('track_points', 'select', () => tx.select().from(trackPoints).where(and(
-    eq(trackPoints.userId, userId),
-    or(isNull(trackPoints.accuracy), and(gte(trackPoints.accuracy, 0), lte(trackPoints.accuracy, MAX_ACCURACY_M))),
+    validPoint,
     gte(trackPoints.tsUtc, from),
     lte(trackPoints.tsUtc, to),
   )).orderBy(trackPoints.tsUtc).limit(3))
@@ -43,23 +43,42 @@ async function validatedMetroRoute(tx: Transaction, userId: string, correction: 
     || anchors[0].tsUtc !== correction.startedAt || anchors[1].tsUtc !== correction.endedAt) {
     throw new TRPCError({ code: 'CONFLICT', message: 'Границы паузы изменились. Обновите трек.' })
   }
+  // Only a weak arrival needs extra context. Keep this bounded by the day,
+  // and include all recordings to detect overlapping sessions.
+  const end = new Date(Math.min(until - 1, correction.endedAt + metroArrivalWindowMs))
+  if ((anchors[1].accuracy ?? 0) > maxMetroAccuracyM) {
+    const nearby = await measureDbQuery('track_points', 'select', () => tx.select().from(trackPoints).where(and(
+      validPoint,
+      gt(trackPoints.tsUtc, to),
+      lte(trackPoints.tsUtc, end),
+    )).orderBy(trackPoints.tsUtc))
+    anchors.push(...nearby.map(p => ({ ...p, tsUtc: p.tsUtc.getTime() })))
+  }
+
   const saved = await measureDbQuery('track_activity_corrections', 'select', () => tx.select().from(trackActivityCorrections).where(and(
     eq(trackActivityCorrections.userId, userId),
     eq(trackActivityCorrections.sessionId, correction.sessionId),
-    lte(trackActivityCorrections.startedAt, to),
+    lte(trackActivityCorrections.startedAt, end),
     gte(trackActivityCorrections.endedAt, from),
   )))
-  // Two consecutive fixes can only conflict with an active estimate for this exact gap.
+  const existing = saved.filter(c => !batch.removals.includes(c.id)).map(c => ({
+    ...c,
+    startedAt: c.startedAt.getTime(),
+    endedAt: c.endedAt.getTime(),
+    createdAt: c.createdAt.getTime(),
+  }))
+  const additions = batch.additions.filter(c => c.id !== correction.id).map(c => ({ ...c, createdAt: 0 }))
+  const edits = [...existing, ...additions]
   // A new fix may have split an obsolete longer estimate into two shorter legs.
-  const conflicts = saved.filter(c => !batch.removals.includes(c.id)).some(c =>
-    (c.metroRoute && c.startedAt.getTime() === correction.startedAt && c.endedAt.getTime() === correction.endedAt)
-    || blocksMetroRoute({ ...c, startedAt: c.startedAt.getTime(), endedAt: c.endedAt.getTime(), createdAt: c.createdAt.getTime() }, correction))
-  || batch.additions.some(c => c.id !== correction.id && ((c.metroRouteKey && c.startedAt === correction.startedAt)
-    || blocksMetroRoute({ ...c, createdAt: 0 }, correction)))
-  if (conflicts)
+  if (existing.some(c => c.metroRoute && c.startedAt === correction.startedAt && c.endedAt === correction.endedAt)
+    || additions.some(c => c.metroRouteKey && c.startedAt === correction.startedAt)
+    || edits.some(c => blocksMetroRoute(c, correction))) {
     throw new TRPCError({ code: 'CONFLICT', message: 'Для этого участка уже есть другая правка.' })
+  }
   const { matchMetroGap } = await import('@limiteddissolve/track-processing/src/metro-catalog')
-  const route = matchMetroGap(anchors[0], anchors[1]).find(r => r.key === correction.metroRouteKey)
+  const gap = { ...correction, kind: 'pause' as const, points: 0 }
+  const review = reviewMetroGaps(anchors, [gap], edits, matchMetroGap).get(correction.startedAt)
+  const route = review?.routes.find(r => r.key === correction.metroRouteKey)
   if (!route)
     throw new TRPCError({ code: 'CONFLICT', message: 'Маршрут больше не соответствует паузе. Обновите трек.' })
   return route
@@ -89,7 +108,7 @@ export async function saveCorrectionBatch(userId: string, input: z.infer<typeof 
         continue
       }
       if (correction.metroRouteKey) {
-        const metroRoute = await validatedMetroRoute(tx, userId, correction, input)
+        const metroRoute = await validatedMetroRoute(tx, userId, correction, input, until)
         await tx.insert(trackActivityCorrections).values({
           id: correction.id,
           userId,

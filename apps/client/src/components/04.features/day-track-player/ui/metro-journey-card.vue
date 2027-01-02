@@ -28,7 +28,15 @@ const journey = computed(() => props.item.legs ? props.item.metro?.journey : und
 const sources = computed(() => [...new Set(journey.value?.legs.map(l => l.route.source))])
 const proposals = computed(() => journey.value?.legs.map(({ issue, route }) => ({ issue, metroRoute: route })) ?? [])
 const hasChoiceConflict = computed(() => props.item.legs?.some(leg =>
-  leg.suggestion && leg.suggestion.metroRouteKey !== leg.metro?.continuationKey))
+  leg.suggestion?.metroRouteKey && leg.suggestion.metroRouteKey !== leg.metro?.continuationKey))
+const hasUnconfirmedLeg = computed(() => props.item.legs?.some(leg =>
+  leg.suggestion && !leg.suggestion.metroRouteKey))
+
+function confirmationLabel(item: EnrichedIssueItem) {
+  const confirmation = item.metro?.arrivalConfirmation
+
+  return confirmation ? `После паузы GPS уточнил позицию через ${Math.ceil(confirmation.delayMs / 1000)} с. Точность ±${Math.round(confirmation.accuracyM)} м.` : ''
+}
 
 function previewJourney() {
   if (props.busy || hasChoiceConflict.value || !props.canPreview || props.item.recordingNow || props.item.resolved || !journey.value)
@@ -42,7 +50,8 @@ function previewJourney() {
   <div v-if="journey" class="metro-journey">
     <strong>{{ journey.legs[0].route.lines[0] }} · {{ journey.stations[0] }} → {{ journey.stations.at(-1) }}</strong>
     <span>≈ {{ formatMeters(journey.distanceM) }} · {{ journey.stops }} пер. · Пауз GPS — {{ journey.legs.length }}</span>
-    <span v-if="hasChoiceConflict">Есть другой вариант пути. Проверьте отдельные участки.</span>
+    <span v-if="hasChoiceConflict">ИИ предложил другую линию. Проверьте варианты по участкам.</span>
+    <span v-else-if="hasUnconfirmedLeg">ИИ не подтвердил часть пути. Сверьте линию на карте.</span>
     <KitBtn
       v-if="!item.recordingNow && !item.resolved && canPreview"
       size="sm"
@@ -69,6 +78,7 @@ function previewJourney() {
   </div>
 
   <div v-else class="metro-options">
+    <span v-if="item.metro?.arrivalConfirmation">{{ confirmationLabel(item) }}</span>
     <div v-for="route in item.metro?.routes" :key="route.key" class="metro-option">
       <strong>{{ route.lines.join(' → ') }} · {{ route.stations[0] }} → {{ route.stations.at(-1) }}</strong>
       <span v-if="route.via">{{ route.lines.length > 1 ? 'Пересадка' : 'Через' }} · {{ route.via }}</span>
@@ -110,6 +120,7 @@ function previewJourney() {
           >
             {{ timeRange(leg.issue, timeZone) }}
           </KitBtn>
+          <span v-if="leg.metro?.arrivalConfirmation">{{ confirmationLabel(leg) }}</span>
           <span v-if="leg.suggestion">{{ leg.suggestion.reason }}</span>
           <div v-for="route in leg.metro?.routes" :key="route.key" class="metro-option">
             <strong>{{ route.lines.join(' → ') }} · {{ route.stations[0] }} → {{ route.stations.at(-1) }}</strong>
@@ -122,7 +133,7 @@ function previewJourney() {
               :disabled="busy"
               @click="emit('preview', [{ issue: leg.issue, metroRoute: route }])"
             >
-              Посмотреть участок
+              {{ leg.suggestion?.metroRouteKey === route.key ? 'Посмотреть выбор ИИ' : 'Посмотреть участок' }}
             </KitBtn>
             <KitBtn
               v-if="leg.correction && canRemove"

@@ -30,6 +30,7 @@ const historyId = useId()
 const sessionId = ref('')
 const start = ref<string | number | null>('')
 const end = ref<string | number | null>('')
+let prefilledRange: Pick<CorrectionChoice, 'startedAt' | 'endedAt'> | undefined
 const activity = ref<ActivityType>('vehicle')
 const pending = ref(false)
 const error = ref('')
@@ -104,7 +105,11 @@ function inputTime(time: number) {
 
   return `${part('day')}.${part('month')}.${part('year')} ${part('hour')}:${part('minute')}:${part('second')}`
 }
-function parseInputTime(value: string | number | null) {
+function parseInputTime(value: string | number | null, original?: number) {
+  // The fields only display seconds. Keep the exact GPS boundary until its displayed time changes.
+  if (original !== undefined && value === inputTime(original))
+    return original
+
   const match = String(value).match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2}):(\d{2})$/)
 
   if (!match)
@@ -126,15 +131,23 @@ function findSegment(time?: number) {
 function resetRange(time?: number) {
   const points = sourcePoints.value.filter(p => p.sessionId === sessionId.value)
 
-  if (!points.length)
+  if (!points.length) {
+    prefilledRange = undefined
+    start.value = null
+    end.value = null
+
     return
+  }
 
   const segment = findSegment(time)
   pointMode.value = points.length === 1 || (!!segment && segment.startedAt === segment.endedAt)
   const selectedTime = time ?? points[0].tsUtc
   const bounds = segment ?? { startedAt: points[0].tsUtc, endedAt: points[points.length - 1].tsUtc }
-  start.value = inputTime(pointMode.value ? selectedTime : bounds.startedAt)
-  end.value = inputTime(pointMode.value ? selectedTime : bounds.endedAt)
+  prefilledRange = pointMode.value
+    ? { startedAt: selectedTime, endedAt: selectedTime }
+    : { startedAt: bounds.startedAt, endedAt: bounds.endedAt }
+  start.value = inputTime(prefilledRange.startedAt)
+  end.value = inputTime(prefilledRange.endedAt)
   activity.value = segment?.activity ?? 'vehicle'
   error.value = ''
 }
@@ -152,7 +165,7 @@ function changeSession(value: string) {
   resetRange()
 }
 function readRange() {
-  let startedAt = parseInputTime(start.value)
+  let startedAt = parseInputTime(start.value, prefilledRange?.startedAt)
 
   if (pointMode.value) {
     const point = sourcePoints.value.filter(p => p.sessionId === sessionId.value && inputTime(p.tsUtc) === start.value).sort((a, b) => Math.abs(a.tsUtc - props.initialTime) - Math.abs(b.tsUtc - props.initialTime))[0]
@@ -163,7 +176,7 @@ function readRange() {
     startedAt = point.tsUtc
   }
 
-  const endedAt = pointMode.value ? startedAt : parseInputTime(end.value)
+  const endedAt = pointMode.value ? startedAt : parseInputTime(end.value, prefilledRange?.endedAt)
 
   if (endedAt < startedAt || (!pointMode.value && endedAt === startedAt))
     throw new Error('Конец интервала должен быть позже начала.')

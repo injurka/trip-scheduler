@@ -101,6 +101,56 @@ it('converts local Samara time to UTC for the correct session', async () => {
   wrapper.unmount()
 })
 
+const segmentStart = time + 91_587
+const segmentEnd = time + 150_682
+
+it.each([
+  { edit: 'activity only', startedAt: segmentStart, endedAt: segmentEnd },
+  { edit: 'activity and start time', startedAt: time + 95_000, endedAt: segmentEnd },
+  { edit: 'activity and end time', startedAt: segmentStart, endedAt: time + 145_000 },
+])('preserves untouched GPS boundaries after a metro gap when changing $edit', async ({ edit, startedAt, endedAt }) => {
+  const dayData: DayData = {
+    timeZone: 'Europe/Moscow',
+    points: [time, segmentStart, segmentEnd].map((tsUtc, i) => ({ ...points[i], tsUtc })),
+    segments: [
+      { ...data.segments[0], id: 'gap', activity: 'metro', endedAt: segmentStart },
+      { ...data.segments[0], activity: 'vehicle', startedAt: segmentStart, endedAt: segmentEnd },
+    ],
+  }
+  const wrapper = mount(ActivityEditor, { ...wrapperOptions, props: { ...wrapperOptions.props, initialTime: time + 120_000, dayData } })
+  await wrapper.setProps({ visible: true })
+  const [start, end] = wrapper.findAll<HTMLInputElement>('input:not([type=checkbox])')
+  expect(start.element.value).toBe('10.11.2026 16:01:31')
+  expect(end.element.value).toBe('10.11.2026 16:02:30')
+
+  if (edit === 'activity and start time')
+    await start.setValue('10.11.2026 16:01:35')
+
+  if (edit === 'activity and end time')
+    await end.setValue('10.11.2026 16:02:25')
+
+  await wrapper.findAll('[role=radio]').find(button => button.text() === 'Пешком')!.trigger('click')
+  await wrapper.get('form').trigger('submit')
+  await vi.waitFor(() => expect(wrapper.get('form').attributes('aria-busy')).toBe('false'))
+  expect(api.stage).toHaveBeenCalledWith({ sessionId: 'session-a', startedAt, endedAt, activity: 'walk' })
+  wrapper.unmount()
+})
+
+it('resets exact bounds when switching to a session with two points in the same second', async () => {
+  const session = [time + 123, time + 789].map((tsUtc, i) => ({ ...points[i], tsUtc, sessionId: 'session-b' }))
+  const dayData = { ...data, rawPoints: [...points, ...session] }
+  const wrapper = mount(ActivityEditor, {
+    props: { ...wrapperOptions.props, dayData },
+    global: { stubs: { ...wrapperOptions.global.stubs, KitDropdown: true } },
+  })
+  await wrapper.setProps({ visible: true })
+  wrapper.getComponent({ name: 'KitDropdown' }).vm.$emit('update:modelValue', 'session-b')
+  await wrapper.get('form').trigger('submit')
+  await vi.waitFor(() => expect(wrapper.get('form').attributes('aria-busy')).toBe('false'))
+  expect(api.stage).toHaveBeenCalledWith({ sessionId: 'session-b', startedAt: session[0].tsUtc, endedAt: session[1].tsUtc, activity: 'vehicle' })
+  wrapper.unmount()
+})
+
 it.each([['Метро', 'metro'], ['Судно', 'ship'], ['Самолёт', 'plane'], ['Канатная дорога', 'cable_car'], ['Мото', 'moto'], ['Автобус', 'bus']])('offers %s as a manual activity', async (label, activity) => {
   const wrapper = mount(ActivityEditor, wrapperOptions)
   await wrapper.setProps({ visible: true })

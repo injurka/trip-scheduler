@@ -56,12 +56,14 @@ async function recordCompletionUsage(
 export async function analyzeTrackQuality(userId: string, ownerId: string, input: z.infer<typeof TrackQualityAnalysisInput>) {
   const { from, to } = calendarDayBounds(input.dayUtc, input.timeZone)
   const { startedAt, endedAt } = input
-  const start = new Date(Math.max(from.getTime(), startedAt - trackGeometryContextMs))
-  const end = new Date(Math.min(to.getTime() - 1, endedAt + trackGeometryContextMs))
+  // Look far enough beyond a stop to distinguish lines sharing a station.
+  const contextMs = input.metroGap ? 5 * 60_000 : trackGeometryContextMs
+  const start = new Date(Math.max(from.getTime(), startedAt - contextMs))
+  const end = new Date(Math.min(to.getTime() - 1, endedAt + contextMs))
   const [context, saved] = await Promise.all([
     measureDbQuery('track_points', 'select', () => db.select().from(trackPoints).where(and(
       eq(trackPoints.userId, ownerId),
-      eq(trackPoints.sessionId, input.sessionId),
+      input.metroGap ? undefined : eq(trackPoints.sessionId, input.sessionId),
       gte(trackPoints.tsUtc, start),
       lte(trackPoints.tsUtc, end),
     )).orderBy(trackPoints.tsUtc)),
@@ -82,9 +84,9 @@ export async function analyzeTrackQuality(userId: string, ownerId: string, input
   const raw = context.filter(hasAcceptableTrackPointAccuracy).map(p => ({ ...p, tsUtc: p.tsUtc.getTime() }))
   const effective = applyTrackGeometryCorrections(raw, corrections)
   const segments = applyActivityCorrections(processDayTrack(effective), corrections, effective)
-  const annotated = annotateTrackPoints(effective, segments, corrections)
   if (input.metroGap)
-    return analyzeMetroPause(userId, annotated, startedAt, endedAt, recordCompletionUsage)
+    return analyzeMetroPause(userId, annotateTrackPoints(raw, segments, corrections), input, corrections, recordCompletionUsage)
+  const annotated = annotateTrackPoints(effective, segments, corrections)
 
   // Do not classify an entire outage as a continuous run of "unknown" fixes.
   const jumps = new Set(recordingQuality(annotated).issues.filter(i => i.positionJump).map(i => i.endedAt))

@@ -95,7 +95,9 @@ const readyProposals = computed<QualityProposal[]>(() => {
   return list
 })
 const aiEligibleItems = computed(() =>
-  unresolvedItems.value.filter(canItemUseAi))
+  unresolvedItems.value.flatMap(item => item.legs
+    ? item.legs.filter(leg => leg.metro?.arrivalConfirmation && !item.recordingNow)
+    : [item]).filter(canItemUseAi))
 const filters = computed(() => ([
   { id: 'todo' as const, label: 'К проверке', count: unresolvedItems.value.length },
   { id: 'done' as const, label: 'Проверено', count: resolvedItems.value.length },

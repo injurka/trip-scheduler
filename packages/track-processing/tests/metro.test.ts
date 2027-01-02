@@ -1,8 +1,9 @@
-import type { ActivityCorrection, TrackPoint } from '../src'
+import type { ActivityCorrection, ReviewPoint, TrackPoint } from '../src'
 import type { MetroNetwork } from '../src/metro-matching'
 import { describe, expect, it } from 'vitest'
 import tokyo from '../../../tools/metro-import/data/jp-tokyo.json'
 import kualaLumpur from '../../../tools/metro-import/data/kuala-lumpur.json'
+import singapore from '../../../tools/metro-import/data/singapore.json'
 import taipei from '../../../tools/metro-import/data/taipei.json'
 import { activeMetroRoutes, activityBridges, annotateTrackPoints, applyActivityCorrections, buildTrackIssueAiContext, filterGpsOutliers, haversineM, isPossibleMetroGap, isTrackBreak, prepareTrack, processDayTrack, recordingQuality, reviewMetroGaps, summarizeTrackReview } from '../src'
 import { matchMetroGap } from '../src/metro-catalog'
@@ -190,6 +191,157 @@ describe('offline metro matching', () => {
     expect(activeMetroRoutes([a, station('R07', 3), b], [choice])).toHaveLength(0)
     expect(activeMetroRoutes([a], [choice])).toHaveLength(0)
     expect(activeMetroRoutes([a, { ...b, sessionId: 'other' }], [choice])).toHaveLength(0)
+  })
+})
+describe('singapore East West Line review', () => {
+  const stations = singapore.lines.find(l => l.lineNumber === 'EW')!.stations
+  const departure = start + 550
+  const arrival = departure + 73_557
+  const support = arrival + 6666
+  const onward = arrival + 72_183
+  const destination = onward + 89_297
+  const walkStart = Math.floor(destination / 1000) * 1000
+  const corrections: ActivityCorrection[] = [
+    { id: 'stop', createdAt: 1, sessionId: a.sessionId, activity: 'still', startedAt: arrival, endedAt: support },
+    { id: 'exit', createdAt: 2, sessionId: a.sessionId, activity: 'walk', startedAt: walkStart, endedAt: walkStart + 59_000 },
+  ]
+
+  function atStation(name: string, tsUtc: number, accuracy: number): TrackPoint {
+    const s = stations.find(s => s.name.startsWith(`${name} (`))!
+    return { ...a, clientPointId: String(tsUtc), tsUtc, lat: s.latitude, lng: s.longitude, accuracy }
+  }
+
+  function singaporeFixes() {
+    const raw = [
+      atStation('Raffles Place', departure, 7),
+      atStation('City Hall', arrival, 52.4),
+      atStation('City Hall', support, 26.174),
+    ]
+    for (let t = support + 3000; t < onward; t += 3000)
+      raw.push(atStation('City Hall', t, 5))
+    raw.push(atStation('City Hall', onward, 5), atStation('Bugis', destination, 23.7))
+    return raw
+  }
+
+  it('uses the nearby platform fix to disambiguate the two lines without moving either gap or counting the wait', () => {
+    const raw = singaporeFixes()
+    const original = structuredClone(raw)
+    const annotated = annotateTrackPoints(raw, [], corrections)
+    const before = structuredClone(annotated)
+    const quality = recordingQuality(raw)
+    expect(quality).toMatchObject({ gapCount: 2, gapDurationMs: 162_854 })
+    const review = reviewMetroGaps(annotated, quality.issues, corrections, matchMetroGap)
+    const trip = review.get(departure)?.journey
+    expect(review.size).toBe(2)
+    expect(trip).toMatchObject({
+      stations: ['Raffles Place', 'City Hall', 'Bugis'],
+      stops: 2,
+      distanceM: 1922,
+      gapDurationMs: 162_854,
+      legs: [
+        { issue: { startedAt: departure, endedAt: arrival }, route: { lines: ['EW'] } },
+        { issue: { startedAt: onward, endedAt: start + 235_587 }, route: { lines: ['EW'] } },
+      ],
+    })
+    expect(review.get(onward)?.journey).toBe(trip)
+    expect(summarizeTrackReview(annotated, quality.issues, corrections, matchMetroGap)).toMatchObject({ metroTrips: 1, metroDurationMs: 162_854 })
+    expect(annotated).toEqual(before)
+    expect(raw).toEqual(original)
+  })
+
+  it.each(['late', 'distant', 'another session', 'pending sync', 'geometry edit'])('rejects an inaccurate arrival when the only nearby fix is unusable (%s)', (reason) => {
+    // Leave just one possible supporting fix within 15 s of the arrival.
+    const raw = singaporeFixes().filter(p => p.tsUtc <= support || p.tsUtc > arrival + 15_000)
+    const edits = [...corrections]
+    const points: ReviewPoint[] = annotateTrackPoints(raw, [], edits)
+    const candidate = points.find(p => p.tsUtc === support)!
+    if (reason === 'late')
+      points.splice(points.indexOf(candidate), 1)
+    if (reason === 'distant')
+      candidate.lat += 31 / 111_320
+    if (reason === 'another session')
+      candidate.sessionId = 'other'
+    if (reason === 'pending sync')
+      candidate.localPending = true
+    if (reason === 'geometry edit')
+      edits.push({ ...edits[0], id: 'excluded', geometryAction: 'exclude-manual', startedAt: support, endedAt: support })
+    const review = reviewMetroGaps(points, recordingQuality(points).issues, edits, matchMetroGap)
+    expect(review.has(departure)).toBe(false)
+    expect(review.get(onward)?.journey).toBeUndefined()
+  })
+
+  it('does not skip a conflicting, ambiguous or out-of-range reading to find a better fix', () => {
+    const [a, b, c] = singaporeFixes()
+    const middle = { ...c, tsUtc: arrival + 3000, accuracy: 46 }
+    for (const points of [
+      [a, { ...b, accuracy: 61 }, c],
+      [a, { ...b, accuracy: null }, c],
+      [a, b, { ...middle, deviceActivity: 'walk' as const, deviceActivityConfidence: 95 }, c],
+      [a, b, { ...middle, speed: 12 }, c],
+      [a, b, { ...middle, sessionId: 'other' }, c],
+      [a, b, c, { ...c, clientPointId: 'duplicate' }],
+    ]) {
+      expect(reviewMetroGaps(points, recordingQuality(points).issues, [], matchMetroGap).size).toBe(0)
+    }
+    const points = [a, b, middle, c]
+    const item = reviewMetroGaps(points, recordingQuality(points).issues, [], matchMetroGap).get(departure)
+    expect(item?.arrivalConfirmation?.delayMs).toBe(6666)
+    expect(item?.supported).toBe(false)
+    expect(item?.routes).toHaveLength(2)
+  })
+
+  it('keeps point and geometry edits inside the gap and precise subsecond overlaps authoritative', () => {
+    const raw = singaporeFixes()
+    const end = raw.at(-1)!
+    const from = raw.at(-2)!
+    const route = matchMetroGap(from, end)[0]
+    const saved = { ...choice, startedAt: onward, endedAt: destination, metroRoute: route }
+    const exit = corrections[1]
+    for (const edit of [
+      { ...exit, endedAt: walkStart },
+      { ...exit, startedAt: walkStart + 1 },
+      { ...exit, endedAt: exit.endedAt + 1 },
+      { ...exit, geometryAction: 'exclude-manual' as const, startedAt: destination, endedAt: destination },
+    ]) {
+      expect(activeMetroRoutes(raw, [saved, edit])).toHaveLength(0)
+    }
+    expect(activeMetroRoutes(raw, [saved, exit])).toEqual([saved])
+    expect(activeMetroRoutes(raw, [saved, { ...exit, startedAt: destination }])).toEqual([saved])
+  })
+
+  it('allows a walking sensor reading at a manually marked exit only, never on the platform', () => {
+    const raw = singaporeFixes()
+    const walk = { deviceActivity: 'walk' as const, deviceActivityConfidence: 95 }
+    Object.assign(raw.at(-1)!, walk)
+    const { issues } = recordingQuality(raw)
+    const review = (edits: ActivityCorrection[]) => reviewMetroGaps(annotateTrackPoints(raw, [], edits), issues, edits, matchMetroGap)
+    expect(review(corrections).get(departure)?.journey?.legs).toHaveLength(2)
+    expect(review([corrections[0]]).get(departure)?.journey).toBeUndefined()
+    Object.assign(raw[4], walk)
+    expect(review(corrections).get(departure)?.journey).toBeUndefined()
+  })
+
+  it('keeps a confirmed route in the journal if a later edit removes the supporting fix outside the gap', () => {
+    const raw = singaporeFixes()
+    const { issues } = recordingQuality(raw)
+    const metroRoute = reviewMetroGaps(raw, issues, corrections, matchMetroGap).get(departure)!.routes[0]
+    const saved = { ...choice, startedAt: departure, endedAt: arrival, metroRoute }
+    const excluded = { ...corrections[0], id: 'exclude', startedAt: support, geometryAction: 'exclude-manual' as const }
+    const edits = [...corrections, excluded]
+    expect(reviewMetroGaps(raw, issues, [...edits, saved], matchMetroGap).get(departure)?.saved).toEqual(saved)
+    expect(reviewMetroGaps(raw, issues, edits, matchMetroGap).has(departure)).toBe(false)
+  })
+
+  it('respects a walk that actually extends into the second gap or crosses the platform', () => {
+    const raw = singaporeFixes()
+    const { issues } = recordingQuality(raw)
+    const intoGap = [corrections[0], { ...corrections[1], startedAt: walkStart - 1000 }]
+    const review = reviewMetroGaps(annotateTrackPoints(raw, [], intoGap), issues, intoGap, matchMetroGap)
+    expect(review.has(onward)).toBe(false)
+    const crossing = [...corrections, { ...corrections[1], id: 'crossing', startedAt: support + 3000, endedAt: support + 30_000 }]
+    const separate = reviewMetroGaps(annotateTrackPoints(raw, [], crossing), issues, crossing, matchMetroGap)
+    expect(separate.get(departure)?.journey).toBeUndefined()
+    expect(separate.get(onward)?.journey).toBeUndefined()
   })
 })
 describe('activity consistency', () => {

@@ -166,6 +166,55 @@ describe.skipIf(!process.env.CORRECTION_BATCH_TEST_DATABASE_URL)('AI track geome
         expect(payload).not.toContain(privateData)
       expect((await getDay()).corrections.some(c => c.metroRoute)).toBe(false)
 
+      // Two lines share the first pair of stations. Only EW continues to Bugis.
+      const departure = from + 4_800_550
+      const arrival = departure + 73_557
+      const onward = arrival + 72_183
+      const destination = onward + 89_297
+      const gap = { ...tunnel, sessionId: crypto.randomUUID(), startedAt: departure, endedAt: arrival }
+      const fix = (time: number, lat: number, lng: number, accuracy: number) => ({
+        ...fixes[0],
+        sessionId: gap.sessionId,
+        tsUtc: new Date(time),
+        lat,
+        lng,
+        accuracy,
+        clientPointId: crypto.randomUUID(),
+      })
+      const cityHall = (time: number, accuracy: number) => fix(time, 1.292933, 103.852609, accuracy)
+      await db.insert(trackPoints).values([fix(departure, 1.284067, 103.851459, 7), cityHall(arrival, 52.4)])
+      const beforeSupport = requests
+      expect(await analyzeTrackQuality(owner.id, owner.id, gap)).toMatchObject({ insufficient: true })
+      expect(requests).toBe(beforeSupport)
+
+      const support = arrival + 6666
+      await db.insert(trackPoints).values([
+        cityHall(support, 26.174),
+        cityHall(arrival + 27_000, 5),
+        cityHall(arrival + 51_000, 5),
+        cityHall(onward, 5),
+        fix(destination, 1.300627, 103.855839, 23.7),
+      ])
+      const exit = Math.floor(destination / 1000) * 1000
+      await saveCorrectionBatch(owner.id, { ...gap, removals: [], additions: [
+        { id: crypto.randomUUID(), sessionId: gap.sessionId, startedAt: arrival, endedAt: support, activity: 'still' },
+        { id: crypto.randomUUID(), sessionId: gap.sessionId, startedAt: exit, endedAt: exit + 59_000, activity: 'walk' },
+      ] })
+      expect(await analyzeTrackQuality(owner.id, owner.id, gap)).toMatchObject({ metroRouteKey: expect.stringContaining('sg-singapore-line-ew/') })
+      expect(requests).toBe(beforeSupport + 1)
+      expect(JSON.parse(JSON.parse(payload).messages.at(-1).content)).toMatchObject({
+        arrivalConfirmation: { afterSeconds: 7, accuracyM: 26, offsetM: 0 },
+        options: [{ index: 0, continuesLine: true }, { index: 1, continuesLine: false }],
+      })
+      for (const privateData of [gap.sessionId, String(arrival), '1.292933', '103.852609', 'City Hall', 'sg-singapore'])
+        expect(payload).not.toContain(privateData)
+      expect((await getDay()).corrections.some(c => c.metroRoute)).toBe(false)
+
+      // A different recording that fills the gap must also veto the AI request.
+      await db.insert(trackPoints).values({ ...cityHall(arrival - 20_000, 5), sessionId: crypto.randomUUID() })
+      expect(await analyzeTrackQuality(owner.id, owner.id, gap)).toMatchObject({ insufficient: true })
+      expect(requests).toBe(beforeSupport + 1)
+
       const beforeJump = requests
       const jump = { ...input, sessionId: crypto.randomUUID(), startedAt: from + 3_600_000, endedAt: from + 3_615_000 }
       await db.insert(trackPoints).values([0, 4, 8, 212, 216, 220].map((meters, i) => ({

@@ -3,7 +3,7 @@ import type { MetroRoute, ReviewPoint } from './metro'
 import type { TrackQualityIssue } from './quality'
 import { isTrackBreak } from './continuity'
 import { haversineM } from './distance'
-import { activeMetroRoutes, blocksMetroRoute, isPossibleMetroGap } from './metro'
+import { activeMetroRoutes, blocksMetroRoute, isPossibleMetroGap, maxMetroAccuracyM, minMetroDisplacementM, startsAtMetroArrival } from './metro'
 import { upperTimeIndex } from './time-index'
 
 export interface MetroJourney {
@@ -17,6 +17,7 @@ export interface MetroJourney {
 export interface MetroReview {
   routes: MetroRoute[]
   supported: boolean
+  arrivalConfirmation?: { delayMs: number, accuracyM: number, offsetM: number }
   continuationKey?: string
   journey?: MetroJourney
   saved?: ActivityCorrection
@@ -24,9 +25,13 @@ export interface MetroReview {
 }
 export type MetroMatcher = (a: ReviewPoint, b: ReviewPoint) => MetroRoute[]
 
-function conflictingMovement(p: ReviewPoint) {
-  return p.localPending || (p.activitySource === 'manual' && p.activity !== 'metro')
-    || ((p.deviceActivityConfidence ?? 0) >= 70 && (p.deviceActivity === 'walk' || p.deviceActivity === 'bike'))
+export const metroArrivalWindowMs = 15_000
+const maxWeakArrivalAccuracyM = 60
+const maxArrivalDriftM = 30
+
+function conflictingMovement(p: ReviewPoint, allowed?: 'walk' | 'still') {
+  return p.localPending || (p.activitySource === 'manual' && p.activity !== 'metro' && p.activity !== allowed)
+    || ((p.deviceActivityConfidence ?? 0) >= 70 && ((p.deviceActivity === 'walk' && allowed !== 'walk') || p.deviceActivity === 'bike'))
     || (p.speed != null && p.speed > 35)
 }
 
@@ -47,25 +52,71 @@ function validAnchors(ordered: ReviewPoint[], i: number, gap: TrackQualityIssue)
 
   return a?.tsUtc === gap.startedAt && b?.tsUtc === gap.endedAt
     && ordered[i - 1]?.tsUtc !== a.tsUtc && ordered[i + 2]?.tsUtc !== b.tsUtc
-    && a.sessionId === gap.sessionId && isPossibleMetroGap(a, b)
+    && a.sessionId === gap.sessionId && b.sessionId === gap.sessionId && !a.localPending && !b.localPending
 }
 
-function platformStop(ordered: ReviewPoint[], from: number, to: number) {
+// After a tunnel the first fix can be imprecise. Check only the contiguous
+// cluster immediately following it. Never extend the gap to the later fix.
+function confirmArrival(ordered: ReviewPoint[], index: number, corrections: ActivityCorrection[]) {
+  const arrival = ordered[index]
+  if (arrival.accuracy == null || arrival.accuracy <= maxMetroAccuracyM || arrival.accuracy > maxWeakArrivalAccuracyM)
+    return
+
+  for (let i = index; i < ordered.length; i++) {
+    const p = ordered[i]
+    const delayMs = p.tsUtc - arrival.tsUtc
+    const offsetM = haversineM(arrival.lat, arrival.lng, p.lat, p.lng)
+    if (delayMs > metroArrivalWindowMs || offsetM > maxArrivalDriftM || p.sessionId !== arrival.sessionId
+      || p.tsUtc === ordered[i + 1]?.tsUtc || p.accuracy == null || p.accuracy < 0 || p.accuracy > maxWeakArrivalAccuracyM
+      || conflictingMovement(p, 'still') || (p.speed ?? 0) > 5
+      || (i > index && isTrackBreak(ordered[i - 1], p))) {
+      return
+    }
+    if (p.accuracy > maxMetroAccuracyM)
+      continue
+    if (corrections.some(c => c.sessionId === arrival.sessionId && c.startedAt <= p.tsUtc && c.endedAt >= arrival.tsUtc
+      && (c.geometryAction || (c.activity !== 'still' && c.activity !== 'metro')))) {
+      return
+    }
+    return {
+      fix: { ...arrival, lat: p.lat, lng: p.lng, accuracy: p.accuracy },
+      evidence: { delayMs, accuracyM: p.accuracy, offsetM },
+    }
+  }
+}
+
+function platformStop(ordered: ReviewPoint[], from: number, to: number, corrections: ActivityCorrection[], current: MetroReview) {
   const a = ordered[from]
   const b = ordered[from + 1]
+  const exit = ordered[to + 1]
+  if (ordered[to].tsUtc - b.tsUtc > 90_000 || exit.sessionId !== a.sessionId)
+    return false
 
-  if (ordered[to].tsUtc - b.tsUtc > 90_000 || ordered[to + 1].sessionId !== a.sessionId
-    || conflictingMovement(a) || conflictingMovement(ordered[to + 1])) {
+  // A walk before boarding or after alighting says nothing about the ride.
+  const approach = a.activity === 'walk' && corrections.some(c => c.sessionId === a.sessionId && !c.geometryAction
+    && c.activity === 'walk' && c.startedAt < a.tsUtc && c.endedAt === a.tsUtc)
+  const leaving = exit.activity === 'walk' && corrections.some(c => c.sessionId === a.sessionId && c.activity === 'walk'
+    && startsAtMetroArrival(c, exit.tsUtc))
+  if (conflictingMovement(a, approach ? 'walk' : undefined) || conflictingMovement(exit, leaving ? 'walk' : undefined))
+    return false
+
+  // Include edits between platform fixes, even if no sample falls inside.
+  if (corrections.some(c => c.sessionId === a.sessionId && c.startedAt <= ordered[to].tsUtc && c.endedAt >= b.tsUtc
+    && (c.geometryAction || (c.activity !== 'metro' && c.activity !== 'still')))) {
     return false
   }
 
-  return ordered.slice(from + 1, to + 1).every((p, k, platform) => p.sessionId === a.sessionId && !conflictingMovement(p)
-    && (p.accuracy ?? Infinity) <= 35 && (!k || !isTrackBreak(platform[k - 1], p)) && haversineM(
-    p.lat,
-    p.lng,
-    b.lat,
-    b.lng,
-  ) <= 100)
+  const confirmedUntil = current.arrivalConfirmation && b.tsUtc + current.arrivalConfirmation.delayMs
+  for (let i = from + 1; i <= to; i++) {
+    const p = ordered[i]
+    if (p.sessionId !== a.sessionId || conflictingMovement(p, 'still')
+      || ((p.accuracy ?? Infinity) > maxMetroAccuracyM && (confirmedUntil == null || p.tsUtc > confirmedUntil))
+      || (i > from + 1 && isTrackBreak(ordered[i - 1], p))
+      || haversineM(p.lat, p.lng, b.lat, b.lng) > 100) {
+      return false
+    }
+  }
+  return true
 }
 
 // GPS may briefly return for several readings at a platform. A walk, long wait,
@@ -79,15 +130,10 @@ function matchContinuations(ordered: ReviewPoint[], anchors: number[], result: M
     const from = anchors[i - 1]
     const to = anchors[i]
 
-    if (!platformStop(ordered, from, to))
-      continue
-    // Include edits between platform fixes, even if an edit does not cover a sampled timestamp.
-    if (corrections.some(c => c.sessionId === ordered[from].sessionId && (c.geometryAction || c.activity !== 'metro')
-      && c.startedAt <= ordered[to].tsUtc && c.endedAt >= ordered[from + 1].tsUtc)) {
-      continue
-    }
-
     const current = result.get(ordered[from].tsUtc)!
+    if (!platformStop(ordered, from, to, corrections, current))
+      continue
+
     const next = result.get(ordered[to].tsUtc)!
     const fits = current.routes.flatMap(r => next.routes.filter(s => continuesLine(r, s)).map(s => ({ r, s })))
 
@@ -154,7 +200,7 @@ function matchContinuations(ordered: ReviewPoint[], anchors: number[], result: M
 }
 
 function supportedByLabel(a: ReviewPoint, b: ReviewPoint, corrections: ActivityCorrection[]) {
-  return ![a, b].some(conflictingMovement) && corrections.some(c => !c.geometryAction && !c.metroRoute && c.activity === 'metro'
+  return ![a, b].some(p => conflictingMovement(p)) && corrections.some(c => !c.geometryAction && !c.metroRoute && c.activity === 'metro'
     && c.sessionId === a.sessionId && c.startedAt <= b.tsUtc && c.endedAt >= a.tsUtc)
 }
 
@@ -183,22 +229,30 @@ export function reviewMetroGaps(
     const a = ordered[index]
     const b = ordered[index + 1]
     const correction = saved.get(a.tsUtc)
+    const confirmation = confirmArrival(ordered, index + 1, corrections)
+    const arrivalConfirmation = confirmation?.evidence
 
+    // A confirmed path is a snapshot. Later edits beyond the gap may
+    // remove corroboration, but the saved leg must remain undoable.
     if (correction) {
       anchors.push(index)
-      result.set(a.tsUtc, { routes: [correction.metroRoute], supported: true, saved: correction })
+      result.set(a.tsUtc, { routes: [correction.metroRoute], supported: true, saved: correction, arrivalConfirmation })
       continue
     }
 
     if (!match || corrections.some(c => blocksMetroRoute(c, gap)))
       continue
 
-    const routes = match(a, b)
+    const arrival = confirmation?.fix ?? b
+    if (!isPossibleMetroGap(a, arrival) || (confirmation && haversineM(a.lat, a.lng, b.lat, b.lng) < minMetroDisplacementM))
+      continue
+
+    const routes = match(a, arrival)
 
     if (!routes.length)
       continue
 
-    result.set(a.tsUtc, { routes, supported: supportedByLabel(a, b, corrections) })
+    result.set(a.tsUtc, { routes, arrivalConfirmation, supported: supportedByLabel(a, b, corrections) })
     anchors.push(index)
   }
 

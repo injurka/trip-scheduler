@@ -753,6 +753,101 @@ it('opens the first finding once, previews a whole journey, undoes it, then send
   finally { wrapper.unmount() }
 })
 
+it.each([true, false])('checks only the weak Singapore arrival with batch AI and previews both EW gaps on request (AI agrees %s)', async (agrees) => {
+  const { annotateTrackPoints } = await import('@limiteddissolve/track-processing')
+  const { matchMetroGap } = await import('@limiteddissolve/track-processing/src/metro-catalog')
+  const timeZone = 'Asia/Singapore'
+  const arrival = Date.parse('2026-11-12T16:01:31.587+08:00')
+  const departure = arrival - 89_297
+  const cityHall = {
+    ...points[0],
+    tsUtc: departure - 72_183,
+    lat: 1.292933,
+    lng: 103.852609,
+    accuracy: 52.4,
+    speed: null,
+    activity: 'unknown' as const,
+  }
+  const raffles = {
+    ...cityHall,
+    tsUtc: cityHall.tsUtc - 73_557,
+    lat: 1.284067,
+    lng: 103.851459,
+    accuracy: 7,
+  }
+  const support = { ...cityHall, tsUtc: cityHall.tsUtc + 6666, accuracy: 26.174 }
+  const onward = { ...cityHall, tsUtc: departure, accuracy: 5 }
+  const bugis = {
+    ...cityHall,
+    tsUtc: arrival,
+    lat: 1.300627,
+    lng: 103.855839,
+    accuracy: 23.7,
+  }
+  const platform = [support]
+
+  for (let tsUtc = support.tsUtc + 3000; tsUtc < departure; tsUtc += 3000)
+    platform.push({ ...onward, tsUtc })
+
+  // Each recording has its own cached analysis, even when times are identical.
+  const raw = [raffles, cityHall, ...platform, onward, bugis].map(p => ({ ...p, clientPointId: `sg-${agrees}-${p.tsUtc}` }))
+  const { sessionId } = cityHall
+  const walkStart = Math.floor(arrival / 1000) * 1000
+  const corrections = [
+    {
+      id: 'stop',
+      sessionId,
+      startedAt: cityHall.tsUtc,
+      endedAt: support.tsUtc,
+      activity: 'still' as const,
+      createdAt: start,
+    },
+    {
+      id: 'walk',
+      sessionId,
+      startedAt: walkStart,
+      endedAt: walkStart + 59_000,
+      activity: 'walk' as const,
+      createdAt: start + 1,
+    },
+  ]
+  const fixes = annotateTrackPoints(raw, [], corrections)
+  const eastWest = matchMetroGap(raffles, { ...cityHall, accuracy: support.accuracy }).find(route => route.lines[0] === 'EW')!
+  api.getDay.mockImplementation(async () => structuredClone({ ...data, points: fixes, corrections, timeZone }))
+  api.analyzeQualityIssue.mockResolvedValue(agrees
+    ? { action: null, affectedFixes: 0, reason: 'Линия EW', metroRouteKey: eastWest.key }
+    : { action: null, affectedFixes: 0, reason: 'Недостаточно данных', insufficient: true })
+  const wrapper = await setup(undefined, { reviewOnOpen: true, timeZone })
+
+  try {
+    await vi.waitFor(() => expect(wrapper.get('.metro-journey').text()).toContain('EW · Raffles Place → Bugis'), { timeout: 8000 })
+    expect(wrapper.findAll('.metro-leg')).toHaveLength(2)
+    expect(api.analyzeQualityIssue).not.toHaveBeenCalled()
+    await button(wrapper, 'Проверить все с ИИ · 1').trigger('click')
+    await flushPromises()
+    expect(api.analyzeQualityIssue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      dayUtc: '2026-11-12',
+      timeZone,
+      sessionId,
+      startedAt: raffles.tsUtc,
+      endedAt: cityHall.tsUtc,
+      metroGap: true,
+    }))
+    expect(wrapper.get('.metro-journey').text().includes('ИИ не подтвердил часть пути')).toBe(!agrees)
+    expect(wrapper.get('.metro-leg').text()).toContain('GPS уточнил позицию через 7 с')
+    expect(api.mapOptions.renderSegments.value.some(s => s.metroRoute)).toBe(false)
+    await button(wrapper, 'Посмотреть поездку на карте').trigger('click')
+    await flushPromises()
+    expect(api.mapOptions.renderSegments.value.filter(s => s.metroRoute)).toMatchObject([
+      { t0: raffles.tsUtc, t1: cityHall.tsUtc, metroRoute: { key: eastWest.key, lines: ['EW'] } },
+      { t0: departure, t1: arrival, metroRoute: { lines: ['EW'] } },
+    ])
+    expect(api.mapOptions.dayData.value?.corrections?.filter(c => !c.metroRoute)).toEqual(corrections)
+    expect(api.correctActivities).not.toHaveBeenCalled()
+  }
+  finally { wrapper.unmount() }
+})
+
 it('removes a saved journey as a single reversible batch', async () => {
   const fixes = journeyFixes()
   const { matchMetroGap } = await import('@limiteddissolve/track-processing/src/metro-catalog')
